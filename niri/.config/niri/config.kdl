@@ -161,10 +161,10 @@ layout {
     // Top and bottom struts will simply add outer gaps in addition to the area occupied by
     // layer-shell panels and regular gaps.
     struts {
-        // left 64
-        // right 64
-        // top 64
-        // bottom 64
+        left 78
+        right 14
+        top 14
+        bottom 14
     }
 }
 
@@ -179,6 +179,9 @@ layout {
 
 // Live wallpaper with mpvpaper on all displays (panscan=1.0 crops to fill, hwdec=auto uses GPU decode)
 spawn-at-startup "mpvpaper" "-o" "no-audio loop hwdec=auto panscan=1.0" "ALL" "/home/dorville/Wallpapers/Tree.mp4"
+
+// QuickShell desktop container chassis & sidebar
+spawn-at-startup "qs"
 
 // XWayland satellite for X11 application support
 spawn-at-startup "xwayland-satellite"

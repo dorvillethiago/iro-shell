@@ -8,6 +8,7 @@ Personal dotfiles and rice configuration for **Fedora Linux**, powered by **Niri
 
 - **OS:** Fedora Linux
 - **Compositor:** [Niri](https://github.com/YaLTeR/niri) (Scrollable tiling window manager)
+- **Desktop Shell:** [QuickShell](https://github.com/quickshell-mirror/quickshell) (Custom hardware chassis & sidebar)
 - **Terminal:** [Alacritty](https://github.com/alacritty/alacritty) (GPU-accelerated, borderless)
 - **App Launcher:** [Fuzzel](https://codeberg.org/dnkl/fuzzel) (Wayland dmenu/rofi alternative)
 - **Display Manager:** Ly (TUI DM)
@@ -34,6 +35,8 @@ Managed with **GNU Stow**:
 │       └── gtk-4.0/settings.ini
 ├── niri/
 │   └── .config/niri/config.kdl
+├── quickshell/
+│   └── .config/quickshell/shell.qml
 ├── theme/
 │   ├── colors.json            # Central design tokens / Single Source of Truth
 │   └── apply.py               # Generates ~/.cache/theme/ runtime colors
@@ -50,7 +53,7 @@ To link all configurations into `$HOME`:
 
 ```bash
 cd ~/dotfiles
-stow --target=$HOME niri alacritty fastfetch fuzzel gtk
+stow --target=$HOME niri alacritty fastfetch fuzzel gtk quickshell
 ```
 
 To unlink a package:
