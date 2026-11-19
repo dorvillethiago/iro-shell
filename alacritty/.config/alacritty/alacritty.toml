@@ -15,29 +15,33 @@ family = "monospace"
 style = "Regular"
 
 [colors.primary]
-background = "#14161b"
-foreground = "#e0e2ea"
+background = "#111111"
+foreground = "#e0e0e0"
 
 [colors.cursor]
-text = "#14161b"
-cursor = "#7fc8ff"
+text = "#111111"
+cursor = "#e0e0e0"
+
+[colors.selection]
+text = "#ffffff"
+background = "#2a2a2a"
 
 [colors.normal]
-black = "#1e2128"
-red = "#ea6962"
-green = "#a9b665"
-yellow = "#d8a657"
-blue = "#7daea3"
-magenta = "#d3869b"
-cyan = "#89b482"
-white = "#dfbf8e"
+black = "#1e1e1e"
+red = "#e06c75"
+green = "#98c379"
+yellow = "#e5c07b"
+blue = "#61afef"
+magenta = "#c678dd"
+cyan = "#56b6c2"
+white = "#abb2bf"
 
 [colors.bright]
-black = "#5a5f6e"
-red = "#ea6962"
-green = "#a9b665"
-yellow = "#d8a657"
-blue = "#7daea3"
-magenta = "#d3869b"
-cyan = "#89b482"
-white = "#e0e2ea"
+black = "#5c6370"
+red = "#e06c75"
+green = "#98c379"
+yellow = "#e5c07b"
+blue = "#61afef"
+magenta = "#c678dd"
+cyan = "#56b6c2"
+white = "#ffffff"
