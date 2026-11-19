@@ -9,7 +9,9 @@ import argparse
 import json
 import os
 import re
+import subprocess
 import sys
+import time
 
 THEME_JSON = os.path.expanduser("~/dotfiles/theme/colors.json")
 CACHE_DIR = os.path.expanduser("~/.cache/theme")
@@ -324,6 +326,22 @@ format = "[$all_status$ahead_behind]($style)"
         f.write("\n")
 
     print(f"Applied theme: Base='{current_base_key}' ({base.get('name')}), Accent='{accent}', Radius={window_radius}px (container={container_radius}px) -> {CACHE_DIR}")
+
+    # 6. Live Compositor (Niri) & QuickShell Reload
+    try:
+        subprocess.run(["niri", "msg", "action", "load-config-file"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except Exception:
+        pass
+
+    try:
+        p = subprocess.run(["qs", "list"], capture_output=True, text=True)
+        if "Instance" in p.stdout or "Process ID" in p.stdout:
+            subprocess.run(["qs", "kill"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            time.sleep(0.15)
+            subprocess.run(["qs", "-d"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            print("Reloaded QuickShell live.")
+    except Exception:
+        pass
 
 
 if __name__ == "__main__":

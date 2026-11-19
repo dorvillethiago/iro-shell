@@ -12,6 +12,7 @@ ShellRoot {
         id: themeFile
         path: "file://" + Quickshell.env("HOME") + "/.cache/theme/theme.json"
         watchChanges: true
+        onFileChanged: this.reload()
     }
 
     readonly property var themeData: {
@@ -201,7 +202,7 @@ ShellRoot {
                     Text {
                         anchors.centerIn: parent
                         text: "󰣛"
-                        color: "#e0e0e0"
+                        color: root.themeData.foreground ?? "#e0e0e0"
                         font.pixelSize: 26
                     }
                 }
@@ -323,7 +324,7 @@ ShellRoot {
                                     height: isActive ? 24 : 6
                                     radius: 3
                                     anchors.centerIn: parent
-                                    color: isUrgent ? "#e06c75" : (isActive ? "#e0e0e0" : (wsMouseArea.containsMouse ? "#777777" : "#383838"))
+                                    color: isUrgent ? (root.themeData.urgent ?? "#e06c75") : (isActive ? (root.themeData.accent ?? "#e0e0e0") : (wsMouseArea.containsMouse ? (root.themeData.foreground_muted ?? "#777777") : "#383838"))
 
                                     Behavior on height {
                                         NumberAnimation {
@@ -387,7 +388,7 @@ ShellRoot {
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: parent.hh
-                            color: "#e0e0e0"
+                            color: root.themeData.foreground ?? "#e0e0e0"
                             font.pixelSize: 13
                             font.bold: true
                         }
@@ -395,7 +396,7 @@ ShellRoot {
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: parent.mm
-                            color: "#777777"
+                            color: root.themeData.foreground_muted ?? "#777777"
                             font.pixelSize: 13
                             font.bold: true
                         }
@@ -405,7 +406,7 @@ ShellRoot {
                     Rectangle {
                         width: 24
                         height: 1
-                        color: "#2a2a2a"
+                        color: root.themeData.border ?? "#2a2a2a"
                         anchors.horizontalCenter: parent.horizontalCenter
                     }
 
@@ -418,15 +419,15 @@ ShellRoot {
                         Text {
                             anchors.centerIn: parent
                             text: "⏻"
-                            color: "#888888"
+                            color: root.themeData.foreground_muted ?? "#888888"
                             font.pixelSize: 16
 
                             MouseArea {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onEntered: parent.color = "#e06c75"
-                                onExited: parent.color = "#888888"
+                                onEntered: parent.color = root.themeData.urgent ?? "#e06c75"
+                                onExited: parent.color = root.themeData.foreground_muted ?? "#888888"
                                 onClicked: {
                                     launcherProc.running = false;
                                     launcherProc.running = true;
