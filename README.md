@@ -24,6 +24,8 @@ Managed with **GNU Stow**:
 ~/dotfiles/
 ├── alacritty/
 │   └── .config/alacritty/alacritty.toml
+├── fastfetch/
+│   └── .config/fastfetch/config.jsonc
 ├── fuzzel/
 │   └── .config/fuzzel/fuzzel.ini
 ├── gtk/
@@ -48,7 +50,7 @@ To link all configurations into `$HOME`:
 
 ```bash
 cd ~/dotfiles
-stow --target=$HOME niri alacritty fuzzel gtk
+stow --target=$HOME niri alacritty fastfetch fuzzel gtk
 ```
 
 To unlink a package:
@@ -67,6 +69,7 @@ stow -D --target=$HOME <package-name>
 | **`Super + B`** | Open Web Browser (**Zen Browser**) |
 | **`Super + E`** | Open File Manager (**Nautilus**) |
 | **`Super + Z`** | Open Code Editor (**Zed**) |
+| **`Super + P`** | Take a Screenshot (**Interactive UI**) |
 | **`Super + Q`** | Close current window |
 | **`Super + O`** | Toggle Workspace Overview |
 | **`Super + Shift + /`** | Show Niri Hotkey Cheat Sheet |

@@ -177,8 +177,8 @@ layout {
 // Waybar disabled:
 // spawn-at-startup "waybar"
 
-// Live wallpaper with mpvpaper on all displays (panscan=1.0 crops to fill without black bars/borders)
-spawn-at-startup "mpvpaper" "-vs" "-a" "full" "-o" "no-audio loop panscan=1.0" "ALL" "/home/dorville/Wallpapers/Tree.mp4"
+// Live wallpaper with mpvpaper on all displays (panscan=1.0 crops to fill, hwdec=auto uses GPU decode)
+spawn-at-startup "mpvpaper" "-o" "no-audio loop hwdec=auto panscan=1.0" "ALL" "/home/dorville/Wallpapers/Tree.mp4"
 
 // XWayland satellite for X11 application support
 spawn-at-startup "xwayland-satellite"

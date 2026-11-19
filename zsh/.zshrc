@@ -37,6 +37,12 @@ fi
 alias ls='ls --color=auto'
 alias ll='ls -la'
 alias grep='grep --color=auto'
+alias neofetch='fastfetch'
+
+# Display modern system fetch on terminal launch
+if [[ -o interactive ]] && command -v fastfetch >/dev/null 2>&1; then
+    fastfetch
+fi
 
 # Dynamic Starship Prompt (synced with theme engine)
 export STARSHIP_CONFIG="${XDG_CACHE_HOME:-$HOME/.cache}/theme/starship.toml"
