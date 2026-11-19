@@ -1,5 +1,5 @@
 {
-  "active": {
+  "default": {
     "base": "minimal",
     "accent": "#e0e0e0"
   },

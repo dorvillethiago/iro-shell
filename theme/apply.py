@@ -97,7 +97,7 @@ def main():
     ansi = data.get("ansi", {})
 
     # 1. Defaults loaded from git-tracked colors.json template
-    active = dict(data.get("active", {}))
+    active = dict(data.get("default", data.get("active", {})))
     geometry = dict(data.get("geometry", {}))
 
     # 2. Layer user's runtime overrides from ~/.cache/theme/state.json (keeps git dotfiles clean!)
