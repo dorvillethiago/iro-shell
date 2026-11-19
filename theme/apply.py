@@ -439,18 +439,6 @@ format = "[$all_status$ahead_behind]($style)"
     with open(fastfetch_cache_file, "w") as f:
         f.write(fastfetch_jsonc)
 
-    # Ensure ~/.config/fastfetch/config.jsonc symlinks to cache
-    config_fastfetch_dir = os.path.expanduser("~/.config/fastfetch")
-    os.makedirs(config_fastfetch_dir, exist_ok=True)
-    target_symlink = os.path.join(config_fastfetch_dir, "config.jsonc")
-    try:
-        if not os.path.islink(target_symlink) or os.readlink(target_symlink) != fastfetch_cache_file:
-            if os.path.exists(target_symlink) or os.path.islink(target_symlink):
-                os.remove(target_symlink)
-            os.symlink(fastfetch_cache_file, target_symlink)
-    except Exception:
-        pass
-
     print(f"Applied theme: Base='{current_base_key}' ({base.get('name')}), Accent='{accent}', Radius={window_radius}px (container={container_radius}px) -> {CACHE_DIR}")
 
 if __name__ == "__main__":
