@@ -3,6 +3,18 @@
 // Check the wiki for a full description of the configuration:
 // https://niri-wm.github.io/niri/Configuration:-Introduction
 
+// Environment variables for Wayland & Qt/GTK integration.
+environment {
+    // Run Qt apps natively on Wayland, falling back to XWayland if needed
+    QT_QPA_PLATFORM "wayland;xcb"
+    // Follow GNOME/GTK dark theme preferences
+    QT_QPA_PLATFORMTHEME "gnome"
+    // Remove ugly server/client-side window titlebars on Qt apps
+    QT_WAYLAND_DISABLE_WINDOWDECORATION "1"
+    // Clean font rendering
+    _JAVA_AWT_WM_NONREPARENTING "1"
+}
+
 // Input device configuration.
 // Find the full list of options on the wiki:
 // https://niri-wm.github.io/niri/Configuration:-Input
