@@ -64,6 +64,9 @@ stow -D --target=$HOME <package-name>
 | :--- | :--- |
 | **`Super`** or **`Super + Space`** | Open App Launcher (**Fuzzel**) |
 | **`Super + Enter`** | Open Terminal (**Alacritty**) |
+| **`Super + B`** | Open Web Browser (**Zen Browser**) |
+| **`Super + E`** | Open File Manager (**Nautilus**) |
+| **`Super + Z`** | Open Code Editor (**Zed**) |
 | **`Super + Q`** | Close current window |
 | **`Super + O`** | Toggle Workspace Overview |
 | **`Super + Shift + /`** | Show Niri Hotkey Cheat Sheet |
