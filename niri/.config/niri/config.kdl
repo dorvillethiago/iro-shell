@@ -156,7 +156,7 @@ layout {
         // off
 
         // How many logical pixels the ring extends out from the windows.
-        width 2
+        width 1
 
         // Colors can be set in a variety of ways:
         // - CSS named colors: "red"
@@ -194,7 +194,7 @@ layout {
         // If you enable the border, you probably want to disable the focus ring.
         off
 
-        width 4
+        width 1
         active-color "#ffc87f"
         inactive-color "#505050"
 
@@ -309,6 +309,13 @@ animations {
     // slowdown 3.0
 }
 
+// Global background blur settings for transparent surfaces.
+blur {
+    passes 3
+    offset 3.0
+    noise 0.02
+}
+
 // Window rules let you adjust behavior for individual windows.
 // Find more information on the wiki:
 // https://niri-wm.github.io/niri/Configuration:-Window-Rules
@@ -344,10 +351,15 @@ window-rule {
     // block-out-from "screencast"
 }
 
-// Enable subtle rounded corners for all windows.
+// Global window appearance: rounded corners, clean borders for transparent apps, and background blur
 window-rule {
     geometry-corner-radius 6
     clip-to-geometry true
+    draw-border-with-background false
+
+    background-effect {
+        blur true
+    }
 }
 
 binds {
