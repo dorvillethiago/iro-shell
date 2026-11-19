@@ -3,6 +3,9 @@
 // Check the wiki for a full description of the configuration:
 // https://niri-wm.github.io/niri/Configuration:-Introduction
 
+// Import dynamic generated colors from cache
+include "/home/dorville/.cache/theme/niri.kdl"
+
 // Environment variables for Wayland & Qt/GTK integration.
 environment {
     // Run Qt apps natively on Wayland, falling back to XWayland if needed
@@ -150,45 +153,7 @@ layout {
     // Alternatively, you can override it with a window rule called
     // `draw-border-with-background`.
 
-    // You can change how the focus ring looks.
-    focus-ring {
-        // Disabled in favor of active window drop shadow
-        off
-
-        width 1
-        active-color "#e0e0e0"
-        inactive-color "#333333"
-    }
-
-    // You can also add a border. It's similar to the focus ring, but always visible.
-    border {
-        off
-
-        width 1
-        active-color "#ffc87f"
-        inactive-color "#505050"
-        urgent-color "#9b0000"
-    }
-
-    // Drop shadow configuration: active app gets a soft black shadow
-    shadow {
-        on
-
-        // Softness controls the shadow blur radius.
-        softness 35
-
-        // Spread expands the shadow.
-        spread 4
-
-        // Offset moves the shadow relative to the window.
-        offset x=0 y=4
-
-        // Soft black shadow for the active window
-        color "#000000a6"
-
-        // Inactive windows have no shadow, highlighting only the focused app
-        inactive-color "#00000000"
-    }
+    // Focus ring, border, and window shadows are configured in colors.kdl for dynamic theming.
 
     // Struts shrink the area occupied by windows, similarly to layer-shell panels.
     // You can think of them as a kind of outer gaps. They are set in logical pixels.

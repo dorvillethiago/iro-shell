@@ -1,0 +1,60 @@
+{
+  "active": {
+    "base": "minimal",
+    "accent": "#e0e0e0"
+  },
+  "bases": {
+    "oled": {
+      "name": "OLED Black",
+      "background": "#000000",
+      "surface": "#0a0a0a",
+      "surface_variant": "#141414",
+      "foreground": "#e0e0e0",
+      "foreground_muted": "#555555",
+      "border": "#222222",
+      "selection_bg": "#1c1c1c"
+    },
+    "minimal": {
+      "name": "Minimal Charcoal",
+      "background": "#111111",
+      "surface": "#181818",
+      "surface_variant": "#222222",
+      "foreground": "#e0e0e0",
+      "foreground_muted": "#666666",
+      "border": "#2a2a2a",
+      "selection_bg": "#2a2a2a"
+    },
+    "grayish": {
+      "name": "Opaque Grayish",
+      "background": "#1a1b1e",
+      "surface": "#23252a",
+      "surface_variant": "#2d3036",
+      "foreground": "#e6e6e6",
+      "foreground_muted": "#737785",
+      "border": "#363942",
+      "selection_bg": "#32353e"
+    }
+  },
+  "ansi": {
+    "normal": {
+      "black": "#1e1e1e",
+      "red": "#e06c75",
+      "green": "#98c379",
+      "yellow": "#e5c07b",
+      "blue": "#61afef",
+      "magenta": "#c678dd",
+      "cyan": "#56b6c2",
+      "white": "#abb2bf"
+    },
+    "bright": {
+      "black": "#5c6370",
+      "red": "#e06c75",
+      "green": "#98c379",
+      "yellow": "#e5c07b",
+      "blue": "#61afef",
+      "magenta": "#c678dd",
+      "cyan": "#56b6c2",
+      "white": "#ffffff"
+    }
+  }
+}

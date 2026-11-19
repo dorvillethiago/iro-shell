@@ -1,0 +1,45 @@
+# dorville's zsh configuration
+# Managed with GNU Stow in ~/dotfiles/zsh
+
+# Path configuration
+export PATH="$HOME/.local/bin:$HOME/bin:$PATH"
+
+# History settings
+HISTFILE="$HOME/.zsh_history"
+HISTSIZE=10000
+SAVEHIST=10000
+setopt SHARE_HISTORY          # Share history between active terminal sessions
+setopt HIST_IGNORE_DUPS       # Do not record duplicate consecutive commands
+setopt HIST_IGNORE_SPACE      # Do not record commands beginning with space
+setopt HIST_REDUCE_BLANKS     # Clean up extra whitespace
+
+# Interactive Tab completion styling
+autoload -Uz compinit
+compinit -d "$HOME/.cache/zcompdump"
+zstyle ':completion:*' menu select
+zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'
+zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
+
+# Plugins (packaged in Fedora)
+# 1. Autosuggestions (ghost text completion as you type)
+if [ -f /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh ]; then
+    source /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh
+    ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE="fg=#555555"
+    ZSH_AUTOSUGGEST_STRATEGY=(history completion)
+fi
+
+# 2. Syntax Highlighting (must be loaded after completion)
+if [ -f /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]; then
+    source /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+fi
+
+# Helpful aliases
+alias ls='ls --color=auto'
+alias ll='ls -la'
+alias grep='grep --color=auto'
+
+# Dynamic Starship Prompt (synced with theme engine)
+export STARSHIP_CONFIG="${XDG_CACHE_HOME:-$HOME/.cache}/theme/starship.toml"
+if command -v starship >/dev/null 2>&1; then
+    eval "$(starship init zsh)"
+fi

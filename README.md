@@ -32,6 +32,11 @@ Managed with **GNU Stow**:
 │       └── gtk-4.0/settings.ini
 ├── niri/
 │   └── .config/niri/config.kdl
+├── theme/
+│   ├── colors.json            # Central design tokens / Single Source of Truth
+│   └── apply.py               # Generates ~/.cache/theme/ runtime colors
+├── zsh/
+│   └── .zshrc                 # Minimal Zsh config with Starship & plugins
 └── README.md
 ```
 
