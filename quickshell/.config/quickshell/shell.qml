@@ -12,7 +12,16 @@ ShellRoot {
         id: themeFile
         path: "file://" + Quickshell.env("HOME") + "/.cache/theme/theme.json"
         watchChanges: true
-        onFileChanged: this.reload()
+        onFileChanged: Quickshell.reload()
+    }
+
+    Component.onCompleted: {
+        Quickshell.watchFiles = true;
+    }
+
+    FontLoader {
+        id: cjkFont
+        source: "file:///usr/share/fonts/google-noto-sans-cjk-vf-fonts/NotoSansCJK-VF.ttc"
     }
 
     readonly property var themeData: {
@@ -23,7 +32,7 @@ ShellRoot {
                 "container_radius": 16,
                 "window_radius": 16,
                 "outer_padding": 14,
-                "sidebar_width": 64,
+                "sidebar_width": 50,
                 "background": "#111111",
                 "border": "#2a2a2a",
                 "accent": "#e0e0e0"
@@ -47,7 +56,7 @@ ShellRoot {
 
             Spacer {
                 anchors { left: true; top: true; bottom: true }
-                implicitWidth: (root.themeData.sidebar_width ?? 64) + (root.themeData.outer_padding ?? 14)
+                implicitWidth: (root.themeData.sidebar_width ?? 50) + (root.themeData.outer_padding ?? 14)
                 exclusiveZone: implicitWidth
             }
             Spacer {
@@ -89,7 +98,7 @@ ShellRoot {
 
             // Geometry constants dynamically derived from theme engine
             readonly property int pad: root.themeData.outer_padding ?? 14
-            readonly property int sideWidth: root.themeData.sidebar_width ?? 64
+            readonly property int sideWidth: root.themeData.sidebar_width ?? 50
             readonly property int cutoutX: sideWidth + pad // 78px
             readonly property int cutoutY: pad             // 14px
             readonly property int cutoutW: Math.max(100, width - cutoutX - pad)
@@ -191,19 +200,37 @@ ShellRoot {
                 width: win.cutoutX
                 height: win.height
 
-                // Top: Distro Logo
+                // Top: Kanji 道 (michi — The Way / Path)
                 Item {
                     id: topSection
                     width: parent.width
-                    height: 60
+                    height: win.pad * 2
                     anchors.top: parent.top
-                    anchors.topMargin: 16
+                    anchors.topMargin: win.cornerR
 
                     Text {
+                        id: kanjiText
                         anchors.centerIn: parent
-                        text: "󰣛"
-                        color: root.themeData.foreground ?? "#e0e0e0"
-                        font.pixelSize: 26
+                        text: "道"
+                        color: kanjiMouse.containsMouse ? (root.themeData.foreground ?? "#e0e0e0") : (root.themeData.accent ?? "#e0e0e0")
+                        font.family: cjkFont.name
+                        font.pixelSize: 22
+                        font.weight: Font.Black
+
+                        Behavior on color {
+                            ColorAnimation { duration: 150 }
+                        }
+                    }
+
+                    MouseArea {
+                        id: kanjiMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            launcherProc.running = false;
+                            launcherProc.running = true;
+                        }
                     }
                 }
 
@@ -213,7 +240,7 @@ ShellRoot {
                     width: parent.width
                     anchors.top: topSection.bottom
                     anchors.bottom: bottomSection.top
-                    anchors.margins: 20
+                    anchors.margins: 12
 
                     ListModel {
                         id: wsModel
@@ -301,6 +328,11 @@ ShellRoot {
                         command: ["fuzzel"]
                     }
 
+                    Process {
+                        id: poweroffProc
+                        command: ["systemctl", "poweroff"]
+                    }
+
                     Column {
                         anchors.centerIn: parent
                         spacing: 10
@@ -320,9 +352,9 @@ ShellRoot {
 
                                 Rectangle {
                                     id: pill
-                                    width: 6
-                                    height: isActive ? 24 : 6
-                                    radius: 3
+                                    width: 9
+                                    height: isActive ? 28 : 10
+                                    radius: 5
                                     anchors.centerIn: parent
                                     color: isUrgent ? (root.themeData.urgent ?? "#e06c75") : (isActive ? (root.themeData.accent ?? "#e0e0e0") : (wsMouseArea.containsMouse ? (root.themeData.foreground_muted ?? "#777777") : "#383838"))
 
@@ -362,8 +394,8 @@ ShellRoot {
                     id: bottomSection
                     width: parent.width
                     anchors.bottom: parent.bottom
-                    anchors.bottomMargin: 24
-                    spacing: 18
+                    anchors.bottomMargin: win.cornerR
+                    spacing: 14
 
                     // Vertical Clock (HH over MM)
                     Column {
@@ -389,7 +421,7 @@ ShellRoot {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: parent.hh
                             color: root.themeData.foreground ?? "#e0e0e0"
-                            font.pixelSize: 13
+                            font.pixelSize: 14
                             font.bold: true
                         }
 
@@ -397,14 +429,14 @@ ShellRoot {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: parent.mm
                             color: root.themeData.foreground_muted ?? "#777777"
-                            font.pixelSize: 13
+                            font.pixelSize: 14
                             font.bold: true
                         }
                     }
 
                     // Subtle divider
                     Rectangle {
-                        width: 24
+                        width: 20
                         height: 1
                         color: root.themeData.border ?? "#2a2a2a"
                         anchors.horizontalCenter: parent.horizontalCenter
@@ -412,26 +444,29 @@ ShellRoot {
 
                     // Power Button
                     Item {
-                        width: 32
-                        height: 32
+                        width: win.pad * 2
+                        height: win.pad * 2
                         anchors.horizontalCenter: parent.horizontalCenter
 
                         Text {
                             anchors.centerIn: parent
                             text: "⏻"
-                            color: root.themeData.foreground_muted ?? "#888888"
-                            font.pixelSize: 16
+                            color: powerMouse.containsMouse ? (root.themeData.urgent ?? "#e06c75") : (root.themeData.foreground_muted ?? "#888888")
+                            font.pixelSize: 29
 
-                            MouseArea {
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onEntered: parent.color = root.themeData.urgent ?? "#e06c75"
-                                onExited: parent.color = root.themeData.foreground_muted ?? "#888888"
-                                onClicked: {
-                                    launcherProc.running = false;
-                                    launcherProc.running = true;
-                                }
+                            Behavior on color {
+                                ColorAnimation { duration: 150 }
+                            }
+                        }
+
+                        MouseArea {
+                            id: powerMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                poweroffProc.running = false;
+                                poweroffProc.running = true;
                             }
                         }
                     }

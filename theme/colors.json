@@ -8,7 +8,7 @@
     "radius_mode": "shared",
     "concentric_padding": 0,
     "outer_padding": 14,
-    "sidebar_width": 64,
+    "sidebar_width": 50,
     "gaps": 16
   },
   "bases": {
