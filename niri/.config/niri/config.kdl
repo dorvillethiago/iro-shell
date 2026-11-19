@@ -141,7 +141,7 @@ layout {
         // off
 
         // How many logical pixels the ring extends out from the windows.
-        width 4
+        width 2
 
         // Colors can be set in a variety of ways:
         // - CSS named colors: "red"
@@ -329,9 +329,9 @@ window-rule {
     // block-out-from "screencast"
 }
 
-// Enable rounded corners for all windows.
+// Enable subtle rounded corners for all windows.
 window-rule {
-    geometry-corner-radius 12
+    geometry-corner-radius 6
     clip-to-geometry true
 }
 
