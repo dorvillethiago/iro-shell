@@ -363,7 +363,7 @@ binds {
     Mod+Shift+Slash { show-hotkey-overlay; }
 
     // Program keybindings
-    Alt+Return hotkey-overlay-title="Open a Terminal: alacritty" { spawn "alacritty"; }
+    Mod+Return hotkey-overlay-title="Open a Terminal: alacritty" { spawn "alacritty"; }
     Mod+T hotkey-overlay-title="Open a Terminal: alacritty" { spawn "alacritty"; }
 
     Super_L hotkey-overlay-title="Run an Application: fuzzel" { spawn "fuzzel"; }

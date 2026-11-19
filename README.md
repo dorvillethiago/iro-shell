@@ -58,7 +58,7 @@ stow -D --target=$HOME <package-name>
 | Keybinding | Action |
 | :--- | :--- |
 | **`Super`** or **`Super + Space`** | Open App Launcher (**Fuzzel**) |
-| **`Alt + Enter`** | Open Terminal (**Alacritty**) |
+| **`Super + Enter`** | Open Terminal (**Alacritty**) |
 | **`Super + Q`** | Close current window |
 | **`Super + O`** | Toggle Workspace Overview |
 | **`Super + Shift + /`** | Show Niri Hotkey Cheat Sheet |
