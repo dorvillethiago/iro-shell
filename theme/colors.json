@@ -3,6 +3,14 @@
     "base": "minimal",
     "accent": "#e0e0e0"
   },
+  "geometry": {
+    "border_radius": 16,
+    "radius_mode": "shared",
+    "concentric_padding": 0,
+    "outer_padding": 14,
+    "sidebar_width": 64,
+    "gaps": 16
+  },
   "bases": {
     "oled": {
       "name": "OLED Black",

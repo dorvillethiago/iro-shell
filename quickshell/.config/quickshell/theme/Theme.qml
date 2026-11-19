@@ -15,7 +15,8 @@ QtObject {
     // Geometry calculations
     readonly property int outerPadding: 14
     readonly property int sidebarWidth: 64
-    readonly property int desktopRadius: 20
+    readonly property int desktopRadius: 16
+    readonly property int windowRadius: 16
     readonly property int innerBorderWidth: 1
 
     // Desktop viewport cutout calculations

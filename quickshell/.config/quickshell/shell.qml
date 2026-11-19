@@ -7,6 +7,29 @@ import Quickshell.Wayland
 ShellRoot {
     id: root
 
+    // Reactive Theme Connection (reloads on ~/.cache/theme/theme.json changes)
+    FileView {
+        id: themeFile
+        path: "file://" + Quickshell.env("HOME") + "/.cache/theme/theme.json"
+        watchChanges: true
+    }
+
+    readonly property var themeData: {
+        try {
+            return JSON.parse(themeFile.text());
+        } catch (e) {
+            return {
+                "container_radius": 16,
+                "window_radius": 16,
+                "outer_padding": 14,
+                "sidebar_width": 64,
+                "background": "#111111",
+                "border": "#2a2a2a",
+                "accent": "#e0e0e0"
+            };
+        }
+    }
+
     // 0. Transparent Spacers: Reserve layer-shell exclusive zones so tiled and maximized windows respect the container
     Variants {
         model: Quickshell.screens
@@ -23,23 +46,23 @@ ShellRoot {
 
             Spacer {
                 anchors { left: true; top: true; bottom: true }
-                implicitWidth: 78
-                exclusiveZone: 78
+                implicitWidth: (root.themeData.sidebar_width ?? 64) + (root.themeData.outer_padding ?? 14)
+                exclusiveZone: implicitWidth
             }
             Spacer {
                 anchors { right: true; top: true; bottom: true }
-                implicitWidth: 14
-                exclusiveZone: 14
+                implicitWidth: root.themeData.outer_padding ?? 14
+                exclusiveZone: implicitWidth
             }
             Spacer {
                 anchors { top: true; left: true; right: true }
-                implicitHeight: 14
-                exclusiveZone: 14
+                implicitHeight: root.themeData.outer_padding ?? 14
+                exclusiveZone: implicitHeight
             }
             Spacer {
                 anchors { bottom: true; left: true; right: true }
-                implicitHeight: 14
-                exclusiveZone: 14
+                implicitHeight: root.themeData.outer_padding ?? 14
+                exclusiveZone: implicitHeight
             }
         }
     }
@@ -63,14 +86,14 @@ ShellRoot {
                 right: true
             }
 
-            // Geometry constants
-            readonly property int pad: 14
-            readonly property int sideWidth: 64
+            // Geometry constants dynamically derived from theme engine
+            readonly property int pad: root.themeData.outer_padding ?? 14
+            readonly property int sideWidth: root.themeData.sidebar_width ?? 64
             readonly property int cutoutX: sideWidth + pad // 78px
             readonly property int cutoutY: pad             // 14px
             readonly property int cutoutW: Math.max(100, width - cutoutX - pad)
             readonly property int cutoutH: Math.max(100, height - pad * 2)
-            readonly property int cornerR: 20
+            readonly property int cornerR: root.themeData.container_radius ?? 16
 
             // 1. The Solid Chassis (#111111) with the Hollow Desktop Cutout
             Shape {
@@ -78,7 +101,7 @@ ShellRoot {
                 anchors.fill: parent
 
                 ShapePath {
-                    fillColor: "#111111"
+                    fillColor: root.themeData.background ?? "#111111"
                     strokeColor: "transparent"
                     fillRule: ShapePath.OddEvenFill
 
@@ -130,7 +153,7 @@ ShellRoot {
                 height: win.cutoutH
                 radius: win.cornerR
                 color: "transparent"
-                border.color: "#2a2a2a"
+                border.color: root.themeData.border ?? "#2a2a2a"
                 border.width: 1
             }
 

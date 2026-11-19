@@ -254,9 +254,8 @@ window-rule {
     // block-out-from "screencast"
 }
 
-// Global window appearance: rounded corners, clean borders for transparent apps, and background blur
+// Global window appearance: geometry-corner-radius is dynamically loaded from theme engine via ~/.cache/theme/niri.kdl
 window-rule {
-    geometry-corner-radius 6
     clip-to-geometry true
     draw-border-with-background false
 
