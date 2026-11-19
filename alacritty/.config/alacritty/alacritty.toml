@@ -12,8 +12,8 @@ opacity = 0.80
 blur = true
 
 [window.padding]
-x = 14
-y = 14
+x = 24
+y = 20
 
 [font]
 size = 11.0
