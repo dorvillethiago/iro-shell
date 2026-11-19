@@ -88,16 +88,19 @@ input {
 // https://niri-wm.github.io/niri/Configuration:-Outputs
 // Remember to uncomment the node by removing "/-"!
 // Output configuration: 4K TV above Ultrawide
+// Note: Output positions use logical (scaled) pixels.
+// - At scale 1.25 (125%): DP-2 is 3072x1728 -> HDMI-A-1 centered at x=256, y=1728
+// - At scale 1.50 (150%): DP-2 is 2560x1440 -> HDMI-A-1 aligned at x=0, y=1440
 output "DP-2" {
     mode "3840x2160@60.000"
-    scale 1.0
+    scale 1.50
     position x=0 y=0
 }
 
 output "HDMI-A-1" {
     mode "2560x1080"
     scale 1.0
-    position x=640 y=2160
+    position x=0 y=1440
 }
 
 // Settings that influence how windows are positioned and sized.
