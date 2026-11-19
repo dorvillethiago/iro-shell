@@ -15,6 +15,7 @@ import time
 
 THEME_JSON = os.path.expanduser("~/dotfiles/theme/colors.json")
 CACHE_DIR = os.path.expanduser("~/.cache/theme")
+STATE_JSON = os.path.join(CACHE_DIR, "state.json")
 
 
 def get_contrast_text(hex_code: str) -> str:
@@ -75,6 +76,11 @@ def main():
         action="store_true",
         help="List available base variants and current active settings",
     )
+    parser.add_argument(
+        "--reset",
+        action="store_true",
+        help="Reset active runtime overrides back to colors.json template defaults",
+    )
 
     args = parser.parse_args()
 
@@ -82,13 +88,38 @@ def main():
         print(f"Error: {THEME_JSON} not found", file=sys.stderr)
         sys.exit(1)
 
+    os.makedirs(CACHE_DIR, exist_ok=True)
+
     with open(THEME_JSON, "r") as f:
         data = json.load(f)
 
-    active = data.get("active", {})
-    geometry = data.get("geometry", {})
     bases = data.get("bases", {})
     ansi = data.get("ansi", {})
+
+    # 1. Defaults loaded from git-tracked colors.json template
+    active = dict(data.get("active", {}))
+    geometry = dict(data.get("geometry", {}))
+
+    # 2. Layer user's runtime overrides from ~/.cache/theme/state.json (keeps git dotfiles clean!)
+    if os.path.exists(STATE_JSON) and not args.reset:
+        try:
+            with open(STATE_JSON, "r") as f:
+                saved_state = json.load(f)
+            if "base" in saved_state and saved_state["base"] in bases:
+                active["base"] = saved_state["base"]
+            if "accent" in saved_state:
+                active["accent"] = saved_state["accent"]
+            if "border_radius" in saved_state:
+                geometry["border_radius"] = saved_state["border_radius"]
+            if "radius_mode" in saved_state:
+                geometry["radius_mode"] = saved_state["radius_mode"]
+        except Exception:
+            pass
+
+    if args.reset:
+        if os.path.exists(STATE_JSON):
+            os.remove(STATE_JSON)
+        print("Reset runtime theme overrides to colors.json defaults.")
 
     if args.list:
         print("=== Theme Engine Status ===")
@@ -100,20 +131,17 @@ def main():
             print(f"  • {k:8} - {v.get('name')} (bg: {v.get('background')})")
         return
 
-    # Update active settings if flags provided
-    changed = False
+    # 3. Update active settings if flags provided
     if args.base:
         if args.base not in bases:
             print(f"Error: Base '{args.base}' not found in bases catalog.", file=sys.stderr)
             sys.exit(1)
         active["base"] = args.base
-        changed = True
 
     if args.accent:
         try:
             norm_accent = normalize_hex(args.accent)
             active["accent"] = norm_accent
-            changed = True
         except ValueError as e:
             print(f"Error: {e}", file=sys.stderr)
             sys.exit(1)
@@ -123,19 +151,20 @@ def main():
             print("Error: Radius must be non-negative.", file=sys.stderr)
             sys.exit(1)
         geometry["border_radius"] = args.radius
-        changed = True
 
     if args.radius_mode:
         geometry["radius_mode"] = args.radius_mode
-        changed = True
 
-    # Save changes back to JSON if updated
-    if changed:
-        data["active"] = active
-        data["geometry"] = geometry
-        with open(THEME_JSON, "w") as f:
-            json.dump(data, f, indent=2)
-            f.write("\n")
+    # 4. Save active runtime state into ~/.cache/theme/state.json (NEVER touches git-tracked colors.json)
+    state = {
+        "base": active.get("base", "minimal"),
+        "accent": active.get("accent", "#e0e0e0"),
+        "border_radius": geometry.get("border_radius", 16),
+        "radius_mode": geometry.get("radius_mode", "shared"),
+    }
+    with open(STATE_JSON, "w") as f:
+        json.dump(state, f, indent=2)
+        f.write("\n")
 
     current_base_key = active.get("base", "minimal")
     base = bases.get(current_base_key, bases.get("minimal"))
