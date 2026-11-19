@@ -1,0 +1,64 @@
+# dorville's dotfiles
+
+Personal dotfiles and rice configuration for **Fedora Linux**, powered by **Niri** (scrollable tiling Wayland compositor), **Alacritty**, and **Fuzzel**.
+
+---
+
+## 🖥️ System Overview
+
+- **OS:** Fedora Linux
+- **Compositor:** [Niri](https://github.com/YaLTeR/niri) (Scrollable tiling window manager)
+- **Terminal:** [Alacritty](https://github.com/alacritty/alacritty) (GPU-accelerated, borderless)
+- **App Launcher:** [Fuzzel](https://codeberg.org/dnkl/fuzzel) (Wayland dmenu/rofi alternative)
+- **Display Manager:** Ly (TUI DM)
+- **Wallpaper:** `mpvpaper` live video wallpaper (`Tree.mp4`)
+- **Display Setup:** Dual Monitor (4K TV mounted above 2560x1080 Ultrawide)
+
+---
+
+## 📁 Repository Structure
+
+Managed with **GNU Stow**:
+
+```text
+~/dotfiles/
+├── alacritty/
+│   └── .config/alacritty/alacritty.toml
+├── fuzzel/
+│   └── .config/fuzzel/fuzzel.ini
+├── gtk/
+│   └── .config/
+│       ├── gtk-3.0/settings.ini
+│       └── gtk-4.0/settings.ini
+├── niri/
+│   └── .config/niri/config.kdl
+└── README.md
+```
+
+---
+
+## ⚡ Deployment with GNU Stow
+
+To link all configurations into `$HOME`:
+
+```bash
+cd ~/dotfiles
+stow --target=$HOME niri alacritty fuzzel gtk
+```
+
+To unlink a package:
+```bash
+stow -D --target=$HOME <package-name>
+```
+
+---
+
+## ⌨️ Important Keybindings
+
+| Keybinding | Action |
+| :--- | :--- |
+| **`Super`** or **`Super + Space`** | Open App Launcher (**Fuzzel**) |
+| **`Alt + Enter`** | Open Terminal (**Alacritty**) |
+| **`Super + Q`** | Close current window |
+| **`Super + O`** | Toggle Workspace Overview |
+| **`Super + Shift + /`** | Show Niri Hotkey Cheat Sheet |

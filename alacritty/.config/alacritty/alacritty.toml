@@ -1,0 +1,43 @@
+[window]
+decorations = "None"
+opacity = 0.92
+blur = true
+
+[window.padding]
+x = 14
+y = 14
+
+[font]
+size = 11.0
+
+[font.normal]
+family = "monospace"
+style = "Regular"
+
+[colors.primary]
+background = "#14161b"
+foreground = "#e0e2ea"
+
+[colors.cursor]
+text = "#14161b"
+cursor = "#7fc8ff"
+
+[colors.normal]
+black = "#1e2128"
+red = "#ea6962"
+green = "#a9b665"
+yellow = "#d8a657"
+blue = "#7daea3"
+magenta = "#d3869b"
+cyan = "#89b482"
+white = "#dfbf8e"
+
+[colors.bright]
+black = "#5a5f6e"
+red = "#ea6962"
+green = "#a9b665"
+yellow = "#d8a657"
+blue = "#7daea3"
+magenta = "#d3869b"
+cyan = "#89b482"
+white = "#e0e2ea"
