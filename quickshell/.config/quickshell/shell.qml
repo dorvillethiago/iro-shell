@@ -2,10 +2,49 @@ import QtQuick
 import QtQuick.Shapes
 import Quickshell
 import Quickshell.Io
+import Quickshell.Wayland
 
 ShellRoot {
     id: root
 
+    // 0. Transparent Spacers: Reserve layer-shell exclusive zones so tiled and maximized windows respect the container
+    Variants {
+        model: Quickshell.screens
+
+        Scope {
+            required property var modelData
+
+            component Spacer: PanelWindow {
+                screen: modelData
+                color: "transparent"
+                WlrLayershell.layer: WlrLayer.Bottom
+                WlrLayershell.namespace: "frame-spacer"
+            }
+
+            Spacer {
+                anchors { left: true; top: true; bottom: true }
+                implicitWidth: 78
+                exclusiveZone: 78
+            }
+            Spacer {
+                anchors { right: true; top: true; bottom: true }
+                implicitWidth: 14
+                exclusiveZone: 14
+            }
+            Spacer {
+                anchors { top: true; left: true; right: true }
+                implicitHeight: 14
+                exclusiveZone: 14
+            }
+            Spacer {
+                anchors { bottom: true; left: true; right: true }
+                implicitHeight: 14
+                exclusiveZone: 14
+            }
+        }
+    }
+
+    // Visual Desktop Frame & Sidebar
     Variants {
         model: Quickshell.screens
 
@@ -15,6 +54,7 @@ ShellRoot {
             property var modelData
             screen: modelData
             color: "transparent"
+            exclusionMode: ExclusionMode.Ignore
 
             anchors {
                 top: true
