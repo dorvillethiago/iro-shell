@@ -2,7 +2,10 @@
 """webapp - run websites (WhatsApp Web, etc.) as standalone Chromium app windows.
 
 Each web app gets:
-  * its own Chromium profile   (~/.local/share/webapps/profiles/<name>/)  -> separate logins
+  * a Chromium profile: by default ONE shared profile for all web apps
+    (~/.local/share/webapps/profiles/shared/), so they run in a single Chromium
+    instance; `add --isolated` gives an app its own profile (profiles/<name>/),
+    e.g. a second account on a site you already use
   * a desktop entry            (~/.local/share/applications/webapp-<name>.desktop) -> shows in Fuzzel
   * an icon                    (~/.local/share/webapps/icons/<name>.<ext>)
 
@@ -36,6 +39,7 @@ DEFAULTS_FILE = XDG_CONFIG / "webapps/defaults.json"
 STATE_DIR = XDG_DATA / "webapps"
 STATE_FILE = STATE_DIR / "apps.json"
 PROFILES_DIR = STATE_DIR / "profiles"
+SHARED_PROFILE = PROFILES_DIR / "shared"
 ICONS_DIR = STATE_DIR / "icons"
 DESKTOP_DIR = XDG_DATA / "applications"
 DESKTOP_PREFIX = "webapp-"
@@ -111,12 +115,17 @@ def app_id_for(url: str) -> str:
     """Wayland app_id Chromium assigns to an --app=URL window.
 
     Chromium: name = host + "_" + path; app_id = "chrome-" + name with "/" -> "_" + "-" + profile.
-    Each web app has its own --user-data-dir, so the profile is always "Default".
+    Every --user-data-dir (shared or isolated) only uses its "Default" profile.
     e.g. https://web.whatsapp.com -> chrome-web.whatsapp.com__-Default
     """
     parts = urllib.parse.urlsplit(url)
     name = f"{parts.hostname or ''}_{parts.path or '/'}"
     return "chrome-" + name.replace("/", "_") + "-Default"
+
+
+def profile_for(name: str, app: dict) -> Path:
+    """Chromium --user-data-dir for an app: shared by default, own dir if isolated."""
+    return PROFILES_DIR / name if app.get("isolated") else SHARED_PROFILE
 
 
 # --------------------------------------------------------------------------- registry
@@ -364,6 +373,8 @@ def cmd_add(args) -> None:
             warn(f"'{other}' uses the same host/path; both windows will share one app-id")
 
     entry = {"title": args.title or name.replace("-", " ").title(), "url": url}
+    if args.isolated:
+        entry["isolated"] = True
     if not args.no_icon:
         icon = install_icon(name, url, args.icon)
         if icon:
@@ -376,14 +387,17 @@ def cmd_add(args) -> None:
     print(f"added {name}: {url}")
     print(f"  desktop entry: {desktop_path(name)}")
     print(f"  niri app-id:   {app_id_for(url)}")
+    print(f"  profile:       {profile_for(name, entry)}" + (" (isolated)" if args.isolated else " (shared)"))
 
 
 def cmd_remove(args) -> None:
     name = args.name
     defaults = read_json(DEFAULTS_FILE).get("apps", {})
     user = read_json(STATE_FILE).get("apps", {})
-    if name not in load_apps():
+    apps = load_apps()
+    if name not in apps:
         die(f"unknown web app '{name}'")
+    app = apps[name]
     if name in defaults:
         user[name] = {"removed": True}  # tombstone: tracked defaults are never edited
     else:
@@ -393,12 +407,28 @@ def cmd_remove(args) -> None:
     desktop_path(name).unlink(missing_ok=True)
     for f in ICONS_DIR.glob(f"{name}.*"):
         f.unlink()
-    profile = PROFILES_DIR / name
-    if args.purge and profile.exists():
+
+    profile = profile_for(name, app)
+    if app.get("isolated"):
+        if args.purge and profile.exists():
+            shutil.rmtree(profile)
+            print(f"removed {name} (isolated profile and login data deleted)")
+        else:
+            print(f"removed {name}" + (f" (profile kept at {profile}; use --purge to delete it)" if profile.exists() else ""))
+        return
+
+    # Shared profile: only delete it when no other app still uses it.
+    others = [n for n, a in load_apps().items() if not a.get("isolated")]
+    if args.purge and not others and profile.exists():
         shutil.rmtree(profile)
-        print(f"removed {name} (profile and login data deleted)")
-    else:
-        print(f"removed {name}" + (f" (profile kept at {profile}; use --purge to delete it)" if profile.exists() else ""))
+        print(f"removed {name} (last app on the shared profile; profile deleted)")
+        return
+    print(f"removed {name}")
+    if args.purge or profile.exists():
+        host = urllib.parse.urlsplit(app["url"]).hostname or app["url"]
+        print(f"  the shared profile is still used by: {', '.join(others) or '-'}")
+        print(f"  to clear {host}'s login/data only, open site settings and delete it there:")
+        print(f"    {find_browser()} --user-data-dir={profile} chrome://settings/content/all?searchSubpage={host}")
 
 
 def cmd_open(args) -> None:
@@ -413,7 +443,9 @@ def cmd_open(args) -> None:
     if not desktop_path(args.name).exists():
         sync(fetch_missing_icons=False)
 
-    profile = PROFILES_DIR / args.name
+    # With the shared profile, a second launch is handed to the already-running
+    # Chromium and just opens another --app window (no new browser instance).
+    profile = profile_for(args.name, app)
     profile.mkdir(parents=True, exist_ok=True)
     cmd = [
         find_browser(),
@@ -440,6 +472,8 @@ def cmd_list(args) -> None:
             "app_id": app_id_for(app["url"]),
             "desktop": str(desktop_path(name)),
             "source": app["source"],
+            "profile": str(profile_for(name, app)),
+            "isolated": bool(app.get("isolated")),
             "running": win is not None,
             "window_id": win["id"] if win else None,
         })
@@ -483,11 +517,14 @@ def main() -> None:
     a.add_argument("--icon", help="icon file path or image URL (default: auto-fetch)")
     a.add_argument("--no-icon", action="store_true", help="skip icon fetching")
     a.add_argument("-f", "--force", action="store_true", help="replace an existing app")
+    a.add_argument("--isolated", action="store_true",
+                   help="give this app its own Chromium profile (e.g. a second account on the same site)")
     a.set_defaults(func=cmd_add)
 
     r = sub.add_parser("remove", aliases=["rm"], help="remove a web app's launcher")
     r.add_argument("name")
-    r.add_argument("--purge", action="store_true", help="also delete its Chromium profile (logs you out)")
+    r.add_argument("--purge", action="store_true",
+                   help="delete login data: an isolated app's profile, or the shared profile if no app uses it anymore")
     r.set_defaults(func=cmd_remove)
 
     o = sub.add_parser("open", help="focus the app's window, or launch it")
