@@ -72,6 +72,11 @@ def main():
         help="Radius relation between container and windows: 'shared' (1:1) or 'concentric' (outer = inner + gap)",
     )
     parser.add_argument(
+        "--opacity",
+        type=float,
+        help="Chassis opacity between 0.0 and 1.0 (default: 0.92)",
+    )
+    parser.add_argument(
         "--list",
         action="store_true",
         help="List available base variants and current active settings",
@@ -113,6 +118,8 @@ def main():
                 geometry["border_radius"] = saved_state["border_radius"]
             if "radius_mode" in saved_state:
                 geometry["radius_mode"] = saved_state["radius_mode"]
+            if "chassis_opacity" in saved_state:
+                geometry["chassis_opacity"] = saved_state["chassis_opacity"]
         except Exception:
             pass
 
@@ -126,6 +133,7 @@ def main():
         print(f"Active Base:    {active.get('base')}")
         print(f"Active Accent:  {active.get('accent')}")
         print(f"Border Radius:  {geometry.get('border_radius', 16)}px (mode: {geometry.get('radius_mode', 'shared')})")
+        print(f"Chassis Opacity: {geometry.get('chassis_opacity', 0.92)}")
         print("\nAvailable Dark Base Variants:")
         for k, v in bases.items():
             print(f"  • {k:8} - {v.get('name')} (bg: {v.get('background')})")
@@ -155,12 +163,19 @@ def main():
     if args.radius_mode:
         geometry["radius_mode"] = args.radius_mode
 
+    if args.opacity is not None:
+        if not (0.0 <= args.opacity <= 1.0):
+            print("Error: Opacity must be between 0.0 and 1.0", file=sys.stderr)
+            sys.exit(1)
+        geometry["chassis_opacity"] = args.opacity
+
     # 4. Save active runtime state into ~/.cache/theme/state.json (NEVER touches git-tracked colors.json)
     state = {
         "base": active.get("base", "minimal"),
         "accent": active.get("accent", "#e0e0e0"),
         "border_radius": geometry.get("border_radius", 16),
         "radius_mode": geometry.get("radius_mode", "shared"),
+        "chassis_opacity": geometry.get("chassis_opacity", 0.92),
     }
     with open(STATE_JSON, "w") as f:
         json.dump(state, f, indent=2)
@@ -348,6 +363,7 @@ format = "[$all_status$ahead_behind]($style)"
         "container_radius": container_radius,
         "outer_padding": outer_pad,
         "sidebar_width": side_width,
+        "chassis_opacity": geometry.get("chassis_opacity", 0.92),
         "gaps": gaps,
     }
     with open(os.path.join(CACHE_DIR, "theme.json"), "w") as f:
@@ -440,6 +456,27 @@ format = "[$all_status$ahead_behind]($style)"
         f.write(fastfetch_jsonc)
 
     print(f"Applied theme: Base='{current_base_key}' ({base.get('name')}), Accent='{accent}', Radius={window_radius}px (container={container_radius}px) -> {CACHE_DIR}")
+
+    # 7. Graceful IPC reload for QuickShell and Niri
+    try:
+        subprocess.run(
+            ["qs", "ipc", "call", "theme", "reload"],
+            check=False,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+    except Exception:
+        pass
+
+    try:
+        subprocess.run(
+            ["niri", "msg", "action", "load-config-file"],
+            check=False,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+    except Exception:
+        pass
 
 if __name__ == "__main__":
     main()

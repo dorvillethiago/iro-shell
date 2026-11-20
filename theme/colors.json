@@ -9,6 +9,7 @@
     "concentric_padding": 0,
     "outer_padding": 14,
     "sidebar_width": 50,
+    "chassis_opacity": 0.92,
     "gaps": 16
   },
   "bases": {

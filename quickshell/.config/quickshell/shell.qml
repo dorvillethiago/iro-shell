@@ -10,9 +10,23 @@ ShellRoot {
     // Reactive Theme Connection (reloads on ~/.cache/theme/theme.json changes)
     FileView {
         id: themeFile
-        path: "file://" + Quickshell.env("HOME") + "/.cache/theme/theme.json"
+        path: Quickshell.env("HOME") + "/.cache/theme/theme.json"
         watchChanges: true
-        onFileChanged: Quickshell.reload()
+        blockLoading: true
+        onFileChanged: {
+            themeFile.reload();
+            Quickshell.reload();
+        }
+    }
+
+    // Direct IPC endpoint for external scripts (e.g. apply.py)
+    IpcHandler {
+        target: "theme"
+
+        function reload(): void {
+            themeFile.reload();
+            Quickshell.reload();
+        }
     }
 
     Component.onCompleted: {
@@ -33,6 +47,7 @@ ShellRoot {
                 "window_radius": 16,
                 "outer_padding": 14,
                 "sidebar_width": 50,
+                "chassis_opacity": 0.92,
                 "background": "#111111",
                 "border": "#2a2a2a",
                 "accent": "#e0e0e0"
@@ -88,6 +103,7 @@ ShellRoot {
             screen: modelData
             color: "transparent"
             exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.namespace: "shell-chassis"
 
             anchors {
                 top: true
@@ -104,6 +120,11 @@ ShellRoot {
             readonly property int cutoutW: Math.max(100, width - cutoutX - pad)
             readonly property int cutoutH: Math.max(100, height - pad * 2)
             readonly property int cornerR: root.themeData.container_radius ?? 16
+            readonly property real chassisOpacity: root.themeData.chassis_opacity ?? 0.92
+            readonly property color chassisBg: {
+                let base = Qt.color(root.themeData.background ?? "#111111");
+                return Qt.rgba(base.r, base.g, base.b, chassisOpacity);
+            }
 
             // 1. The Solid Chassis (#111111) with the Hollow Desktop Cutout
             Shape {
@@ -111,7 +132,7 @@ ShellRoot {
                 anchors.fill: parent
 
                 ShapePath {
-                    fillColor: root.themeData.background ?? "#111111"
+                    fillColor: win.chassisBg
                     strokeColor: "transparent"
                     fillRule: ShapePath.OddEvenFill
 
@@ -185,6 +206,14 @@ ShellRoot {
             }
 
             mask: Region {
+                item: maskRoot
+                Region {
+                    item: maskCutout
+                    intersection: Intersection.Subtract
+                }
+            }
+
+            BackgroundEffect.blurRegion: Region {
                 item: maskRoot
                 Region {
                     item: maskCutout
