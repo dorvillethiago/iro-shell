@@ -212,3 +212,41 @@ Process {
 }
 ```
 This ensures workspaces on the 4K TV and Ultrawide monitor are rendered exclusively on their respective physical screens.
+
+---
+
+## 6. Modular Component Architecture & Audio Visualizer
+
+To prevent `shell.qml` from growing into an unwieldy monolith, the chassis is partitioned into modular, single-responsibility QML components registered via `components/qmldir`:
+
+```text
+quickshell/.config/quickshell/
+├── shell.qml               # Top-level shell root & screen variant assembly
+├── components/             # Reusable UI & subsystem components
+│   ├── qmldir              # QML module export definitions
+│   ├── Spacers.qml         # 4-sided transparent layer-shell exclusive zones
+│   ├── ChassisCutout.qml   # OddEvenFill shape cutting the desktop viewport
+│   ├── KanjiLauncher.qml   # Top Kanji launcher button
+│   ├── Workspaces.qml      # Dynamic Niri workspace pills with morph animation
+│   ├── AudioVisualizer.qml # Live 4-band PipeWire audio spectrum visualizer
+│   ├── VerticalClock.qml   # HH over MM stacked vertical clock
+│   └── ActionCluster.qml   # Radial Theme, Settings, and Power action buttons
+└── scripts/
+    └── audio-spectrum.py   # Low-overhead PipeWire monitor GStreamer pipeline
+```
+
+### 6.1 Audio Visualizer Architecture
+Rather than requiring heavyweight C++ plugins or unmaintained external packages, the audio visualizer utilizes GStreamer with PipeWire's default monitor audio sink:
+
+1. **GStreamer Spectrum Streamer (`scripts/audio-spectrum.py`)**:
+   ```python
+   pulsesrc device=@DEFAULT_MONITOR@ ! audioconvert ! audioresample ! spectrum bands=4 threshold=-55 interval=40000000 ! fakesink
+   ```
+   Outputs 4 normalized floats `[0.00 - 1.00]` representing bass, low-mid, mid-high, and treble on `stdout` every 40ms (~25 FPS).
+2. **QML Consumer (`components/AudioVisualizer.qml`)**:
+   Spawns `audio-spectrum.py` via `Quickshell.Io.Process` and consumes lines via `SplitParser`.
+3. **Smooth Visual Dynamics**:
+   - **Vertical Bars**: 4 vertical pill bars (3px width, 2.5px gap; 19.5px total width) side-by-side, perfectly centered above the clock.
+   - **Auto-Hide When Inactive**: Fades completely to `opacity: 0` (`visible: false`) when silence is detected for 800ms, preserving clean negative space in the chassis without shifting adjacent widgets.
+   - **Active State**: Fades in with `themeData.accent` and bounces up to 18px tall using 65ms `Easing.OutQuad` animations.
+   - **Interaction**: Clicking toggles mute on the default audio sink via `wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle`.
