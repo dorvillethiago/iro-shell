@@ -81,8 +81,8 @@ Text {
     color: root.themeData.accent ?? "#e0e0e0"
     font.family: cjkFont.name
     font.pixelSize: 22
-    font.weight: Font.Black // Maximizes visual presence in dark mode
+    font.weight: 600 // Maximizes visual presence in dark mode
 }
 ```
 
-- Setting `font.weight: Font.Black` ensures the kanji character (**道** - *The Way / Path*) has sufficient optical mass to balance against the workspace pills and clock numbers below it.
+- Setting `font.weight: 600` ensures the kanji character (**道** - *The Way / Path*) has sufficient optical mass to balance against the workspace pills and clock numbers below it.
