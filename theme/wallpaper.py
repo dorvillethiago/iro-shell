@@ -153,6 +153,127 @@ def get_thumbnail(path: str) -> str:
     return path
 
 
+def extract_accent_color(path: str) -> str:
+    """Extracts a harmonious, vibrant UI accent color from a wallpaper or its thumbnail.
+
+    Uses ffmpeg to sample a 48x48 RGB matrix, clusters pixels by hue, and scores clusters
+    by saturation, population, and luminance suitability for dark-mode readability.
+    Returns a normalized hex string (e.g. '#64a0d9' or '#d38c69').
+    """
+    if not path or not os.path.exists(path):
+        return "#90d5ff"
+
+    path = os.path.abspath(os.path.expanduser(path))
+    filename = os.path.basename(path)
+    base_name, ext = os.path.splitext(filename)
+    ext = ext.lower()
+
+    sample_file = path
+    is_video = ext in VIDEO_EXTS
+
+    # If a pre-generated JPEG thumbnail already exists in cache, use it directly (instant, static)
+    thumb_candidate = os.path.join(WALLPAPER_CACHE, f"{filename}.jpg")
+    if os.path.isfile(thumb_candidate) and os.path.getsize(thumb_candidate) > 0:
+        sample_file = thumb_candidate
+        is_video = False
+    elif is_video:
+        # Generate thumbnail or sample from video directly
+        t = get_thumbnail(path)
+        if os.path.isfile(t) and t.endswith((".jpg", ".png", ".jpeg")):
+            sample_file = t
+            is_video = False
+
+    cmd = ["ffmpeg", "-y"]
+    # Only seek into video streams; seeking on still images or single-frame thumbs causes ffmpeg to exit with 0 frames
+    if is_video:
+        cmd.extend(["-ss", "00:00:01"])
+    cmd.extend([
+        "-i",
+        sample_file,
+        "-vframes",
+        "1",
+        "-vf",
+        "scale=48:48",
+        "-f",
+        "rawvideo",
+        "-pix_fmt",
+        "rgb24",
+        "pipe:1",
+    ])
+
+    raw = b""
+    try:
+        res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=4)
+        raw = res.stdout
+    except Exception:
+        raw = b""
+
+    # Fallback 1: if seeking on video yielded nothing, retry from frame 0
+    if len(raw) < 48 * 48 * 3 and is_video:
+        try:
+            cmd_no_ss = ["ffmpeg", "-y", "-i", sample_file, "-vframes", "1", "-vf", "scale=48:48", "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1"]
+            res = subprocess.run(cmd_no_ss, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=4)
+            raw = res.stdout
+        except Exception:
+            raw = b""
+
+    # Fallback 2: if format was unsupported (e.g. webp_anim), check for a sibling file with same prefix
+    if len(raw) < 48 * 48 * 3:
+        clean_prefix = base_name.split("-")[0].lower()
+        if os.path.isdir(WALLPAPER_DIR):
+            for sib in os.listdir(WALLPAPER_DIR):
+                if sib != filename and sib.lower().startswith(clean_prefix) and not sib.endswith(".webp"):
+                    sib_path = os.path.join(WALLPAPER_DIR, sib)
+                    if os.path.isfile(sib_path):
+                        return extract_accent_color(sib_path)
+        return "#90d5ff"
+
+    import colorsys
+    from collections import defaultdict
+    import math
+
+    clusters = defaultdict(list)
+    for i in range(0, len(raw), 3):
+        r, g, b = raw[i], raw[i + 1], raw[i + 2]
+        rf, gf, bf = r / 255.0, g / 255.0, b / 255.0
+        h, l, s = colorsys.rgb_to_hls(rf, gf, bf)
+        _, _, v = colorsys.rgb_to_hsv(rf, gf, bf)
+
+        # Exclude extreme shadow noise (<0.12) and blown-out highlights (>0.95 with low saturation)
+        if v < 0.12 or (l > 0.95 and s < 0.12):
+            continue
+
+        h_bin = round(h * 36) % 36
+        clusters[h_bin].append((r, g, b, h, l, s))
+
+    if not clusters:
+        return "#90d5ff"
+
+    scored = []
+    for h_bin, items in clusters.items():
+        count = len(items)
+        avg_r = sum(x[0] for x in items) / count
+        avg_g = sum(x[1] for x in items) / count
+        avg_b = sum(x[2] for x in items) / count
+
+        avg_h, avg_l, avg_s = colorsys.rgb_to_hls(avg_r / 255.0, avg_g / 255.0, avg_b / 255.0)
+
+        # Suitability for dark UI theme: peak around 0.55 - 0.75
+        lum_suit = max(0.1, 1.0 - abs(avg_l - 0.65) * 1.4)
+        score = (avg_s ** 1.3) * math.log(count + 1) * lum_suit
+
+        # Target lightness for a luminous, readable accent against dark backgrounds (#000000-#1a1b1e)
+        target_l = max(0.62, min(0.78, avg_l if avg_l >= 0.50 else (avg_l + 0.38)))
+        target_s = max(0.55, min(0.95, avg_s if avg_s >= 0.30 else (avg_s + 0.35)))
+
+        boosted_r, boosted_g, boosted_b = colorsys.hls_to_rgb(avg_h, target_l, target_s)
+        hex_code = f"#{round(boosted_r*255):02x}{round(boosted_g*255):02x}{round(boosted_b*255):02x}"
+        scored.append((score, hex_code))
+
+    scored.sort(key=lambda x: x[0], reverse=True)
+    return scored[0][1] if scored else "#90d5ff"
+
+
 def list_wallpapers_data() -> dict:
     """Returns a structured dictionary of all wallpapers with metadata and active state."""
     active = get_active_wallpaper()
@@ -292,8 +413,22 @@ def set_wallpaper(path: str) -> bool:
     except Exception:
         pass
 
+    # 5. If auto_accent is active in state.json, extract accent and re-theme automatically
+    if state.get("auto_accent", False):
+        try:
+            accent_hex = extract_accent_color(path)
+            apply_py = os.path.join(os.path.dirname(__file__), "apply.py")
+            if os.path.isfile(apply_py):
+                subprocess.run(
+                    ["python3", apply_py, "--accent", accent_hex, "--keep-auto-accent"],
+                    check=False,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                )
+        except Exception as e:
+            print(f"Warning during auto-accent re-theming: {e}", file=sys.stderr)
+
     print(f"Wallpaper set to: {path} (IPC switch: {success})")
-    return success
     return success
 
 
@@ -308,6 +443,7 @@ def main():
     parser.add_argument("--list", action="store_true", help="Output JSON list of available wallpapers")
     parser.add_argument("--set", type=str, help="Set active wallpaper to the specified file path")
     parser.add_argument("--active", action="store_true", help="Print the active wallpaper path")
+    parser.add_argument("--extract-accent", type=str, nargs="?", const="", help="Extract dominant accent color from specified wallpaper (or active if omitted)")
     parser.add_argument("--start", action="store_true", help="Start or restart mpvpaper with IPC socket")
     args = parser.parse_args()
 
@@ -318,6 +454,11 @@ def main():
 
     if args.active:
         print(get_active_wallpaper())
+        return
+
+    if args.extract_accent is not None:
+        target = args.extract_accent if args.extract_accent else get_active_wallpaper()
+        print(extract_accent_color(target))
         return
 
     if args.set:

@@ -302,6 +302,44 @@ Item {
                 }
             }
 
+            // Auto-Accent status pill at top-right of hero banner
+            Rectangle {
+                visible: Boolean(wpPage.themeData.auto_accent)
+                anchors.top: parent.top
+                anchors.right: parent.right
+                anchors.margins: 10
+                height: 18
+                width: autoAccentPillRow.implicitWidth + 14
+                radius: wpPage.badgeRadius > 0 ? 9 : 0
+                color: Qt.rgba(0, 0, 0, 0.65)
+                border.color: wpPage.themeData.accent ?? "#90d5ff"
+                border.width: 1
+
+                Row {
+                    id: autoAccentPillRow
+                    anchors.centerIn: parent
+                    spacing: 4
+
+                    Text {
+                        text: "󰸉"
+                        font.family: wpPage.fontFamily
+                        font.pixelSize: 10
+                        color: wpPage.themeData.accent ?? "#90d5ff"
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+
+                    Text {
+                        text: "AUTO ACCENT"
+                        font.family: wpPage.fontFamily
+                        font.pixelSize: 9
+                        font.bold: true
+                        font.letterSpacing: 0.8
+                        color: wpPage.themeData.accent ?? "#90d5ff"
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
+            }
+
             // Bottom Info: Title & Format Badge
             Row {
                 anchors.bottom: parent.bottom

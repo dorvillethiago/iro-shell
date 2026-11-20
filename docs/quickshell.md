@@ -292,9 +292,13 @@ The wallpaper subsystem manages video and image backgrounds on Wayland without h
   - **Dynamic Media Discovery:** Discovers videos (`.mp4`, `.webm`, `.mkv`) and static images (`.png`, `.jpg`, `.webp`) in `~/Wallpapers`.
   - **Zero-Flicker Live Switching:** Communicates directly with running `mpvpaper` via UNIX domain socket (`/tmp/mpvpaper-socket`) sending `loadfile` JSON commands without restarting the process.
   - **Smart Thumbnail Caching:** Auto-generates video frame thumbnails via `ffmpeg` into `~/.cache/theme/wallpapers/`.
+  - **Dominant Accent Color Extraction:** `extract_accent_color(path)` extracts the dominant vibrant hue via lightweight `ffmpeg` RGB sampling and perceptual hue clustering.
+  - **Auto-Retheming Integration:** When `auto_accent` is active in `state.json`, `set_wallpaper(path)` immediately triggers desktop-wide re-theming (`apply.py --accent <hex> --keep-auto-accent`).
   - **Zero Git Pollution:** Runtime state stored in `~/.cache/theme/state.json` with symlink `~/.cache/theme/active-wallpaper`.
-- **Frontend UI (`components/WallpaperPage.qml`):**
-  - **Hero Preview Banner:** Widescreen preview card showing the active wallpaper with type indicators (`VIDEO • MP4`, `IMAGE • PNG`) and live status badge.
+- **Frontend UI (`components/GeneralPage.qml` & `WallpaperPage.qml`):**
+  - **Auto-Accent Toggle Card (`GeneralPage.qml`):** Dedicated toggle card with `󰸉` icon, title, description, and an iOS/macOS-style sliding toggle switch animated with `Motion.easeSpring`.
+  - **Mode Indicator Badge:** Header displays `AUTO (WALLPAPER)` in the active accent color when enabled or `MANUAL` when disabled.
+  - **Hero Preview Banner (`WallpaperPage.qml`):** Widescreen preview card showing the active wallpaper with type indicators (`VIDEO • MP4`, `IMAGE • PNG`), live status badge, and a top-right `󰸉 AUTO ACCENT` status pill when auto-accent mode is active.
   - **Responsive Gallery Grid:** Scrollable card grid with thumbnail previews, format badges, accent selection ring, and click-to-apply.
   - **Folder Integration:** One-click launcher to open `~/Wallpapers` in Nautilus.
 

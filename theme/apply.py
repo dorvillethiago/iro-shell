@@ -62,6 +62,24 @@ def main():
         help="Custom accent hex color (e.g. '#4ade80', '#e0e0e0', '#38bdf8')",
     )
     parser.add_argument(
+        "--auto-accent",
+        choices=["on", "off", "toggle"],
+        help="Enable or disable automatic accent color extraction from active wallpaper",
+    )
+    parser.add_argument(
+        "--keep-auto-accent",
+        action="store_true",
+        help="Internal flag: preserve auto_accent state when applying an extracted accent color",
+    )
+    parser.add_argument(
+        "--extract-accent",
+        nargs="?",
+        const="",
+        default=None,
+        metavar="PATH",
+        help="Extract and apply dominant accent from active wallpaper or given path",
+    )
+    parser.add_argument(
         "--radius",
         type=int,
         help="Base border radius in pixels (default: 16)",
@@ -125,6 +143,8 @@ def main():
                 geometry["radius_mode"] = saved_state["radius_mode"]
             if "chassis_opacity" in saved_state:
                 geometry["chassis_opacity"] = saved_state["chassis_opacity"]
+            if "auto_accent" in saved_state:
+                active["auto_accent"] = bool(saved_state["auto_accent"])
             if "wallpaper" in saved_state and os.path.exists(saved_state["wallpaper"]):
                 active["wallpaper"] = saved_state["wallpaper"]
         except Exception:
@@ -138,7 +158,7 @@ def main():
     if args.list:
         print("=== Theme Engine Status ===")
         print(f"Active Base:    {active.get('base')}")
-        print(f"Active Accent:  {active.get('accent')}")
+        print(f"Active Accent:  {active.get('accent')} (auto_accent: {active.get('auto_accent', False)})")
         print(f"Border Radius:  {geometry.get('border_radius', 16)}px (mode: {geometry.get('radius_mode', 'shared')})")
         print(f"Chassis Opacity: {geometry.get('chassis_opacity', 0.92)}")
         print("\nAvailable Dark Base Variants:")
@@ -157,9 +177,31 @@ def main():
         try:
             norm_accent = normalize_hex(args.accent)
             active["accent"] = norm_accent
+            if not getattr(args, "keep_auto_accent", False) and not args.auto_accent:
+                active["auto_accent"] = False
         except ValueError as e:
             print(f"Error: {e}", file=sys.stderr)
             sys.exit(1)
+
+    if args.auto_accent:
+        if args.auto_accent == "on":
+            active["auto_accent"] = True
+            import wallpaper as wp_engine
+            wp = active.get("wallpaper") or wp_engine.get_active_wallpaper()
+            active["accent"] = wp_engine.extract_accent_color(wp)
+        elif args.auto_accent == "off":
+            active["auto_accent"] = False
+        elif args.auto_accent == "toggle":
+            active["auto_accent"] = not active.get("auto_accent", False)
+            if active["auto_accent"]:
+                import wallpaper as wp_engine
+                wp = active.get("wallpaper") or wp_engine.get_active_wallpaper()
+                active["accent"] = wp_engine.extract_accent_color(wp)
+
+    if args.extract_accent is not None:
+        import wallpaper as wp_engine
+        wp = args.extract_accent if args.extract_accent else (active.get("wallpaper") or wp_engine.get_active_wallpaper())
+        active["accent"] = wp_engine.extract_accent_color(wp)
 
     if args.radius is not None:
         if args.radius < 0:
@@ -190,6 +232,7 @@ def main():
     state = {
         "base": active.get("base", "minimal"),
         "accent": active.get("accent", "#e0e0e0"),
+        "auto_accent": active.get("auto_accent", False),
         "border_radius": geometry.get("border_radius", 16),
         "radius_mode": geometry.get("radius_mode", "shared"),
         "chassis_opacity": geometry.get("chassis_opacity", 0.92),
@@ -369,6 +412,7 @@ format = "[$all_status$ahead_behind]($style)"
         "foreground_muted": base["foreground_muted"],
         "border": base["border"],
         "accent": accent,
+        "auto_accent": active.get("auto_accent", False),
         "urgent": ansi_norm.get("red", "#e06c75"),
         "border_radius": base_radius,
         "radius_mode": radius_mode,

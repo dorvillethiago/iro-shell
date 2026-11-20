@@ -1,7 +1,8 @@
 {
   "default": {
     "base": "minimal",
-    "accent": "#e0e0e0"
+    "accent": "#e0e0e0",
+    "auto_accent": false
   },
   "geometry": {
     "border_radius": 16,

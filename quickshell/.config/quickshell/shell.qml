@@ -73,6 +73,7 @@ ShellRoot {
                 "background": "#111111",
                 "border": "#2a2a2a",
                 "accent": "#90d5ff",
+                "auto_accent": false,
                 "foreground": "#e0e0e0",
                 "foreground_muted": "#888888",
                 "urgent": "#e06c75"

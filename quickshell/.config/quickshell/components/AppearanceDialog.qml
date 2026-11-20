@@ -381,8 +381,8 @@ PanelWindow {
                 width: parent.width - sidebarPane.width - 1
                 height: parent.height
 
-                // Top Header Row
-                Row {
+                // Top Header Bar
+                Item {
                     id: contentHeader
                     anchors.top: parent.top
                     anchors.left: parent.left
@@ -393,6 +393,8 @@ PanelWindow {
                     // Active Tab Name as Header with subtle transition
                     Text {
                         id: activeTabTitle
+                        anchors.left: parent.left
+                        anchors.verticalCenter: parent.verticalCenter
                         text: {
                             for (let i = 0; i < dialogRoot.tabs.length; i++) {
                                 if (dialogRoot.tabs[i].id === dialogRoot.currentTab)
@@ -404,7 +406,6 @@ PanelWindow {
                         font.pixelSize: 16
                         font.bold: true
                         color: dialogRoot.themeData.foreground ?? "#ffffff"
-                        anchors.verticalCenter: parent.verticalCenter
 
                         Behavior on color {
                             ColorAnimation { duration: Motion.durFast }
@@ -419,11 +420,6 @@ PanelWindow {
                             id: titleFadeAnim
                             NumberAnimation { target: activeTabTitle; property: "opacity"; from: 0.35; to: 1.0; duration: Motion.durNormal; easing.type: Motion.easeStandard }
                         }
-                    }
-
-                    Item {
-                        width: 1
-                        height: 1
                     }
 
                     // Close Button ✕

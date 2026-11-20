@@ -63,6 +63,14 @@ python3 ~/dotfiles/theme/apply.py --base oled
 # Change dynamic accent color (any valid 3- or 6-digit hex)
 python3 ~/dotfiles/theme/apply.py --accent "#90d5ff"
 
+# Toggle or set wallpaper-driven auto accent mode
+python3 ~/dotfiles/theme/apply.py --auto-accent on      # Automatically derive accent on wallpaper switch
+python3 ~/dotfiles/theme/apply.py --auto-accent off     # Manual accent color selection
+python3 ~/dotfiles/theme/apply.py --auto-accent toggle  # Flip state between on and off
+
+# Extract dominant accent color from any image or video wallpaper
+python3 ~/dotfiles/theme/apply.py --extract-accent ~/Wallpapers/Tree-Still.png
+
 # Adjust corner radius across the system
 python3 ~/dotfiles/theme/apply.py --radius 16
 
@@ -112,6 +120,29 @@ The engine supports two distinct aesthetic relationships between tiled windows a
    $$R_{\text{container}} = R_{\text{window}} + \text{Padding}$$
    - Outer container curve is mathematically concentric to the inner window curve.
    - Ideal when windows maintain a consistent outer gap from the chassis, creating a nested concentric frame.
+
+### 4.3 Dominant Wallpaper Accent Extraction Algorithm
+When `auto_accent` is active, changing wallpapers triggers automatic palette extraction implemented in [theme/wallpaper.py](file:///home/dorville/dotfiles/theme/wallpaper.py):
+
+1. **Dependency-Free Raw Pixel Sampling**:
+   Instead of pulling heavy Python dependencies (`numpy`, `PIL`, `cv2`), `wallpaper.py` samples a $48 \times 48$ RGB frame directly from video or still wallpapers via `ffmpeg`:
+   ```bash
+   ffmpeg -ss 00:00:01 -i <file> -vframes 1 -vf scale=48:48 -f rawvideo -pix_fmt rgb24 pipe:1
+   ```
+   This takes $<50\text{ms}$ and works identically on `.mp4`, `.webm`, `.png`, and `.webp`.
+
+2. **Perceptual Hue Clustering & Scoring**:
+   - Each pixel is converted from RGB to HSL.
+   - Low-chroma backgrounds ($S < 0.16$) and extreme luminances ($L < 0.08$ or $L > 0.92$) are discarded to prevent murky darks or washed-out whites from dominating.
+   - Pixels are grouped into 36 hue bins ($10^\circ$ slices).
+   - Candidate bins are scored by balancing saturation and log-frequency with a luminance suitability curve centered at $L = 0.50$:
+     $$\text{Score} = (S_{\text{avg}}^{1.3}) \times \ln(N + 1) \times (1.0 - 0.7 \times |L_{\text{avg}} - 0.50|)$$
+
+3. **Dark-Theme Accent Calibration**:
+   Raw dominant colors are often too dark to serve as interactive UI accents on `#111111` or `#1a1b1e` chassis backgrounds. The extracted color is adjusted:
+   - Lightness is mapped to the optimal dark-theme UI range: $L \in [0.62, 0.78]$.
+   - Saturation is boosted to ensure punchiness: $S = \max(0.55, S_{\text{avg}})$.
+   - The calibrated HSL is converted back to hex and applied system-wide.
 
 ---
 
