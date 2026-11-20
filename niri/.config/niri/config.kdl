@@ -60,8 +60,12 @@ input {
     mouse {
         // off
         // natural-scroll
-        // accel-speed 0.2
-        // accel-profile "flat"
+        // Windows-like "Enhance pointer precision": pointer speed scales with
+        // how fast the mouse moves. libinput's "adaptive" curve is the closest
+        // match (niri has no custom curves). accel-speed ranges -1.0..1.0;
+        // 0.0 is the libinput baseline, raise it for a faster pointer.
+        accel-profile "adaptive"
+        accel-speed 0.2
         // scroll-method "no-scroll"
     }
 
