@@ -39,6 +39,14 @@ alias ll='ls -la'
 alias grep='grep --color=auto'
 alias neofetch='fastfetch'
 
+# Node Version Manager (nvm)
+# The nvm installer only patches ~/.bashrc (login shell is bash), but
+# Alacritty launches zsh, so nvm must be loaded here too. No-op if nvm
+# isn't installed. See docs/zsh.md.
+export NVM_DIR="$HOME/.nvm"
+[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+[ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"
+
 # Display modern system fetch on terminal launch
 if [[ -o interactive ]] && command -v fastfetch >/dev/null 2>&1; then
     fastfetch

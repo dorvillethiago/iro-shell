@@ -31,7 +31,8 @@ Managed with **GNU Stow**:
 │   ├── theme-engine.md        # Central theme engine architecture
 │   ├── quickshell.md          # Hardware chassis, layer-shell spacers & QML gotchas
 │   ├── niri-compositor.md     # Multi-monitor setup & window management
-│   └── fonts-and-glyphs.md    # Typography, Nerd Fonts & Japanese CJK guide
+│   ├── fonts-and-glyphs.md    # Typography, Nerd Fonts & Japanese CJK guide
+│   └── zsh.md                 # Shell setup, stow conflicts & nvm loading
 ├── fastfetch/
 │   └── .config/fastfetch/config.jsonc
 ├── fuzzel/
@@ -63,6 +64,7 @@ Comprehensive architecture guides, tricky gotchas, and guidelines for maintainer
 - 🖥️ **[QuickShell Chassis](file:///home/dorville/dotfiles/docs/quickshell.md):** Optical cutout illusion, input mask click-through, and layer-shell spacers.
 - 🪟 **[Niri Compositor](file:///home/dorville/dotfiles/docs/niri-compositor.md):** Dual-monitor scaling (4K TV above Ultrawide) and window layout rules.
 - 🔤 **[Fonts & Glyphs](file:///home/dorville/dotfiles/docs/fonts-and-glyphs.md):** Fedora Nerd Font installation, CJK `.ttc` handling, and Japanese kanji rendering.
+- 🐚 **[Zsh Shell](file:///home/dorville/dotfiles/docs/zsh.md):** Bash-login vs zsh-terminal split, stowing `.zshrc`, and loading nvm/Node.
 
 ---
 
@@ -72,8 +74,10 @@ To link all configurations into `$HOME`:
 
 ```bash
 cd ~/dotfiles
-stow --target=$HOME niri alacritty fastfetch fuzzel gtk quickshell
+stow --target=$HOME niri alacritty fastfetch fuzzel gtk quickshell zsh
 ```
+
+If stow reports a conflict for `.zshrc`, a plain (non-symlinked) `~/.zshrc` already exists. See [Zsh Shell](file:///home/dorville/dotfiles/docs/zsh.md) for how to resolve it.
 
 To unlink a package:
 ```bash
