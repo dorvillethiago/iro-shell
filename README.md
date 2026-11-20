@@ -32,7 +32,8 @@ Managed with **GNU Stow**:
 │   ├── quickshell.md          # Hardware chassis, layer-shell spacers & QML gotchas
 │   ├── niri-compositor.md     # Multi-monitor setup & window management
 │   ├── fonts-and-glyphs.md    # Typography, Nerd Fonts & Japanese CJK guide
-│   └── zsh.md                 # Shell setup, stow conflicts & nvm loading
+│   ├── zsh.md                 # Shell setup, stow conflicts & nvm loading
+│   └── webapps.md             # `webapp` tool: Chromium app windows, registry, app-ids
 ├── fastfetch/
 │   └── .config/fastfetch/config.jsonc
 ├── fuzzel/
@@ -48,6 +49,9 @@ Managed with **GNU Stow**:
 ├── theme/
 │   ├── colors.json            # Central design tokens / Single Source of Truth
 │   └── apply.py               # Generates ~/.cache/theme/ runtime colors
+├── webapps/
+│   ├── .config/webapps/defaults.json  # Default web apps (WhatsApp, Notion), read-only
+│   └── .local/bin/webapp          # Web app manager CLI
 ├── zsh/
 │   └── .zshrc                 # Minimal Zsh config with Starship & plugins
 └── README.md
@@ -65,6 +69,7 @@ Comprehensive architecture guides, tricky gotchas, and guidelines for maintainer
 - 🪟 **[Niri Compositor](file:///home/dorville/dotfiles/docs/niri-compositor.md):** Dual-monitor scaling (4K TV above Ultrawide) and window layout rules.
 - 🔤 **[Fonts & Glyphs](file:///home/dorville/dotfiles/docs/fonts-and-glyphs.md):** Fedora Nerd Font installation, CJK `.ttc` handling, and Japanese kanji rendering.
 - 🐚 **[Zsh Shell](file:///home/dorville/dotfiles/docs/zsh.md):** Bash-login vs zsh-terminal split, stowing `.zshrc`, and loading nvm/Node.
+- 🌐 **[Web Apps](file:///home/dorville/dotfiles/docs/webapps.md):** `webapp` CLI for WhatsApp Web & co. as Chromium app windows, Fuzzel launchers, Niri app-ids.
 
 ---
 
@@ -75,6 +80,8 @@ To link all configurations into `$HOME`:
 ```bash
 cd ~/dotfiles
 stow --target=$HOME niri alacritty fastfetch fuzzel gtk quickshell zsh
+stow --no-folding --target=$HOME webapps   # see docs/webapps.md
+webapp sync   # generate launchers for the default web apps
 ```
 
 If stow reports a conflict for `.zshrc`, a plain (non-symlinked) `~/.zshrc` already exists. See [Zsh Shell](file:///home/dorville/dotfiles/docs/zsh.md) for how to resolve it.

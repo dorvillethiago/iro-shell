@@ -1,0 +1,516 @@
+#!/usr/bin/env python3
+"""webapp - run websites (WhatsApp Web, etc.) as standalone Chromium app windows.
+
+Each web app gets:
+  * its own Chromium profile   (~/.local/share/webapps/profiles/<name>/)  -> separate logins
+  * a desktop entry            (~/.local/share/applications/webapp-<name>.desktop) -> shows in Fuzzel
+  * an icon                    (~/.local/share/webapps/icons/<name>.<ext>)
+
+Registry (merged, user wins):
+  ~/.config/webapps/defaults.json      git-tracked defaults (stowed from ~/dotfiles/webapps), never written
+  ~/.local/share/webapps/apps.json     runtime state written by `add` / `remove`
+
+See ~/dotfiles/docs/webapps.md.
+"""
+
+from __future__ import annotations
+
+import argparse
+import html.parser
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+HOME = Path.home()
+XDG_CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", HOME / ".config"))
+XDG_DATA = Path(os.environ.get("XDG_DATA_HOME", HOME / ".local/share"))
+
+DEFAULTS_FILE = XDG_CONFIG / "webapps/defaults.json"
+STATE_DIR = XDG_DATA / "webapps"
+STATE_FILE = STATE_DIR / "apps.json"
+PROFILES_DIR = STATE_DIR / "profiles"
+ICONS_DIR = STATE_DIR / "icons"
+DESKTOP_DIR = XDG_DATA / "applications"
+DESKTOP_PREFIX = "webapp-"
+
+BROWSER_CANDIDATES = ("chromium-browser", "chromium", "google-chrome-stable", "google-chrome", "brave-browser")
+USER_AGENT = (
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+)
+NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+
+
+# --------------------------------------------------------------------------- helpers
+
+def die(msg: str, code: int = 1) -> "None":
+    print(f"webapp: {msg}", file=sys.stderr)
+    sys.exit(code)
+
+
+def warn(msg: str) -> None:
+    print(f"webapp: {msg}", file=sys.stderr)
+
+
+def read_json(path: Path) -> dict:
+    try:
+        with path.open() as f:
+            data = json.load(f)
+    except FileNotFoundError:
+        return {}
+    except json.JSONDecodeError as e:
+        die(f"invalid JSON in {path}: {e}")
+    return data if isinstance(data, dict) else {}
+
+
+def write_state(apps: dict) -> None:
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    tmp = STATE_FILE.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps({"apps": apps}, indent=2, sort_keys=True) + "\n")
+    tmp.replace(STATE_FILE)
+
+
+def find_browser() -> str:
+    override = os.environ.get("WEBAPP_BROWSER")
+    if override:
+        return override
+    for name in BROWSER_CANDIDATES:
+        path = shutil.which(name)
+        if path:
+            return path
+    die("no Chromium-based browser found (install chromium, or set WEBAPP_BROWSER)")
+    return ""  # unreachable
+
+
+def self_path() -> str:
+    """Absolute path for Exec= lines; niri/fuzzel may not have ~/.local/bin on PATH."""
+    stowed = HOME / ".local/bin/webapp"
+    return str(stowed if stowed.exists() else Path(__file__).resolve())
+
+
+def normalize_url(url: str) -> str:
+    if "://" not in url:
+        url = "https://" + url
+    parts = urllib.parse.urlsplit(url)
+    host = parts.hostname or ""
+    if parts.scheme not in ("http", "https") or not host:
+        die(f"invalid URL: {url}")
+    if "." not in host and host != "localhost" and ":" not in host:
+        die(f"invalid URL: {url} (host '{host}' has no domain)")
+    return url
+
+
+def app_id_for(url: str) -> str:
+    """Wayland app_id Chromium assigns to an --app=URL window.
+
+    Chromium: name = host + "_" + path; app_id = "chrome-" + name with "/" -> "_" + "-" + profile.
+    Each web app has its own --user-data-dir, so the profile is always "Default".
+    e.g. https://web.whatsapp.com -> chrome-web.whatsapp.com__-Default
+    """
+    parts = urllib.parse.urlsplit(url)
+    name = f"{parts.hostname or ''}_{parts.path or '/'}"
+    return "chrome-" + name.replace("/", "_") + "-Default"
+
+
+# --------------------------------------------------------------------------- registry
+
+def load_apps(include_removed: bool = False) -> dict[str, dict]:
+    """Merge defaults + user state. Returns {name: {title, url, icon?, source}}."""
+    defaults = read_json(DEFAULTS_FILE).get("apps", {})
+    user = read_json(STATE_FILE).get("apps", {})
+    merged: dict[str, dict] = {}
+    for name, entry in defaults.items():
+        merged[name] = {**entry, "source": "default"}
+    for name, entry in user.items():
+        if entry.get("removed"):
+            if include_removed:
+                merged[name] = {**merged.get(name, {}), **entry, "source": "user"}
+            else:
+                merged.pop(name, None)
+            continue
+        merged[name] = {**merged.get(name, {}), **entry, "source": "user" if name not in defaults else "default+user"}
+    return merged
+
+
+def get_app(name: str) -> dict:
+    apps = load_apps()
+    if name not in apps:
+        die(f"unknown web app '{name}' (see: webapp list)")
+    return apps[name]
+
+
+# --------------------------------------------------------------------------- icons
+
+class _IconParser(html.parser.HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.icons: list[tuple[int, str]] = []  # (priority, href)
+        self.manifest: str | None = None
+
+    def handle_starttag(self, tag, attrs):
+        if tag != "link":
+            return
+        a = {k.lower(): (v or "") for k, v in attrs}
+        rel = a.get("rel", "").lower().split()
+        href = a.get("href")
+        if not href:
+            return
+        if "manifest" in rel:
+            self.manifest = href
+        elif "apple-touch-icon" in rel:
+            self.icons.append((3, href))
+        elif "icon" in rel:
+            sizes = a.get("sizes", "")
+            big = any(int(s.split("x")[0]) >= 96 for s in sizes.split() if re.match(r"^\d+x\d+$", s))
+            prio = 2 if (big or href.lower().endswith(".svg")) else 1
+            self.icons.append((prio, href))
+
+
+def _fetch(url: str, limit: int = 2_000_000) -> tuple[bytes, str]:
+    # Some sites (e.g. WhatsApp) answer 400 unless the request looks like a real browser navigation.
+    req = urllib.request.Request(url, headers={
+        "User-Agent": USER_AGENT,
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/png,image/svg+xml,*/*;q=0.8",
+        "Accept-Language": "en-US,en;q=0.9",
+        "Sec-Fetch-Mode": "navigate",
+        "Sec-Fetch-Dest": "document",
+        "Sec-Fetch-Site": "none",
+    })
+    with urllib.request.urlopen(req, timeout=10) as r:
+        return r.read(limit), r.headers.get_content_type()
+
+
+def _png_from_ico(data: bytes) -> bytes | None:
+    """Return the largest PNG-encoded image embedded in an .ico, if any (BMP entries are skipped)."""
+    if len(data) < 6 or data[:4] != b"\x00\x00\x01\x00":
+        return None
+    best, best_size = None, -1
+    for i in range(int.from_bytes(data[4:6], "little")):
+        e = data[6 + 16 * i: 22 + 16 * i]
+        if len(e) < 16:
+            break
+        size = e[0] or 256
+        length, offset = int.from_bytes(e[8:12], "little"), int.from_bytes(e[12:16], "little")
+        img = data[offset:offset + length]
+        if img.startswith(b"\x89PNG") and size > best_size:
+            best, best_size = img, size
+    return best
+
+
+def _normalize_icon(content_type: str, data: bytes) -> tuple[str, bytes] | None:
+    """Return (ext, bytes) for formats launchers render reliably (PNG/SVG), else None."""
+    if data.startswith(b"\x89PNG"):
+        return "png", data
+    head = data[:512].lstrip().lower()
+    if content_type == "image/svg+xml" or head.startswith(b"<svg") or (head.startswith(b"<?xml") and b"<svg" in data[:2048].lower()):
+        return "svg", data
+    png = _png_from_ico(data)
+    if png:
+        return "png", png
+    return None  # webp / BMP-only .ico / etc.
+
+
+def _icon_candidates(url: str) -> list[str]:
+    cands: list[tuple[int, str]] = []
+    try:
+        body, ctype = _fetch(url)
+        if ctype == "text/html":
+            p = _IconParser()
+            p.feed(body.decode("utf-8", "replace"))
+            cands += [(prio, urllib.parse.urljoin(url, h)) for prio, h in p.icons]
+            if p.manifest:
+                murl = urllib.parse.urljoin(url, p.manifest)
+                try:
+                    mdata, _ = _fetch(murl)
+                    for icon in json.loads(mdata).get("icons", []):
+                        size = max((int(s.split("x")[0]) for s in icon.get("sizes", "").split() if "x" in s), default=0)
+                        if icon.get("src"):
+                            cands.append((4 if size >= 128 else 2, urllib.parse.urljoin(murl, icon["src"])))
+                except (urllib.error.URLError, ValueError, OSError):
+                    pass
+    except (urllib.error.URLError, OSError, ValueError):
+        pass
+    cands.sort(key=lambda c: -c[0])
+    host = urllib.parse.urlsplit(url).hostname or ""
+    # last resort: Google's favicon service (sends the domain name to Google).
+    # It 404s for some subdomains (web.whatsapp.com), so also try parent domains.
+    labels = host.split(".")
+    domains = [".".join(labels[i:]) for i in range(max(len(labels) - 1, 1))]
+    return [c[1] for c in cands] + [
+        urllib.parse.urljoin(url, "/apple-touch-icon.png"),
+        urllib.parse.urljoin(url, "/favicon.ico"),
+    ] + [f"https://www.google.com/s2/favicons?domain={urllib.parse.quote(d)}&sz=256" for d in domains]
+
+
+def install_icon(name: str, url: str, source: str | None = None) -> str | None:
+    """Fetch/copy an icon. Returns the stored path, or None."""
+    ICONS_DIR.mkdir(parents=True, exist_ok=True)
+    for old in ICONS_DIR.glob(f"{name}.*"):
+        old.unlink()
+
+    if source and not re.match(r"^https?://", source):
+        src = Path(source).expanduser()
+        if not src.is_file():
+            die(f"icon file not found: {src}")
+        dest = ICONS_DIR / f"{name}{src.suffix.lower() or '.png'}"
+        shutil.copyfile(src, dest)
+        return str(dest)
+
+    for cand in ([source] if source else _icon_candidates(url)):
+        try:
+            data, ctype = _fetch(cand)
+        except (urllib.error.URLError, OSError, ValueError):
+            continue
+        icon = _normalize_icon(ctype, data)
+        if icon and len(icon[1]) > 100:
+            dest = ICONS_DIR / f"{name}.{icon[0]}"
+            dest.write_bytes(icon[1])
+            return str(dest)
+    return None
+
+
+# --------------------------------------------------------------------------- desktop entries
+
+def desktop_path(name: str) -> Path:
+    return DESKTOP_DIR / f"{DESKTOP_PREFIX}{name}.desktop"
+
+
+def icon_for(name: str, app: dict) -> str:
+    if app.get("icon"):
+        return app["icon"]
+    existing = sorted(ICONS_DIR.glob(f"{name}.*"))
+    return str(existing[0]) if existing else "web-browser"
+
+
+def write_desktop(name: str, app: dict) -> None:
+    DESKTOP_DIR.mkdir(parents=True, exist_ok=True)
+    title = app.get("title") or name.capitalize()
+    content = "\n".join([
+        "[Desktop Entry]",
+        "Type=Application",
+        f"Name={title}",
+        f"GenericName=Web App",
+        f"Comment={app['url']}",
+        f"Exec={self_path()} open {name}",
+        f"Icon={icon_for(name, app)}",
+        f"StartupWMClass={app_id_for(app['url'])}",
+        "Categories=Network;WebApp;",
+        "Terminal=false",
+        f"X-WebApp-Name={name}",
+        "",
+    ])
+    desktop_path(name).write_text(content)
+
+
+def sync(fetch_missing_icons: bool = True) -> list[str]:
+    """Make desktop entries match the registry. Returns names written."""
+    apps = load_apps()
+    written = []
+    for name, app in apps.items():
+        if fetch_missing_icons and not app.get("icon") and not any(ICONS_DIR.glob(f"{name}.*")):
+            install_icon(name, app["url"])
+        write_desktop(name, app)
+        written.append(name)
+    # drop entries for apps that no longer exist
+    for f in DESKTOP_DIR.glob(f"{DESKTOP_PREFIX}*.desktop"):
+        n = f.stem[len(DESKTOP_PREFIX):]
+        if n not in apps:
+            f.unlink()
+    return written
+
+
+# --------------------------------------------------------------------------- niri
+
+def niri_windows() -> list[dict]:
+    if not shutil.which("niri") or not os.environ.get("NIRI_SOCKET"):
+        return []
+    try:
+        out = subprocess.run(["niri", "msg", "--json", "windows"], capture_output=True, text=True, timeout=3)
+        return json.loads(out.stdout) if out.returncode == 0 else []
+    except (subprocess.SubprocessError, json.JSONDecodeError, OSError):
+        return []
+
+
+def running_window(app: dict, windows: list[dict] | None = None) -> dict | None:
+    want = app_id_for(app["url"])
+    for w in windows if windows is not None else niri_windows():
+        if w.get("app_id") == want:
+            return w
+    return None
+
+
+# --------------------------------------------------------------------------- commands
+
+def cmd_add(args) -> None:
+    name = args.name.lower()
+    if not NAME_RE.match(name):
+        die("name must be lowercase letters, digits and dashes (e.g. 'whatsapp', 'google-chat')")
+    url = normalize_url(args.url)
+
+    user = read_json(STATE_FILE).get("apps", {})
+    existing = load_apps()
+    if name in existing and not args.force:
+        die(f"'{name}' already exists ({existing[name]['url']}); use --force to replace it")
+
+    for other, app in existing.items():
+        if other != name and app_id_for(app["url"]) == app_id_for(url):
+            warn(f"'{other}' uses the same host/path; both windows will share one app-id")
+
+    entry = {"title": args.title or name.replace("-", " ").title(), "url": url}
+    if not args.no_icon:
+        icon = install_icon(name, url, args.icon)
+        if icon:
+            entry["icon"] = icon
+        else:
+            warn("couldn't fetch an icon; using generic 'web-browser' (retry with --icon PATH|URL)")
+    user[name] = entry
+    write_state(user)
+    write_desktop(name, load_apps()[name])
+    print(f"added {name}: {url}")
+    print(f"  desktop entry: {desktop_path(name)}")
+    print(f"  niri app-id:   {app_id_for(url)}")
+
+
+def cmd_remove(args) -> None:
+    name = args.name
+    defaults = read_json(DEFAULTS_FILE).get("apps", {})
+    user = read_json(STATE_FILE).get("apps", {})
+    if name not in load_apps():
+        die(f"unknown web app '{name}'")
+    if name in defaults:
+        user[name] = {"removed": True}  # tombstone: tracked defaults are never edited
+    else:
+        user.pop(name, None)
+    write_state(user)
+
+    desktop_path(name).unlink(missing_ok=True)
+    for f in ICONS_DIR.glob(f"{name}.*"):
+        f.unlink()
+    profile = PROFILES_DIR / name
+    if args.purge and profile.exists():
+        shutil.rmtree(profile)
+        print(f"removed {name} (profile and login data deleted)")
+    else:
+        print(f"removed {name}" + (f" (profile kept at {profile}; use --purge to delete it)" if profile.exists() else ""))
+
+
+def cmd_open(args) -> None:
+    app = get_app(args.name)
+    if not args.new:
+        win = running_window(app)
+        if win:
+            subprocess.run(["niri", "msg", "action", "focus-window", "--id", str(win["id"])], check=False)
+            return
+
+    # self-heal: make sure the launcher exists (e.g. defaults on a fresh machine)
+    if not desktop_path(args.name).exists():
+        sync(fetch_missing_icons=False)
+
+    profile = PROFILES_DIR / args.name
+    profile.mkdir(parents=True, exist_ok=True)
+    cmd = [
+        find_browser(),
+        f"--user-data-dir={profile}",
+        "--no-first-run",
+        "--no-default-browser-check",
+        f"--app={app['url']}",
+    ]
+    subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                     stderr=subprocess.DEVNULL, start_new_session=True)
+
+
+def cmd_list(args) -> None:
+    apps = load_apps()
+    windows = niri_windows()
+    rows = []
+    for name, app in sorted(apps.items()):
+        win = running_window(app, windows)
+        rows.append({
+            "name": name,
+            "title": app.get("title") or name.capitalize(),
+            "url": app["url"],
+            "icon": icon_for(name, app),
+            "app_id": app_id_for(app["url"]),
+            "desktop": str(desktop_path(name)),
+            "source": app["source"],
+            "running": win is not None,
+            "window_id": win["id"] if win else None,
+        })
+    if args.json:
+        print(json.dumps(rows, indent=2))
+        return
+    if not rows:
+        print("no web apps (add one: webapp add NAME URL)")
+        return
+    w = max(len(r["name"]) for r in rows)
+    for r in rows:
+        dot = "●" if r["running"] else " "
+        print(f"{dot} {r['name']:<{w}}  {r['url']}" + ("  [default]" if r["source"].startswith("default") else ""))
+
+
+def cmd_sync(args) -> None:
+    names = sync(fetch_missing_icons=not args.no_icons)
+    print(f"synced {len(names)} web app(s): {', '.join(names) or '-'}")
+
+
+def cmd_icon(args) -> None:
+    app = get_app(args.name)
+    user = read_json(STATE_FILE).get("apps", {})
+    icon = install_icon(args.name, app["url"], args.source)
+    if not icon:
+        die("couldn't fetch an icon; pass a file path or image URL")
+    user.setdefault(args.name, {})["icon"] = icon
+    write_state(user)
+    write_desktop(args.name, load_apps()[args.name])
+    print(f"icon set: {icon}")
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(prog="webapp", description="Run websites as standalone Chromium app windows.")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    a = sub.add_parser("add", help="register a web app and create its launcher")
+    a.add_argument("name", help="short id: lowercase letters, digits, dashes")
+    a.add_argument("url")
+    a.add_argument("--title", help="display name (default: from name)")
+    a.add_argument("--icon", help="icon file path or image URL (default: auto-fetch)")
+    a.add_argument("--no-icon", action="store_true", help="skip icon fetching")
+    a.add_argument("-f", "--force", action="store_true", help="replace an existing app")
+    a.set_defaults(func=cmd_add)
+
+    r = sub.add_parser("remove", aliases=["rm"], help="remove a web app's launcher")
+    r.add_argument("name")
+    r.add_argument("--purge", action="store_true", help="also delete its Chromium profile (logs you out)")
+    r.set_defaults(func=cmd_remove)
+
+    o = sub.add_parser("open", help="focus the app's window, or launch it")
+    o.add_argument("name")
+    o.add_argument("--new", action="store_true", help="always open a new window")
+    o.set_defaults(func=cmd_open)
+
+    l = sub.add_parser("list", aliases=["ls"], help="list web apps")
+    l.add_argument("--json", action="store_true", help="machine-readable output (for QuickShell)")
+    l.set_defaults(func=cmd_list)
+
+    s = sub.add_parser("sync", help="regenerate launchers from the registry")
+    s.add_argument("--no-icons", action="store_true", help="don't fetch missing icons")
+    s.set_defaults(func=cmd_sync)
+
+    i = sub.add_parser("icon", help="re-fetch or replace an app's icon")
+    i.add_argument("name")
+    i.add_argument("source", nargs="?", help="file path or image URL (default: auto-fetch)")
+    i.set_defaults(func=cmd_icon)
+
+    args = p.parse_args()
+    args.func(args)
+
+
+if __name__ == "__main__":
+    main()

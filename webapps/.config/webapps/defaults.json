@@ -1,0 +1,12 @@
+{
+  "apps": {
+    "notion": {
+      "title": "Notion",
+      "url": "https://www.notion.so"
+    },
+    "whatsapp": {
+      "title": "WhatsApp",
+      "url": "https://web.whatsapp.com"
+    }
+  }
+}

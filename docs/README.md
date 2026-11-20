@@ -14,6 +14,7 @@ Welcome to the internal engineering documentation for **dorville's dotfiles**. T
 | **[niri-compositor.md](file:///home/dorville/dotfiles/docs/niri-compositor.md)** | **Niri Compositor & Multi-Monitor Setup** | Dual-display topology (4K TV above Ultrawide), 1.50 fractional scaling symmetry, window rules, IPC |
 | **[fonts-and-glyphs.md](file:///home/dorville/dotfiles/docs/fonts-and-glyphs.md)** | **Typography, Fonts & Glyphs Guide** | Fedora Nerd Font trap, CJK font installation, variable `.ttc` handling in QML, Japanese kanji rendering |
 | **[zsh.md](file:///home/dorville/dotfiles/docs/zsh.md)** | **Zsh Shell Setup** | Bash login shell vs Alacritty zsh, stowing `.zshrc`, installers that only patch `.bashrc`, nvm/Node loading |
+| **[webapps.md](file:///home/dorville/dotfiles/docs/webapps.md)** | **Web App Manager (`webapp`)** | Chromium `--app` windows, two-layer registry, Wayland app-id derivation, icon fetching, QuickShell JSON interface |
 
 ---
 
@@ -90,6 +91,14 @@ pkill qs && qs &
 # Link all modules to home directory
 cd ~/dotfiles
 stow --target=$HOME alacritty fastfetch fuzzel gtk niri quickshell zsh
+stow --no-folding --target=$HOME webapps   # see docs/webapps.md
+```
+
+### Web Apps:
+```bash
+webapp add NAME URL     # register a site as an app (shows in Fuzzel)
+webapp open NAME        # focus or launch
+webapp list --json      # for QuickShell
 ```
 
 ### Git Inspection:
