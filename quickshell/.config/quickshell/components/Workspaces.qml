@@ -10,8 +10,69 @@ Item {
     property color mutedColor: root.themeData.foreground_muted ?? "#777777"
     property color inactiveColor: "#383838"
 
+    // Motion
+    property int addDuration: 340
+    property int removeDuration: 240
+    property int shiftDuration: 260     // reordering (move-workspace-up/down)
+    property int gap: 10                // space between pills (part of each slot)
+
+    // False until shortly after the first workspace list arrives, so the initial
+    // population doesn't animate. (Qt.callLater is too early: delegates are created
+    // after it runs, so startup pills would still count as "added".)
+    property bool ready: false
+    Timer {
+        id: readyTimer
+        interval: 400
+        onTriggered: wsRoot.ready = true
+    }
+
+    // Size to content so the sidebar can stack the pills directly under the kanji.
+    implicitHeight: wsList.contentHeight
+
     ListModel {
         id: wsModel
+    }
+
+
+    // Diff niri's workspace list into the model *in place* (remove / insert / move
+    // only what changed) so the ListView can animate pills appearing and dying.
+    // Rebuilding the whole model would recreate every delegate and just "pop".
+    function syncModel(myWs) {
+        const newIds = myWs.map(w => w.id);
+
+        // 1. Drop workspaces that no longer exist (back to front keeps indices valid).
+        for (let i = wsModel.count - 1; i >= 0; i--) {
+            if (!newIds.includes(wsModel.get(i).wsId))
+                wsModel.remove(i);
+        }
+
+        // 2. Insert new ones / move reordered ones into place, refresh state.
+        for (let i = 0; i < myWs.length; i++) {
+            const w = myWs[i];
+            const data = {
+                wsId: w.id,
+                wsIdx: w.idx,
+                isActive: w.is_active,
+                isUrgent: w.is_urgent || false
+            };
+            let cur = -1;
+            for (let j = i; j < wsModel.count; j++) {
+                if (wsModel.get(j).wsId === w.id) {
+                    cur = j;
+                    break;
+                }
+            }
+            if (cur === -1) {
+                wsModel.insert(i, data);
+            } else {
+                if (cur !== i)
+                    wsModel.move(cur, i, 1);
+                wsModel.set(i, data);
+            }
+        }
+
+        if (!ready && !readyTimer.running)
+            readyTimer.start();
     }
 
     // Connect to Niri event-stream for dynamic workspace tracking
@@ -24,36 +85,9 @@ Item {
                 try {
                     let evt = JSON.parse(data);
                     if (evt.WorkspacesChanged) {
-                        let allWs = evt.WorkspacesChanged.workspaces;
-                        let myWs = allWs.filter(w => w.output === wsRoot.screenName);
+                        let myWs = evt.WorkspacesChanged.workspaces.filter(w => w.output === wsRoot.screenName);
                         myWs.sort((a, b) => a.idx - b.idx);
-
-                        let match = (wsModel.count === myWs.length);
-                        if (match) {
-                            for (let i = 0; i < myWs.length; i++) {
-                                if (wsModel.get(i).wsId !== myWs[i].id) {
-                                    match = false;
-                                    break;
-                                }
-                            }
-                        }
-
-                        if (!match) {
-                            wsModel.clear();
-                            for (let i = 0; i < myWs.length; i++) {
-                                wsModel.append({
-                                    wsId: myWs[i].id,
-                                    wsIdx: myWs[i].idx,
-                                    isActive: myWs[i].is_active,
-                                    isUrgent: myWs[i].is_urgent || false
-                                });
-                            }
-                        } else {
-                            for (let i = 0; i < myWs.length; i++) {
-                                wsModel.setProperty(i, "isActive", myWs[i].is_active);
-                                wsModel.setProperty(i, "isUrgent", myWs[i].is_urgent || false);
-                            }
-                        }
+                        wsRoot.syncModel(myWs);
                     } else if (evt.WorkspaceActivated) {
                         let actId = evt.WorkspaceActivated.id;
                         let isMine = false;
@@ -79,7 +113,9 @@ Item {
                             }
                         }
                     }
-                } catch (e) {}
+                } catch (e) {
+                    console.warn("Workspaces: bad event:", e);
+                }
             }
         }
     }
@@ -91,56 +127,114 @@ Item {
         command: ["sh", "-c", "niri msg action focus-monitor " + targetScreen + " && niri msg action focus-workspace " + targetWs]
     }
 
-    Column {
-        anchors.centerIn: parent
-        spacing: 10
+    ListView {
+        id: wsList
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        // Viewport taller than the content: ListView only instantiates delegates inside
+        // its visible area, so a pill appended at the end must already be "in view" to
+        // run its appear animation. wsRoot.implicitHeight still reports contentHeight.
+        height: Math.max(contentHeight, 2000)
+        spacing: 0                      // the gap lives inside each slot so it can animate
+        interactive: false
+        model: wsModel
 
-        Repeater {
-            model: wsModel
+        // Reordered workspaces slide to their new position.
+        move: Transition {
+            NumberAnimation { property: "y"; duration: wsRoot.shiftDuration; easing.type: Easing.OutCubic }
+        }
+        moveDisplaced: Transition {
+            NumberAnimation { property: "y"; duration: wsRoot.shiftDuration; easing.type: Easing.OutCubic }
+        }
 
-            Item {
-                required property int wsId
-                required property int wsIdx
-                required property bool isActive
-                required property bool isUrgent
+        // Each pill owns its *slot* (pill + gap). Appearing/dying animates `appear`
+        // 0 <-> 1, which scales the slot height, so the space opens/closes smoothly and
+        // everything below glides instead of jumping (matters when a workspace in the
+        // middle dies); the dot scales and fades with it.
+        delegate: Item {
+            id: wsItem
+            required property int wsId
+            required property int wsIdx
+            required property bool isActive
+            required property bool isUrgent
 
-                width: 28
-                height: pill.height
+            property real appear: 1
+
+            width: ListView.view.width
+            height: Math.max(0, (pill.height + wsRoot.gap) * appear)
+
+            ListView.onAdd: {
+                if (!wsRoot.ready) return;   // initial population: no animation
+                appear = 0;
+                appearAnim.start();
+            }
+            ListView.onRemove: {
+                appearAnim.stop();
+                ListView.delayRemove = true;  // keep the delegate alive while it collapses
+                disappearAnim.start();
+            }
+
+            NumberAnimation {
+                id: appearAnim
+                target: wsItem
+                property: "appear"
+                to: 1
+                duration: wsRoot.addDuration
+                easing.type: Easing.OutBack
+                easing.overshoot: 1.3
+            }
+
+            SequentialAnimation {
+                id: disappearAnim
+                NumberAnimation {
+                    target: wsItem
+                    property: "appear"
+                    to: 0
+                    duration: wsRoot.removeDuration
+                    easing.type: Easing.InOutCubic
+                }
+                PropertyAction { target: wsItem; property: "ListView.delayRemove"; value: false }
+            }
+
+            Rectangle {
+                id: pill
+                width: 9
+                height: wsItem.isActive ? 28 : 10
+                radius: 5
+                anchors.top: parent.top
                 anchors.horizontalCenter: parent.horizontalCenter
+                scale: Math.max(0, wsItem.appear)
+                opacity: Math.max(0, Math.min(1, wsItem.appear * 1.5))
+                color: wsItem.isUrgent ? wsRoot.urgentColor : (wsItem.isActive ? wsRoot.accentColor : (wsMouseArea.containsMouse ? wsRoot.mutedColor : wsRoot.inactiveColor))
 
-                Rectangle {
-                    id: pill
-                    width: 9
-                    height: isActive ? 28 : 10
-                    radius: 5
-                    anchors.centerIn: parent
-                    color: isUrgent ? wsRoot.urgentColor : (isActive ? wsRoot.accentColor : (wsMouseArea.containsMouse ? wsRoot.mutedColor : wsRoot.inactiveColor))
-
-                    Behavior on height {
-                        NumberAnimation {
-                            duration: 220
-                            easing.type: Easing.OutCubic
-                        }
-                    }
-
-                    Behavior on color {
-                        ColorAnimation {
-                            duration: 180
-                        }
+                Behavior on height {
+                    NumberAnimation {
+                        duration: 220
+                        easing.type: Easing.OutCubic
                     }
                 }
 
-                MouseArea {
-                    id: wsMouseArea
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        wsSwitcher.targetWs = String(wsIdx);
-                        wsSwitcher.targetScreen = wsRoot.screenName;
-                        wsSwitcher.running = false;
-                        wsSwitcher.running = true;
+                Behavior on color {
+                    ColorAnimation {
+                        duration: 180
                     }
+                }
+            }
+
+            MouseArea {
+                id: wsMouseArea
+                width: 28
+                height: pill.height
+                anchors.top: parent.top
+                anchors.horizontalCenter: parent.horizontalCenter
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    wsSwitcher.targetWs = String(wsItem.wsIdx);
+                    wsSwitcher.targetScreen = wsRoot.screenName;
+                    wsSwitcher.running = false;
+                    wsSwitcher.running = true;
                 }
             }
         }

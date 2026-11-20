@@ -170,17 +170,37 @@ ShellRoot {
                     fgColor: root.themeData.foreground ?? "#e0e0e0"
                 }
 
-                // Middle: Dynamic Workspaces with smooth pill morph animation
+                // Under the kanji: Dynamic Workspaces with smooth pill morph animation
                 Workspaces {
-                    id: middleSection
+                    id: workspacesSection
                     width: parent.width
                     anchors.top: topSection.bottom
-                    anchors.bottom: bottomSection.top
-                    anchors.margins: 12
+                    anchors.topMargin: 12
                     screenName: win.screen.name
                     accentColor: root.themeData.accent ?? "#e0e0e0"
                     urgentColor: root.themeData.urgent ?? "#e06c75"
                     mutedColor: root.themeData.foreground_muted ?? "#777777"
+                }
+
+                // Middle: icon + vertical name of the app selected on this screen.
+                // Centred on the whole sidebar (stable as workspaces come and go),
+                // clamped between the workspaces and the bottom cluster.
+                FocusedApp {
+                    id: focusedApp
+
+                    readonly property int gap: 24
+                    readonly property int minY: workspacesSection.y + workspacesSection.height + gap
+                    readonly property int maxBottom: bottomSection.y - gap
+
+                    width: parent.width
+                    height: implicitHeight
+                    y: Math.round(Math.max(minY, Math.min((sidebar.height - height) / 2, maxBottom - height)))
+                    maxNameLength: Math.max(0, Math.min(220, maxBottom - minY - iconSize - 10))
+
+                    screenName: win.screen.name
+                    fgColor: root.themeData.foreground ?? "#e0e0e0"
+                    mutedColor: root.themeData.foreground_muted ?? "#888888"
+                    accentColor: root.themeData.accent ?? "#90d5ff"
                 }
 
                 // Bottom: Visualizer, Clock, Divider & Action Icons
