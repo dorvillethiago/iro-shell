@@ -172,7 +172,7 @@ layout {
 // Waybar disabled:
 // spawn-at-startup "waybar"
 
-// Wallpaper daemon (mpvpaper with dynamic IPC control & active wallpaper state)
+// Wallpaper daemon (swww with smooth transition animations & active wallpaper state)
 spawn-at-startup "/home/dorville/dotfiles/theme/wallpaper.py" "--start"
 
 // QuickShell desktop container chassis & sidebar

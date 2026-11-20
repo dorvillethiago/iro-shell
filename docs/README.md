@@ -25,7 +25,7 @@ Welcome to the internal engineering documentation for **dorville's dotfiles**. T
 flowchart TD
     subgraph CompositorTier ["Compositor & Display Layer"]
         Niri["Niri (Scrollable Tiling Compositor)\nDP-2 (4K @ 1.50) + HDMI-A-1 (Ultrawide @ 1.0)"]
-        LiveWallpaper["mpvpaper (WlrLayer.Background)\nTree.mp4 hardware-accelerated video"]
+        LiveWallpaper["swww (WlrLayer.Background)\nSmooth 60fps animated & static wallpaper transitions"]
     end
 
     subgraph ShellTier ["Desktop Shell & Framing Layer"]

@@ -18,7 +18,7 @@
 │ │  Work-    │               HOLLOW CENTER CUTOUT                     │ │
 │ │  space    │        (Region.Subtract passes mouse clicks)           │ │
 │ │  Pills    │                                                        │ │
-│ │           │    • mpvpaper Live Wallpaper visible underneath        │ │
+│ │           │    • swww Animated / Static Wallpaper underneath     │ │
 │ │  Focused  │    • Tiled windows scroll and maximize inside frame    │ │
 │ │  App icon │    • Zero input latency to underlying apps             │ │
 │ │  + name   │                                                        │ │
@@ -287,10 +287,11 @@ Modeled after modern GNOME Settings while adopting the dorville rice chassis aes
 - **Dynamic Header & Tab Strips:** Header title softly fades upon tab changes while the sidebar active indicator pill spring-expands (`18px`) and bounces smoothly into place.
 
 ### 6.4 Wallpaper Layer Architecture (`theme/wallpaper.py` & `WallpaperPage.qml`)
-The wallpaper subsystem manages video and image backgrounds on Wayland without hardcoded paths or git pollution:
+The wallpaper subsystem manages animated and image backgrounds on Wayland without hardcoded paths or git pollution:
 - **Backend Orchestrator (`theme/wallpaper.py`):**
   - **Dynamic Media Discovery:** Discovers videos (`.mp4`, `.webm`, `.mkv`) and static images (`.png`, `.jpg`, `.webp`) in `~/Wallpapers`.
-  - **Zero-Flicker Live Switching:** Communicates directly with running `mpvpaper` via UNIX domain socket (`/tmp/mpvpaper-socket`) sending `loadfile` JSON commands without restarting the process.
+  - **Smooth Transition Animations:** Drives the high-performance `swww-daemon`, rendering transitions (`wipe`, `fade`, `grow`, `wave`, etc.) at 60fps with custom cubic-bezier easing curves.
+  - **Smart Format Resolution:** Transparently maps video/heavy animated files to high-fidelity static counterparts or thumbnails for instant, flicker-free transitions.
   - **Smart Thumbnail Caching:** Auto-generates video frame thumbnails via `ffmpeg` into `~/.cache/theme/wallpapers/`.
   - **Dominant Accent Color Extraction:** `extract_accent_color(path)` extracts the dominant vibrant hue via lightweight `ffmpeg` RGB sampling and perceptual hue clustering.
   - **Auto-Retheming Integration:** When `auto_accent` is active in `state.json`, `set_wallpaper(path)` immediately triggers desktop-wide re-theming (`apply.py --accent <hex> --keep-auto-accent`).

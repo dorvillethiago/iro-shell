@@ -21,28 +21,57 @@ Item {
     // Small pill / button radius
     readonly property int badgeRadius: themeRadius === 0 ? 0 : Math.min(8, Math.round(themeRadius * 0.50))
 
-    // Persistent active path survives modal re-openings and state reloads
-    PersistentProperties {
-        id: wpState
-        property string activePath: ""
+    property var wallpapersList: []
+
+    // -----------------------------------------------------------------------
+    // Active path: reactive from themeData.wallpaper (ground truth from
+    // theme.json), with an *optimistic* local override applied immediately
+    // on click so the UI feels instant without waiting for the script to
+    // finish and theme.json to reload.
+    //
+    // Design rules:
+    //   - themeData.wallpaper is the ONLY persistent source of truth.
+    //   - optimisticPath is set on click and cleared once themeData catches up.
+    //   - No PersistentProperties → no stale data across modal re-openings.
+    // -----------------------------------------------------------------------
+    property string optimisticPath: ""
+
+    readonly property string activePath: {
+        if (optimisticPath !== "") return optimisticPath;
+        const tw = themeData?.wallpaper ?? "";
+        if (tw !== "") return tw;
+        return wallpapersList.length > 0 ? wallpapersList[0].path : "";
     }
 
-    property var wallpapersList: []
+    // Clear optimistic override once the persistent source confirms the change
+    onThemeDataChanged: {
+        const tw = themeData?.wallpaper ?? "";
+        if (optimisticPath !== "" && tw === optimisticPath) {
+            optimisticPath = "";
+        }
+    }
 
     // Static FileView for wallpapers cache (read on init / explicit refresh)
     FileView {
         id: wallpapersFile
         path: Quickshell.env("HOME") + "/.cache/theme/wallpapers.json"
-        watchChanges: false
+        watchChanges: true
         blockLoading: true
+        onFileChanged: {
+            wallpapersFile.reload();
+            wpPage.parseWallpapers();
+        }
     }
 
     // Static FileView for live state (read on init / modal open)
     FileView {
         id: stateFile
         path: Quickshell.env("HOME") + "/.cache/theme/state.json"
-        watchChanges: false
+        watchChanges: true
         blockLoading: true
+        onFileChanged: {
+            stateFile.reload();
+        }
     }
 
     function parseWallpapers(): void {
@@ -50,34 +79,24 @@ Item {
             const data = JSON.parse(wallpapersFile.text());
             if (data && data.wallpapers && data.wallpapers.length > 0) {
                 wpPage.wallpapersList = data.wallpapers;
-                if (data.active && !wpState.activePath) {
-                    wpState.activePath = data.active;
-                }
-            }
-        } catch (e) {}
-    }
-
-    function updateActiveFromState(): void {
-        try {
-            const s = JSON.parse(stateFile.text());
-            if (s && s.wallpaper && s.wallpaper !== wpState.activePath) {
-                wpState.activePath = s.wallpaper;
             }
         } catch (e) {}
     }
 
     // Currently active wallpaper item metadata
     readonly property var activeItem: {
-        const cur = wpState.activePath;
+        const cur = wpPage.activePath;
+        const curBase = cur.split("/").pop();
         for (let i = 0; i < wallpapersList.length; i++) {
             if (wallpapersList[i].path === cur) return wallpapersList[i];
+            if (wallpapersList[i].filename === curBase) return wallpapersList[i];
         }
         return wallpapersList.length > 0 ? wallpapersList[0] : null;
     }
 
     // Subprocess execution for live wallpaper switching
     // Intentionally DOES NOT reload the gallery list on exit:
-    // Wallpaper switching is an instant local state change + mpvpaper IPC socket command.
+    // Wallpaper switching is an instant local state change + swww transition animation.
     // Preserving the card delegates in place guarantees ZERO visual flickering and NO bouncing.
     Process {
         id: setProc
@@ -93,9 +112,6 @@ Item {
                     const res = JSON.parse(line.trim());
                     if (res && res.wallpapers && res.wallpapers.length > 0) {
                         wpPage.wallpapersList = res.wallpapers;
-                        if (res.active && !wpState.activePath) {
-                            wpState.activePath = res.active;
-                        }
                     }
                 } catch (e) {}
             }
@@ -109,8 +125,8 @@ Item {
     }
 
     function selectWallpaper(path): void {
-        if (!path || path === wpState.activePath) return;
-        wpState.activePath = path;  // Single, instant optimistic update in the UI
+        if (!path || path === wpPage.activePath) return;
+        wpPage.optimisticPath = path;  // Instant optimistic UI update
         setProc.command = ["python3", Quickshell.env("HOME") + "/dotfiles/theme/wallpaper.py", "--set", path];
         setProc.running = false;
         setProc.running = true;
@@ -123,7 +139,6 @@ Item {
 
     Component.onCompleted: {
         parseWallpapers();
-        updateActiveFromState();
         if (wpPage.wallpapersList.length === 0) {
             refresh();
         }
@@ -131,13 +146,10 @@ Item {
 
     onVisibleChanged: {
         if (visible) {
-            stateFile.reload();
-            updateActiveFromState();
+            wallpapersFile.reload();
+            parseWallpapers();
             if (wpPage.wallpapersList.length === 0) {
-                parseWallpapers();
-                if (wpPage.wallpapersList.length === 0) {
-                    refresh();
-                }
+                refresh();
             }
         }
     }
@@ -162,25 +174,31 @@ Item {
                 NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
             }
 
-            property string activeThumb: wpPage.activeItem?.thumb ? ("file://" + wpPage.activeItem.thumb) : ""
+            // activeThumb drives the cross-fade. It is a computed string so QML
+            // tracks it as a binding — changes automatically propagate.
+            readonly property string activeThumb: wpPage.activeItem?.thumb ? ("file://" + wpPage.activeItem.thumb) : ""
+
+            // showingA: which buffer is "front". Swapped eagerly (not waiting for
+            // Image.Ready) so a rapid sequence of clicks never leaves a buffer frozen.
             property bool showingA: true
 
             onActiveThumbChanged: {
                 if (!activeThumb) return;
+
+                // First load — seed imageA directly (no transition needed)
                 if (imageA.source.toString() === "") {
                     imageA.source = activeThumb;
                     showingA = true;
                     return;
                 }
+
+                // Eager swap: load into the hidden buffer and immediately flip
+                // visibility so the crossfade animation runs. No statusChanged
+                // equality check → no race condition on fast clicks or cached images.
                 if (showingA) {
                     imageB.source = activeThumb;
+                    showingA = false;
                 } else {
-                    imageA.source = activeThumb;
-                }
-            }
-
-            Component.onCompleted: {
-                if (activeThumb) {
                     imageA.source = activeThumb;
                     showingA = true;
                 }
@@ -200,30 +218,26 @@ Item {
             }
 
             // Dual Cross-Fade Image Layers (Ping-Pong Buffer)
-            // Prevents blank-frame flicker during asynchronous thumbnail transitions
+            // Prevents blank-frame flicker during asynchronous thumbnail transitions.
+            // The swap happens eagerly: showingA is flipped before the image finishes
+            // loading so the Behavior on opacity runs immediately. The hidden buffer
+            // continues loading in the background at opacity 0.
             Image {
                 id: imageA
                 anchors.fill: parent
-                source: heroBanner.activeThumb
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 smooth: true
                 sourceSize.width: 640
                 sourceSize.height: 360
                 opacity: heroBanner.showingA ? 1.0 : 0.0
-                visible: opacity > 0.001
+                visible: true  // always in tree so the layer mask stays active
 
                 Behavior on opacity {
                     NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
                 }
 
-                onStatusChanged: {
-                    if (status === Image.Ready && !heroBanner.showingA && heroBanner.activeThumb === source.toString()) {
-                        heroBanner.showingA = true;
-                    }
-                }
-
-                layer.enabled: visible
+                layer.enabled: opacity > 0.001
                 layer.effect: MultiEffect {
                     maskEnabled: true
                     maskSource: heroMask
@@ -241,19 +255,13 @@ Item {
                 sourceSize.width: 640
                 sourceSize.height: 360
                 opacity: heroBanner.showingA ? 0.0 : 1.0
-                visible: opacity > 0.001
+                visible: true  // always in tree so the layer mask stays active
 
                 Behavior on opacity {
                     NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
                 }
 
-                onStatusChanged: {
-                    if (status === Image.Ready && heroBanner.showingA && heroBanner.activeThumb === source.toString()) {
-                        heroBanner.showingA = false;
-                    }
-                }
-
-                layer.enabled: visible
+                layer.enabled: opacity > 0.001
                 layer.effect: MultiEffect {
                     maskEnabled: true
                     maskSource: heroMask
@@ -545,7 +553,14 @@ Item {
                         width: Math.max(100, Math.floor((galleryFlow.width - 20) / 3))
                         height: 90
 
-                        readonly property bool isSelected: wpCard.modelData.path === wpState.activePath
+                        readonly property bool isSelected: {
+                            const cur = wpPage.activePath;
+                            if (wpCard.modelData.path === cur) return true;
+                            // Basename fallback: handles state.json storing full path
+                            // while wallpapers.json may differ by realpath resolution
+                            const curBase = cur.split("/").pop();
+                            return wpCard.modelData.filename === curBase;
+                        }
 
                         // Card Base Background
                         Rectangle {

@@ -1,19 +1,21 @@
 #!/usr/bin/env python3
 """
 Wallpaper Engine for dorville's dotfiles.
-Handles live wallpaper switching (mpvpaper via UNIX IPC socket),
+Handles live wallpaper transitions (swww daemon with smooth transition animations),
 dynamic discovery from ~/Wallpapers, thumbnail generation, and state persistence.
 Strictly respects the Zero Git Pollution rule: state lives in ~/.cache/theme/
 """
 
 import argparse
+import colorsys
 import json
+import math
 import os
 import shutil
-import socket
 import subprocess
 import sys
 import time
+from collections import defaultdict
 
 WALLPAPER_DIR = os.path.expanduser("~/Wallpapers")
 CACHE_DIR = os.path.expanduser("~/.cache/theme")
@@ -22,10 +24,25 @@ STATE_JSON = os.path.join(CACHE_DIR, "state.json")
 THEME_JSON = os.path.join(CACHE_DIR, "theme.json")
 WALLPAPERS_JSON = os.path.join(CACHE_DIR, "wallpapers.json")
 SYMLINK_PATH = os.path.join(CACHE_DIR, "active-wallpaper")
-SOCKET_PATH = "/tmp/mpvpaper-socket"
 
 VIDEO_EXTS = {".mp4", ".webm", ".mkv", ".mov"}
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
+VALID_TRANSITIONS = {
+    "simple",
+    "fade",
+    "left",
+    "right",
+    "top",
+    "bottom",
+    "wipe",
+    "wave",
+    "grow",
+    "center",
+    "outer",
+    "any",
+    "random",
+    "none",
+}
 
 
 def ensure_dirs():
@@ -315,60 +332,129 @@ def list_wallpapers_data() -> dict:
     return data
 
 
-def send_mpv_command(cmd_list: list) -> bool:
-    """Sends a JSON command to the mpvpaper IPC socket."""
-    if not os.path.exists(SOCKET_PATH):
-        return False
+def resolve_displayable_image(path: str) -> str:
+    """Resolves an image file that swww can display directly without long decoding pauses."""
+    if not path or not os.path.exists(path):
+        return path
+    path = os.path.abspath(os.path.expanduser(path))
+    filename = os.path.basename(path)
+    base_name, ext = os.path.splitext(filename)
+    ext = ext.lower()
+
+    # For videos (.mp4), swww cannot display video containers directly.
+    # Check for static sibling or cached thumbnail.
+    if ext in VIDEO_EXTS:
+        for s_ext in [".png", ".jpg", ".jpeg"]:
+            sib = os.path.join(WALLPAPER_DIR, f"{base_name}{s_ext}")
+            if os.path.isfile(sib):
+                return sib
+        # Check for -Still.png
+        for s_ext in ["-Still.png", "-still.png"]:
+            sib = os.path.join(WALLPAPER_DIR, f"{base_name}{s_ext}")
+            if os.path.isfile(sib):
+                return sib
+        thumb = os.path.join(WALLPAPER_CACHE, f"{filename}.jpg")
+        if os.path.isfile(thumb) and os.path.getsize(thumb) > 0:
+            return thumb
+        return get_thumbnail(path)
+
+    # For heavy animated WebP (>5MB), check for sibling static image to avoid >10s frame decode stalls
+    if ext == ".webp" and os.path.getsize(path) > 5 * 1024 * 1024:
+        for s_ext in ["-Still.png", "-still.png", ".png", ".jpg"]:
+            sib = os.path.join(WALLPAPER_DIR, f"{base_name}{s_ext}")
+            if os.path.isfile(sib):
+                return sib
+
+    return path
+
+
+def ensure_daemon_running() -> bool:
+    """Ensures swww-daemon is running, launching it if necessary."""
     try:
-        sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-        sock.settimeout(0.8)
-        sock.connect(SOCKET_PATH)
-        payload = json.dumps({"command": cmd_list}) + "\n"
-        sock.sendall(payload.encode("utf-8"))
-        sock.close()
-        return True
-    except Exception:
-        return False
-
-
-def switch_wallpaper(path: str) -> bool:
-    """Switches mpvpaper to the new wallpaper via IPC or process restart."""
-    if not os.path.isfile(path):
-        return False
-
-    # 1. Try zero-flicker IPC switch
-    if send_mpv_command(["loadfile", path, "replace"]):
-        return True
-
-    # 2. Socket failed or mpvpaper not running: spawn clean process
-    try:
-        subprocess.run(["pkill", "-x", "mpvpaper"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        time.sleep(0.1)
+        res = subprocess.run(["swww", "query"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=1.0)
+        if res.returncode == 0:
+            return True
     except Exception:
         pass
 
-    if os.path.exists(SOCKET_PATH):
+    # Clean up any legacy mpvpaper processes
+    subprocess.run(["pkill", "-x", "mpvpaper"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    # Spawn swww-daemon attached to the compositor session
+    spawned = False
+    try:
+        niri_res = subprocess.run(["niri", "msg", "action", "spawn", "--", "swww-daemon"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if niri_res.returncode == 0:
+            spawned = True
+    except Exception:
+        spawned = False
+
+    if not spawned:
         try:
-            os.remove(SOCKET_PATH)
+            subprocess.Popen(["swww-daemon"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        except Exception as e:
+            print(f"Error launching swww-daemon: {e}", file=sys.stderr)
+            return False
+
+    # Poll for socket readiness (up to 1.5s)
+    for _ in range(15):
+        time.sleep(0.1)
+        try:
+            res = subprocess.run(["swww", "query"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=0.5)
+            if res.returncode == 0:
+                return True
         except Exception:
             pass
 
+    return False
+
+
+def switch_wallpaper(path: str, transition_type: str = None) -> bool:
+    """Switches swww to the new wallpaper using smooth transition animations."""
+    if not os.path.isfile(path):
+        return False
+
+    ensure_daemon_running()
+    displayable = resolve_displayable_image(path)
+
+    # Read transition preference from state.json if not specified
+    trans_type = transition_type
+    if not trans_type and os.path.exists(STATE_JSON):
+        try:
+            with open(STATE_JSON, "r") as f:
+                st = json.load(f)
+            trans_type = st.get("wallpaper_transition")
+        except Exception:
+            pass
+
+    if not trans_type or trans_type not in VALID_TRANSITIONS:
+        trans_type = "wipe"
+
     cmd = [
-        "mpvpaper",
-        "-o",
-        f"no-audio loop hwdec=auto panscan=1.0 image-display-duration=inf input-ipc-server={SOCKET_PATH}",
-        "ALL",
-        path,
+        "swww",
+        "img",
+        displayable,
+        "--transition-type",
+        trans_type,
+        "--transition-duration",
+        "1.0",
+        "--transition-fps",
+        "60",
+        "--transition-bezier",
+        ".54,0,.34,.99",
     ]
+    if trans_type in ("grow", "center", "outer"):
+        cmd.extend(["--transition-pos", "center"])
+
     try:
-        subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-        return True
+        res = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=4)
+        return res.returncode == 0
     except Exception as e:
-        print(f"Error launching mpvpaper: {e}", file=sys.stderr)
+        print(f"Error switching wallpaper with swww: {e}", file=sys.stderr)
         return False
 
 
-def set_wallpaper(path: str) -> bool:
+def set_wallpaper(path: str, transition_type: str = None) -> bool:
     """Sets the active wallpaper, saves state, and updates the live display."""
     ensure_dirs()
     path = os.path.abspath(os.path.expanduser(path))
@@ -393,13 +479,15 @@ def set_wallpaper(path: str) -> bool:
         except Exception:
             state = {}
     state["wallpaper"] = path
+    if transition_type and transition_type in VALID_TRANSITIONS:
+        state["wallpaper_transition"] = transition_type
     try:
         atomic_write_json(STATE_JSON, state)
     except Exception as e:
         print(f"Warning writing state.json: {e}", file=sys.stderr)
 
-    # 3. Live switch mpvpaper via UNIX socket (immediate, zero flicker)
-    success = switch_wallpaper(path)
+    # 3. Live switch via swww with transition animations
+    success = switch_wallpaper(path, transition_type)
 
     # 4. Fast in-memory update for wallpapers.json without re-running ffmpeg
     try:
@@ -428,23 +516,25 @@ def set_wallpaper(path: str) -> bool:
         except Exception as e:
             print(f"Warning during auto-accent re-theming: {e}", file=sys.stderr)
 
-    print(f"Wallpaper set to: {path} (IPC switch: {success})")
+    print(f"Wallpaper set to: {path} (swww switch: {success})")
     return success
 
 
-def start_daemon():
-    """Starts mpvpaper with the active wallpaper and IPC socket enabled."""
+def start_daemon(transition_type: str = "none"):
+    """Starts swww-daemon and initializes the active wallpaper."""
+    ensure_daemon_running()
     active = get_active_wallpaper()
-    switch_wallpaper(active)
+    switch_wallpaper(active, transition_type=transition_type)
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Wallpaper Manager for Dorville Dotfiles")
+    parser = argparse.ArgumentParser(description="Wallpaper Manager for Dorville Dotfiles (powered by swww)")
     parser.add_argument("--list", action="store_true", help="Output JSON list of available wallpapers")
     parser.add_argument("--set", type=str, help="Set active wallpaper to the specified file path")
+    parser.add_argument("--transition", type=str, choices=sorted(VALID_TRANSITIONS), help="Transition animation style (e.g. wipe, fade, wave, grow)")
     parser.add_argument("--active", action="store_true", help="Print the active wallpaper path")
     parser.add_argument("--extract-accent", type=str, nargs="?", const="", help="Extract dominant accent color from specified wallpaper (or active if omitted)")
-    parser.add_argument("--start", action="store_true", help="Start or restart mpvpaper with IPC socket")
+    parser.add_argument("--start", action="store_true", help="Start swww-daemon and initialize wallpaper")
     args = parser.parse_args()
 
     if args.list:
@@ -462,7 +552,7 @@ def main():
         return
 
     if args.set:
-        success = set_wallpaper(args.set)
+        success = set_wallpaper(args.set, transition_type=args.transition)
         sys.exit(0 if success else 1)
 
     if args.start:
