@@ -244,7 +244,7 @@ ShellRoot {
                         color: kanjiMouse.containsMouse ? (root.themeData.foreground ?? "#e0e0e0") : (root.themeData.accent ?? "#e0e0e0")
                         font.family: cjkFont.name
                         font.pixelSize: 22
-                        font.weight: Font.Black
+                        font.weight: 600
 
                         Behavior on color {
                             ColorAnimation { duration: 150 }
