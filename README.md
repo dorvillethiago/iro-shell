@@ -106,6 +106,7 @@ stow -D --target=$HOME <package-name>
 | **`Super + B`** | Open Web Browser (**Zen Browser**) |
 | **`Super + E`** | Open File Manager (**Nautilus**) |
 | **`Super + Z`** | Open Code Editor (**Zed**) |
+| **`Super + Shift + T`** | Open Appearance Studio (**Theme, Accent, Radius**) |
 | **`Super + P`** | Take a Screenshot (**Interactive UI**) |
 | **`Super + Q`** | Close current window |
 | **`Super + O`** | Toggle Workspace Overview |

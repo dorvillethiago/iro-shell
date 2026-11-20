@@ -5,6 +5,8 @@ Column {
     id: clusterRoot
     spacing: 14
 
+    signal appearanceRequested()
+
     property string fontFamily: ""
     property color accentColor: root.themeData.accent ?? "#90d5ff"
     property color fgColor: root.themeData.foreground ?? "#e0e0e0"
@@ -31,8 +33,17 @@ Column {
             font.family: clusterRoot.fontFamily
             font.pixelSize: 20
 
+            rotation: themeMouse.containsMouse ? 180 : 0
+            Behavior on rotation {
+                NumberAnimation {
+                    duration: Motion.durSlow
+                    easing.type: Motion.easeSpring
+                    easing.overshoot: Motion.overshootBounce
+                }
+            }
+
             Behavior on color {
-                ColorAnimation { duration: 150 }
+                ColorAnimation { duration: Motion.durFast }
             }
         }
 
@@ -41,6 +52,7 @@ Column {
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
+            onClicked: clusterRoot.appearanceRequested()
         }
     }
 
@@ -57,8 +69,16 @@ Column {
             font.family: clusterRoot.fontFamily
             font.pixelSize: 20
 
+            rotation: settingsMouse.containsMouse ? 60 : 0
+            Behavior on rotation {
+                NumberAnimation {
+                    duration: Motion.durNormal
+                    easing.type: Motion.easeStandard
+                }
+            }
+
             Behavior on color {
-                ColorAnimation { duration: 150 }
+                ColorAnimation { duration: Motion.durFast }
             }
         }
 
@@ -84,7 +104,7 @@ Column {
             font.pixelSize: 20
 
             Behavior on color {
-                ColorAnimation { duration: 150 }
+                ColorAnimation { duration: Motion.durFast }
             }
         }
 

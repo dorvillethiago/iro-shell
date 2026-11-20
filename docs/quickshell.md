@@ -233,7 +233,9 @@ quickshell/.config/quickshell/
 │   ├── Niri.qml            # Singleton: shared niri window/workspace state (one event stream)
 │   ├── AudioVisualizer.qml # Live 4-band PipeWire audio spectrum visualizer
 │   ├── VerticalClock.qml   # HH over MM stacked vertical clock
-│   └── ActionCluster.qml   # Radial Theme, Settings, and Power action buttons
+│   ├── ActionCluster.qml   # Radial Theme, Settings, and Power action buttons
+│   ├── AppearanceDialog.qml# Two-pane sidebar Settings & Appearance modal dialog
+│   └── Motion.qml          # Singleton: centralized motion tokens & animation physics
 └── scripts/
     └── audio-spectrum.py   # Low-overhead PipeWire monitor GStreamer pipeline
 ```
@@ -253,6 +255,33 @@ Rather than requiring heavyweight C++ plugins or unmaintained external packages,
    - **Auto-Hide When Inactive**: Fades completely to `opacity: 0` (`visible: false`) when silence is detected for 800ms, preserving clean negative space in the chassis without shifting adjacent widgets.
    - **Active State**: Fades in with `themeData.accent` and bounces up to 18px tall using 65ms `Easing.OutQuad` animations.
    - **Interaction**: Clicking toggles mute on the default audio sink via `wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle`.
+
+### 6.2 Motion Design System & Animation Framework (`Motion.qml`)
+To prevent duplicated animation magic numbers and ensure consistent physics across all QuickShell widgets and modals, animations are standardized through the `Motion` singleton:
+
+| Token | Value | Purpose |
+| :--- | :--- | :--- |
+| `Motion.durInstant` | 80ms | Tactile click depression (`Motion.scalePress = 0.94`) |
+| `Motion.durFast` | 150ms | Hover reactions, color fades, border glows |
+| `Motion.durNormal` | 240ms | Workspace pill morphs, geometry shifts, dividers |
+| `Motion.durSlow` | 350ms | Modal dialog entrances, drawer reveals |
+| `Motion.durExit` | 200ms | Modal dismissals & unmapping |
+| `Motion.easeSpring` | `Easing.OutBack` | Tactile overshoot pop (`overshootBounce: 1.30`, `overshootSubtle: 1.12`) |
+| `Motion.easeStandard` | `Easing.OutCubic` | Natural deceleration for dimensions and positions |
+| `Motion.easeExit` | `Easing.InQuad` | Clean swift exit without lingering |
+
+**Applied throughout:**
+- `AppearanceDialog.qml`: Coordinated backdrop fade, card pop/translation with subtle spring, rotating close/theme icons, animated swatch rings, and theme card indicators.
+- `ActionCluster.qml`: Rotating gear/theme icons on hover, tactile press depression, smooth color transitions.
+- `KanjiLauncher.qml`: Spring hover scale and click bounce.
+- `Workspaces.qml`: Standardized pill height and color transitions.
+
+### 6.3 Two-Pane Sidebar Dialog Framework (`AppearanceDialog.qml`)
+Modeled after modern GNOME Settings while adopting the dorville rice chassis aesthetic, `AppearanceDialog.qml` implements a two-pane sidebar modal window:
+- **Left Navigation Pane (~180px):** Category tabs with icons, labels, active accent indicator strip, and hover transitions. Driven by a `tabs` model (`[ { id: "general", name: "General", icon: "󰒓" } ]`).
+- **Center Divider (1px):** Vertical border token separation.
+- **Right Content Area:** Header with active tab title and animated `✕` close button, with page views routed by `currentTab`.
+- **Extensible:** Adding new pages (e.g. Wallpaper, Displays, Audio) is as simple as adding an item to the `tabs` array and declaring a child view with `visible: currentTab === "tab_id"`.
 
 ---
 
@@ -308,26 +337,9 @@ N o t i o n  (rotated 90°)       clamped between workspaces and the bottom clus
 `Workspaces.qml` still runs its own event stream per screen. Migrating it onto the `Niri` singleton would leave one stream for the whole shell.
 
 
-### 7.3 Icon normalization (consistent size & sharpness)
+### 7.3 App Icon Rendering & Rounded Mask
 
-Icons arrive in very different shapes: full-bleed squares (Notion, Zen, Alacritty tiles), circles (WhatsApp), and some with built-in transparent margins. Scaled to the same box, they look different sizes. `FocusedApp.qml` corrects this once per icon:
-
-1. **Measure:** a hidden 128px copy (`probeImg`) is drawn into a transparent 64×64 `Canvas`. `getImageData` gives the opaque bounding box (alpha > 40) and the **fill ratio**: opaque pixels divided by bbox area.
-2. **Trim:** scale so the bbox's longest side fills the 26px box, centred on the bbox centre. This removes built-in padding.
-3. **Optical balance:** multiply by `(π/4 / fill)^0.4`, clamped to 0.85–1.1. A circle (fill ≈ 0.79) stays at 1.0. A full square (fill ≈ 1.0) shrinks to ≈ 0.91 so it carries the same visual weight.
-4. **Round:** the `MultiEffect` mask is a rounded rectangle fitted to the *visible* shape, so full-bleed squares get soft corners (~22% radius) and circles are untouched.
-
-| Measured (live) | Fill | Scale |
-| :--- | :---: | :---: |
-| Notion | 1.00 | 0.91 |
-| Zen Browser | 0.98 | 0.92 |
-| Alacritty | 0.99 | 0.91 |
-| WhatsApp | 0.79 | 1.00 |
-
-> [!IMPORTANT]
-> **Sharpness:** the *displayed* `Image` uses `sourceSize` = its exact on-screen pixel size × `Screen.devicePixelRatio`, with `mipmap: false`. Positions are rounded to whole pixels and both layers set `layer.textureSize` to native pixels. Loading at a large size and letting the GPU minify it (or subpixel offsets) makes 26px icons visibly soft. That's why measurement uses a separate 128px copy.
-
-**Limits:** icons with drop shadows or glows count the shadow as part of the shape (they come out slightly small). Very wide or thin marks, such as wordmarks, are sized by their longest side.
+App icons are rendered directly at native resolution (`sourceSize: 2x`) with `fillMode: Image.PreserveAspectFit` and composited through a `MultiEffect` rounded squircle mask (~22% radius). Full-bleed square apps (Notion, Alacritty, Zen) get smooth soft corners, while circular and transparent-padded icons fit centered within the 26px bounds without distortion. This completely avoids off-screen Canvas readbacks and ensures mathematical consistency across mixed-DPI displays (Ultrawide 1.0x and 4K 1.5x).
 
 ### 7.4 App-change motion: "focus pull"
 

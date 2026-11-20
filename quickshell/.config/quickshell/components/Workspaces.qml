@@ -210,14 +210,15 @@ Item {
 
                 Behavior on height {
                     NumberAnimation {
-                        duration: 220
-                        easing.type: Easing.OutCubic
+                        duration: Motion.durNormal
+                        easing.type: Motion.easeStandard
                     }
                 }
 
                 Behavior on color {
                     ColorAnimation {
-                        duration: 180
+                        duration: Motion.durFast
+                        easing.type: Motion.easeSnappy
                     }
                 }
             }

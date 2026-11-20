@@ -29,6 +29,23 @@ ShellRoot {
         }
     }
 
+    // Direct IPC endpoint for Appearance Dialog toggle
+    IpcHandler {
+        target: "appearance"
+
+        function toggle(): void {
+            appearanceDialog.toggle();
+        }
+
+        function open(): void {
+            appearanceDialog.open();
+        }
+
+        function close(): void {
+            appearanceDialog.close();
+        }
+    }
+
     Component.onCompleted: {
         Quickshell.watchFiles = true;
     }
@@ -61,6 +78,13 @@ ShellRoot {
                 "urgent": "#e06c75"
             };
         }
+    }
+
+    // Appearance Studio Modal Dialog
+    AppearanceDialog {
+        id: appearanceDialog
+        themeData: root.themeData
+        fontFamily: nerdFont.name
     }
 
     // 0. Transparent Spacers: Reserve layer-shell exclusive zones so tiled windows respect the container
@@ -107,17 +131,7 @@ ShellRoot {
                 return Qt.rgba(base.r, base.g, base.b, chassisOpacity);
             }
 
-            // 1. The Solid Chassis (#111111) with the Hollow Desktop Cutout
-            ChassisCutout {
-                cutoutX: win.cutoutX
-                cutoutY: win.cutoutY
-                cutoutW: win.cutoutW
-                cutoutH: win.cutoutH
-                cornerR: win.cornerR
-                chassisBg: win.chassisBg
-            }
-
-            // 2. Click-through Mask & Background Blur Setup
+            // 1. Click-through Mask & Background Blur Setup
             Rectangle {
                 id: maskCutout
                 x: win.cutoutX
@@ -150,13 +164,36 @@ ShellRoot {
                 }
             }
 
-            // 3. The Left Sidebar
+            // 2. Animated Shell Canvas (Fade-in on startup/reload)
             Item {
-                id: sidebar
-                x: 0
-                y: 0
-                width: win.cutoutX
-                height: win.height
+                id: shellCanvas
+                anchors.fill: parent
+                opacity: 0.0
+
+                NumberAnimation on opacity {
+                    from: 0.0
+                    to: 1.0
+                    duration: Motion.durShellFade
+                    easing.type: Motion.easeStandard
+                }
+
+                // The Solid Chassis with the Hollow Desktop Cutout
+                ChassisCutout {
+                    cutoutX: win.cutoutX
+                    cutoutY: win.cutoutY
+                    cutoutW: win.cutoutW
+                    cutoutH: win.cutoutH
+                    cornerR: win.cornerR
+                    chassisBg: win.chassisBg
+                }
+
+                // The Left Sidebar
+                Item {
+                    id: sidebar
+                    x: 0
+                    y: 0
+                    width: win.cutoutX
+                    height: win.height
 
                 // Top: Kanji 道 (michi — The Way / Path, Launcher Trigger)
                 KanjiLauncher {
@@ -240,9 +277,11 @@ ShellRoot {
                         fgColor: root.themeData.foreground ?? "#e0e0e0"
                         mutedColor: root.themeData.foreground_muted ?? "#888888"
                         urgentColor: root.themeData.urgent ?? "#e06c75"
+                        onAppearanceRequested: appearanceDialog.toggle(win.screen)
                     }
                 }
             }
+        }
         }
     }
 }

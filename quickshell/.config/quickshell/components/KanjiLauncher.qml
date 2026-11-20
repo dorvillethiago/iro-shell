@@ -22,7 +22,7 @@ Item {
         font.weight: Font.Normal
 
         Behavior on color {
-            ColorAnimation { duration: 150 }
+            ColorAnimation { duration: Motion.durFast }
         }
     }
 
