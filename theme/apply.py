@@ -289,7 +289,7 @@ layout {{
     }}
 
     border {{
-        off
+        on
         width 1
         active-color "{accent}"
         inactive-color "{base['border']}"
@@ -297,12 +297,7 @@ layout {{
     }}
 
     shadow {{
-        on
-        softness 35
-        spread 4
-        offset x=0 y=4
-        color "#000000a6"
-        inactive-color "#00000000"
+        off
     }}
 }}
 
