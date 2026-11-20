@@ -15,6 +15,7 @@ Welcome to the internal engineering documentation for **dorville's dotfiles**. T
 | **[fonts-and-glyphs.md](file:///home/dorville/dotfiles/docs/fonts-and-glyphs.md)** | **Typography, Fonts & Glyphs Guide** | Fedora Nerd Font trap, CJK font installation, variable `.ttc` handling in QML, Japanese kanji rendering |
 | **[zsh.md](file:///home/dorville/dotfiles/docs/zsh.md)** | **Zsh Shell Setup** | Bash login shell vs Alacritty zsh, stowing `.zshrc`, installers that only patch `.bashrc`, nvm/Node loading |
 | **[webapps.md](file:///home/dorville/dotfiles/docs/webapps.md)** | **Web App Manager (`webapp`)** | Chromium `--app` windows, two-layer registry, Wayland app-id derivation, icon fetching, QuickShell JSON interface |
+| **[claude.md](file:///home/dorville/dotfiles/docs/claude.md)** | **Claude Code Config** | Global CLAUDE.md git rules, `/task` & `/manage-review` commands, `pr-description` skill, `--no-folding` stow into `~/.claude`, settings.json symlink trade-off |
 
 ---
 
@@ -92,6 +93,7 @@ pkill qs && qs &
 cd ~/dotfiles
 stow --target=$HOME alacritty fastfetch fuzzel gtk niri quickshell zsh
 stow --no-folding --target=$HOME webapps   # see docs/webapps.md
+stow --no-folding --target=$HOME claude    # see docs/claude.md
 ```
 
 ### Web Apps:

@@ -25,6 +25,7 @@ Managed with **GNU Stow**:
 ~/dotfiles/
 ├── alacritty/
 │   └── .config/alacritty/alacritty.toml
+├── claude/                    # Claude Code: CLAUDE.md, settings, /commands, skills (stowed)
 ├── docs/                      # Comprehensive technical docs & agent guidelines
 │   ├── README.md              # Documentation index
 │   ├── agent-rules.md         # Operational rules & zero git-pollution guidelines
@@ -33,7 +34,8 @@ Managed with **GNU Stow**:
 │   ├── niri-compositor.md     # Multi-monitor setup & window management
 │   ├── fonts-and-glyphs.md    # Typography, Nerd Fonts & Japanese CJK guide
 │   ├── zsh.md                 # Shell setup, stow conflicts & nvm loading
-│   └── webapps.md             # `webapp` tool: Chromium app windows, registry, app-ids
+│   ├── webapps.md             # `webapp` tool: Chromium app windows, registry, app-ids
+│   └── claude.md              # Claude Code config: instructions, settings, commands, skills
 ├── fastfetch/
 │   └── .config/fastfetch/config.jsonc
 ├── fuzzel/
@@ -69,6 +71,7 @@ Comprehensive architecture guides, tricky gotchas, and guidelines for maintainer
 - 🪟 **[Niri Compositor](file:///home/dorville/dotfiles/docs/niri-compositor.md):** Dual-monitor scaling (4K TV above Ultrawide) and window layout rules.
 - 🔤 **[Fonts & Glyphs](file:///home/dorville/dotfiles/docs/fonts-and-glyphs.md):** Fedora Nerd Font installation, CJK `.ttc` handling, and Japanese kanji rendering.
 - 🐚 **[Zsh Shell](file:///home/dorville/dotfiles/docs/zsh.md):** Bash-login vs zsh-terminal split, stowing `.zshrc`, and loading nvm/Node.
+- 🤖 **[Claude Code Config](file:///home/dorville/dotfiles/docs/claude.md):** global instructions, `/task` & `/manage-review`, `pr-description` skill, global settings.
 - 🌐 **[Web Apps](file:///home/dorville/dotfiles/docs/webapps.md):** `webapp` CLI for WhatsApp Web & co. as Chromium app windows, Fuzzel launchers, Niri app-ids.
 
 ---
@@ -81,6 +84,7 @@ To link all configurations into `$HOME`:
 cd ~/dotfiles
 stow --target=$HOME niri alacritty fastfetch fuzzel gtk quickshell zsh
 stow --no-folding --target=$HOME webapps   # see docs/webapps.md
+stow --no-folding --target=$HOME claude    # see docs/claude.md
 webapp sync   # generate launchers for the default web apps
 ```
 
