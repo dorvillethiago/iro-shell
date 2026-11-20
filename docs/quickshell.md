@@ -234,7 +234,9 @@ quickshell/.config/quickshell/
 │   ├── AudioVisualizer.qml # Live 4-band PipeWire audio spectrum visualizer
 │   ├── VerticalClock.qml   # HH over MM stacked vertical clock
 │   ├── ActionCluster.qml   # Radial Theme, Settings, and Power action buttons
-│   ├── AppearanceDialog.qml# Two-pane sidebar Settings & Appearance modal dialog
+│   ├── AppearanceDialog.qml# Two-pane sidebar Appearance & Settings modal dialog
+│   ├── GeneralPage.qml     # Modular General settings page (base, accents, radii)
+│   ├── WallpaperPage.qml   # Modular Wallpaper gallery & active preview page
 │   └── Motion.qml          # Singleton: centralized motion tokens & animation physics
 └── scripts/
     └── audio-spectrum.py   # Low-overhead PipeWire monitor GStreamer pipeline
@@ -278,10 +280,23 @@ To prevent duplicated animation magic numbers and ensure consistent physics acro
 
 ### 6.3 Two-Pane Sidebar Dialog Framework (`AppearanceDialog.qml`)
 Modeled after modern GNOME Settings while adopting the dorville rice chassis aesthetic, `AppearanceDialog.qml` implements a two-pane sidebar modal window:
-- **Left Navigation Pane (~180px):** Category tabs with icons, labels, active accent indicator strip, and hover transitions. Driven by a `tabs` model (`[ { id: "general", name: "General", icon: "󰒓" } ]`).
+- **Left Navigation Pane (~180px):** Category tabs with icons, labels, active accent indicator strip, and hover transitions. Driven by a `tabs` model (`[ { id: "general", name: "General", icon: "󰒓" }, { id: "wallpaper", name: "Wallpaper", icon: "󰸉" } ]`).
 - **Center Divider (1px):** Vertical border token separation.
 - **Right Content Area:** Header with active tab title and animated `✕` close button, with page views routed by `currentTab`.
-- **Extensible:** Adding new pages (e.g. Wallpaper, Displays, Audio) is as simple as adding an item to the `tabs` array and declaring a child view with `visible: currentTab === "tab_id"`.
+- **Extensible:** Modular child pages (`General` settings and `WallpaperPage.qml`) routed with smooth cross-fade and gentle vertical lift transitions ($\Delta y = 8\text{px} \to 0\text{px}$, `Motion.durNormal`) inside a clipped container.
+- **Dynamic Header & Tab Strips:** Header title softly fades upon tab changes while the sidebar active indicator pill spring-expands (`18px`) and bounces smoothly into place.
+
+### 6.4 Wallpaper Layer Architecture (`theme/wallpaper.py` & `WallpaperPage.qml`)
+The wallpaper subsystem manages video and image backgrounds on Wayland without hardcoded paths or git pollution:
+- **Backend Orchestrator (`theme/wallpaper.py`):**
+  - **Dynamic Media Discovery:** Discovers videos (`.mp4`, `.webm`, `.mkv`) and static images (`.png`, `.jpg`, `.webp`) in `~/Wallpapers`.
+  - **Zero-Flicker Live Switching:** Communicates directly with running `mpvpaper` via UNIX domain socket (`/tmp/mpvpaper-socket`) sending `loadfile` JSON commands without restarting the process.
+  - **Smart Thumbnail Caching:** Auto-generates video frame thumbnails via `ffmpeg` into `~/.cache/theme/wallpapers/`.
+  - **Zero Git Pollution:** Runtime state stored in `~/.cache/theme/state.json` with symlink `~/.cache/theme/active-wallpaper`.
+- **Frontend UI (`components/WallpaperPage.qml`):**
+  - **Hero Preview Banner:** Widescreen preview card showing the active wallpaper with type indicators (`VIDEO • MP4`, `IMAGE • PNG`) and live status badge.
+  - **Responsive Gallery Grid:** Scrollable card grid with thumbnail previews, format badges, accent selection ring, and click-to-apply.
+  - **Folder Integration:** One-click launcher to open `~/Wallpapers` in Nautilus.
 
 ---
 

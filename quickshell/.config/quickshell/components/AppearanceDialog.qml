@@ -11,10 +11,11 @@ PanelWindow {
     property string fontFamily: ""
     property var targetScreen: null
 
-    property string dialogTitle: "Settings"
+    property string dialogTitle: "Appearance"
     property string dialogIcon: "󰏘"
     property var tabs: [
-        { id: "general", name: "General", icon: "󰒓" }
+        { id: "general", name: "General", icon: "󰒓" },
+        { id: "wallpaper", name: "Wallpaper", icon: "󰸉" }
     ]
     property string currentTab: "general"
 
@@ -298,7 +299,7 @@ PanelWindow {
                                     // Active Strip
                                     Rectangle {
                                         width: 3
-                                        height: 16
+                                        height: tabItem.isActive ? 18 : 6
                                         radius: 1.5
                                         color: dialogRoot.themeData.accent ?? "#90d5ff"
                                         anchors.verticalCenter: parent.verticalCenter
@@ -306,6 +307,13 @@ PanelWindow {
 
                                         Behavior on opacity {
                                             NumberAnimation { duration: Motion.durFast }
+                                        }
+                                        Behavior on height {
+                                            NumberAnimation {
+                                                duration: Motion.durNormal
+                                                easing.type: Motion.easeSpring
+                                                easing.overshoot: Motion.overshootBounce
+                                            }
                                         }
                                     }
 
@@ -382,8 +390,9 @@ PanelWindow {
                     anchors.margins: 16
                     height: 28
 
-                    // Active Tab Name as Header
+                    // Active Tab Name as Header with subtle transition
                     Text {
+                        id: activeTabTitle
                         text: {
                             for (let i = 0; i < dialogRoot.tabs.length; i++) {
                                 if (dialogRoot.tabs[i].id === dialogRoot.currentTab)
@@ -399,6 +408,16 @@ PanelWindow {
 
                         Behavior on color {
                             ColorAnimation { duration: Motion.durFast }
+                        }
+
+                        property string trackedTab: dialogRoot.currentTab
+                        onTrackedTabChanged: {
+                            titleFadeAnim.restart();
+                        }
+
+                        SequentialAnimation {
+                            id: titleFadeAnim
+                            NumberAnimation { target: activeTabTitle; property: "opacity"; from: 0.35; to: 1.0; duration: Motion.durNormal; easing.type: Motion.easeStandard }
                         }
                     }
 
@@ -467,7 +486,7 @@ PanelWindow {
                     }
                 }
 
-                // Child Page Container
+                // Child Page Container with Smooth Cross-Fade & Vertical Lift Transition
                 Item {
                     id: pageContainer
                     anchors.top: headerDivider.bottom
@@ -475,291 +494,76 @@ PanelWindow {
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.margins: 20
+                    clip: true
 
                     // =========================================================
-                    // Tab 1: General (Theme Base, Dynamic Accent, Corner Radius)
+                    // Tab 1: General Page Wrapper
                     // =========================================================
-                    Column {
-                        id: generalPage
+                    Item {
+                        id: generalPageWrapper
                         anchors.fill: parent
-                        anchors.leftMargin: 2
-                        anchors.rightMargin: 2
-                        spacing: 22
-                        visible: dialogRoot.currentTab === "general"
+                        readonly property bool isCurrent: dialogRoot.currentTab === "general"
+                        visible: opacity > 0.001
+                        enabled: isCurrent
+                        opacity: isCurrent ? 1.0 : 0.0
 
-                        // Section 1: Dark Base Variant Cards
-                        Column {
-                            width: parent.width
-                            spacing: 10
+                        property real yShift: isCurrent ? 0 : 8
+                        transform: Translate { y: generalPageWrapper.yShift }
 
-                            Text {
-                                text: "THEME BASE"
-                                font.pixelSize: 10
-                                font.bold: true
-                                color: dialogRoot.themeData.foreground_muted ?? "#888888"
-
-                                Behavior on color {
-                                    ColorAnimation { duration: Motion.durFast }
-                                }
+                        Behavior on opacity {
+                            NumberAnimation {
+                                duration: generalPageWrapper.isCurrent ? Motion.durNormal : Motion.durFast
+                                easing.type: Motion.easeStandard
                             }
-
-                            Row {
-                                width: parent.width
-                                spacing: 12
-
-                                readonly property var bases: [
-                                    { key: "oled", name: "OLED Black", bg: "#000000" },
-                                    { key: "minimal", name: "Minimal", bg: "#111111" },
-                                    { key: "grayish", name: "Grayish", bg: "#1a1b1e" }
-                                ]
-
-                                Repeater {
-                                    model: parent.bases
-
-                                    Rectangle {
-                                        id: baseCard
-                                        required property var modelData
-                                        width: Math.floor((generalPage.width - 24) / 3)
-                                        height: 48
-                                        radius: Math.max(6, (dialogRoot.themeData.window_radius ?? 16) - 8)
-                                        color: modelData.bg
-
-                                        readonly property bool isActive: (dialogRoot.themeData.base ?? "minimal") === modelData.key
-                                        border.color: isActive ? (dialogRoot.themeData.accent ?? "#90d5ff") : (baseMouse.containsMouse ? (dialogRoot.themeData.foreground_muted ?? "#555555") : (dialogRoot.themeData.border ?? "#2a2a2a"))
-                                        border.width: isActive ? 2 : 1
-
-                                        Behavior on border.color {
-                                            ColorAnimation { duration: Motion.durFast }
-                                        }
-
-                                        Row {
-                                            anchors.centerIn: parent
-                                            spacing: 8
-
-                                            Rectangle {
-                                                width: baseCard.isActive ? 12 : 6
-                                                height: 6
-                                                radius: 3
-                                                color: baseCard.isActive ? (dialogRoot.themeData.accent ?? "#90d5ff") : (dialogRoot.themeData.foreground_muted ?? "#666666")
-                                                anchors.verticalCenter: parent.verticalCenter
-
-                                                Behavior on width {
-                                                    NumberAnimation {
-                                                        duration: Motion.durNormal
-                                                        easing.type: Motion.easeSpring
-                                                        easing.overshoot: Motion.overshootBounce
-                                                    }
-                                                }
-                                                Behavior on color {
-                                                    ColorAnimation { duration: Motion.durFast }
-                                                }
-                                            }
-
-                                            Text {
-                                                text: baseCard.modelData.name
-                                                font.pixelSize: 12
-                                                font.bold: baseCard.isActive
-                                                color: baseCard.isActive ? (dialogRoot.themeData.foreground ?? "#ffffff") : (dialogRoot.themeData.foreground_muted ?? "#aaaaaa")
-                                                anchors.verticalCenter: parent.verticalCenter
-
-                                                Behavior on color {
-                                                    ColorAnimation { duration: Motion.durFast }
-                                                }
-                                            }
-                                        }
-
-                                        MouseArea {
-                                            id: baseMouse
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: dialogRoot.runApply(["--base", baseCard.modelData.key])
-                                        }
-                                    }
-                                }
+                        }
+                        Behavior on yShift {
+                            NumberAnimation {
+                                duration: Motion.durNormal
+                                easing.type: Motion.easeStandard
                             }
                         }
 
-                        // Section 2: Accent Color Swatches
-                        Column {
-                            width: parent.width
-                            spacing: 10
+                        GeneralPage {
+                            id: generalPage
+                            anchors.fill: parent
+                            themeData: dialogRoot.themeData
+                            fontFamily: dialogRoot.fontFamily
+                            onApplyRequested: (args) => dialogRoot.runApply(args)
+                        }
+                    }
 
-                            Text {
-                                text: "DYNAMIC ACCENT"
-                                font.pixelSize: 10
-                                font.bold: true
-                                color: dialogRoot.themeData.foreground_muted ?? "#888888"
+                    // =========================================================
+                    // Tab 2: Wallpaper Page Wrapper
+                    // =========================================================
+                    Item {
+                        id: wallpaperPageWrapper
+                        anchors.fill: parent
+                        readonly property bool isCurrent: dialogRoot.currentTab === "wallpaper"
+                        visible: opacity > 0.001
+                        enabled: isCurrent
+                        opacity: isCurrent ? 1.0 : 0.0
 
-                                Behavior on color {
-                                    ColorAnimation { duration: Motion.durFast }
-                                }
+                        property real yShift: isCurrent ? 0 : 8
+                        transform: Translate { y: wallpaperPageWrapper.yShift }
+
+                        Behavior on opacity {
+                            NumberAnimation {
+                                duration: wallpaperPageWrapper.isCurrent ? Motion.durNormal : Motion.durFast
+                                easing.type: Motion.easeStandard
                             }
-
-                            Row {
-                                width: parent.width
-                                spacing: Math.floor((generalPage.width - (8 * 32)) / 7)
-
-                                readonly property var accents: [
-                                    "#e0e0e0",
-                                    "#90d5ff",
-                                    "#4ade80",
-                                    "#f472b6",
-                                    "#fbbf24",
-                                    "#e06c75",
-                                    "#c678dd",
-                                    "#ffffff"
-                                ]
-
-                                Repeater {
-                                    model: parent.accents
-
-                                    Item {
-                                        id: swatchItem
-                                        required property string modelData
-                                        width: 32
-                                        height: 32
-
-                                        readonly property bool isActive: (dialogRoot.themeData.accent ?? "").toLowerCase() === modelData.toLowerCase()
-
-                                        Rectangle {
-                                            anchors.fill: parent
-                                            radius: 16
-                                            color: "transparent"
-                                            border.color: swatchItem.modelData
-                                            border.width: 2
-
-                                            opacity: swatchItem.isActive ? 1.0 : (swatchMouse.containsMouse ? 0.6 : 0.0)
-                                            scale: swatchItem.isActive ? 1.0 : (swatchMouse.containsMouse ? 0.96 : 0.6)
-
-                                            Behavior on opacity {
-                                                NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeSnappy }
-                                            }
-                                            Behavior on scale {
-                                                NumberAnimation {
-                                                    duration: Motion.durFast
-                                                    easing.type: Motion.easeSpring
-                                                    easing.overshoot: Motion.overshootBounce
-                                                }
-                                            }
-                                        }
-
-                                        Rectangle {
-                                            width: 24
-                                            height: 24
-                                            radius: 12
-                                            anchors.centerIn: parent
-                                            color: swatchItem.modelData
-
-                                            scale: swatchMouse.pressed ? Motion.scalePress : (swatchMouse.containsMouse ? 1.15 : (swatchItem.isActive ? 1.05 : 1.0))
-                                            Behavior on scale {
-                                                NumberAnimation {
-                                                    duration: Motion.durFast
-                                                    easing.type: Motion.easeSpring
-                                                    easing.overshoot: Motion.overshootBounce
-                                                }
-                                            }
-                                        }
-
-                                        MouseArea {
-                                            id: swatchMouse
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: dialogRoot.runApply(["--accent", swatchItem.modelData])
-                                        }
-                                    }
-                                }
+                        }
+                        Behavior on yShift {
+                            NumberAnimation {
+                                duration: Motion.durNormal
+                                easing.type: Motion.easeStandard
                             }
                         }
 
-                        // Section 3: Corner Radius Presets
-                        Column {
-                            width: parent.width
-                            spacing: 10
-
-                            Row {
-                                width: parent.width
-
-                                Text {
-                                    text: "CORNER RADIUS"
-                                    font.pixelSize: 10
-                                    font.bold: true
-                                    color: dialogRoot.themeData.foreground_muted ?? "#888888"
-
-                                    Behavior on color {
-                                        ColorAnimation { duration: Motion.durFast }
-                                    }
-                                }
-
-                                Item {
-                                    width: 1
-                                    height: 1
-                                }
-
-                                Text {
-                                    anchors.right: parent.right
-                                    text: (dialogRoot.themeData.border_radius ?? 16) + "px"
-                                    font.pixelSize: 11
-                                    font.bold: true
-                                    color: dialogRoot.themeData.accent ?? "#90d5ff"
-
-                                    Behavior on color {
-                                        ColorAnimation { duration: Motion.durFast }
-                                    }
-                                }
-                            }
-
-                            Row {
-                                width: parent.width
-                                spacing: 8
-
-                                readonly property var radii: [0, 8, 12, 16, 20, 24]
-
-                                Repeater {
-                                    model: parent.radii
-
-                                    Rectangle {
-                                        id: radiusPill
-                                        required property int modelData
-                                        width: Math.floor((generalPage.width - (5 * 8)) / 6)
-                                        height: 36
-                                        radius: Math.min(modelData, 8)
-                                        color: isActive ? (dialogRoot.themeData.surface_variant ?? "#222222") : (radiusMouse.containsMouse ? (dialogRoot.themeData.background ?? "#141414") : "transparent")
-
-                                        readonly property bool isActive: (dialogRoot.themeData.border_radius ?? 16) === modelData
-                                        border.color: isActive ? (dialogRoot.themeData.accent ?? "#90d5ff") : (radiusMouse.containsMouse ? (dialogRoot.themeData.foreground_muted ?? "#555555") : (dialogRoot.themeData.border ?? "#2a2a2a"))
-                                        border.width: isActive ? 2 : 1
-
-                                        Behavior on color {
-                                            ColorAnimation { duration: Motion.durFast }
-                                        }
-                                        Behavior on border.color {
-                                            ColorAnimation { duration: Motion.durFast }
-                                        }
-
-                                        Text {
-                                            anchors.centerIn: parent
-                                            text: radiusPill.modelData + "px"
-                                            font.pixelSize: 11
-                                            font.bold: radiusPill.isActive
-                                            color: radiusPill.isActive ? (dialogRoot.themeData.foreground ?? "#ffffff") : (dialogRoot.themeData.foreground_muted ?? "#888888")
-
-                                            Behavior on color {
-                                                ColorAnimation { duration: Motion.durFast }
-                                            }
-                                        }
-
-                                        MouseArea {
-                                            id: radiusMouse
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: dialogRoot.runApply(["--radius", String(radiusPill.modelData)])
-                                        }
-                                    }
-                                }
-                            }
+                        WallpaperPage {
+                            id: wallpaperPage
+                            anchors.fill: parent
+                            themeData: dialogRoot.themeData
+                            fontFamily: dialogRoot.fontFamily
                         }
                     }
                 }

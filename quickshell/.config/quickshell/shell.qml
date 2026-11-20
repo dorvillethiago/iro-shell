@@ -187,6 +187,26 @@ ShellRoot {
                     chassisBg: win.chassisBg
                 }
 
+                // Subtle 1px Desktop Container Chassis Border
+                Rectangle {
+                    id: chassisBorder
+                    x: win.cutoutX
+                    y: win.cutoutY
+                    width: win.cutoutW
+                    height: win.cutoutH
+                    radius: win.cornerR
+                    color: "transparent"
+                    border.color: root.themeData.border ?? "#2a2a2a"
+                    border.width: 1
+
+                    Behavior on radius {
+                        NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
+                    }
+                    Behavior on border.color {
+                        ColorAnimation { duration: Motion.durFast }
+                    }
+                }
+
                 // The Left Sidebar
                 Item {
                     id: sidebar
@@ -201,7 +221,7 @@ ShellRoot {
                     width: parent.width
                     height: win.pad * 2
                     anchors.top: parent.top
-                    anchors.topMargin: win.cornerR
+                    anchors.topMargin: win.pad
                     fontFamily: cjkFont.name
                     accentColor: root.themeData.accent ?? "#e0e0e0"
                     fgColor: root.themeData.foreground ?? "#e0e0e0"
@@ -245,7 +265,7 @@ ShellRoot {
                     id: bottomSection
                     width: parent.width
                     anchors.bottom: parent.bottom
-                    anchors.bottomMargin: win.cornerR
+                    anchors.bottomMargin: win.pad
                     spacing: 14
 
                     // Vertical Audio Visualizer (mirrored waveform, hidden on inactive)

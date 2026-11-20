@@ -77,6 +77,11 @@ def main():
         help="Chassis opacity between 0.0 and 1.0 (default: 0.92)",
     )
     parser.add_argument(
+        "--wallpaper",
+        type=str,
+        help="Path to wallpaper file to set as active (mp4, webp, png, jpg)",
+    )
+    parser.add_argument(
         "--list",
         action="store_true",
         help="List available base variants and current active settings",
@@ -120,6 +125,8 @@ def main():
                 geometry["radius_mode"] = saved_state["radius_mode"]
             if "chassis_opacity" in saved_state:
                 geometry["chassis_opacity"] = saved_state["chassis_opacity"]
+            if "wallpaper" in saved_state and os.path.exists(saved_state["wallpaper"]):
+                active["wallpaper"] = saved_state["wallpaper"]
         except Exception:
             pass
 
@@ -169,6 +176,16 @@ def main():
             sys.exit(1)
         geometry["chassis_opacity"] = args.opacity
 
+    if args.wallpaper:
+        import wallpaper as wp_engine
+        wp_path = os.path.abspath(os.path.expanduser(args.wallpaper))
+        if os.path.exists(wp_path):
+            wp_engine.set_wallpaper(wp_path)
+            active["wallpaper"] = wp_path
+        else:
+            print(f"Error: Wallpaper file not found: {args.wallpaper}", file=sys.stderr)
+            sys.exit(1)
+
     # 4. Save active runtime state into ~/.cache/theme/state.json (NEVER touches git-tracked colors.json)
     state = {
         "base": active.get("base", "minimal"),
@@ -176,6 +193,7 @@ def main():
         "border_radius": geometry.get("border_radius", 16),
         "radius_mode": geometry.get("radius_mode", "shared"),
         "chassis_opacity": geometry.get("chassis_opacity", 0.92),
+        "wallpaper": active.get("wallpaper", os.path.expanduser("~/Wallpapers/Tree.mp4")),
     }
     with open(STATE_JSON, "w") as f:
         json.dump(state, f, indent=2)
@@ -359,6 +377,7 @@ format = "[$all_status$ahead_behind]($style)"
         "outer_padding": outer_pad,
         "sidebar_width": side_width,
         "chassis_opacity": geometry.get("chassis_opacity", 0.92),
+        "wallpaper": active.get("wallpaper", os.path.expanduser("~/Wallpapers/Tree.mp4")),
         "gaps": gaps,
     }
     with open(os.path.join(CACHE_DIR, "theme.json"), "w") as f:

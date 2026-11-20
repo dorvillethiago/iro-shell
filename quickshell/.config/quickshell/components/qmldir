@@ -6,6 +6,8 @@ AudioVisualizer 1.0 AudioVisualizer.qml
 VerticalClock 1.0 VerticalClock.qml
 ActionCluster 1.0 ActionCluster.qml
 AppearanceDialog 1.0 AppearanceDialog.qml
+GeneralPage 1.0 GeneralPage.qml
+WallpaperPage 1.0 WallpaperPage.qml
 FocusedApp 1.0 FocusedApp.qml
 singleton Niri 1.0 Niri.qml
 singleton Motion 1.0 Motion.qml
