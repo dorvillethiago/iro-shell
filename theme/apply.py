@@ -175,7 +175,7 @@ def main():
     base_radius = geometry.get("border_radius", 16)
     radius_mode = geometry.get("radius_mode", "shared")
     outer_pad = geometry.get("outer_padding", 14)
-    side_width = geometry.get("sidebar_width", 64)
+    side_width = geometry.get("sidebar_width", 50)
     gaps = geometry.get("gaps", 16)
 
     window_radius = geometry.get("window_radius", base_radius)

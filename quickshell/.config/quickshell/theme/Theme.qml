@@ -11,10 +11,10 @@ QtObject {
     readonly property color foregroundMuted: "#666666"
     readonly property color accent: "#e0e0e0"
     readonly property color urgent: "#e06c75"
-    
+
     // Geometry calculations
     readonly property int outerPadding: 14
-    readonly property int sidebarWidth: 64
+    readonly property int sidebarWidth: 50
     readonly property int desktopRadius: 16
     readonly property int windowRadius: 16
     readonly property int innerBorderWidth: 1
