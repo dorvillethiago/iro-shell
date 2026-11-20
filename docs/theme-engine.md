@@ -1,0 +1,124 @@
+# Dynamic Theme Engine Architecture
+
+The theme engine provides a centralized, single-command system for theming the entire desktop environment. It decouples the aesthetic design tokens from application-specific configuration formats while strictly preserving a clean git working tree.
+
+---
+
+## 1. Core Architecture
+
+The theme engine operates on a three-tier model:
+
+```mermaid
+flowchart TD
+    subgraph RepoTier ["Git Repository (Read-Only Templates)"]
+        Catalog["theme/colors.json\n(Bases catalog, default accent, ANSI, geometry)"]
+        ApplyPy["theme/apply.py\n(Theme compiler & generator)"]
+    end
+
+    subgraph UserTier ["Runtime State (Machine-Local)"]
+        StateJson["~/.cache/theme/state.json\n(Active base, custom accent, radius mode)"]
+    end
+
+    subgraph GeneratedTier ["Generated Runtime Configs (~/.cache/theme/)"]
+        Alacritty["alacritty.toml"]
+        Fuzzel["fuzzel.ini"]
+        Niri["niri.kdl"]
+        Starship["starship.toml"]
+        QuickShell["theme.json"]
+        Fastfetch["fastfetch.jsonc"]
+    end
+
+    Catalog --> ApplyPy
+    StateJson --> ApplyPy
+    ApplyPy -->|Generates without git pollution| GeneratedTier
+
+    GeneratedTier -->|import / include / FileView| Apps["Running Apps (Alacritty, Fuzzel, Niri, QuickShell, Starship, Fastfetch)"]
+```
+
+### The Three Tiers:
+1. **Catalog Template (`~/dotfiles/theme/colors.json`)**:
+   - Git-tracked single source of truth.
+   - Defines the available dark base palettes (`oled`, `minimal`, `grayish`), standard ANSI colors, default accent, and fallback geometry values.
+   - **Never mutated at runtime.**
+2. **Runtime State (`~/.cache/theme/state.json`)**:
+   - Created on the fly by `apply.py`.
+   - Stores current active overrides (e.g. `base: "minimal"`, `accent: "#90d5ff"`, `border_radius: 16`, `radius_mode: "shared"`).
+   - Ignored by git because it lives outside the repository under `~/.cache/`.
+3. **Generated Config Cache (`~/.cache/theme/*`)**:
+   - Ephemeral configuration snippets consumed directly by desktop components via includes, imports, or file watchers.
+
+---
+
+## 2. CLI Usage (`apply.py`)
+
+The engine is controlled via `~/dotfiles/theme/apply.py`:
+
+```bash
+# View active settings and available base variants
+python3 ~/dotfiles/theme/apply.py --list
+
+# Switch dark base variant (oled | minimal | grayish)
+python3 ~/dotfiles/theme/apply.py --base oled
+
+# Change dynamic accent color (any valid 3- or 6-digit hex)
+python3 ~/dotfiles/theme/apply.py --accent "#90d5ff"
+
+# Adjust corner radius across the system
+python3 ~/dotfiles/theme/apply.py --radius 16
+
+# Change border radius calculation mode
+python3 ~/dotfiles/theme/apply.py --radius-mode shared     # 1:1 window vs container radius
+python3 ~/dotfiles/theme/apply.py --radius-mode concentric # Outer radius = inner radius + padding
+
+# Reset all runtime overrides back to colors.json template defaults
+python3 ~/dotfiles/theme/apply.py --reset
+```
+
+---
+
+## 3. Application Integration Matrix
+
+Each application hooks into `~/.cache/theme/` through its native extension or inclusion mechanism:
+
+| Application | Config Location | How Theme is Injected | Live Reload Mechanism |
+| :--- | :--- | :--- | :--- |
+| **QuickShell** | `quickshell/.config/quickshell/shell.qml` | `FileView { path: ".../theme.json"; onFileChanged: Quickshell.reload() }` | Reactive hot reload on file touch |
+| **Niri** | `niri/.config/niri/config.kdl` | `include "/home/dorville/.cache/theme/niri.kdl"` | Automatic Niri config reload |
+| **Alacritty** | `alacritty/.config/alacritty/alacritty.toml` | `import = ["~/.cache/theme/alacritty.toml"]` | Native inotify file watch |
+| **Fuzzel** | `fuzzel/.config/fuzzel/fuzzel.ini` | `include=~/.cache/theme/fuzzel.ini` | Next launch uses new colors |
+| **Starship** | `zsh/.zshrc` | `export STARSHIP_CONFIG="$HOME/.cache/theme/starship.toml"` | Next shell prompt / new terminal |
+| **Fastfetch** | `~/.local/bin/fastfetch` | Wrapper script forces `-c ~/.cache/theme/fastfetch.jsonc` | Immediate on terminal launch |
+
+---
+
+## 4. Mathematical Algorithms
+
+### 4.1 Relative Luminance & Contrast Text
+When applying an accent color to interactive elements (such as Alacritty cursor text or QuickShell active pills), text on top of that accent must remain readable regardless of whether the user chose a light cyan or a deep purple.
+
+`apply.py` calculates relative luminance:
+$$\text{Luminance} = \frac{0.299 \times R + 0.587 \times G + 0.114 \times B}{255}$$
+- If $\text{Luminance} > 0.5$: Foreground text is set to `#111111` (dark text for high contrast on bright accents).
+- If $\text{Luminance} \le 0.5$: Foreground text is set to `#ffffff` (light text on dark accents).
+
+### 4.2 Border Radius Geometry Modes
+The engine supports two distinct aesthetic relationships between tiled windows and the outer container:
+
+1. **Shared Mode (`--radius-mode shared`)**:
+   $$R_{\text{container}} = R_{\text{window}}$$
+   - Outer container corners and inner window corners share identical curvature.
+   - When a window is maximized to container edges, its curve mirrors the surrounding chassis 1:1 with no visual disjunction.
+2. **Concentric Mode (`--radius-mode concentric`)**:
+   $$R_{\text{container}} = R_{\text{window}} + \text{Padding}$$
+   - Outer container curve is mathematically concentric to the inner window curve.
+   - Ideal when windows maintain a consistent outer gap from the chassis, creating a nested concentric frame.
+
+---
+
+## 5. Adding New Applications to the Theme Engine
+
+To wire a new application into the theme engine:
+1. Edit [apply.py](file:///home/dorville/dotfiles/theme/apply.py).
+2. Generate the app's configuration file inside `~/.cache/theme/<app>.<ext>`.
+3. Configure the app's main dotfile in `~/dotfiles/<app>/...` to import or source the generated cache file.
+4. Ensure the git-tracked file remains completely static and never hardcodes runtime-generated values.

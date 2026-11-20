@@ -25,6 +25,13 @@ Managed with **GNU Stow**:
 ~/dotfiles/
 ├── alacritty/
 │   └── .config/alacritty/alacritty.toml
+├── docs/                      # Comprehensive technical docs & agent guidelines
+│   ├── README.md              # Documentation index
+│   ├── agent-rules.md         # Operational rules & zero git-pollution guidelines
+│   ├── theme-engine.md        # Central theme engine architecture
+│   ├── quickshell.md          # Hardware chassis, layer-shell spacers & QML gotchas
+│   ├── niri-compositor.md     # Multi-monitor setup & window management
+│   └── fonts-and-glyphs.md    # Typography, Nerd Fonts & Japanese CJK guide
 ├── fastfetch/
 │   └── .config/fastfetch/config.jsonc
 ├── fuzzel/
@@ -44,6 +51,18 @@ Managed with **GNU Stow**:
 │   └── .zshrc                 # Minimal Zsh config with Starship & plugins
 └── README.md
 ```
+
+---
+
+## 📚 Technical Documentation
+
+Comprehensive architecture guides, tricky gotchas, and guidelines for maintainers and AI agents are located in [`docs/`](file:///home/dorville/dotfiles/docs/README.md):
+
+- 🤖 **[Agent Rules & Git Hygiene](file:///home/dorville/dotfiles/docs/agent-rules.md):** Mandatory review workflow (never auto-commit) and zero-runtime-pollution standards.
+- 🎨 **[Theme Engine](file:///home/dorville/dotfiles/docs/theme-engine.md):** Base variant catalog, dynamic accent calculation, and radius geometry modes.
+- 🖥️ **[QuickShell Chassis](file:///home/dorville/dotfiles/docs/quickshell.md):** Optical cutout illusion, input mask click-through, and layer-shell spacers.
+- 🪟 **[Niri Compositor](file:///home/dorville/dotfiles/docs/niri-compositor.md):** Dual-monitor scaling (4K TV above Ultrawide) and window layout rules.
+- 🔤 **[Fonts & Glyphs](file:///home/dorville/dotfiles/docs/fonts-and-glyphs.md):** Fedora Nerd Font installation, CJK `.ttc` handling, and Japanese kanji rendering.
 
 ---
 
