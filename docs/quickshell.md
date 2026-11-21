@@ -233,9 +233,9 @@ quickshell/.config/quickshell/
 │   ├── Niri.qml            # Singleton: shared niri window/workspace state (one event stream)
 │   ├── AudioVisualizer.qml # Live 4-band PipeWire audio spectrum visualizer
 │   ├── VerticalClock.qml   # HH over MM stacked vertical clock
-│   ├── ActionCluster.qml   # Radial Theme, Settings, and Power action buttons
-│   ├── AppearanceDialog.qml# Two-pane sidebar Appearance & Settings modal dialog
-│   ├── GeneralPage.qml     # Modular General settings page (base, accents, radii)
+│   ├── ActionCluster.qml   # Radial Notifications (Bell), Settings (Gear), and Power action buttons
+│   ├── SettingsDialog.qml  # Two-pane sidebar Settings modal dialog
+│   ├── AppearancePage.qml  # Modular Appearance settings page (base, accents, radii)
 │   ├── WallpaperPage.qml   # Modular Wallpaper gallery & active preview page
 │   └── Motion.qml          # Singleton: centralized motion tokens & animation physics
 └── scripts/
@@ -273,17 +273,17 @@ To prevent duplicated animation magic numbers and ensure consistent physics acro
 | `Motion.easeExit` | `Easing.InQuad` | Clean swift exit without lingering |
 
 **Applied throughout:**
-- `AppearanceDialog.qml`: Coordinated backdrop fade, card pop/translation with subtle spring, rotating close/theme icons, animated swatch rings, and theme card indicators.
-- `ActionCluster.qml`: Rotating gear/theme icons on hover, tactile press depression, smooth color transitions.
+- `SettingsDialog.qml`: Coordinated backdrop fade, card pop/translation with subtle spring, rotating close/settings icons, animated swatch rings, and theme card indicators.
+- `ActionCluster.qml`: Rotating gear settings icon, hover spring bell icon, tactile press depression, smooth color transitions.
 - `KanjiLauncher.qml`: Spring hover scale and click bounce.
 - `Workspaces.qml`: Standardized pill height and color transitions.
 
-### 6.3 Two-Pane Sidebar Dialog Framework (`AppearanceDialog.qml`)
-Modeled after modern GNOME Settings while adopting the dorville rice chassis aesthetic, `AppearanceDialog.qml` implements a two-pane sidebar modal window:
-- **Left Navigation Pane (~180px):** Category tabs with icons, labels, active accent indicator strip, and hover transitions. Driven by a `tabs` model (`[ { id: "general", name: "General", icon: "󰒓" }, { id: "wallpaper", name: "Wallpaper", icon: "󰸉" } ]`).
+### 6.3 Two-Pane Sidebar Dialog Framework (`SettingsDialog.qml`)
+Modeled after modern GNOME Settings while adopting the dorville rice chassis aesthetic, `SettingsDialog.qml` implements a two-pane sidebar modal window:
+- **Left Navigation Pane (~200px):** Category tabs with icons, labels, active accent indicator strip, and hover transitions. Driven by a `tabs` model (`[ { id: "appearance", name: "Appearance", icon: "󰏘" }, { id: "wallpaper", name: "Wallpaper", icon: "󰸉" } ]`).
 - **Center Divider (1px):** Vertical border token separation.
 - **Right Content Area:** Header with active tab title and animated `✕` close button, with page views routed by `currentTab`.
-- **Extensible:** Modular child pages (`General` settings and `WallpaperPage.qml`) routed with smooth cross-fade and gentle vertical lift transitions ($\Delta y = 8\text{px} \to 0\text{px}$, `Motion.durNormal`) inside a clipped container.
+- **Extensible:** Modular child pages (`AppearancePage.qml` and `WallpaperPage.qml`) routed with smooth cross-fade and gentle vertical lift transitions ($\Delta y = 8\text{px} \to 0\text{px}$, `Motion.durNormal`) inside a clipped container.
 - **Dynamic Header & Tab Strips:** Header title softly fades upon tab changes while the sidebar active indicator pill spring-expands (`18px`) and bounces smoothly into place.
 
 ### 6.4 Wallpaper Layer Architecture (`theme/wallpaper.py` & `WallpaperPage.qml`)

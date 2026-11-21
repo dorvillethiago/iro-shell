@@ -1,8 +1,8 @@
 import QtQuick
 
-// General Settings Page: Theme Base Variants, Dynamic Accent Color Swatches, and Corner Radius Presets
+// Appearance Settings Page: Theme Base Variants, Dynamic Accent Color Swatches, and Corner Radius Presets
 Item {
-    id: generalRoot
+    id: appearanceRoot
 
     property var themeData: ({})
     property string fontFamily: ""
@@ -10,7 +10,7 @@ Item {
     signal applyRequested(var args)
 
     Column {
-        id: generalCol
+        id: appearanceCol
         anchors.fill: parent
         anchors.leftMargin: 2
         anchors.rightMargin: 2
@@ -23,10 +23,10 @@ Item {
 
             Text {
                 text: "THEME BASE"
-                font.family: generalRoot.fontFamily
+                font.family: appearanceRoot.fontFamily
                 font.pixelSize: 10
                 font.bold: true
-                color: generalRoot.themeData.foreground_muted ?? "#888888"
+                color: appearanceRoot.themeData.foreground_muted ?? "#888888"
 
                 Behavior on color {
                     ColorAnimation { duration: Motion.durFast }
@@ -49,17 +49,17 @@ Item {
                     Rectangle {
                         id: baseCard
                         required property var modelData
-                        width: Math.floor((generalCol.width - 24) / 3)
+                        width: Math.floor((appearanceCol.width - 24) / 3)
                         height: 48
-                        radius: (generalRoot.themeData.border_radius ?? 16) === 0 ? 0 : Math.max(4, Math.round((generalRoot.themeData.border_radius ?? 16) * 0.65))
+                        radius: (appearanceRoot.themeData.border_radius ?? 16) === 0 ? 0 : Math.max(4, Math.round((appearanceRoot.themeData.border_radius ?? 16) * 0.65))
 
                         Behavior on radius {
                             NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
                         }
                         color: modelData.bg
 
-                        readonly property bool isActive: (generalRoot.themeData.base ?? "minimal") === modelData.key
-                        border.color: isActive ? (generalRoot.themeData.accent ?? "#90d5ff") : (baseMouse.containsMouse ? (generalRoot.themeData.foreground_muted ?? "#555555") : (generalRoot.themeData.border ?? "#2a2a2a"))
+                        readonly property bool isActive: (appearanceRoot.themeData.base ?? "minimal") === modelData.key
+                        border.color: isActive ? (appearanceRoot.themeData.accent ?? "#90d5ff") : (baseMouse.containsMouse ? (appearanceRoot.themeData.foreground_muted ?? "#555555") : (appearanceRoot.themeData.border ?? "#2a2a2a"))
                         border.width: isActive ? 2 : 1
 
                         Behavior on border.color {
@@ -74,7 +74,7 @@ Item {
                                 width: baseCard.isActive ? 12 : 6
                                 height: 6
                                 radius: 3
-                                color: baseCard.isActive ? (generalRoot.themeData.accent ?? "#90d5ff") : (generalRoot.themeData.foreground_muted ?? "#666666")
+                                color: baseCard.isActive ? (appearanceRoot.themeData.accent ?? "#90d5ff") : (appearanceRoot.themeData.foreground_muted ?? "#666666")
                                 anchors.verticalCenter: parent.verticalCenter
 
                                 Behavior on width {
@@ -91,10 +91,10 @@ Item {
 
                             Text {
                                 text: baseCard.modelData.name
-                                font.family: generalRoot.fontFamily
+                                font.family: appearanceRoot.fontFamily
                                 font.pixelSize: 12
                                 font.bold: baseCard.isActive
-                                color: baseCard.isActive ? (generalRoot.themeData.foreground ?? "#ffffff") : (generalRoot.themeData.foreground_muted ?? "#aaaaaa")
+                                color: baseCard.isActive ? (appearanceRoot.themeData.foreground ?? "#ffffff") : (appearanceRoot.themeData.foreground_muted ?? "#aaaaaa")
                                 anchors.verticalCenter: parent.verticalCenter
 
                                 Behavior on color {
@@ -108,7 +108,7 @@ Item {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: generalRoot.applyRequested(["--base", baseCard.modelData.key])
+                            onClicked: appearanceRoot.applyRequested(["--base", baseCard.modelData.key])
                         }
                     }
                 }
@@ -127,10 +127,10 @@ Item {
                 Text {
                     anchors.left: parent.left
                     text: "DYNAMIC ACCENT"
-                    font.family: generalRoot.fontFamily
+                    font.family: appearanceRoot.fontFamily
                     font.pixelSize: 10
                     font.bold: true
-                    color: generalRoot.themeData.foreground_muted ?? "#888888"
+                    color: appearanceRoot.themeData.foreground_muted ?? "#888888"
 
                     Behavior on color {
                         ColorAnimation { duration: Motion.durFast }
@@ -140,10 +140,10 @@ Item {
                 Text {
                     anchors.right: parent.right
                     text: autoAccentCard.isAuto ? "AUTO (WALLPAPER)" : "MANUAL"
-                    font.family: generalRoot.fontFamily
+                    font.family: appearanceRoot.fontFamily
                     font.pixelSize: 10
                     font.bold: true
-                    color: autoAccentCard.isAuto ? (generalRoot.themeData.accent ?? "#90d5ff") : (generalRoot.themeData.foreground_muted ?? "#666666")
+                    color: autoAccentCard.isAuto ? (appearanceRoot.themeData.accent ?? "#90d5ff") : (appearanceRoot.themeData.foreground_muted ?? "#666666")
 
                     Behavior on color {
                         ColorAnimation { duration: Motion.durFast }
@@ -156,12 +156,12 @@ Item {
                 id: autoAccentCard
                 width: parent.width
                 height: 48
-                radius: (generalRoot.themeData.border_radius ?? 16) === 0 ? 0 : Math.max(4, Math.round((generalRoot.themeData.border_radius ?? 16) * 0.65))
-                color: isAuto ? (generalRoot.themeData.surface_variant ?? "#222222") : (cardMouse.containsMouse ? (generalRoot.themeData.surface ?? "#181818") : "transparent")
-                border.color: isAuto ? (generalRoot.themeData.accent ?? "#90d5ff") : (cardMouse.containsMouse ? (generalRoot.themeData.foreground_muted ?? "#555555") : (generalRoot.themeData.border ?? "#2a2a2a"))
+                radius: (appearanceRoot.themeData.border_radius ?? 16) === 0 ? 0 : Math.max(4, Math.round((appearanceRoot.themeData.border_radius ?? 16) * 0.65))
+                color: isAuto ? (appearanceRoot.themeData.surface_variant ?? "#222222") : (cardMouse.containsMouse ? (appearanceRoot.themeData.surface ?? "#181818") : "transparent")
+                border.color: isAuto ? (appearanceRoot.themeData.accent ?? "#90d5ff") : (cardMouse.containsMouse ? (appearanceRoot.themeData.foreground_muted ?? "#555555") : (appearanceRoot.themeData.border ?? "#2a2a2a"))
                 border.width: isAuto ? 2 : 1
 
-                readonly property bool isAuto: Boolean(generalRoot.themeData.auto_accent)
+                readonly property bool isAuto: Boolean(appearanceRoot.themeData.auto_accent)
 
                 Behavior on color { ColorAnimation { duration: Motion.durFast } }
                 Behavior on border.color { ColorAnimation { duration: Motion.durFast } }
@@ -175,9 +175,9 @@ Item {
 
                     Text {
                         text: "󰸉"
-                        font.family: generalRoot.fontFamily
+                        font.family: appearanceRoot.fontFamily
                         font.pixelSize: 18
-                        color: autoAccentCard.isAuto ? (generalRoot.themeData.accent ?? "#90d5ff") : (generalRoot.themeData.foreground_muted ?? "#888888")
+                        color: autoAccentCard.isAuto ? (appearanceRoot.themeData.accent ?? "#90d5ff") : (appearanceRoot.themeData.foreground_muted ?? "#888888")
                         anchors.verticalCenter: parent.verticalCenter
 
                         Behavior on color { ColorAnimation { duration: Motion.durFast } }
@@ -189,19 +189,19 @@ Item {
 
                         Text {
                             text: "Auto Accent from Wallpaper"
-                            font.family: generalRoot.fontFamily
+                            font.family: appearanceRoot.fontFamily
                             font.pixelSize: 12
                             font.bold: autoAccentCard.isAuto
-                            color: autoAccentCard.isAuto ? (generalRoot.themeData.foreground ?? "#ffffff") : (generalRoot.themeData.foreground_muted ?? "#aaaaaa")
+                            color: autoAccentCard.isAuto ? (appearanceRoot.themeData.foreground ?? "#ffffff") : (appearanceRoot.themeData.foreground_muted ?? "#aaaaaa")
 
                             Behavior on color { ColorAnimation { duration: Motion.durFast } }
                         }
 
                         Text {
                             text: autoAccentCard.isAuto ? "Harmonizes accent color with active wallpaper" : "Extracts dominant accent color on wallpaper change"
-                            font.family: generalRoot.fontFamily
+                            font.family: appearanceRoot.fontFamily
                             font.pixelSize: 10
-                            color: generalRoot.themeData.foreground_muted ?? "#666666"
+                            color: appearanceRoot.themeData.foreground_muted ?? "#666666"
 
                             Behavior on color { ColorAnimation { duration: Motion.durFast } }
                         }
@@ -220,8 +220,8 @@ Item {
                         id: switchTrack
                         anchors.fill: parent
                         radius: 10
-                        color: autoAccentCard.isAuto ? (generalRoot.themeData.accent ?? "#90d5ff") : (generalRoot.themeData.surface ?? "#1e1e1e")
-                        border.color: autoAccentCard.isAuto ? (generalRoot.themeData.accent ?? "#90d5ff") : (generalRoot.themeData.border ?? "#3a3a3a")
+                        color: autoAccentCard.isAuto ? (appearanceRoot.themeData.accent ?? "#90d5ff") : (appearanceRoot.themeData.surface ?? "#1e1e1e")
+                        border.color: autoAccentCard.isAuto ? (appearanceRoot.themeData.accent ?? "#90d5ff") : (appearanceRoot.themeData.border ?? "#3a3a3a")
                         border.width: 1
 
                         Behavior on color { ColorAnimation { duration: Motion.durFast } }
@@ -232,7 +232,7 @@ Item {
                             width: 14
                             height: 14
                             radius: 7
-                            color: autoAccentCard.isAuto ? "#111111" : (generalRoot.themeData.foreground_muted ?? "#888888")
+                            color: autoAccentCard.isAuto ? "#111111" : (appearanceRoot.themeData.foreground_muted ?? "#888888")
                             anchors.verticalCenter: parent.verticalCenter
                             x: autoAccentCard.isAuto ? (parent.width - width - 3) : 3
 
@@ -255,7 +255,7 @@ Item {
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
                         let nextState = autoAccentCard.isAuto ? "off" : "on";
-                        generalRoot.applyRequested(["--auto-accent", nextState]);
+                        appearanceRoot.applyRequested(["--auto-accent", nextState]);
                     }
                 }
             }
@@ -264,7 +264,7 @@ Item {
             Row {
                 id: swatchesRow
                 width: parent.width
-                spacing: Math.floor((generalCol.width - (8 * 32)) / 7)
+                spacing: Math.floor((appearanceCol.width - (8 * 32)) / 7)
                 enabled: !autoAccentCard.isAuto
                 opacity: autoAccentCard.isAuto ? 0.35 : 1.0
 
@@ -295,7 +295,7 @@ Item {
                         width: 32
                         height: 32
 
-                        readonly property bool isActive: !autoAccentCard.isAuto && ((generalRoot.themeData.accent ?? "").toLowerCase() === modelData.toLowerCase())
+                        readonly property bool isActive: !autoAccentCard.isAuto && ((appearanceRoot.themeData.accent ?? "").toLowerCase() === modelData.toLowerCase())
 
                         Rectangle {
                             anchors.fill: parent
@@ -341,7 +341,7 @@ Item {
                             anchors.fill: parent
                             hoverEnabled: swatchesRow.enabled
                             cursorShape: swatchesRow.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                            onClicked: generalRoot.applyRequested(["--accent", swatchItem.modelData])
+                            onClicked: appearanceRoot.applyRequested(["--accent", swatchItem.modelData])
                         }
                     }
                 }
@@ -361,10 +361,10 @@ Item {
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
                     text: "CORNER RADIUS"
-                    font.family: generalRoot.fontFamily
+                    font.family: appearanceRoot.fontFamily
                     font.pixelSize: 10
                     font.bold: true
-                    color: generalRoot.themeData.foreground_muted ?? "#888888"
+                    color: appearanceRoot.themeData.foreground_muted ?? "#888888"
 
                     Behavior on color {
                         ColorAnimation { duration: Motion.durFast }
@@ -374,11 +374,11 @@ Item {
                 Text {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    text: (generalRoot.themeData.border_radius ?? 16) + "px"
-                    font.family: generalRoot.fontFamily
+                    text: (appearanceRoot.themeData.border_radius ?? 16) + "px"
+                    font.family: appearanceRoot.fontFamily
                     font.pixelSize: 11
                     font.bold: true
-                    color: generalRoot.themeData.accent ?? "#90d5ff"
+                    color: appearanceRoot.themeData.accent ?? "#90d5ff"
 
                     Behavior on color {
                         ColorAnimation { duration: Motion.durFast }
@@ -398,13 +398,13 @@ Item {
                     Rectangle {
                         id: radiusPill
                         required property int modelData
-                        width: Math.floor((generalCol.width - (5 * 8)) / 6)
+                        width: Math.floor((appearanceCol.width - (5 * 8)) / 6)
                         height: 36
                         radius: Math.min(modelData, 8)
-                        color: isActive ? (generalRoot.themeData.surface_variant ?? "#222222") : (radiusMouse.containsMouse ? (generalRoot.themeData.background ?? "#141414") : "transparent")
+                        color: isActive ? (appearanceRoot.themeData.surface_variant ?? "#222222") : (radiusMouse.containsMouse ? (appearanceRoot.themeData.background ?? "#141414") : "transparent")
 
-                        readonly property bool isActive: (generalRoot.themeData.border_radius ?? 16) === modelData
-                        border.color: isActive ? (generalRoot.themeData.accent ?? "#90d5ff") : (radiusMouse.containsMouse ? (generalRoot.themeData.foreground_muted ?? "#555555") : (generalRoot.themeData.border ?? "#2a2a2a"))
+                        readonly property bool isActive: (appearanceRoot.themeData.border_radius ?? 16) === modelData
+                        border.color: isActive ? (appearanceRoot.themeData.accent ?? "#90d5ff") : (radiusMouse.containsMouse ? (appearanceRoot.themeData.foreground_muted ?? "#555555") : (appearanceRoot.themeData.border ?? "#2a2a2a"))
                         border.width: isActive ? 2 : 1
 
                         Behavior on color {
@@ -417,10 +417,10 @@ Item {
                         Text {
                             anchors.centerIn: parent
                             text: radiusPill.modelData + "px"
-                            font.family: generalRoot.fontFamily
+                            font.family: appearanceRoot.fontFamily
                             font.pixelSize: 11
                             font.bold: radiusPill.isActive
-                            color: radiusPill.isActive ? (generalRoot.themeData.foreground ?? "#ffffff") : (generalRoot.themeData.foreground_muted ?? "#888888")
+                            color: radiusPill.isActive ? (appearanceRoot.themeData.foreground ?? "#ffffff") : (appearanceRoot.themeData.foreground_muted ?? "#888888")
 
                             Behavior on color {
                                 ColorAnimation { duration: Motion.durFast }
@@ -432,7 +432,7 @@ Item {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: generalRoot.applyRequested(["--radius", String(radiusPill.modelData)])
+                            onClicked: appearanceRoot.applyRequested(["--radius", String(radiusPill.modelData)])
                         }
                     }
                 }

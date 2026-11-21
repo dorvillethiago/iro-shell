@@ -29,20 +29,37 @@ ShellRoot {
         }
     }
 
-    // Direct IPC endpoint for Appearance Dialog toggle
+    // Direct IPC endpoint for Settings Dialog toggle
+    IpcHandler {
+        target: "settings"
+
+        function toggle(): void {
+            settingsDialog.toggle();
+        }
+
+        function open(): void {
+            settingsDialog.open();
+        }
+
+        function close(): void {
+            settingsDialog.close();
+        }
+    }
+
+    // Backwards-compatible IPC endpoint for Appearance Dialog toggle
     IpcHandler {
         target: "appearance"
 
         function toggle(): void {
-            appearanceDialog.toggle();
+            settingsDialog.toggle();
         }
 
         function open(): void {
-            appearanceDialog.open();
+            settingsDialog.open();
         }
 
         function close(): void {
-            appearanceDialog.close();
+            settingsDialog.close();
         }
     }
 
@@ -81,9 +98,9 @@ ShellRoot {
         }
     }
 
-    // Appearance Studio Modal Dialog
-    AppearanceDialog {
-        id: appearanceDialog
+    // Settings Studio Modal Dialog
+    SettingsDialog {
+        id: settingsDialog
         themeData: root.themeData
         fontFamily: nerdFont.name
     }
@@ -290,7 +307,7 @@ ShellRoot {
                         anchors.horizontalCenter: parent.horizontalCenter
                     }
 
-                    // Action Icons Cluster (Theme, Settings, Power)
+                    // Action Icons Cluster (Notifications, Settings, Power)
                     ActionCluster {
                         anchors.horizontalCenter: parent.horizontalCenter
                         fontFamily: nerdFont.name
@@ -298,7 +315,7 @@ ShellRoot {
                         fgColor: root.themeData.foreground ?? "#e0e0e0"
                         mutedColor: root.themeData.foreground_muted ?? "#888888"
                         urgentColor: root.themeData.urgent ?? "#e06c75"
-                        onAppearanceRequested: appearanceDialog.toggle(win.screen)
+                        onSettingsRequested: settingsDialog.toggle(win.screen)
                     }
                 }
             }

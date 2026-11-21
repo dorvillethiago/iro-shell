@@ -11,18 +11,18 @@ PanelWindow {
     property string fontFamily: ""
     property var targetScreen: null
 
-    property string dialogTitle: "Appearance"
-    property string dialogIcon: "󰏘"
+    property string dialogTitle: "Settings"
+    property string dialogIcon: "󰒓"
     property var tabs: [
-        { id: "general", name: "General", icon: "󰒓" },
+        { id: "appearance", name: "Appearance", icon: "󰏘" },
         { id: "wallpaper", name: "Wallpaper", icon: "󰸉" }
     ]
-    property string currentTab: "general"
+    property string currentTab: "appearance"
 
     screen: targetScreen ?? (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null)
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
-    WlrLayershell.namespace: "shell-appearance-dialog"
+    WlrLayershell.namespace: "shell-settings-dialog"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
 
@@ -180,8 +180,8 @@ PanelWindow {
 
         anchors.horizontalCenter: parent.horizontalCenter
         y: Math.round((parent.height - height) / 2 + yOffset)
-        width: 660
-        height: 450
+        width: 780
+        height: 540
         radius: dialogRoot.themeData.container_radius ?? 16
         color: dialogRoot.themeData.surface ?? "#181818"
         border.color: dialogRoot.themeData.border ?? "#2a2a2a"
@@ -214,7 +214,7 @@ PanelWindow {
             // ---------------------------------------------------------
             Rectangle {
                 id: sidebarPane
-                width: 180
+                width: 200
                 height: parent.height
                 color: dialogRoot.themeData.background ?? "#111111"
                 topLeftRadius: Math.max(0, (card.radius ?? 16) - 1)
@@ -493,22 +493,22 @@ PanelWindow {
                     clip: true
 
                     // =========================================================
-                    // Tab 1: General Page Wrapper
+                    // Tab 1: Appearance Page Wrapper
                     // =========================================================
                     Item {
-                        id: generalPageWrapper
+                        id: appearancePageWrapper
                         anchors.fill: parent
-                        readonly property bool isCurrent: dialogRoot.currentTab === "general"
+                        readonly property bool isCurrent: dialogRoot.currentTab === "appearance"
                         visible: opacity > 0.001
                         enabled: isCurrent
                         opacity: isCurrent ? 1.0 : 0.0
 
                         property real yShift: isCurrent ? 0 : 8
-                        transform: Translate { y: generalPageWrapper.yShift }
+                        transform: Translate { y: appearancePageWrapper.yShift }
 
                         Behavior on opacity {
                             NumberAnimation {
-                                duration: generalPageWrapper.isCurrent ? Motion.durNormal : Motion.durFast
+                                duration: appearancePageWrapper.isCurrent ? Motion.durNormal : Motion.durFast
                                 easing.type: Motion.easeStandard
                             }
                         }
@@ -519,8 +519,8 @@ PanelWindow {
                             }
                         }
 
-                        GeneralPage {
-                            id: generalPage
+                        AppearancePage {
+                            id: appearancePage
                             anchors.fill: parent
                             themeData: dialogRoot.themeData
                             fontFamily: dialogRoot.fontFamily

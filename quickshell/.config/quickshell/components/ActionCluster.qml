@@ -5,7 +5,7 @@ Column {
     id: clusterRoot
     spacing: 14
 
-    signal appearanceRequested()
+    signal settingsRequested()
 
     property string fontFamily: ""
     property color accentColor: root.themeData.accent ?? "#90d5ff"
@@ -20,7 +20,7 @@ Column {
         command: ["systemctl", "poweroff"]
     }
 
-    // Theme Button (Symmetric Contrast Circle from Nerd Font)
+    // Notifications Button (Bell icon placeholder from Nerd Font)
     Item {
         width: clusterRoot.btnWidth
         height: clusterRoot.btnHeight
@@ -28,15 +28,15 @@ Column {
 
         Text {
             anchors.centerIn: parent
-            text: "\uf042"
-            color: themeMouse.containsMouse ? clusterRoot.accentColor : clusterRoot.mutedColor
+            text: "󰂚"
+            color: bellMouse.containsMouse ? clusterRoot.fgColor : clusterRoot.mutedColor
             font.family: clusterRoot.fontFamily
             font.pixelSize: 20
 
-            rotation: themeMouse.containsMouse ? 180 : 0
-            Behavior on rotation {
+            scale: bellMouse.containsMouse ? 1.15 : 1.0
+            Behavior on scale {
                 NumberAnimation {
-                    duration: Motion.durSlow
+                    duration: Motion.durFast
                     easing.type: Motion.easeSpring
                     easing.overshoot: Motion.overshootBounce
                 }
@@ -48,11 +48,10 @@ Column {
         }
 
         MouseArea {
-            id: themeMouse
+            id: bellMouse
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            onClicked: clusterRoot.appearanceRequested()
         }
     }
 
@@ -65,7 +64,7 @@ Column {
         Text {
             anchors.centerIn: parent
             text: "󰒓"
-            color: settingsMouse.containsMouse ? clusterRoot.fgColor : clusterRoot.mutedColor
+            color: settingsMouse.containsMouse ? clusterRoot.accentColor : clusterRoot.mutedColor
             font.family: clusterRoot.fontFamily
             font.pixelSize: 20
 
@@ -87,6 +86,7 @@ Column {
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
+            onClicked: clusterRoot.settingsRequested()
         }
     }
 
