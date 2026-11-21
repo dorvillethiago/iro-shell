@@ -1,6 +1,6 @@
 # dorville's dotfiles
 
-Personal dotfiles and rice configuration for **Fedora Linux**, powered by **Niri** (scrollable tiling Wayland compositor), **Alacritty**, and **Fuzzel**.
+Personal dotfiles and rice configuration for **Fedora Linux**, powered by **Niri** (scrollable tiling Wayland compositor), **Alacritty**, and **QuickShell**.
 
 ---
 
@@ -10,7 +10,7 @@ Personal dotfiles and rice configuration for **Fedora Linux**, powered by **Niri
 - **Compositor:** [Niri](https://github.com/YaLTeR/niri) (Scrollable tiling window manager)
 - **Desktop Shell:** [QuickShell](https://github.com/quickshell-mirror/quickshell) (Custom hardware chassis & sidebar)
 - **Terminal:** [Alacritty](https://github.com/alacritty/alacritty) (GPU-accelerated, borderless)
-- **App Launcher:** [Fuzzel](https://codeberg.org/dnkl/fuzzel) (Wayland dmenu/rofi alternative)
+- **App Launcher:** [QuickShell](https://github.com/quickshell-mirror/quickshell) (Custom modern application launcher)
 - **Display Manager:** Ly (TUI DM)
 - **Wallpaper:** `mpvpaper` live video wallpaper (`Tree.mp4`)
 - **Display Setup:** Dual Monitor (4K TV mounted above 2560x1080 Ultrawide)
@@ -38,8 +38,6 @@ Managed with **GNU Stow**:
 │   └── claude.md              # Claude Code config: instructions, settings, commands, skills
 ├── fastfetch/
 │   └── .config/fastfetch/config.jsonc
-├── fuzzel/
-│   └── .config/fuzzel/fuzzel.ini
 ├── gtk/
 │   └── .config/
 │       ├── gtk-3.0/settings.ini
@@ -72,7 +70,7 @@ Comprehensive architecture guides, tricky gotchas, and guidelines for maintainer
 - 🔤 **[Fonts & Glyphs](file:///home/dorville/dotfiles/docs/fonts-and-glyphs.md):** Fedora Nerd Font installation, CJK `.ttc` handling, and Japanese kanji rendering.
 - 🐚 **[Zsh Shell](file:///home/dorville/dotfiles/docs/zsh.md):** Bash-login vs zsh-terminal split, stowing `.zshrc`, and loading nvm/Node.
 - 🤖 **[Claude Code Config](file:///home/dorville/dotfiles/docs/claude.md):** global instructions, `/task` & `/manage-review`, `pr-description` skill, global settings.
-- 🌐 **[Web Apps](file:///home/dorville/dotfiles/docs/webapps.md):** `webapp` CLI for WhatsApp Web & co. as Chromium app windows, Fuzzel launchers, Niri app-ids.
+- 🌐 **[Web Apps](file:///home/dorville/dotfiles/docs/webapps.md):** `webapp` CLI for WhatsApp Web & co. as Chromium app windows, application launchers, Niri app-ids.
 
 ---
 
@@ -82,7 +80,7 @@ To link all configurations into `$HOME`:
 
 ```bash
 cd ~/dotfiles
-stow --target=$HOME niri alacritty fastfetch fuzzel gtk quickshell zsh
+stow --target=$HOME niri alacritty fastfetch gtk quickshell zsh
 stow --no-folding --target=$HOME webapps   # see docs/webapps.md
 stow --no-folding --target=$HOME claude    # see docs/claude.md
 webapp sync   # generate launchers for the default web apps
@@ -101,7 +99,7 @@ stow -D --target=$HOME <package-name>
 
 | Keybinding | Action |
 | :--- | :--- |
-| **`Super`** or **`Super + Space`** | Open App Launcher (**Fuzzel**) |
+| **`Super`** or **`Super + Space`** | Open App Launcher (**QuickShell**) |
 | **`Super + Enter`** | Open Terminal (**Alacritty**) |
 | **`Super + B`** | Open Web Browser (**Zen Browser**) |
 | **`Super + E`** | Open File Manager (**Nautilus**) |

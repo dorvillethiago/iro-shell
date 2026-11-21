@@ -21,7 +21,6 @@ flowchart TD
 
     subgraph GeneratedTier ["Generated Runtime Configs (~/.cache/theme/)"]
         Alacritty["alacritty.toml"]
-        Fuzzel["fuzzel.ini"]
         Niri["niri.kdl"]
         Starship["starship.toml"]
         QuickShell["theme.json"]
@@ -32,7 +31,7 @@ flowchart TD
     StateJson --> ApplyPy
     ApplyPy -->|Generates without git pollution| GeneratedTier
 
-    GeneratedTier -->|import / include / FileView| Apps["Running Apps (Alacritty, Fuzzel, Niri, QuickShell, Starship, Fastfetch)"]
+    GeneratedTier -->|import / include / FileView| Apps["Running Apps (Alacritty, Niri, QuickShell, Starship, Fastfetch)"]
 ```
 
 ### The Three Tiers:
@@ -93,7 +92,6 @@ Each application hooks into `~/.cache/theme/` through its native extension or in
 | **QuickShell** | `quickshell/.config/quickshell/shell.qml` | `FileView { path: ".../theme.json"; onFileChanged: Quickshell.reload() }` | Reactive hot reload on file touch |
 | **Niri** | `niri/.config/niri/config.kdl` | `include "/home/dorville/.cache/theme/niri.kdl"` | Automatic Niri config reload |
 | **Alacritty** | `alacritty/.config/alacritty/alacritty.toml` | `import = ["~/.cache/theme/alacritty.toml"]` | Native inotify file watch |
-| **Fuzzel** | `fuzzel/.config/fuzzel/fuzzel.ini` | `include=~/.cache/theme/fuzzel.ini` | Next launch uses new colors |
 | **Starship** | `zsh/.zshrc` | `export STARSHIP_CONFIG="$HOME/.cache/theme/starship.toml"` | Next shell prompt / new terminal |
 | **Fastfetch** | `~/.local/bin/fastfetch` | Wrapper script forces `-c ~/.cache/theme/fastfetch.jsonc` | Immediate on terminal launch |
 

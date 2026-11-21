@@ -1,0 +1,5 @@
+SearchHeader 1.0 SearchHeader.qml
+AppItemDelegate 1.0 AppItemDelegate.qml
+AppList 1.0 AppList.qml
+LauncherFooter 1.0 LauncherFooter.qml
+AppLauncher 1.0 AppLauncher.qml

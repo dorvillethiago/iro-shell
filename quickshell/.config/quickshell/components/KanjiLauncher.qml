@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell.Io
 
 Item {
     id: kanjiRoot
@@ -7,10 +6,7 @@ Item {
     property color accentColor: root.themeData.accent ?? "#e0e0e0"
     property color fgColor: root.themeData.foreground ?? "#e0e0e0"
 
-    Process {
-        id: launcherProc
-        command: ["fuzzel"]
-    }
+    signal requested()
 
     Text {
         id: kanjiText
@@ -32,8 +28,7 @@ Item {
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onClicked: {
-            launcherProc.running = false;
-            launcherProc.running = true;
+            kanjiRoot.requested();
         }
     }
 }

@@ -35,7 +35,7 @@ This document outlines the strict operational rules and conventions for AI agent
   ~/.cache/theme/
   ```
 - If an application needs dynamic configuration:
-  1. The git-tracked config should `include` or `import` the file from `~/.cache/theme/` (e.g., Alacritty, Fuzzel, Niri, Starship).
+  1. The git-tracked config should `include` or `import` the file from `~/.cache/theme/` (e.g., Alacritty, Niri, Starship).
   2. Or use an IPC/FileView watcher that reloads on cache change (e.g., QuickShell).
   3. Or use a wrapper script that passes the cache file via CLI flags (e.g., `~/.local/bin/fastfetch`).
 
@@ -58,7 +58,7 @@ cd ~/dotfiles
 stow --target=$HOME <package-name>
 ```
 
-- Each top-level folder (e.g., `alacritty/`, `niri/`, `quickshell/`, `fuzzel/`, `gtk/`, `fastfetch/`, `zsh/`) mirrors the user's `$HOME` structure (usually starting with `.config/` or dotfiles).
+- Each top-level folder (e.g., `alacritty/`, `niri/`, `quickshell/`, `gtk/`, `fastfetch/`, `zsh/`) mirrors the user's `$HOME` structure (usually starting with `.config/` or dotfiles).
 - **Never** add un-namespaced files directly inside package folders if they are not meant to be linked into `$HOME`.
 - If a package symlink fails or is missing, check with simulation first:
   ```bash

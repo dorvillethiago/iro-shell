@@ -1,6 +1,6 @@
 # Web Apps (`webapp`)
 
-`webapp` runs websites such as WhatsApp Web as standalone desktop apps. Each one opens in a **Chromium `--app` window** (no tabs, no URL bar) and appears in **Fuzzel** like any installed application. All web apps share **one Chromium profile and process** by default. An app can opt into its own isolated profile.
+`webapp` runs websites such as WhatsApp Web as standalone desktop apps. Each one opens in a **Chromium `--app` window** (no tabs, no URL bar) and appears in the **QuickShell App Launcher** like any installed application. All web apps share **one Chromium profile and process** by default. An app can opt into its own isolated profile.
 
 - **Script:** `webapps/.local/bin/webapp` (Python 3, stdlib only) → stowed to `~/.local/bin/webapp`
 - **Defaults:** `webapps/.config/webapps/defaults.json` → stowed to `~/.config/webapps/defaults.json`
@@ -41,7 +41,7 @@ webapp sync                   # regenerate all launchers from the registry
 
 Names must be lowercase letters, digits and dashes (`whatsapp`, `google-chat`).
 
-After `add`, the app is immediately searchable in Fuzzel (`Super`) by its title.
+After `add`, the app is immediately searchable in the App Launcher (`Super`) by its title.
 
 ---
 
@@ -55,14 +55,14 @@ flowchart LR
     Desktop["~/.local/share/applications/\nwebapp-NAME.desktop"]
     Profiles["~/.local/share/webapps/profiles/\nshared/ (default) or NAME/ (--isolated)"]
     Icons["~/.local/share/webapps/icons/"]
-    Fuzzel["Fuzzel"]
-    QS["QuickShell (future)"]
+    Launcher["QuickShell App Launcher"]
+    QS["QuickShell (Sidebar / Launcher)"]
     Niri["niri msg (focus / detect)"]
     Chromium["chromium --app=URL"]
 
     Defaults --> Script
     State <--> Script
-    Script --> Desktop --> Fuzzel -->|Exec: webapp open NAME| Script
+    Script --> Desktop --> Launcher -->|Exec: webapp open NAME| Script
     Script --> Icons
     Script <--> Niri
     Script --> Chromium --> Profiles
@@ -89,7 +89,7 @@ To make an on-demand app permanent, copy its `title`/`url` into the tracked `def
 | `~/.local/share/webapps/profiles/shared/` | Shared Chromium profile for all web apps: cookies, logins, cache |
 | `~/.local/share/webapps/profiles/NAME/` | Own profile, only for apps added with `--isolated` |
 | `~/.local/share/webapps/icons/NAME.{png,svg}` | App icon |
-| `~/.local/share/applications/webapp-NAME.desktop` | Launcher picked up by Fuzzel |
+| `~/.local/share/applications/webapp-NAME.desktop` | Launcher picked up by App Launcher |
 
 ### What lives where
 
@@ -190,7 +190,7 @@ Mod+W hotkey-overlay-title="WhatsApp" { spawn "webapp" "open" "whatsapp"; }
 2. `/apple-touch-icon.png` and `/favicon.ico` (PNG frames are extracted from `.ico`)
 3. Google's favicon service (`google.com/s2/favicons`) for the host, then each parent domain
 
-WebP and BMP-only `.ico` icons are skipped because Fuzzel can't render them. If nothing works, the launcher uses the generic `web-browser` icon. Fix it with `webapp icon NAME <file|url>`.
+WebP and BMP-only `.ico` icons are skipped. If nothing works, the launcher uses the generic `web-browser` icon. Fix it with `webapp icon NAME <file|url>`.
 
 > [!IMPORTANT]
 > Some sites (WhatsApp) return **HTTP 400** to non-browser requests. The fetcher sends browser-like headers (`User-Agent`, `Accept`, `Sec-Fetch-*`) to get the real HTML.
@@ -231,7 +231,7 @@ webapp list --json
 
 | Symptom | Cause / Fix |
 | :--- | :--- |
-| Launcher does nothing from Fuzzel | `Exec=` uses the absolute path `~/.local/bin/webapp`, because Niri's spawn `PATH` may not include `~/.local/bin`. Run `webapp sync` if the script moved. |
+| Launcher does nothing from App Launcher | `Exec=` uses the absolute path `~/.local/bin/webapp`, because Niri's spawn `PATH` may not include `~/.local/bin`. Run `webapp sync` if the script moved. |
 | Links in a web app open in Chromium, not Zen | Chromium app windows open external links in that profile's normal Chromium window. Known limitation. |
 | App asks to log in again | You ran `remove --purge`, the profile directory was deleted, or you switched it between shared and `--isolated` (logins don't move between profiles). |
 | Second window appears instead of focusing | Not running under Niri (`$NIRI_SOCKET` unset), or the app-id changed because the URL changed. |

@@ -36,7 +36,7 @@ flowchart TD
 
     subgraph AppTier ["User Applications"]
         Term["Alacritty (GPU Terminal)"]
-        Launch["Fuzzel (Wayland App Launcher)"]
+        Launch["QuickShell App Launcher"]
         Prompt["Starship (Prompt)"]
     end
 
@@ -91,14 +91,14 @@ pkill qs && qs &
 ```bash
 # Link all modules to home directory
 cd ~/dotfiles
-stow --target=$HOME alacritty fastfetch fuzzel gtk niri quickshell zsh
+stow --target=$HOME alacritty fastfetch gtk niri quickshell zsh
 stow --no-folding --target=$HOME webapps   # see docs/webapps.md
 stow --no-folding --target=$HOME claude    # see docs/claude.md
 ```
 
 ### Web Apps:
 ```bash
-webapp add NAME URL     # register a site as an app (shows in Fuzzel)
+webapp add NAME URL     # register a site as an app (shows in app launcher)
 webapp open NAME        # focus or launch
 webapp list --json      # for QuickShell
 ```

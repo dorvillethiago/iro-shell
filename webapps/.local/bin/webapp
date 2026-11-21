@@ -6,7 +6,7 @@ Each web app gets:
     (~/.local/share/webapps/profiles/shared/), so they run in a single Chromium
     instance; `add --isolated` gives an app its own profile (profiles/<name>/),
     e.g. a second account on a site you already use
-  * a desktop entry            (~/.local/share/applications/webapp-<name>.desktop) -> shows in Fuzzel
+  * a desktop entry            (~/.local/share/applications/webapp-<name>.desktop) -> shows in app launcher
   * an icon                    (~/.local/share/webapps/icons/<name>.<ext>)
 
 Registry (merged, user wins):
@@ -94,7 +94,7 @@ def find_browser() -> str:
 
 
 def self_path() -> str:
-    """Absolute path for Exec= lines; niri/fuzzel may not have ~/.local/bin on PATH."""
+    """Absolute path for Exec= lines; niri/launcher may not have ~/.local/bin on PATH."""
     stowed = HOME / ".local/bin/webapp"
     return str(stowed if stowed.exists() else Path(__file__).resolve())
 

@@ -296,9 +296,9 @@ binds {
     Mod+Z hotkey-overlay-title="Open Code Editor: zed" { spawn "zed"; }
     Mod+Shift+T hotkey-overlay-title="Appearance Studio: QuickShell" { spawn "qs" "ipc" "call" "appearance" "toggle"; }
 
-    Super_L hotkey-overlay-title="Run an Application: fuzzel" { spawn "fuzzel"; }
-    Mod+Space hotkey-overlay-title="Run an Application: fuzzel" { spawn "fuzzel"; }
-    Mod+D hotkey-overlay-title="Run an Application: fuzzel" { spawn "fuzzel"; }
+    Super_L hotkey-overlay-title="Run an Application: QuickShell" { spawn "qs" "ipc" "call" "launcher" "toggle"; }
+    Mod+Space hotkey-overlay-title="Run an Application: QuickShell" { spawn "qs" "ipc" "call" "launcher" "toggle"; }
+    Mod+D hotkey-overlay-title="Run an Application: QuickShell" { spawn "qs" "ipc" "call" "launcher" "toggle"; }
     Super+Alt+L hotkey-overlay-title="Lock the Screen: swaylock" { spawn "swaylock"; }
 
     // Use spawn-sh to run a shell command. Do this if you need pipes, multiple commands, etc.

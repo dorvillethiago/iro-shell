@@ -14,3 +14,4 @@ singleton Motion 1.0 Motion.qml
 AppTile 1.0 AppTile.qml
 Backdrop 1.0 Backdrop.qml
 PowerPopover 1.0 PowerPopover.qml
+AppLauncher 1.0 launcher/AppLauncher.qml

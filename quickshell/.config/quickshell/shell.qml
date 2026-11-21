@@ -61,6 +61,23 @@ ShellRoot {
         }
     }
 
+    // Direct IPC endpoint for Application Launcher toggle
+    IpcHandler {
+        target: "launcher"
+
+        function toggle(): void {
+            appLauncher.toggle();
+        }
+
+        function open(): void {
+            appLauncher.open();
+        }
+
+        function close(): void {
+            appLauncher.close();
+        }
+    }
+
     // Direct IPC endpoint for Settings Dialog toggle
     IpcHandler {
         target: "settings"
@@ -162,6 +179,13 @@ ShellRoot {
         themeData: root.themeData
         fontFamily: nerdFont.name
         onThemeReloadRequested: root.reloadTheme()
+    }
+
+    // Application Launcher Modal Dialog
+    AppLauncher {
+        id: appLauncher
+        themeData: root.themeData
+        fontFamily: nerdFont.name
     }
 
     // 0. Transparent Spacers: Reserve layer-shell exclusive zones so tiled windows respect the container
@@ -312,6 +336,7 @@ ShellRoot {
                     fontFamily: cjkFont.name
                     accentColor: root.themeData.accent ?? "#e0e0e0"
                     fgColor: root.themeData.foreground ?? "#e0e0e0"
+                    onRequested: appLauncher.toggle(win.screen)
                 }
 
                 // Under the kanji: Dynamic Workspaces with smooth pill morph animation

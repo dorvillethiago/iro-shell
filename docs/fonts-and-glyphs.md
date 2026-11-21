@@ -11,7 +11,7 @@ This document captures the font stack, glyph handling, and tricky pitfalls encou
 | **Terminal (Alacritty)** | `JetBrainsMono Nerd Font` | Manual GitHub release | Code editing, CLI icons, terminal glyphs |
 | **Desktop Shell (QuickShell)** | `Noto Sans CJK JP` | `google-noto-sans-cjk-vf-fonts` | Kanji logo (**道**), Japanese typography |
 | **System Interface** | `Noto Sans` / `Cantarell` | Fedora base system | General desktop UI labels |
-| **Launcher (Fuzzel)** | `sans-serif` | System fallback | Application search |
+| **App Launcher (QuickShell)** | `JetBrainsMono Nerd Font` | User fonts | Application search palette |
 
 ---
 
