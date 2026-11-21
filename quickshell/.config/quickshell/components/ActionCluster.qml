@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import Quickshell.Io
 
 Column {
@@ -6,6 +7,8 @@ Column {
     spacing: 14
 
     signal settingsRequested()
+    signal powerRequested(real bottomY)
+    property bool isPowerOpen: false
 
     property string fontFamily: ""
     property color accentColor: root.themeData.accent ?? "#90d5ff"
@@ -90,7 +93,7 @@ Column {
         Text {
             anchors.centerIn: parent
             text: "⏻"
-            color: (powerMouse.containsMouse || powerPopup.visible) ? clusterRoot.urgentColor : clusterRoot.mutedColor
+            color: (powerMouse.containsMouse || clusterRoot.isPowerOpen) ? clusterRoot.urgentColor : clusterRoot.mutedColor
             font.family: clusterRoot.fontFamily
             font.pixelSize: 20
 
@@ -104,25 +107,10 @@ Column {
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            onClicked: powerPopup.toggle()
-        }
-
-        PowerPopover {
-            id: powerPopup
-            fontFamily: clusterRoot.fontFamily
-            bgColor: clusterRoot.bgColor
-            borderColor: clusterRoot.borderColor
-            fgColor: clusterRoot.fgColor
-            mutedColor: clusterRoot.mutedColor
-            accentColor: clusterRoot.accentColor
-            urgentColor: clusterRoot.urgentColor
-            cornerRadius: clusterRoot.cornerRadius
-            yOffset: 22
-
-            anchor.item: powerBtn
-            anchor.rect.x: powerBtn.width + 28
-            anchor.gravity: Edges.Right | Edges.Top
-            anchor.edges: Edges.Left | Edges.Bottom
+            onClicked: {
+                let pt = powerBtn.mapToItem(null, 0, 0);
+                clusterRoot.powerRequested(pt.y + powerBtn.height);
+            }
         }
     }
 }

@@ -66,10 +66,12 @@ ShellRoot {
         target: "launcher"
 
         function toggle(): void {
+            sidebarPopovers.close();
             appLauncher.toggle();
         }
 
         function open(): void {
+            sidebarPopovers.close();
             appLauncher.open();
         }
 
@@ -83,10 +85,12 @@ ShellRoot {
         target: "settings"
 
         function toggle(): void {
+            sidebarPopovers.close();
             settingsDialog.toggle();
         }
 
         function open(): void {
+            sidebarPopovers.close();
             settingsDialog.open();
         }
 
@@ -100,10 +104,12 @@ ShellRoot {
         target: "appearance"
 
         function toggle(): void {
+            sidebarPopovers.close();
             settingsDialog.toggle();
         }
 
         function open(): void {
+            sidebarPopovers.close();
             settingsDialog.open();
         }
 
@@ -184,6 +190,13 @@ ShellRoot {
     // Application Launcher Modal Dialog
     AppLauncher {
         id: appLauncher
+        themeData: root.themeData
+        fontFamily: nerdFont.name
+    }
+
+    // Sidebar Popovers (Calendar & Power) Overlay
+    SidebarPopovers {
+        id: sidebarPopovers
         themeData: root.themeData
         fontFamily: nerdFont.name
     }
@@ -336,7 +349,10 @@ ShellRoot {
                     fontFamily: cjkFont.name
                     accentColor: root.themeData.accent ?? "#e0e0e0"
                     fgColor: root.themeData.foreground ?? "#e0e0e0"
-                    onRequested: appLauncher.toggle(win.screen)
+                    onRequested: {
+                        sidebarPopovers.close();
+                        appLauncher.toggle(win.screen);
+                    }
                 }
 
                 // Under the kanji: Dynamic Workspaces with smooth pill morph animation
@@ -391,6 +407,13 @@ ShellRoot {
                         anchors.horizontalCenter: parent.horizontalCenter
                         fgColor: root.themeData.foreground ?? "#e0e0e0"
                         mutedColor: root.themeData.foreground_muted ?? "#777777"
+                        accentColor: root.themeData.accent ?? "#90d5ff"
+                        bgColor: root.themeData.background ?? "#141414"
+                        borderColor: root.themeData.border ?? "#2a2a2a"
+                        cornerRadius: root.themeData.container_radius ?? 14
+                        fontFamily: nerdFont.name
+                        isOpen: sidebarPopovers.activePopup === "calendar"
+                        onCalendarRequested: ptY => sidebarPopovers.toggleCalendar(win.screen, ptY)
                     }
 
                     // Subtle Divider
@@ -412,7 +435,12 @@ ShellRoot {
                         bgColor: root.themeData.background ?? "#141414"
                         borderColor: root.themeData.border ?? "#2a2a2a"
                         cornerRadius: root.themeData.container_radius ?? 14
-                        onSettingsRequested: settingsDialog.toggle(win.screen)
+                        isPowerOpen: sidebarPopovers.activePopup === "power"
+                        onSettingsRequested: {
+                            sidebarPopovers.close();
+                            settingsDialog.toggle(win.screen);
+                        }
+                        onPowerRequested: ptY => sidebarPopovers.togglePower(win.screen, ptY)
                     }
                 }
             }

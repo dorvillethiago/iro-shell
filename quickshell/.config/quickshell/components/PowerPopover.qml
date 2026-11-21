@@ -1,11 +1,13 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "."
 
-PopupWindow {
-    id: popover
+Item {
+    id: powerCard
 
-    property int yOffset: 18
+    signal requestClose()
+
     property string fontFamily: ""
     property color bgColor: "#141414"
     property color borderColor: "#2a2a2a"
@@ -15,15 +17,12 @@ PopupWindow {
     property color urgentColor: "#e06c75"
     property int cornerRadius: 14
 
-    color: "transparent"
-    grabFocus: true
-
     implicitWidth: card.width
-    implicitHeight: card.height + yOffset
+    implicitHeight: card.height
+    width: implicitWidth
+    height: implicitHeight
 
-    mask: Region {
-        item: card
-    }
+    readonly property bool animating: openAnim.running || closeAnim.running
 
     // System commands
     Process {
@@ -41,25 +40,24 @@ PopupWindow {
         command: ["systemctl", "poweroff"]
     }
 
-    function toggle(): void {
-        if (visible) {
-            close();
-        } else {
-            open();
-        }
-    }
-
     function open(): void {
         closeAnim.stop();
         visible = true;
         card.opacity = 0.0;
-        card.x = -12;
-        card.scale = 0.90;
-        openAnim.restart();
+        card.x = -10;
+        card.scale = 0.94;
+        card.forceActiveFocus();
+        if (Motion.speedFactor === 0) {
+            card.opacity = 1.0;
+            card.x = 0;
+            card.scale = 1.0;
+        } else {
+            openAnim.restart();
+        }
     }
 
     function close(): void {
-        if (!visible) return;
+        if (!visible || closeAnim.running) return;
         if (Motion.speedFactor === 0) {
             visible = false;
             return;
@@ -68,23 +66,13 @@ PopupWindow {
         closeAnim.restart();
     }
 
-    onVisibleChanged: {
-        if (visible) {
-            card.opacity = 0.0;
-            card.x = -12;
-            card.scale = 0.90;
-            openAnim.restart();
-        }
+    function closeInstant(): void {
+        openAnim.stop();
+        closeAnim.stop();
+        visible = false;
     }
 
-    // Dismiss if user clicks in the transparent yOffset area
-    MouseArea {
-        anchors.fill: parent
-        z: -1
-        onClicked: popover.close()
-    }
-
-    // Entrance animation (respecting Motion speed factor & easing)
+    // Modal Entrance Animation
     ParallelAnimation {
         id: openAnim
 
@@ -100,7 +88,7 @@ PopupWindow {
         NumberAnimation {
             target: card
             property: "scale"
-            from: 0.90
+            from: 0.94
             to: 1.0
             duration: Motion.durFast
             easing.type: Motion.easeStandard
@@ -109,14 +97,14 @@ PopupWindow {
         NumberAnimation {
             target: card
             property: "x"
-            from: -12
+            from: -10
             to: 0
             duration: Motion.durFast
             easing.type: Motion.easeStandard
         }
     }
 
-    // Exit animation (respecting Motion speed factor & easing)
+    // Modal Exit Animation
     ParallelAnimation {
         id: closeAnim
 
@@ -133,7 +121,7 @@ PopupWindow {
             target: card
             property: "scale"
             from: 1.0
-            to: 0.94
+            to: 0.95
             duration: Motion.durExit
             easing.type: Motion.easeExit
         }
@@ -148,27 +136,25 @@ PopupWindow {
         }
 
         onFinished: {
-            popover.visible = false;
+            powerCard.visible = false;
         }
     }
 
     Rectangle {
         id: card
-        anchors.top: parent.top
-        anchors.left: parent.left
         width: 188
         height: contentCol.implicitHeight + 16
-        radius: popover.cornerRadius
+        radius: powerCard.cornerRadius
         transformOrigin: Item.BottomLeft
         color: {
-            let base = Qt.color(popover.bgColor);
+            let base = Qt.color(powerCard.bgColor);
             return Qt.rgba(base.r, base.g, base.b, 0.96);
         }
         border.width: 1
-        border.color: popover.borderColor
+        border.color: powerCard.borderColor
 
         focus: true
-        Keys.onEscapePressed: popover.close()
+        Keys.onEscapePressed: powerCard.requestClose()
 
         Column {
             id: contentCol
@@ -180,7 +166,7 @@ PopupWindow {
             Rectangle {
                 width: parent.width
                 height: 38
-                radius: Math.max(4, popover.cornerRadius - 4)
+                radius: Math.max(4, powerCard.cornerRadius - 4)
                 color: logoutMouse.containsMouse ? Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.12) : "transparent"
 
                 Behavior on color {
@@ -199,9 +185,9 @@ PopupWindow {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "󰍃"
-                        font.family: popover.fontFamily
+                        font.family: powerCard.fontFamily
                         font.pixelSize: 17
-                        color: logoutMouse.containsMouse ? popover.accentColor : popover.mutedColor
+                        color: logoutMouse.containsMouse ? powerCard.accentColor : powerCard.mutedColor
 
                         Behavior on color {
                             ColorAnimation {
@@ -214,10 +200,10 @@ PopupWindow {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "Log Out"
-                        font.family: popover.fontFamily
+                        font.family: powerCard.fontFamily
                         font.pixelSize: 13
                         font.weight: Font.Medium
-                        color: logoutMouse.containsMouse ? popover.fgColor : popover.mutedColor
+                        color: logoutMouse.containsMouse ? powerCard.fgColor : powerCard.mutedColor
 
                         Behavior on color {
                             ColorAnimation {
@@ -234,7 +220,7 @@ PopupWindow {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
-                        popover.close();
+                        powerCard.close();
                         logoutProc.running = false;
                         logoutProc.running = true;
                     }
@@ -245,7 +231,7 @@ PopupWindow {
             Rectangle {
                 width: parent.width
                 height: 38
-                radius: Math.max(4, popover.cornerRadius - 4)
+                radius: Math.max(4, powerCard.cornerRadius - 4)
                 color: restartMouse.containsMouse ? Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.12) : "transparent"
 
                 Behavior on color {
@@ -264,9 +250,9 @@ PopupWindow {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "󰜉"
-                        font.family: popover.fontFamily
+                        font.family: powerCard.fontFamily
                         font.pixelSize: 17
-                        color: restartMouse.containsMouse ? popover.accentColor : popover.mutedColor
+                        color: restartMouse.containsMouse ? powerCard.accentColor : powerCard.mutedColor
 
                         Behavior on color {
                             ColorAnimation {
@@ -279,10 +265,10 @@ PopupWindow {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "Restart"
-                        font.family: popover.fontFamily
+                        font.family: powerCard.fontFamily
                         font.pixelSize: 13
                         font.weight: Font.Medium
-                        color: restartMouse.containsMouse ? popover.fgColor : popover.mutedColor
+                        color: restartMouse.containsMouse ? powerCard.fgColor : powerCard.mutedColor
 
                         Behavior on color {
                             ColorAnimation {
@@ -299,14 +285,14 @@ PopupWindow {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
-                        popover.close();
+                        powerCard.close();
                         rebootProc.running = false;
                         rebootProc.running = true;
                     }
                 }
             }
 
-            // Divider container with clean spacing
+            // Divider
             Item {
                 width: parent.width
                 height: 7
@@ -315,7 +301,7 @@ PopupWindow {
                     anchors.centerIn: parent
                     width: parent.width - 8
                     height: 1
-                    color: Qt.rgba(popover.borderColor.r, popover.borderColor.g, popover.borderColor.b, 0.6)
+                    color: Qt.rgba(powerCard.borderColor.r, powerCard.borderColor.g, powerCard.borderColor.b, 0.6)
                 }
             }
 
@@ -323,7 +309,7 @@ PopupWindow {
             Rectangle {
                 width: parent.width
                 height: 38
-                radius: Math.max(4, popover.cornerRadius - 4)
+                radius: Math.max(4, powerCard.cornerRadius - 4)
                 color: shutdownMouse.containsMouse ? Qt.rgba(urgentColor.r, urgentColor.g, urgentColor.b, 0.16) : "transparent"
 
                 Behavior on color {
@@ -342,9 +328,9 @@ PopupWindow {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "⏻"
-                        font.family: popover.fontFamily
+                        font.family: powerCard.fontFamily
                         font.pixelSize: 17
-                        color: shutdownMouse.containsMouse ? popover.urgentColor : popover.mutedColor
+                        color: shutdownMouse.containsMouse ? powerCard.urgentColor : powerCard.mutedColor
 
                         Behavior on color {
                             ColorAnimation {
@@ -357,10 +343,10 @@ PopupWindow {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "Shut Down"
-                        font.family: popover.fontFamily
+                        font.family: powerCard.fontFamily
                         font.pixelSize: 13
                         font.weight: Font.Medium
-                        color: shutdownMouse.containsMouse ? popover.urgentColor : popover.mutedColor
+                        color: shutdownMouse.containsMouse ? powerCard.urgentColor : powerCard.mutedColor
 
                         Behavior on color {
                             ColorAnimation {
@@ -377,7 +363,7 @@ PopupWindow {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
-                        popover.close();
+                        powerCard.close();
                         poweroffProc.running = false;
                         poweroffProc.running = true;
                     }
