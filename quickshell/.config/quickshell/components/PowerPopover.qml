@@ -156,8 +156,8 @@ PopupWindow {
         id: card
         anchors.top: parent.top
         anchors.left: parent.left
-        width: 190
-        height: contentCol.height + 34
+        width: 188
+        height: contentCol.implicitHeight + 16
         radius: popover.cornerRadius
         transformOrigin: Item.BottomLeft
         color: {
@@ -172,10 +172,8 @@ PopupWindow {
 
         Column {
             id: contentCol
-            anchors.top: parent.top
-            anchors.topMargin: 12
-            anchors.horizontalCenter: parent.horizontalCenter
-            width: parent.width - 20
+            anchors.centerIn: parent
+            width: parent.width - 16
             spacing: 4
 
             // 1. Log Out
