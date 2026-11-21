@@ -29,9 +29,9 @@ Item {
     property int iconRadius: Math.round(iconSize * 0.22)
 
     // --- motion -------------------------------------------------------------
-    property int enterDuration: 320     // incoming: sharpen + fade in
-    property int exitDuration: 180      // outgoing: defocus + fade out (faster)
-    property real defocus: 1.0          // blur amount at the out-of-focus end (0..1)
+    property int enterDuration: Motion.speedFactor === 0 ? 0 : Math.round(Motion.durSlow * 0.9)     // incoming: sharpen + fade in
+    property int exitDuration: Motion.speedFactor === 0 ? 0 : Math.round(Motion.durExit * 0.9)      // outgoing: defocus + fade out (faster)
+    property real defocus: Motion.speedFactor === 0 ? 0.0 : 1.0          // blur amount at the out-of-focus end (0..1)
 
     // --- data ---------------------------------------------------------------
     readonly property var window: Niri.activeWindowByOutput[screenName] ?? null
@@ -112,12 +112,22 @@ Item {
         // the other tile mid-animation.
         function enter() {
             exitAnim.stop();
+            if (appRoot.enterDuration === 0) {
+                blur = 0;
+                opacity = 1;
+                return;
+            }
             opacity = 0;
             blur = appRoot.defocus;
             enterAnim.restart();
         }
         function leave() {
             enterAnim.stop();
+            if (appRoot.exitDuration === 0) {
+                blur = 0;
+                opacity = 0;
+                return;
+            }
             if (opacity > 0) exitAnim.restart();
         }
 

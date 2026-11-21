@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell.Io
+import "."
 
 Item {
     id: wsRoot
@@ -9,11 +10,12 @@ Item {
     property color urgentColor: root.themeData.urgent ?? "#e06c75"
     property color mutedColor: root.themeData.foreground_muted ?? "#777777"
     property color inactiveColor: "#383838"
+    property int themeRadius: root.themeData.border_radius ?? 16
 
-    // Motion
-    property int addDuration: 340
-    property int removeDuration: 240
-    property int shiftDuration: 260     // reordering (move-workspace-up/down)
+    // Motion - dynamically scaled by speedFactor
+    property int addDuration: Motion.speedFactor === 0 ? 0 : Math.round(340 * Motion.speedFactor)
+    property int removeDuration: Motion.speedFactor === 0 ? 0 : Math.round(240 * Motion.speedFactor)
+    property int shiftDuration: Motion.speedFactor === 0 ? 0 : Math.round(260 * Motion.speedFactor)
     property int gap: 10                // space between pills (part of each slot)
 
     // False until shortly after the first workspace list arrives, so the initial
@@ -201,7 +203,7 @@ Item {
                 id: pill
                 width: 9
                 height: wsItem.isActive ? 28 : 10
-                radius: 5
+                radius: wsRoot.themeRadius === 0 ? 0 : 5
                 anchors.top: parent.top
                 anchors.horizontalCenter: parent.horizontalCenter
                 scale: Math.max(0, wsItem.appear)
@@ -209,6 +211,13 @@ Item {
                 color: wsItem.isUrgent ? wsRoot.urgentColor : (wsItem.isActive ? wsRoot.accentColor : (wsMouseArea.containsMouse ? wsRoot.mutedColor : wsRoot.inactiveColor))
 
                 Behavior on height {
+                    NumberAnimation {
+                        duration: Motion.durNormal
+                        easing.type: Motion.easeStandard
+                    }
+                }
+
+                Behavior on radius {
                     NumberAnimation {
                         duration: Motion.durNormal
                         easing.type: Motion.easeStandard

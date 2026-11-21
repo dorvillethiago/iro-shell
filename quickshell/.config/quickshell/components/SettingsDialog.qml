@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import "."
 
 // Appearance & Settings Dialog with Two-Pane Sidebar Navigation
 PanelWindow {
@@ -18,6 +19,12 @@ PanelWindow {
         { id: "wallpaper", name: "Wallpaper", icon: "󰸉" }
     ]
     property string currentTab: "appearance"
+
+    onThemeDataChanged: {
+        if (themeData && themeData.anim_speed !== undefined) {
+            Motion.setSpeed(themeData.anim_speed);
+        }
+    }
 
     screen: targetScreen ?? (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null)
     color: "transparent"
@@ -133,17 +140,36 @@ PanelWindow {
         if (scr) targetScreen = scr;
         closeAnim.stop();
         dialogState.isOpen = true;
-        openAnim.restart();
+        appearancePage.resetDraft();
+        if (Motion.speedFactor === 0) {
+            backdrop.opacity = 1.0;
+            card.opacity = 1.0;
+            card.scale = 1.0;
+            card.yOffset = 0;
+        } else {
+            openAnim.restart();
+        }
     }
 
     function close(): void {
         if (!dialogState.isOpen && !openAnim.running) return;
         openAnim.stop();
-        closeAnim.restart();
+        if (Motion.speedFactor === 0) {
+            backdrop.opacity = 0.0;
+            card.opacity = 0.0;
+            dialogState.isOpen = false;
+        } else {
+            closeAnim.restart();
+        }
     }
+
+    signal themeReloadRequested()
 
     Process {
         id: applyProc
+        onExited: {
+            dialogRoot.themeReloadRequested();
+        }
     }
 
     function runApply(args): void {
@@ -181,7 +207,7 @@ PanelWindow {
         anchors.horizontalCenter: parent.horizontalCenter
         y: Math.round((parent.height - height) / 2 + yOffset)
         width: 780
-        height: 580
+        height: 620
         radius: dialogRoot.themeData.container_radius ?? 16
         color: dialogRoot.themeData.surface ?? "#181818"
         border.color: dialogRoot.themeData.border ?? "#2a2a2a"
@@ -281,7 +307,11 @@ PanelWindow {
                                 required property var modelData
                                 width: parent.width
                                 height: 38
-                                radius: 8
+                                radius: (dialogRoot.themeData.border_radius ?? 16) === 0 ? 0 : Math.min(10, Math.round((dialogRoot.themeData.border_radius ?? 16) * 0.5))
+
+                                Behavior on radius {
+                                    NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
+                                }
 
                                 readonly property bool isActive: dialogRoot.currentTab === modelData.id
                                 color: isActive ? (dialogRoot.themeData.surface_variant ?? "#222222") : (tabMouse.containsMouse ? (dialogRoot.themeData.surface ?? "#181818") : "transparent")
@@ -300,7 +330,7 @@ PanelWindow {
                                     Rectangle {
                                         width: 3
                                         height: tabItem.isActive ? 18 : 6
-                                        radius: 1.5
+                                        radius: (dialogRoot.themeData.border_radius ?? 16) === 0 ? 0 : 1.5
                                         color: dialogRoot.themeData.accent ?? "#90d5ff"
                                         anchors.verticalCenter: parent.verticalCenter
                                         opacity: tabItem.isActive ? 1.0 : 0.0
@@ -524,6 +554,7 @@ PanelWindow {
                             anchors.fill: parent
                             themeData: dialogRoot.themeData
                             fontFamily: dialogRoot.fontFamily
+                            isApplying: applyProc.running
                             onApplyRequested: (args) => dialogRoot.runApply(args)
                         }
                     }

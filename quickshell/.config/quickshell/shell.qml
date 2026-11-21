@@ -14,8 +14,7 @@ ShellRoot {
         watchChanges: true
         blockLoading: true
         onFileChanged: {
-            themeFile.reload();
-            Quickshell.reload();
+            root.reloadTheme();
         }
     }
 
@@ -24,8 +23,20 @@ ShellRoot {
         target: "theme"
 
         function reload(): void {
-            themeFile.reload();
-            Quickshell.reload();
+            root.reloadTheme();
+        }
+    }
+
+    // Direct IPC endpoint for Motion Animation Speed
+    IpcHandler {
+        target: "motion"
+
+        function setSpeed(val): void {
+            Motion.setSpeed(val);
+        }
+
+        function reload(): void {
+            Motion.reloadFromTheme();
         }
     }
 
@@ -65,6 +76,7 @@ ShellRoot {
 
     Component.onCompleted: {
         Quickshell.watchFiles = true;
+        reloadTheme();
     }
 
     FontLoader {
@@ -77,24 +89,40 @@ ShellRoot {
         source: "file://" + Quickshell.env("HOME") + "/.local/share/fonts/JetBrainsMonoNF/JetBrainsMonoNerdFont-Regular.ttf"
     }
 
-    readonly property var themeData: {
+    property var themeData: ({
+        "container_radius": 16,
+        "window_radius": 16,
+        "outer_padding": 14,
+        "sidebar_width": 50,
+        "chassis_opacity": 0.92,
+        "background": "#111111",
+        "border": "#2a2a2a",
+        "accent": "#90d5ff",
+        "auto_accent": false,
+        "foreground": "#e0e0e0",
+        "foreground_muted": "#888888",
+        "urgent": "#e06c75",
+        "anim_speed": 1.0
+    })
+
+    function reloadTheme(): void {
         try {
-            return JSON.parse(themeFile.text());
+            themeFile.reload();
+            const raw = themeFile.text();
+            if (raw && raw.trim().length > 0) {
+                root.themeData = JSON.parse(raw);
+                if (root.themeData && root.themeData.anim_speed !== undefined) {
+                    Motion.setSpeed(root.themeData.anim_speed);
+                }
+            }
         } catch (e) {
-            return {
-                "container_radius": 16,
-                "window_radius": 16,
-                "outer_padding": 14,
-                "sidebar_width": 50,
-                "chassis_opacity": 0.92,
-                "background": "#111111",
-                "border": "#2a2a2a",
-                "accent": "#90d5ff",
-                "auto_accent": false,
-                "foreground": "#e0e0e0",
-                "foreground_muted": "#888888",
-                "urgent": "#e06c75"
-            };
+            // retain existing themeData
+        }
+    }
+
+    onThemeDataChanged: {
+        if (root.themeData && root.themeData.anim_speed !== undefined) {
+            Motion.setSpeed(root.themeData.anim_speed);
         }
     }
 
@@ -103,6 +131,7 @@ ShellRoot {
         id: settingsDialog
         themeData: root.themeData
         fontFamily: nerdFont.name
+        onThemeReloadRequested: root.reloadTheme()
     }
 
     // 0. Transparent Spacers: Reserve layer-shell exclusive zones so tiled windows respect the container

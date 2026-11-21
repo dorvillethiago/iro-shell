@@ -1,21 +1,66 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Io
 
 // Unified Motion Design System & Animation Tokens for QuickShell
 // Provides harmonious timing, physics-based easing curves, and interaction scales
 Singleton {
     id: motion
 
+    // Active speed multiplier (0.0 = instant/off, 0.6 = fast, 1.0 = normal, 1.4 = smooth)
+    property real speedFactor: 1.0
+
+    // Reactive Theme Connection for live animation speed changes
+    FileView {
+        id: themeFile
+        path: Quickshell.env("HOME") + "/.cache/theme/theme.json"
+        watchChanges: true
+        blockLoading: true
+        onFileChanged: {
+            themeFile.reload();
+            motion.reloadFromTheme();
+        }
+    }
+
+    function reloadFromTheme(): void {
+        try {
+            themeFile.reload();
+            const raw = themeFile.text();
+            if (!raw) return;
+            const data = JSON.parse(raw);
+            const val = data.anim_speed ?? data.animation_speed;
+            if (val !== undefined && val !== null) {
+                const num = Number(val);
+                if (!isNaN(num)) {
+                    speedFactor = Math.max(0.0, num);
+                }
+            }
+        } catch (e) {
+            // retain current speedFactor
+        }
+    }
+
+    function setSpeed(val): void {
+        const num = Number(val);
+        if (!isNaN(num)) {
+            speedFactor = Math.max(0.0, num);
+        }
+    }
+
+    Component.onCompleted: {
+        reloadFromTheme();
+    }
+
     // -------------------------------------------------------------
-    // Timing Tokens (milliseconds)
+    // Timing Tokens (milliseconds) - dynamically scaled by speedFactor
     // -------------------------------------------------------------
-    readonly property int durInstant: 80      // Tactile clicks & press depression
-    readonly property int durFast: 150        // Hover reactions, color fades, border glow
-    readonly property int durNormal: 240      // Geometry shifts, size morphing, pill changes
-    readonly property int durSlow: 350        // Modal pop, drawer entrance, window transitions
-    readonly property int durShellFade: 450   // Desktop chassis & shell entrance fade-in
-    readonly property int durExit: 200        // Graceful exits and dismissals
+    readonly property int durInstant: speedFactor === 0 ? 0 : Math.max(1, Math.round(80 * speedFactor))
+    readonly property int durFast: speedFactor === 0 ? 0 : Math.max(1, Math.round(150 * speedFactor))
+    readonly property int durNormal: speedFactor === 0 ? 0 : Math.max(1, Math.round(240 * speedFactor))
+    readonly property int durSlow: speedFactor === 0 ? 0 : Math.max(1, Math.round(350 * speedFactor))
+    readonly property int durShellFade: speedFactor === 0 ? 0 : Math.max(1, Math.round(450 * speedFactor))
+    readonly property int durExit: speedFactor === 0 ? 0 : Math.max(1, Math.round(200 * speedFactor))
 
     // -------------------------------------------------------------
     // Easing Curves (Physics & Motion Profiles)
@@ -30,8 +75,8 @@ Singleton {
     // -------------------------------------------------------------
     // Physics & Interaction Constants
     // -------------------------------------------------------------
-    readonly property real overshootBounce: 1.30             // Tactile energetic bounce for buttons/pills
-    readonly property real overshootSubtle: 1.12             // Elegant gentle pop for dialog windows
-    readonly property real scaleHover: 1.08                  // Standard hover scale
-    readonly property real scalePress: 0.94                  // Standard tactile press depression
+    readonly property real overshootBounce: speedFactor === 0 ? 1.0 : 1.30             // Tactile energetic bounce for buttons/pills
+    readonly property real overshootSubtle: speedFactor === 0 ? 1.0 : 1.12             // Elegant gentle pop for dialog windows
+    readonly property real scaleHover: speedFactor === 0 ? 1.0 : 1.08                  // Standard hover scale
+    readonly property real scalePress: speedFactor === 0 ? 1.0 : 0.94                  // Standard tactile press depression
 }

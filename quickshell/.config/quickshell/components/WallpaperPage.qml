@@ -164,7 +164,7 @@ Item {
         anchors.right: parent.right
         anchors.leftMargin: 2
         anchors.rightMargin: 2
-        height: 94
+        height: 84
         radius: wpPage.heroRadius
         color: wpPage.themeData.surface_variant ?? "#222222"
 
@@ -417,7 +417,7 @@ Item {
     Item {
         id: sectionHeader
         anchors.top: heroBanner.bottom
-        anchors.topMargin: 12
+        anchors.topMargin: 10
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.leftMargin: 2

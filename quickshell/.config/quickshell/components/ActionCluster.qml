@@ -33,15 +33,6 @@ Column {
             font.family: clusterRoot.fontFamily
             font.pixelSize: 20
 
-            scale: bellMouse.containsMouse ? 1.15 : 1.0
-            Behavior on scale {
-                NumberAnimation {
-                    duration: Motion.durFast
-                    easing.type: Motion.easeSpring
-                    easing.overshoot: Motion.overshootBounce
-                }
-            }
-
             Behavior on color {
                 ColorAnimation { duration: Motion.durFast }
             }
