@@ -44,13 +44,11 @@ Item {
         closeAnim.stop();
         visible = true;
         card.opacity = 0.0;
-        card.x = -10;
-        card.scale = 0.94;
+        card.x = -20;
         card.forceActiveFocus();
         if (Motion.speedFactor === 0) {
             card.opacity = 1.0;
             card.x = 0;
-            card.scale = 1.0;
         } else {
             openAnim.restart();
         }
@@ -72,7 +70,7 @@ Item {
         visible = false;
     }
 
-    // Modal Entrance Animation
+    // Modal Entrance Animation (Fade in from Left)
     ParallelAnimation {
         id: openAnim
 
@@ -87,24 +85,15 @@ Item {
 
         NumberAnimation {
             target: card
-            property: "scale"
-            from: 0.94
-            to: 1.0
-            duration: Motion.durFast
-            easing.type: Motion.easeStandard
-        }
-
-        NumberAnimation {
-            target: card
             property: "x"
-            from: -10
+            from: -20
             to: 0
             duration: Motion.durFast
             easing.type: Motion.easeStandard
         }
     }
 
-    // Modal Exit Animation
+    // Modal Exit Animation (Fade out to Left)
     ParallelAnimation {
         id: closeAnim
 
@@ -119,18 +108,9 @@ Item {
 
         NumberAnimation {
             target: card
-            property: "scale"
-            from: 1.0
-            to: 0.95
-            duration: Motion.durExit
-            easing.type: Motion.easeExit
-        }
-
-        NumberAnimation {
-            target: card
             property: "x"
             from: 0
-            to: -8
+            to: -20
             duration: Motion.durExit
             easing.type: Motion.easeExit
         }
@@ -145,7 +125,6 @@ Item {
         width: 188
         height: contentCol.implicitHeight + 16
         radius: powerCard.cornerRadius
-        transformOrigin: Item.BottomLeft
         color: {
             let base = Qt.color(powerCard.bgColor);
             return Qt.rgba(base.r, base.g, base.b, 0.96);

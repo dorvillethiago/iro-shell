@@ -47,7 +47,7 @@ PanelWindow {
         property bool isOpen: false
     }
 
-    // Modal Entrance & Exit Animations
+    // Modal Entrance & Exit Animations (Fade in from Down)
     ParallelAnimation {
         id: openAnim
 
@@ -71,17 +71,8 @@ PanelWindow {
 
         NumberAnimation {
             target: card
-            property: "scale"
-            from: 0.92
-            to: 1.0
-            duration: Motion.durNormal
-            easing.type: Motion.easeStandard
-        }
-
-        NumberAnimation {
-            target: card
             property: "yOffset"
-            from: 16
+            from: 24
             to: 0
             duration: Motion.durNormal
             easing.type: Motion.easeStandard
@@ -109,16 +100,8 @@ PanelWindow {
 
         NumberAnimation {
             target: card
-            property: "scale"
-            to: 0.95
-            duration: Motion.durExit
-            easing.type: Motion.easeExit
-        }
-
-        NumberAnimation {
-            target: card
             property: "yOffset"
-            to: 12
+            to: 24
             duration: Motion.durExit
             easing.type: Motion.easeExit
         }
@@ -144,7 +127,6 @@ PanelWindow {
         if (Motion.speedFactor === 0) {
             backdrop.opacity = 1.0;
             card.opacity = 1.0;
-            card.scale = 1.0;
             card.yOffset = 0;
         } else {
             openAnim.restart();
@@ -214,7 +196,6 @@ PanelWindow {
         border.width: 1
         clip: true
         opacity: 0.0
-        scale: 0.92
 
         Behavior on color {
             ColorAnimation { duration: Motion.durFast }

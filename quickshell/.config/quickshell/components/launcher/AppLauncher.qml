@@ -59,7 +59,7 @@ PanelWindow {
         }
     }
 
-    // Modal Entrance & Exit Animations
+    // Modal Entrance & Exit Animations (Fade in from Top)
     ParallelAnimation {
         id: openAnim
 
@@ -69,15 +69,6 @@ PanelWindow {
             from: 0.0
             to: 1.0
             duration: Motion.durFast
-            easing.type: Motion.easeStandard
-        }
-
-        NumberAnimation {
-            target: card
-            property: "scale"
-            from: 0.94
-            to: 1.0
-            duration: Motion.durNormal
             easing.type: Motion.easeStandard
         }
 
@@ -104,16 +95,8 @@ PanelWindow {
 
         NumberAnimation {
             target: card
-            property: "scale"
-            to: 0.96
-            duration: Motion.durExit
-            easing.type: Motion.easeExit
-        }
-
-        NumberAnimation {
-            target: card
             property: "yOffset"
-            to: -16
+            to: -24
             duration: Motion.durExit
             easing.type: Motion.easeExit
         }
@@ -142,7 +125,6 @@ PanelWindow {
 
         if (Motion.speedFactor === 0) {
             card.opacity = 1.0;
-            card.scale = 1.0;
             card.yOffset = 0;
         } else {
             openAnim.restart();
@@ -325,7 +307,6 @@ PanelWindow {
         border.color: Qt.rgba(launcherRoot.colBorder.r, launcherRoot.colBorder.g, launcherRoot.colBorder.b, 0.75)
         clip: true
         opacity: 0.0
-        scale: 0.94
 
         Behavior on color {
             ColorAnimation { duration: Motion.durFast }
