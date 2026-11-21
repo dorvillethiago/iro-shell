@@ -12,3 +12,4 @@ FocusedApp 1.0 FocusedApp.qml
 singleton Niri 1.0 Niri.qml
 singleton Motion 1.0 Motion.qml
 AppTile 1.0 AppTile.qml
+Backdrop 1.0 Backdrop.qml

@@ -15,6 +15,27 @@ ShellRoot {
         blockLoading: true
         onFileChanged: {
             root.reloadTheme();
+            root.reloadBackdrop();
+        }
+    }
+
+    // Reactive State Connection (watches ~/.cache/theme/state.json for wallpaper updates)
+    FileView {
+        id: stateFile
+        path: Quickshell.env("HOME") + "/.cache/theme/state.json"
+        watchChanges: true
+        blockLoading: true
+        onFileChanged: {
+            root.reloadBackdrop();
+        }
+    }
+
+    // Direct IPC endpoint for Backdrop reload
+    IpcHandler {
+        target: "backdrop"
+
+        function reload(): void {
+            root.reloadBackdrop();
         }
     }
 
@@ -77,6 +98,7 @@ ShellRoot {
     Component.onCompleted: {
         Quickshell.watchFiles = true;
         reloadTheme();
+        reloadBackdrop();
     }
 
     FontLoader {
@@ -104,6 +126,14 @@ ShellRoot {
         "urgent": "#e06c75",
         "anim_speed": 1.0
     })
+
+    // Dynamic Overview Backdrop source state (refreshes on wallpaper change)
+    property double backdropEpoch: Date.now()
+    readonly property string backdropSource: "file://" + Quickshell.env("HOME") + "/.cache/theme/wallpaper_blur.jpg?v=" + backdropEpoch
+
+    function reloadBackdrop(): void {
+        backdropEpoch = Date.now();
+    }
 
     function reloadTheme(): void {
         try {
@@ -139,6 +169,16 @@ ShellRoot {
         model: Quickshell.screens
 
         Spacers {
+            required property var modelData
+            screenTarget: modelData
+        }
+    }
+
+    // 0.1 Static Blurred Wallpaper Backdrop for Niri Overview (Mod+O) and workspace transitions
+    Variants {
+        model: Quickshell.screens
+
+        Backdrop {
             required property var modelData
             screenTarget: modelData
         }
