@@ -181,7 +181,7 @@ PanelWindow {
         anchors.horizontalCenter: parent.horizontalCenter
         y: Math.round((parent.height - height) / 2 + yOffset)
         width: 780
-        height: 540
+        height: 580
         radius: dialogRoot.themeData.container_radius ?? 16
         color: dialogRoot.themeData.surface ?? "#181818"
         border.color: dialogRoot.themeData.border ?? "#2a2a2a"

@@ -154,622 +154,656 @@ Item {
         }
     }
 
-    Column {
-        anchors.fill: parent
+    // -------------------------------------------------------------
+    // 1. Hero Preview Banner (Current Active Wallpaper)
+    // -------------------------------------------------------------
+    Rectangle {
+        id: heroBanner
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
         anchors.leftMargin: 2
         anchors.rightMargin: 2
-        spacing: 14
+        height: 94
+        radius: wpPage.heroRadius
+        color: wpPage.themeData.surface_variant ?? "#222222"
 
-        // -------------------------------------------------------------
-        // 1. Hero Preview Banner (Current Active Wallpaper)
-        // -------------------------------------------------------------
+        Behavior on radius {
+            NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
+        }
+
+        // activeThumb drives the cross-fade. It is a computed string so QML
+        // tracks it as a binding — changes automatically propagate.
+        readonly property string activeThumb: wpPage.activeItem?.thumb ? ("file://" + wpPage.activeItem.thumb) : ""
+
+        // showingA: which buffer is "front". Swapped eagerly (not waiting for
+        // Image.Ready) so a rapid sequence of clicks never leaves a buffer frozen.
+        property bool showingA: true
+
+        onActiveThumbChanged: {
+            if (!activeThumb) return;
+
+            // First load — seed imageA directly (no transition needed)
+            if (imageA.source.toString() === "") {
+                imageA.source = activeThumb;
+                showingA = true;
+                return;
+            }
+
+            // Eager swap: load into the hidden buffer and immediately flip
+            // visibility so the crossfade animation runs. No statusChanged
+            // equality check → no race condition on fast clicks or cached images.
+            if (showingA) {
+                imageB.source = activeThumb;
+                showingA = false;
+            } else {
+                imageA.source = activeThumb;
+                showingA = true;
+            }
+        }
+
+        // Rounded mask for smooth anti-aliased corners
         Rectangle {
-            id: heroBanner
-            width: parent.width
-            height: 98
+            id: heroMask
+            anchors.fill: parent
             radius: wpPage.heroRadius
-            color: wpPage.themeData.surface_variant ?? "#222222"
+            visible: false
+            layer.enabled: true
 
             Behavior on radius {
                 NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
             }
+        }
 
-            // activeThumb drives the cross-fade. It is a computed string so QML
-            // tracks it as a binding — changes automatically propagate.
-            readonly property string activeThumb: wpPage.activeItem?.thumb ? ("file://" + wpPage.activeItem.thumb) : ""
+        // Dual Cross-Fade Image Layers (Ping-Pong Buffer)
+        // Prevents blank-frame flicker during asynchronous thumbnail transitions.
+        // The swap happens eagerly: showingA is flipped before the image finishes
+        // loading so the Behavior on opacity runs immediately. The hidden buffer
+        // continues loading in the background at opacity 0.
+        Image {
+            id: imageA
+            anchors.fill: parent
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+            smooth: true
+            sourceSize.width: 640
+            sourceSize.height: 360
+            opacity: heroBanner.showingA ? 1.0 : 0.0
+            visible: true  // always in tree so the layer mask stays active
 
-            // showingA: which buffer is "front". Swapped eagerly (not waiting for
-            // Image.Ready) so a rapid sequence of clicks never leaves a buffer frozen.
-            property bool showingA: true
-
-            onActiveThumbChanged: {
-                if (!activeThumb) return;
-
-                // First load — seed imageA directly (no transition needed)
-                if (imageA.source.toString() === "") {
-                    imageA.source = activeThumb;
-                    showingA = true;
-                    return;
-                }
-
-                // Eager swap: load into the hidden buffer and immediately flip
-                // visibility so the crossfade animation runs. No statusChanged
-                // equality check → no race condition on fast clicks or cached images.
-                if (showingA) {
-                    imageB.source = activeThumb;
-                    showingA = false;
-                } else {
-                    imageA.source = activeThumb;
-                    showingA = true;
-                }
+            Behavior on opacity {
+                NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
             }
 
-            // Rounded mask for smooth anti-aliased corners
+            layer.enabled: opacity > 0.001
+            layer.effect: MultiEffect {
+                maskEnabled: true
+                maskSource: heroMask
+                maskThresholdMin: 0.5
+                maskSpreadAtMin: 1.0
+            }
+        }
+
+        Image {
+            id: imageB
+            anchors.fill: parent
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+            smooth: true
+            sourceSize.width: 640
+            sourceSize.height: 360
+            opacity: heroBanner.showingA ? 0.0 : 1.0
+            visible: true  // always in tree so the layer mask stays active
+
+            Behavior on opacity {
+                NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
+            }
+
+            layer.enabled: opacity > 0.001
+            layer.effect: MultiEffect {
+                maskEnabled: true
+                maskSource: heroMask
+                maskThresholdMin: 0.5
+                maskSpreadAtMin: 1.0
+            }
+        }
+
+        // Dark gradient overlay for typography readability
+        Rectangle {
+            anchors.fill: parent
+            radius: wpPage.heroRadius
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.45) }
+                GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.80) }
+            }
+
+            Behavior on radius {
+                NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
+            }
+        }
+
+        // Top Status Badge: Pulsing dot + "ACTIVE WALLPAPER"
+        Row {
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.margins: 10
+            spacing: 6
+
             Rectangle {
-                id: heroMask
-                anchors.fill: parent
-                radius: wpPage.heroRadius
-                visible: false
-                layer.enabled: true
-
-                Behavior on radius {
-                    NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
-                }
+                width: 7
+                height: 7
+                radius: wpPage.themeRadius === 0 ? 0 : 3.5
+                color: wpPage.themeData.accent ?? "#4ade80"
+                anchors.verticalCenter: parent.verticalCenter
             }
 
-            // Dual Cross-Fade Image Layers (Ping-Pong Buffer)
-            // Prevents blank-frame flicker during asynchronous thumbnail transitions.
-            // The swap happens eagerly: showingA is flipped before the image finishes
-            // loading so the Behavior on opacity runs immediately. The hidden buffer
-            // continues loading in the background at opacity 0.
-            Image {
-                id: imageA
-                anchors.fill: parent
-                fillMode: Image.PreserveAspectCrop
-                asynchronous: true
-                smooth: true
-                sourceSize.width: 640
-                sourceSize.height: 360
-                opacity: heroBanner.showingA ? 1.0 : 0.0
-                visible: true  // always in tree so the layer mask stays active
-
-                Behavior on opacity {
-                    NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
-                }
-
-                layer.enabled: opacity > 0.001
-                layer.effect: MultiEffect {
-                    maskEnabled: true
-                    maskSource: heroMask
-                    maskThresholdMin: 0.5
-                    maskSpreadAtMin: 1.0
-                }
+            Text {
+                text: "ACTIVE WALLPAPER"
+                font.family: wpPage.fontFamily
+                font.pixelSize: 9
+                font.bold: true
+                font.letterSpacing: 0.8
+                color: wpPage.themeData.accent ?? "#4ade80"
+                anchors.verticalCenter: parent.verticalCenter
             }
+        }
 
-            Image {
-                id: imageB
-                anchors.fill: parent
-                fillMode: Image.PreserveAspectCrop
-                asynchronous: true
-                smooth: true
-                sourceSize.width: 640
-                sourceSize.height: 360
-                opacity: heroBanner.showingA ? 0.0 : 1.0
-                visible: true  // always in tree so the layer mask stays active
+        // Auto-Accent status pill at top-right of hero banner
+        Rectangle {
+            visible: Boolean(wpPage.themeData.auto_accent)
+            anchors.top: parent.top
+            anchors.right: parent.right
+            anchors.margins: 10
+            height: 18
+            width: autoAccentPillRow.implicitWidth + 14
+            radius: wpPage.badgeRadius > 0 ? 9 : 0
+            color: Qt.rgba(0, 0, 0, 0.65)
+            border.color: wpPage.themeData.accent ?? "#90d5ff"
+            border.width: 1
 
-                Behavior on opacity {
-                    NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
-                }
-
-                layer.enabled: opacity > 0.001
-                layer.effect: MultiEffect {
-                    maskEnabled: true
-                    maskSource: heroMask
-                    maskThresholdMin: 0.5
-                    maskSpreadAtMin: 1.0
-                }
-            }
-
-            // Dark gradient overlay for typography readability
-            Rectangle {
-                anchors.fill: parent
-                radius: wpPage.heroRadius
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.45) }
-                    GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.80) }
-                }
-
-                Behavior on radius {
-                    NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
-                }
-            }
-
-            // Top Status Badge: Pulsing dot + "ACTIVE WALLPAPER"
             Row {
-                anchors.top: parent.top
-                anchors.left: parent.left
-                anchors.margins: 10
-                spacing: 6
+                id: autoAccentPillRow
+                anchors.centerIn: parent
+                spacing: 4
 
-                Rectangle {
-                    width: 7
-                    height: 7
-                    radius: wpPage.themeRadius === 0 ? 0 : 3.5
-                    color: wpPage.themeData.accent ?? "#4ade80"
+                Text {
+                    text: "󰸉"
+                    font.family: wpPage.fontFamily
+                    font.pixelSize: 10
+                    color: wpPage.themeData.accent ?? "#90d5ff"
                     anchors.verticalCenter: parent.verticalCenter
                 }
 
                 Text {
-                    text: "ACTIVE WALLPAPER"
+                    text: "AUTO ACCENT"
                     font.family: wpPage.fontFamily
                     font.pixelSize: 9
                     font.bold: true
                     font.letterSpacing: 0.8
-                    color: wpPage.themeData.accent ?? "#4ade80"
+                    color: wpPage.themeData.accent ?? "#90d5ff"
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }
+        }
 
-            // Auto-Accent status pill at top-right of hero banner
+        // Bottom Info: Title & Format Badge
+        Row {
+            anchors.bottom: parent.bottom
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.margins: 10
+            spacing: 8
+
+            Text {
+                text: wpPage.activeItem?.name ?? "No Wallpaper Selected"
+                font.family: wpPage.fontFamily
+                font.pixelSize: 13
+                font.bold: true
+                color: "#ffffff"
+                elide: Text.ElideRight
+                anchors.verticalCenter: parent.verticalCenter
+            }
+
+            // Format pill (e.g. "VIDEO • MP4" or "IMAGE • PNG")
             Rectangle {
-                visible: Boolean(wpPage.themeData.auto_accent)
-                anchors.top: parent.top
-                anchors.right: parent.right
-                anchors.margins: 10
                 height: 18
-                width: autoAccentPillRow.implicitWidth + 14
+                width: formatText.implicitWidth + 12
                 radius: wpPage.badgeRadius > 0 ? 9 : 0
-                color: Qt.rgba(0, 0, 0, 0.65)
-                border.color: wpPage.themeData.accent ?? "#90d5ff"
+                color: Qt.rgba(0, 0, 0, 0.6)
+                border.color: Qt.rgba(255, 255, 255, 0.2)
                 border.width: 1
-
-                Row {
-                    id: autoAccentPillRow
-                    anchors.centerIn: parent
-                    spacing: 4
-
-                    Text {
-                        text: "󰸉"
-                        font.family: wpPage.fontFamily
-                        font.pixelSize: 10
-                        color: wpPage.themeData.accent ?? "#90d5ff"
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-
-                    Text {
-                        text: "AUTO ACCENT"
-                        font.family: wpPage.fontFamily
-                        font.pixelSize: 9
-                        font.bold: true
-                        font.letterSpacing: 0.8
-                        color: wpPage.themeData.accent ?? "#90d5ff"
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-                }
-            }
-
-            // Bottom Info: Title & Format Badge
-            Row {
-                anchors.bottom: parent.bottom
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.margins: 10
-                spacing: 8
-
-                Text {
-                    text: wpPage.activeItem?.name ?? "No Wallpaper Selected"
-                    font.family: wpPage.fontFamily
-                    font.pixelSize: 13
-                    font.bold: true
-                    color: "#ffffff"
-                    elide: Text.ElideRight
-                    anchors.verticalCenter: parent.verticalCenter
-                }
-
-                // Format pill (e.g. "VIDEO • MP4" or "IMAGE • PNG")
-                Rectangle {
-                    height: 18
-                    width: formatText.implicitWidth + 12
-                    radius: wpPage.badgeRadius > 0 ? 9 : 0
-                    color: Qt.rgba(0, 0, 0, 0.6)
-                    border.color: Qt.rgba(255, 255, 255, 0.2)
-                    border.width: 1
-                    anchors.verticalCenter: parent.verticalCenter
-
-                    Behavior on radius {
-                        NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
-                    }
-
-                    Text {
-                        id: formatText
-                        anchors.centerIn: parent
-                        text: {
-                            const isVid = wpPage.activeItem?.type === "video";
-                            const fmt = wpPage.activeItem?.format ?? "";
-                            return (isVid ? "󰕧 " : "󰋩 ") + fmt;
-                        }
-                        font.family: wpPage.fontFamily
-                        font.pixelSize: 9
-                        font.bold: true
-                        color: "#dddddd"
-                    }
-                }
-            }
-
-            // Dedicated Border Overlay (Rendered ON TOP so border is never clipped by image)
-            Rectangle {
-                anchors.fill: parent
-                radius: wpPage.heroRadius
-                color: "transparent"
-                border.color: wpPage.themeData.border ?? "#2a2a2a"
-                border.width: 1
+                anchors.verticalCenter: parent.verticalCenter
 
                 Behavior on radius {
                     NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
                 }
-                Behavior on border.color {
-                    ColorAnimation { duration: Motion.durFast }
+
+                Text {
+                    id: formatText
+                    anchors.centerIn: parent
+                    text: {
+                        const isVid = wpPage.activeItem?.type === "video";
+                        const fmt = wpPage.activeItem?.format ?? "";
+                        return (isVid ? "󰕧 " : "󰋩 ") + fmt;
+                    }
+                    font.family: wpPage.fontFamily
+                    font.pixelSize: 9
+                    font.bold: true
+                    color: "#dddddd"
                 }
             }
         }
 
-        // -------------------------------------------------------------
-        // 2. Section Header: Title & Actions
-        // -------------------------------------------------------------
-        Item {
-            width: parent.width
-            height: 22
+        // Dedicated Border Overlay (Rendered ON TOP so border is never clipped by image)
+        Rectangle {
+            anchors.fill: parent
+            radius: wpPage.heroRadius
+            color: "transparent"
+            border.color: wpPage.themeData.border ?? "#2a2a2a"
+            border.width: 1
 
+            Behavior on radius {
+                NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
+            }
+            Behavior on border.color {
+                ColorAnimation { duration: Motion.durFast }
+            }
+        }
+    }
+
+    // -------------------------------------------------------------
+    // 2. Section Header: Title & Actions
+    // -------------------------------------------------------------
+    Item {
+        id: sectionHeader
+        anchors.top: heroBanner.bottom
+        anchors.topMargin: 12
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.leftMargin: 2
+        anchors.rightMargin: 2
+        height: 22
+
+        Text {
+            anchors.left: parent.left
+            text: "WALLPAPERS"
+            font.family: wpPage.fontFamily
+            font.pixelSize: 10
+            font.bold: true
+            font.letterSpacing: 0.8
+            color: wpPage.themeData.foreground_muted ?? "#888888"
+            anchors.verticalCenter: parent.verticalCenter
+        }
+
+        // Action Buttons Row (Refresh & Open Folder)
+        Row {
+            anchors.right: parent.right
+            spacing: 12
+            anchors.verticalCenter: parent.verticalCenter
+
+            // Count label
             Text {
-                anchors.left: parent.left
-                text: "WALLPAPERS"
+                text: wpPage.wallpapersList.length + " available"
                 font.family: wpPage.fontFamily
                 font.pixelSize: 10
-                font.bold: true
-                font.letterSpacing: 0.8
-                color: wpPage.themeData.foreground_muted ?? "#888888"
+                color: wpPage.themeData.foreground_muted ?? "#777777"
                 anchors.verticalCenter: parent.verticalCenter
             }
 
-            // Action Buttons Row (Refresh & Open Folder)
-            Row {
-                anchors.right: parent.right
-                spacing: 12
+            // Refresh button
+            Rectangle {
+                width: 22
+                height: 22
+                radius: wpPage.themeRadius === 0 ? 0 : 11
+                color: refreshMouse.containsMouse ? (wpPage.themeData.surface_variant ?? "#222222") : "transparent"
                 anchors.verticalCenter: parent.verticalCenter
 
-                // Count label
                 Text {
-                    text: wpPage.wallpapersList.length + " available"
+                    anchors.centerIn: parent
+                    text: "󰑐"
                     font.family: wpPage.fontFamily
-                    font.pixelSize: 10
-                    color: wpPage.themeData.foreground_muted ?? "#777777"
-                    anchors.verticalCenter: parent.verticalCenter
+                    font.pixelSize: 12
+                    color: refreshMouse.containsMouse ? (wpPage.themeData.foreground ?? "#ffffff") : (wpPage.themeData.foreground_muted ?? "#888888")
+
+                    rotation: refreshProc.running ? 360 : 0
+                    Behavior on rotation {
+                        NumberAnimation { duration: 600; easing.type: Easing.Linear }
+                    }
                 }
 
-                // Refresh button
-                Rectangle {
-                    width: 22
-                    height: 22
-                    radius: wpPage.themeRadius === 0 ? 0 : 11
-                    color: refreshMouse.containsMouse ? (wpPage.themeData.surface_variant ?? "#222222") : "transparent"
-                    anchors.verticalCenter: parent.verticalCenter
+                MouseArea {
+                    id: refreshMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: wpPage.refresh()
+                }
+            }
+
+            // Open ~/Wallpapers Folder Button
+            Rectangle {
+                height: 22
+                width: folderRow.implicitWidth + 12
+                radius: wpPage.badgeRadius
+                color: folderMouse.containsMouse ? (wpPage.themeData.surface_variant ?? "#222222") : "transparent"
+                border.color: folderMouse.containsMouse ? (wpPage.themeData.border ?? "#333333") : "transparent"
+                border.width: 1
+                anchors.verticalCenter: parent.verticalCenter
+
+                Behavior on radius {
+                    NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
+                }
+
+                Row {
+                    id: folderRow
+                    anchors.centerIn: parent
+                    spacing: 5
 
                     Text {
-                        anchors.centerIn: parent
-                        text: "󰑐"
+                        text: "󰉋"
                         font.family: wpPage.fontFamily
-                        font.pixelSize: 12
-                        color: refreshMouse.containsMouse ? (wpPage.themeData.foreground ?? "#ffffff") : (wpPage.themeData.foreground_muted ?? "#888888")
-
-                        rotation: refreshProc.running ? 360 : 0
-                        Behavior on rotation {
-                            NumberAnimation { duration: 600; easing.type: Easing.Linear }
-                        }
+                        font.pixelSize: 11
+                        color: folderMouse.containsMouse ? (wpPage.themeData.accent ?? "#90d5ff") : (wpPage.themeData.foreground_muted ?? "#888888")
+                        anchors.verticalCenter: parent.verticalCenter
                     }
 
-                    MouseArea {
-                        id: refreshMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: wpPage.refresh()
+                    Text {
+                        text: "Folder"
+                        font.family: wpPage.fontFamily
+                        font.pixelSize: 10
+                        font.bold: true
+                        color: folderMouse.containsMouse ? (wpPage.themeData.foreground ?? "#ffffff") : (wpPage.themeData.foreground_muted ?? "#888888")
+                        anchors.verticalCenter: parent.verticalCenter
                     }
                 }
 
-                // Open ~/Wallpapers Folder Button
-                Rectangle {
-                    height: 22
-                    width: folderRow.implicitWidth + 12
-                    radius: wpPage.badgeRadius
-                    color: folderMouse.containsMouse ? (wpPage.themeData.surface_variant ?? "#222222") : "transparent"
-                    border.color: folderMouse.containsMouse ? (wpPage.themeData.border ?? "#333333") : "transparent"
-                    border.width: 1
-                    anchors.verticalCenter: parent.verticalCenter
+                MouseArea {
+                    id: folderMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        openFolderProc.running = false;
+                        openFolderProc.running = true;
+                    }
+                }
+            }
+        }
+    }
 
-                    Behavior on radius {
-                        NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
+    // -------------------------------------------------------------
+    // 3. Scrollable Wallpaper Gallery Grid (Dynamic Vertical Space)
+    // -------------------------------------------------------------
+    Flickable {
+        id: galleryFlickable
+        anchors.top: sectionHeader.bottom
+        anchors.topMargin: 10
+        anchors.bottom: footerHint.top
+        anchors.bottomMargin: 10
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.leftMargin: 2
+        anchors.rightMargin: 2
+        flickableDirection: Flickable.VerticalFlick
+        contentWidth: width
+        contentHeight: galleryFlow.implicitHeight + 10
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+
+        Flow {
+            id: galleryFlow
+            width: parent.width
+            spacing: 10
+
+            Repeater {
+                model: wpPage.wallpapersList
+
+                Item {
+                    id: wpCard
+                    required property var modelData
+                    width: Math.max(100, Math.floor((galleryFlow.width - 20) / 3))
+                    height: 90
+
+                    readonly property bool isSelected: {
+                        const cur = wpPage.activePath;
+                        if (wpCard.modelData.path === cur) return true;
+                        // Basename fallback: handles state.json storing full path
+                        // while wallpapers.json may differ by realpath resolution
+                        const curBase = cur.split("/").pop();
+                        return wpCard.modelData.filename === curBase;
                     }
 
-                    Row {
-                        id: folderRow
-                        anchors.centerIn: parent
-                        spacing: 5
+                    // Card Base Background
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: wpPage.cardRadius
+                        color: wpPage.themeData.surface_variant ?? "#222222"
 
-                        Text {
-                            text: "󰉋"
-                            font.family: wpPage.fontFamily
-                            font.pixelSize: 11
-                            color: folderMouse.containsMouse ? (wpPage.themeData.accent ?? "#90d5ff") : (wpPage.themeData.foreground_muted ?? "#888888")
-                            anchors.verticalCenter: parent.verticalCenter
+                        Behavior on radius {
+                            NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
+                        }
+                    }
+
+                    // Mask for Card Thumbnail Image
+                    Rectangle {
+                        id: cardMask
+                        anchors.fill: parent
+                        radius: wpPage.cardRadius
+                        visible: false
+                        layer.enabled: true
+
+                        Behavior on radius {
+                            NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
+                        }
+                    }
+
+                    // Thumbnail Image with MultiEffect rounded corner mask
+                    Image {
+                        id: cardThumb
+                        anchors.fill: parent
+                        source: modelData.thumb ? ("file://" + modelData.thumb) : ""
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
+                        smooth: true
+                        sourceSize.width: 320
+                        sourceSize.height: 180
+
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            maskEnabled: true
+                            maskSource: cardMask
+                            maskThresholdMin: 0.5
+                            maskSpreadAtMin: 1.0
+                        }
+                    }
+
+                    // Bottom Gradient for Label Readability
+                    Rectangle {
+                        anchors.bottom: parent.bottom
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        height: 38
+                        bottomLeftRadius: wpPage.cardRadius
+                        bottomRightRadius: wpPage.cardRadius
+                        gradient: Gradient {
+                            GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.0) }
+                            GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.85) }
+                        }
+
+                        Behavior on bottomLeftRadius {
+                            NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
+                        }
+                        Behavior on bottomRightRadius {
+                            NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
+                        }
+                    }
+
+                    // Top-Right Format Badge
+                    Rectangle {
+                        anchors.top: parent.top
+                        anchors.right: parent.right
+                        anchors.margins: 6
+                        height: 16
+                        width: cardBadgeText.implicitWidth + 8
+                        radius: wpPage.badgeRadius
+                        color: Qt.rgba(0, 0, 0, 0.65)
+                        border.color: Qt.rgba(255, 255, 255, 0.15)
+                        border.width: 1
+
+                        Behavior on radius {
+                            NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
                         }
 
                         Text {
-                            text: "Folder"
+                            id: cardBadgeText
+                            anchors.centerIn: parent
+                            text: (modelData.type === "video" ? "󰕧 " : "󰋩 ") + modelData.format
                             font.family: wpPage.fontFamily
+                            font.pixelSize: 8
+                            font.bold: true
+                            color: "#ffffff"
+                        }
+                    }
+
+                    // Top-Left Active Checkmark Badge with smooth spring animation
+                    Rectangle {
+                        id: activeCheckBadge
+                        anchors.top: parent.top
+                        anchors.left: parent.left
+                        anchors.margins: 6
+                        width: 18
+                        height: 18
+                        radius: wpPage.themeRadius === 0 ? 0 : 9
+                        color: wpPage.themeData.accent ?? "#4ade80"
+                        opacity: wpCard.isSelected ? 1.0 : 0.0
+                        scale: wpCard.isSelected ? 1.0 : 0.6
+                        visible: opacity > 0.001
+
+                        Behavior on radius {
+                            NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
+                        }
+                        Behavior on opacity {
+                            NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
+                        }
+                        Behavior on scale {
+                            NumberAnimation {
+                                duration: Motion.durNormal
+                                easing.type: Motion.easeSpring
+                                easing.overshoot: Motion.overshootBounce
+                            }
+                        }
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "✓"
                             font.pixelSize: 10
                             font.bold: true
-                            color: folderMouse.containsMouse ? (wpPage.themeData.foreground ?? "#ffffff") : (wpPage.themeData.foreground_muted ?? "#888888")
-                            anchors.verticalCenter: parent.verticalCenter
+                            color: "#111111"
                         }
                     }
 
+                    // Bottom Title
+                    Text {
+                        anchors.bottom: parent.bottom
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.margins: 8
+                        text: modelData.name
+                        font.family: wpPage.fontFamily
+                        font.pixelSize: 11
+                        font.bold: wpCard.isSelected
+                        color: wpCard.isSelected ? (wpPage.themeData.accent ?? "#4ade80") : "#ffffff"
+                        elide: Text.ElideRight
+
+                        Behavior on color {
+                            ColorAnimation { duration: Motion.durFast }
+                        }
+                    }
+
+                    // Dedicated Border Overlay (Rendered ON TOP of image and gradients)
+                    // Provides crisp borders with smooth fade-in animation on hover & select
+                    Rectangle {
+                        id: borderOverlay
+                        anchors.fill: parent
+                        radius: wpPage.cardRadius
+                        color: "transparent"
+                        border.width: wpCard.isSelected ? 2 : 1.5
+                        border.color: wpCard.isSelected ? (wpPage.themeData.accent ?? "#4ade80")
+                                     : (cardMouse.containsMouse ? (wpPage.themeData.accent ?? "#4ade80") : Qt.rgba(1, 1, 1, 0.2))
+                        opacity: wpCard.isSelected ? 1.0 : (cardMouse.containsMouse ? 0.8 : 0.0)
+
+                        Behavior on radius {
+                            NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
+                        }
+                        Behavior on opacity {
+                            NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
+                        }
+                        Behavior on border.color {
+                            ColorAnimation { duration: Motion.durFast }
+                        }
+                    }
+
+                    // Click Interaction
                     MouseArea {
-                        id: folderMouse
+                        id: cardMouse
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
-                            openFolderProc.running = false;
-                            openFolderProc.running = true;
+                            wpPage.selectWallpaper(wpCard.modelData.path);
                         }
                     }
                 }
             }
-        }
-
-        // -------------------------------------------------------------
-        // 3. Scrollable Wallpaper Gallery Grid
-        // -------------------------------------------------------------
-        Flickable {
-            id: galleryFlickable
-            width: parent.width
-            height: 195
-            contentWidth: width
-            contentHeight: galleryFlow.implicitHeight + 10
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
-
-            Flow {
-                id: galleryFlow
-                width: parent.width
-                spacing: 10
-
-                Repeater {
-                    model: wpPage.wallpapersList
-
-                    Item {
-                        id: wpCard
-                        required property var modelData
-                        width: Math.max(100, Math.floor((galleryFlow.width - 20) / 3))
-                        height: 90
-
-                        readonly property bool isSelected: {
-                            const cur = wpPage.activePath;
-                            if (wpCard.modelData.path === cur) return true;
-                            // Basename fallback: handles state.json storing full path
-                            // while wallpapers.json may differ by realpath resolution
-                            const curBase = cur.split("/").pop();
-                            return wpCard.modelData.filename === curBase;
-                        }
-
-                        // Card Base Background
-                        Rectangle {
-                            anchors.fill: parent
-                            radius: wpPage.cardRadius
-                            color: wpPage.themeData.surface_variant ?? "#222222"
-
-                            Behavior on radius {
-                                NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
-                            }
-                        }
-
-                        // Mask for Card Thumbnail Image
-                        Rectangle {
-                            id: cardMask
-                            anchors.fill: parent
-                            radius: wpPage.cardRadius
-                            visible: false
-                            layer.enabled: true
-
-                            Behavior on radius {
-                                NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
-                            }
-                        }
-
-                        // Thumbnail Image with MultiEffect rounded corner mask
-                        Image {
-                            id: cardThumb
-                            anchors.fill: parent
-                            source: modelData.thumb ? ("file://" + modelData.thumb) : ""
-                            fillMode: Image.PreserveAspectCrop
-                            asynchronous: true
-                            smooth: true
-                            sourceSize.width: 320
-                            sourceSize.height: 180
-
-                            layer.enabled: true
-                            layer.effect: MultiEffect {
-                                maskEnabled: true
-                                maskSource: cardMask
-                                maskThresholdMin: 0.5
-                                maskSpreadAtMin: 1.0
-                            }
-                        }
-
-                        // Bottom Gradient for Label Readability
-                        Rectangle {
-                            anchors.bottom: parent.bottom
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            height: 38
-                            bottomLeftRadius: wpPage.cardRadius
-                            bottomRightRadius: wpPage.cardRadius
-                            gradient: Gradient {
-                                GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.0) }
-                                GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.85) }
-                            }
-
-                            Behavior on bottomLeftRadius {
-                                NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
-                            }
-                            Behavior on bottomRightRadius {
-                                NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
-                            }
-                        }
-
-                        // Top-Right Format Badge
-                        Rectangle {
-                            anchors.top: parent.top
-                            anchors.right: parent.right
-                            anchors.margins: 6
-                            height: 16
-                            width: cardBadgeText.implicitWidth + 8
-                            radius: wpPage.badgeRadius
-                            color: Qt.rgba(0, 0, 0, 0.65)
-                            border.color: Qt.rgba(255, 255, 255, 0.15)
-                            border.width: 1
-
-                            Behavior on radius {
-                                NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
-                            }
-
-                            Text {
-                                id: cardBadgeText
-                                anchors.centerIn: parent
-                                text: (modelData.type === "video" ? "󰕧 " : "󰋩 ") + modelData.format
-                                font.family: wpPage.fontFamily
-                                font.pixelSize: 8
-                                font.bold: true
-                                color: "#ffffff"
-                            }
-                        }
-
-                        // Top-Left Active Checkmark Badge with smooth spring animation
-                        Rectangle {
-                            id: activeCheckBadge
-                            anchors.top: parent.top
-                            anchors.left: parent.left
-                            anchors.margins: 6
-                            width: 18
-                            height: 18
-                            radius: wpPage.themeRadius === 0 ? 0 : 9
-                            color: wpPage.themeData.accent ?? "#4ade80"
-                            opacity: wpCard.isSelected ? 1.0 : 0.0
-                            scale: wpCard.isSelected ? 1.0 : 0.6
-                            visible: opacity > 0.001
-
-                            Behavior on radius {
-                                NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
-                            }
-                            Behavior on opacity {
-                                NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
-                            }
-                            Behavior on scale {
-                                NumberAnimation {
-                                    duration: Motion.durNormal
-                                    easing.type: Motion.easeSpring
-                                    easing.overshoot: Motion.overshootBounce
-                                }
-                            }
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: "✓"
-                                font.pixelSize: 10
-                                font.bold: true
-                                color: "#111111"
-                            }
-                        }
-
-                        // Bottom Title
-                        Text {
-                            anchors.bottom: parent.bottom
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            anchors.margins: 8
-                            text: modelData.name
-                            font.family: wpPage.fontFamily
-                            font.pixelSize: 11
-                            font.bold: wpCard.isSelected
-                            color: wpCard.isSelected ? (wpPage.themeData.accent ?? "#4ade80") : "#ffffff"
-                            elide: Text.ElideRight
-
-                            Behavior on color {
-                                ColorAnimation { duration: Motion.durFast }
-                            }
-                        }
-
-                        // Dedicated Border Overlay (Rendered ON TOP of image and gradients)
-                        // Provides crisp borders with smooth fade-in animation on hover & select
-                        Rectangle {
-                            id: borderOverlay
-                            anchors.fill: parent
-                            radius: wpPage.cardRadius
-                            color: "transparent"
-                            border.width: wpCard.isSelected ? 2 : 1.5
-                            border.color: wpCard.isSelected ? (wpPage.themeData.accent ?? "#4ade80")
-                                         : (cardMouse.containsMouse ? (wpPage.themeData.accent ?? "#4ade80") : Qt.rgba(1, 1, 1, 0.2))
-                            opacity: wpCard.isSelected ? 1.0 : (cardMouse.containsMouse ? 0.8 : 0.0)
-
-                            Behavior on radius {
-                                NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
-                            }
-                            Behavior on opacity {
-                                NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
-                            }
-                            Behavior on border.color {
-                                ColorAnimation { duration: Motion.durFast }
-                            }
-                        }
-
-                        // Click Interaction
-                        MouseArea {
-                            id: cardMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                wpPage.selectWallpaper(wpCard.modelData.path);
-                            }
-                        }
-                    }
-                }
             }
         }
 
-        // -------------------------------------------------------------
-        // 4. Subtle Helpful Footer Hint
-        // -------------------------------------------------------------
-        Row {
-            width: parent.width
-            spacing: 6
-            opacity: 0.65
+    // Subtle Scroll Indicator Pill (Visible when wallpapers list overflows)
+    Rectangle {
+        id: scrollIndicator
+        anchors.right: parent.right
+        anchors.rightMargin: 2
+        y: galleryFlickable.y + (galleryFlickable.visibleArea.yPosition * galleryFlickable.height)
+        width: 3
+        height: Math.max(16, galleryFlickable.visibleArea.heightRatio * galleryFlickable.height)
+        radius: 1.5
+        color: wpPage.themeData.accent ?? "#90d5ff"
+        opacity: (galleryFlickable.moving || galleryFlickable.dragging) ? 0.7 : (galleryFlickable.visibleArea.heightRatio < 1.0 ? 0.25 : 0.0)
+        visible: opacity > 0.001
 
-            Text {
-                text: "󰋼"
-                font.family: wpPage.fontFamily
-                font.pixelSize: 11
-                color: wpPage.themeData.foreground_muted ?? "#888888"
-                anchors.verticalCenter: parent.verticalCenter
-            }
+        Behavior on opacity {
+            NumberAnimation { duration: Motion.durFast }
+        }
+    }
 
-            Text {
-                text: "Drop videos (.mp4, .webm) or images (.png, .webp, .jpg) into ~/Wallpapers"
-                font.family: wpPage.fontFamily
-                font.pixelSize: 10
-                color: wpPage.themeData.foreground_muted ?? "#888888"
-                anchors.verticalCenter: parent.verticalCenter
-            }
+    // -------------------------------------------------------------
+    // 4. Subtle Helpful Footer Hint
+    // -------------------------------------------------------------
+    Row {
+        id: footerHint
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.leftMargin: 2
+        anchors.rightMargin: 2
+        height: 16
+        spacing: 6
+        opacity: 0.65
+
+        Text {
+            text: "󰋼"
+            font.family: wpPage.fontFamily
+            font.pixelSize: 11
+            color: wpPage.themeData.foreground_muted ?? "#888888"
+            anchors.verticalCenter: parent.verticalCenter
+        }
+
+        Text {
+            text: "Drop videos (.mp4, .webm) or images (.png, .webp, .jpg) into ~/Wallpapers"
+            font.family: wpPage.fontFamily
+            font.pixelSize: 10
+            color: wpPage.themeData.foreground_muted ?? "#888888"
+            anchors.verticalCenter: parent.verticalCenter
         }
     }
 }
