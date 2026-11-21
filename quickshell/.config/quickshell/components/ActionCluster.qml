@@ -12,13 +12,11 @@ Column {
     property color fgColor: root.themeData.foreground ?? "#e0e0e0"
     property color mutedColor: root.themeData.foreground_muted ?? "#888888"
     property color urgentColor: root.themeData.urgent ?? "#e06c75"
+    property color bgColor: root.themeData.background ?? "#141414"
+    property color borderColor: root.themeData.border ?? "#2a2a2a"
+    property int cornerRadius: root.themeData.container_radius ?? 14
     property int btnWidth: 24
     property int btnHeight: 24
-
-    Process {
-        id: poweroffProc
-        command: ["systemctl", "poweroff"]
-    }
 
     // Notifications Button (Bell icon placeholder from Nerd Font)
     Item {
@@ -48,6 +46,7 @@ Column {
 
     // Settings Button (Symmetric Radial Gear from Nerd Font)
     Item {
+        id: settingsBtn
         width: clusterRoot.btnWidth
         height: clusterRoot.btnHeight
         anchors.horizontalCenter: parent.horizontalCenter
@@ -83,6 +82,7 @@ Column {
 
     // Power Button (Symmetric Radial Power Ring from Nerd Font)
     Item {
+        id: powerBtn
         width: clusterRoot.btnWidth
         height: clusterRoot.btnHeight
         anchors.horizontalCenter: parent.horizontalCenter
@@ -90,7 +90,7 @@ Column {
         Text {
             anchors.centerIn: parent
             text: "⏻"
-            color: powerMouse.containsMouse ? clusterRoot.urgentColor : clusterRoot.mutedColor
+            color: (powerMouse.containsMouse || powerPopup.visible) ? clusterRoot.urgentColor : clusterRoot.mutedColor
             font.family: clusterRoot.fontFamily
             font.pixelSize: 20
 
@@ -104,10 +104,25 @@ Column {
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            onClicked: {
-                poweroffProc.running = false;
-                poweroffProc.running = true;
-            }
+            onClicked: powerPopup.toggle()
+        }
+
+        PowerPopover {
+            id: powerPopup
+            fontFamily: clusterRoot.fontFamily
+            bgColor: clusterRoot.bgColor
+            borderColor: clusterRoot.borderColor
+            fgColor: clusterRoot.fgColor
+            mutedColor: clusterRoot.mutedColor
+            accentColor: clusterRoot.accentColor
+            urgentColor: clusterRoot.urgentColor
+            cornerRadius: clusterRoot.cornerRadius
+            yOffset: 22
+
+            anchor.item: powerBtn
+            anchor.rect.x: powerBtn.width + 28
+            anchor.gravity: Edges.Right | Edges.Top
+            anchor.edges: Edges.Left | Edges.Bottom
         }
     }
 }

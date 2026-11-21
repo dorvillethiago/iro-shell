@@ -384,6 +384,9 @@ ShellRoot {
                         fgColor: root.themeData.foreground ?? "#e0e0e0"
                         mutedColor: root.themeData.foreground_muted ?? "#888888"
                         urgentColor: root.themeData.urgent ?? "#e06c75"
+                        bgColor: root.themeData.background ?? "#141414"
+                        borderColor: root.themeData.border ?? "#2a2a2a"
+                        cornerRadius: root.themeData.container_radius ?? 14
                         onSettingsRequested: settingsDialog.toggle(win.screen)
                     }
                 }
