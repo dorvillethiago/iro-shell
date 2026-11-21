@@ -258,9 +258,9 @@ window-rule {
     }
 }
 
-// QuickShell desktop chassis & sidebar background blur
+// QuickShell desktop chassis, popovers & launcher background blur
 layer-rule {
-    match namespace="^shell-chassis$"
+    match namespace="^shell-(chassis|popovers|launcher)$"
 
     background-effect {
         blur true

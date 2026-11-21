@@ -35,7 +35,8 @@ PanelWindow {
     visible: activePopup !== "" || isAnimating
 
     // Theme Tokens
-    readonly property color colBg: themeData.background ?? "#141414"
+    readonly property real chassisOpacity: themeData.chassis_opacity ?? 0.92
+    readonly property color colBg: themeData.background ?? "#111111"
     readonly property color colBorder: themeData.border ?? "#2a2a2a"
     readonly property color colFg: themeData.foreground ?? "#e0e0e0"
     readonly property color colMuted: themeData.foreground_muted ?? "#888888"
@@ -45,6 +46,18 @@ PanelWindow {
     readonly property int pad: themeData.outer_padding ?? 14
     readonly property int sideWidth: themeData.sidebar_width ?? 50
     readonly property int popupX: pad + sideWidth + 10
+
+    // Background blur effect matching the chassis
+    readonly property Item activeCardItem: {
+        if (calendarCard.visible || calendarCard.animating) return calendarCard.cardItem;
+        if (powerCard.visible || powerCard.animating) return powerCard.cardItem;
+        return null;
+    }
+
+    BackgroundEffect.blurRegion: Region {
+        item: overlayRoot.activeCardItem
+        radius: overlayRoot.cornerRadius
+    }
 
     // Input masking: Leave sidebar interactive by punching it out from the overlay mask
     Rectangle {
@@ -138,6 +151,7 @@ PanelWindow {
 
         fontFamily: overlayRoot.fontFamily
         bgColor: overlayRoot.colBg
+        bgOpacity: overlayRoot.chassisOpacity
         borderColor: overlayRoot.colBorder
         fgColor: overlayRoot.colFg
         mutedColor: overlayRoot.colMuted
@@ -155,6 +169,7 @@ PanelWindow {
 
         fontFamily: overlayRoot.fontFamily
         bgColor: overlayRoot.colBg
+        bgOpacity: overlayRoot.chassisOpacity
         borderColor: overlayRoot.colBorder
         fgColor: overlayRoot.colFg
         mutedColor: overlayRoot.colMuted

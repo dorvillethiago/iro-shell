@@ -28,8 +28,18 @@ PanelWindow {
 
     visible: launcherState.isOpen || openAnim.running || closeAnim.running
 
+    // Background blur effect matching the chassis
+    BackgroundEffect.blurRegion: Region {
+        item: card
+        radius: launcherRoot.radiusContainer
+    }
+
     // Theme Color Tokens
-    readonly property color colBg: themeData.background ?? "#141415"
+    readonly property real chassisOpacity: themeData.chassis_opacity ?? 0.92
+    readonly property color colBg: {
+        let base = Qt.color(themeData.background ?? "#111111");
+        return Qt.rgba(base.r, base.g, base.b, chassisOpacity);
+    }
     readonly property color colFg: themeData.foreground ?? "#e0e0e0"
     readonly property color colMuted: themeData.foreground_muted ?? "#888888"
     readonly property color colAccent: themeData.accent ?? "#90d5ff"

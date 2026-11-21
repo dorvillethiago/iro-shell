@@ -7,9 +7,11 @@ Item {
     id: powerCard
 
     signal requestClose()
+    property alias cardItem: card
 
     property string fontFamily: ""
     property color bgColor: "#141414"
+    property real bgOpacity: 0.92
     property color borderColor: "#2a2a2a"
     property color fgColor: "#e0e0e0"
     property color mutedColor: "#888888"
@@ -127,7 +129,7 @@ Item {
         radius: powerCard.cornerRadius
         color: {
             let base = Qt.color(powerCard.bgColor);
-            return Qt.rgba(base.r, base.g, base.b, 0.96);
+            return Qt.rgba(base.r, base.g, base.b, powerCard.bgOpacity);
         }
         border.width: 1
         border.color: powerCard.borderColor
