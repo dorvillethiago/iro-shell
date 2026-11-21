@@ -214,6 +214,32 @@ animations {
 
     // Slow down all animations by this factor. Values below 1 speed them up instead.
     // slowdown 3.0
+
+    // Window open animation: fade in from the left instead of default scale-up ("growing in")
+    window-open {
+        duration-ms 200
+        curve "ease-out-cubic"
+        custom-shader r#"
+            vec4 open_color(vec3 coords_geo, vec3 size_geo) {
+                float progress = niri_clamped_progress;
+
+                // Slide in from left: start offset to the left and smoothly translate right into place
+                float offset_px = (1.0 - progress) * min(size_geo.x * 0.25, 200.0);
+                coords_geo.x += offset_px / size_geo.x;
+
+                // Boundary check: discard fragments outside shifted window bounds
+                if (coords_geo.x < 0.0 || coords_geo.x > 1.0 || coords_geo.y < 0.0 || coords_geo.y > 1.0) {
+                    return vec4(0.0);
+                }
+
+                vec3 coords_tex = niri_geo_to_tex * coords_geo;
+                vec4 color = texture2D(niri_tex, coords_tex.st);
+
+                // Fade in opacity
+                return color * progress;
+            }
+        "#
+    }
 }
 
 // Global background blur settings for transparent surfaces.
