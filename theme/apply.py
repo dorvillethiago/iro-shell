@@ -308,17 +308,17 @@ green = "{ansi_norm['green']}"
 yellow = "{ansi_norm['yellow']}"
 blue = "{ansi_norm['blue']}"
 magenta = "{ansi_norm['magenta']}"
-cyan = "{ansi_norm['cyan']}"
+cyan = "{accent}"
 white = "{ansi_norm['white']}"
 
 [colors.bright]
-black = "{ansi_bright['black']}"
+black = "{base.get('foreground_muted', ansi_bright['black'])}"
 red = "{ansi_bright['red']}"
 green = "{ansi_bright['green']}"
 yellow = "{ansi_bright['yellow']}"
 blue = "{ansi_bright['blue']}"
 magenta = "{ansi_bright['magenta']}"
-cyan = "{ansi_bright['cyan']}"
+cyan = "{accent}"
 white = "{ansi_bright['white']}"
 """
     with open(os.path.join(CACHE_DIR, "alacritty.toml"), "w") as f:
@@ -454,10 +454,10 @@ format = "[$all_status$ahead_behind]($style)"
         "display": {
             "separator": "  ",
             "color": {
-                "keys": accent,
-                "title": base["foreground"],
-                "output": base["foreground"],
-                "separator": base["foreground_muted"],
+                "keys": "cyan",
+                "title": "default",
+                "output": "default",
+                "separator": "light_black",
             }
         },
         "modules": [
@@ -570,6 +570,28 @@ format = "[$all_status$ahead_behind]($style)"
         niri_bin = shutil.which("niri") or "/usr/sbin/niri"
         subprocess.run(
             [niri_bin, "msg", "action", "load-config-file"],
+            check=False,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+    except Exception:
+        pass
+
+    # 8. Live reload Alacritty terminal windows (inotify touch & IPC reset)
+    try:
+        for conf_path in [
+            os.path.expanduser("~/.config/alacritty/alacritty.toml"),
+            os.path.expanduser("~/dotfiles/alacritty/.config/alacritty/alacritty.toml"),
+        ]:
+            if os.path.exists(conf_path):
+                os.utime(conf_path, None)
+    except Exception:
+        pass
+
+    try:
+        alacritty_bin = shutil.which("alacritty") or "/usr/bin/alacritty"
+        subprocess.run(
+            [alacritty_bin, "msg", "config", "-r"],
             check=False,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,

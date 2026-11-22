@@ -6,10 +6,10 @@
   "display": {
     "separator": "  ",
     "color": {
-      "keys": "#4ade80",
-      "title": "#e0e0e0",
-      "output": "#e0e0e0",
-      "separator": "#666666"
+      "keys": "cyan",
+      "title": "default",
+      "output": "default",
+      "separator": "light_black"
     }
   },
   "modules": [
