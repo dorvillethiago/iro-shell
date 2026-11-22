@@ -429,10 +429,10 @@ def ensure_daemon_running() -> bool:
     # Clean up any legacy mpvpaper processes
     subprocess.run(["pkill", "-x", "mpvpaper"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
-    # Spawn swww-daemon attached to the compositor session
+    # Spawn swww-daemon attached to the compositor session (--no-cache prevents harsh snap of stale frame)
     spawned = False
     try:
-        niri_res = subprocess.run(["niri", "msg", "action", "spawn", "--", "swww-daemon"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        niri_res = subprocess.run(["niri", "msg", "action", "spawn", "--", "swww-daemon", "--no-cache"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         if niri_res.returncode == 0:
             spawned = True
     except Exception:
@@ -440,17 +440,18 @@ def ensure_daemon_running() -> bool:
 
     if not spawned:
         try:
-            subprocess.Popen(["swww-daemon"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+            subprocess.Popen(["swww-daemon", "--no-cache"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
         except Exception as e:
             print(f"Error launching swww-daemon: {e}", file=sys.stderr)
             return False
 
-    # Poll for socket readiness (up to 1.5s)
-    for _ in range(15):
+    # Poll for socket readiness (up to 2.5s)
+    for _ in range(25):
         time.sleep(0.1)
         try:
             res = subprocess.run(["swww", "query"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=0.5)
             if res.returncode == 0:
+                time.sleep(0.05)
                 return True
         except Exception:
             pass
@@ -572,8 +573,8 @@ def set_wallpaper(path: str, transition_type: str = None) -> bool:
     return success
 
 
-def start_daemon(transition_type: str = "none"):
-    """Starts swww-daemon and initializes the active wallpaper."""
+def start_daemon(transition_type: str = None):
+    """Starts swww-daemon and initializes the active wallpaper with transition animation."""
     ensure_daemon_running()
     active = get_active_wallpaper()
     switch_wallpaper(active, transition_type=transition_type)
@@ -617,7 +618,7 @@ def main():
         sys.exit(0 if success else 1)
 
     if args.start:
-        start_daemon()
+        start_daemon(transition_type=args.transition)
         return
 
     parser.print_help()
