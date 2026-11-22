@@ -107,6 +107,10 @@ PanelWindow {
                 width: toastColumn.width
                 height: toastCard.height
 
+                Behavior on y {
+                    NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
+                }
+
                 Rectangle {
                     id: toastCard
                     width: parent.width
@@ -121,18 +125,61 @@ PanelWindow {
 
                     Behavior on border.color { ColorAnimation { duration: Motion.durFast } }
 
+                    property real progress: 1.0
+                    property bool isClosing: false
+
+                    function dismiss(): void {
+                        if (isClosing) return;
+                        isClosing = true;
+                        progressAnim.stop();
+                        exitAnim.restart();
+                    }
+
                     // Entrance Animation
                     opacity: 0.0
                     transform: Translate { id: trans; x: 0; y: -10 }
 
                     Component.onCompleted: {
                         enterAnim.restart();
+                        if (toastWrapper.modelData.duration > 0) {
+                            progressAnim.restart();
+                            if (hoverArea.containsMouse) {
+                                progressAnim.pause();
+                            }
+                        }
                     }
 
                     ParallelAnimation {
                         id: enterAnim
                         NumberAnimation { target: toastCard; property: "opacity"; to: 1.0; duration: Motion.durNormal; easing.type: Motion.easeStandard }
                         NumberAnimation { target: trans; property: "y"; to: 0; duration: Motion.durNormal; easing.type: Motion.easeSpring; easing.overshoot: Motion.overshootBounce }
+                    }
+
+                    // Exit Animation (Graceful fade & slide-out)
+                    ParallelAnimation {
+                        id: exitAnim
+                        NumberAnimation { target: toastCard; property: "opacity"; to: 0.0; duration: Motion.durExit; easing.type: Motion.easeExit }
+                        NumberAnimation { target: trans; property: "x"; to: 25; duration: Motion.durExit; easing.type: Motion.easeExit }
+                        NumberAnimation { target: trans; property: "y"; to: -6; duration: Motion.durExit; easing.type: Motion.easeExit }
+                        onFinished: {
+                            toastRoot.removeToast(toastWrapper.modelData.notif.id);
+                        }
+                    }
+
+                    // Linear Countdown Animation for the Progress Bar & Lifetime
+                    NumberAnimation {
+                        id: progressAnim
+                        target: toastCard
+                        property: "progress"
+                        from: 1.0
+                        to: 0.0
+                        duration: Math.max(1, toastWrapper.modelData.duration)
+                        easing.type: Easing.Linear
+                        onFinished: {
+                            if (!toastCard.isClosing) {
+                                toastCard.dismiss();
+                            }
+                        }
                     }
 
                     // Left Urgency Accent Bar (Pill positioned neatly inside without touching borders)
@@ -239,7 +286,7 @@ PanelWindow {
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: toastRoot.removeToast(toastWrapper.modelData.notif.id)
+                                    onClicked: toastCard.dismiss()
                                 }
                             }
                         }
@@ -306,7 +353,7 @@ PanelWindow {
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: {
                                             Notifications.invokeAction(toastWrapper.modelData.notif, parent.modelData);
-                                            toastRoot.removeToast(toastWrapper.modelData.notif.id);
+                                            toastCard.dismiss();
                                         }
                                     }
                                 }
@@ -334,26 +381,9 @@ PanelWindow {
                             anchors.bottom: parent.bottom
                             anchors.left: parent.left
                             radius: 1
+                            width: Math.max(0, progressBarTrack.width * toastCard.progress)
                             color: toastWrapper.modelData.isCritical ? toastRoot.colUrgent : toastRoot.colAccent
                             opacity: 0.85
-
-                            NumberAnimation on width {
-                                from: progressBarTrack.width
-                                to: 0
-                                duration: toastWrapper.modelData.duration
-                                running: toastWrapper.modelData.duration > 0 && !hoverArea.containsMouse
-                            }
-                        }
-                    }
-
-                    // Auto-Dismiss Countdown Timer
-                    Timer {
-                        id: dismissTimer
-                        interval: toastWrapper.modelData.duration
-                        running: toastWrapper.modelData.duration > 0 && !hoverArea.containsMouse
-                        repeat: false
-                        onTriggered: {
-                            toastRoot.removeToast(toastWrapper.modelData.notif.id);
                         }
                     }
 
@@ -363,18 +393,27 @@ PanelWindow {
                         anchors.fill: parent
                         hoverEnabled: true
                         z: -1
+                        onContainsMouseChanged: {
+                            if (toastWrapper.modelData.duration > 0 && progressAnim.running) {
+                                if (containsMouse) {
+                                    progressAnim.pause();
+                                } else {
+                                    progressAnim.resume();
+                                }
+                            }
+                        }
                         onClicked: {
                             const acts = toastWrapper.modelData.notif.actions;
                             if (acts && acts.length > 0) {
                                 for (let i = 0; i < acts.length; i++) {
                                     if (acts[i].identifier === "default") {
                                         Notifications.invokeAction(toastWrapper.modelData.notif, acts[i]);
-                                        toastRoot.removeToast(toastWrapper.modelData.notif.id);
+                                        toastCard.dismiss();
                                         return;
                                     }
                                 }
                             }
-                            toastRoot.removeToast(toastWrapper.modelData.notif.id);
+                            toastCard.dismiss();
                         }
                     }
                 }
