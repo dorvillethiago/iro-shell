@@ -233,10 +233,16 @@ quickshell/.config/quickshell/
 │   ├── Niri.qml            # Singleton: shared niri window/workspace state (one event stream)
 │   ├── AudioVisualizer.qml # Live 4-band PipeWire audio spectrum visualizer
 │   ├── VerticalClock.qml   # HH over MM stacked vertical clock
-│   ├── ActionCluster.qml   # Radial Notifications (Bell), Settings (Gear), and Power action buttons
+│   ├── ActionCluster.qml   # Notifications (Bell), Settings (Gear), and Power action buttons
 │   ├── SettingsDialog.qml  # Two-pane sidebar Settings modal dialog
 │   ├── AppearancePage.qml  # Modular Appearance settings page (base, accents, radii)
 │   ├── WallpaperPage.qml   # Modular Wallpaper gallery & active preview page
+│   ├── CalendarPopover.qml # Glassmorphic interactive calendar popover
+│   ├── PowerPopover.qml    # Session and power control popover
+│   ├── SidebarPopovers.qml # Popover manager with mutual exclusion and blur
+│   ├── NotificationPopover.qml # Notification Center popover panel
+│   ├── NotificationToasts.qml  # Floating heads-up toast notifications overlay
+│   ├── Notifications.qml   # Singleton: D-Bus NotificationServer daemon & state
 │   └── Motion.qml          # Singleton: centralized motion tokens & animation physics
 └── scripts/
     └── audio-spectrum.py   # Low-overhead PipeWire monitor GStreamer pipeline
@@ -374,6 +380,40 @@ Nothing moves. `FocusedApp.qml` owns two `AppTile`s that swap roles on every app
 - **Crisp at rest:** the blur layer is enabled only while `blur > 0.01`. An always-on layer resamples the icon and softens it.
 - **Interruptions:** each `Tile` owns its own `enter()` / `leave()` animations. On every change, *every* tile except the incoming one calls `leave()`, continuing from its current opacity/blur. The incoming tile is whichever is less visible, which minimises any snap.
   - *Bug this fixed:* with shared enter/exit animations, a fast switch stopped both and faded out only the active tile. The tile already leaving was left frozen at partial opacity. Landing on an empty workspace then showed a stale, half-transparent app (e.g. Notion) in the middle of the sidebar.
+
+---
+
+## 8. Notification Daemon & Notification Center
+
+The desktop incorporates an integrated, zero-dependency notification daemon built using Quickshell's native D-Bus services:
+
+### 8.1 Architecture & Services
+1. **D-Bus Server (`components/Notifications.qml`)**:
+   - Registers as the system notification server under `org.freedesktop.Notifications`.
+   - Supports Desktop Notifications Specification v1.2 (`actions`, `body`, `body-markup`, `body-images`, `body-hyperlinks`, `persistence`).
+   - Automatically tracks persistent notifications in `trackedNotifications`.
+   - Manages Do Not Disturb (DND) state via `PersistentProperties`.
+2. **Action Cluster Bell Integration (`components/ActionCluster.qml`)**:
+   - Clicking the bell icon toggles the Notification Center popover.
+   - Shows active unread indicator badge (dot or pill count) when unread notifications are queued.
+   - Switches icon to `"󰂛"` and mutes badges when Do Not Disturb is enabled.
+   - Turns `accentColor` while the Notification Center is open.
+3. **Notification Center Popover (`components/NotificationPopover.qml`)**:
+   - Glassmorphic card managed by `SidebarPopovers.qml` with background blur and mutual exclusion.
+   - Reverse-chronological notification list with urgency color strips (Critical, Normal, Low).
+   - Dynamic actions row for actionable notifications (`invoke()`).
+   - Quick DND toggle and "Clear All" dismiss actions in the header.
+4. **Heads-Up Toasts (`components/NotificationToasts.qml`)**:
+   - Transient overlay window at top-right of screen for incoming alerts.
+   - Smooth entrance and exit animations with progress countdown timer.
+   - Hovering pauses dismissal timer.
+   - Silenced automatically when Do Not Disturb is active.
+5. **IPC Endpoints (`qs ipc call notifications <cmd>`)**:
+   - `toggle`: Toggle Notification Center popover.
+   - `open` / `close`: Open or close the popover.
+   - `clear`: Dismiss all active notifications.
+   - `dnd`: Toggle Do Not Disturb mode.
+
 - **Same window, new title or entry:** updates in place with no animation.
 - Tunables: `enterDuration`, `exitDuration`, and `defocus` (max blur, 0–1) at the top of `FocusedApp.qml`.
 

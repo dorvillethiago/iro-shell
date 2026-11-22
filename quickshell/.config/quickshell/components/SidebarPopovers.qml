@@ -26,12 +26,12 @@ PanelWindow {
         right: true
     }
 
-    // Active popup state: "" | "calendar" | "power"
+    // Active popup state: "" | "calendar" | "power" | "notifications"
     property string activePopup: ""
     property real targetCenterY: 0
     property real targetBottomY: 0
 
-    readonly property bool isAnimating: calendarCard.animating || powerCard.animating
+    readonly property bool isAnimating: calendarCard.animating || powerCard.animating || notificationsCard.animating
     visible: activePopup !== "" || isAnimating
 
     // Theme Tokens
@@ -51,6 +51,7 @@ PanelWindow {
     readonly property Item activeCardItem: {
         if (calendarCard.visible || calendarCard.animating) return calendarCard.cardItem;
         if (powerCard.visible || powerCard.animating) return powerCard.cardItem;
+        if (notificationsCard.visible || notificationsCard.animating) return notificationsCard.cardItem;
         return null;
     }
 
@@ -99,11 +100,21 @@ PanelWindow {
         }
     }
 
+    function toggleNotifications(screen, centerY): void {
+        if (activePopup === "notifications") {
+            close();
+        } else {
+            openNotifications(screen, centerY);
+        }
+    }
+
     function openCalendar(screen, centerY): void {
         targetScreen = screen;
         targetCenterY = centerY;
         if (activePopup === "power") {
             powerCard.closeInstant();
+        } else if (activePopup === "notifications") {
+            notificationsCard.closeInstant();
         }
         activePopup = "calendar";
         calendarCard.open();
@@ -114,9 +125,23 @@ PanelWindow {
         targetBottomY = bottomY;
         if (activePopup === "calendar") {
             calendarCard.closeInstant();
+        } else if (activePopup === "notifications") {
+            notificationsCard.closeInstant();
         }
         activePopup = "power";
         powerCard.open();
+    }
+
+    function openNotifications(screen, centerY): void {
+        targetScreen = screen;
+        targetCenterY = centerY;
+        if (activePopup === "calendar") {
+            calendarCard.closeInstant();
+        } else if (activePopup === "power") {
+            powerCard.closeInstant();
+        }
+        activePopup = "notifications";
+        notificationsCard.open();
     }
 
     function close(): void {
@@ -124,6 +149,8 @@ PanelWindow {
             calendarCard.close();
         } else if (activePopup === "power") {
             powerCard.close();
+        } else if (activePopup === "notifications") {
+            notificationsCard.close();
         }
         activePopup = "";
     }
@@ -176,5 +203,25 @@ PanelWindow {
         accentColor: overlayRoot.colAccent
         urgentColor: overlayRoot.colUrgent
         cornerRadius: overlayRoot.cornerRadius
+    }
+
+    // Notification Center Popover Card
+    NotificationPopover {
+        id: notificationsCard
+        z: 1
+        visible: false
+        x: overlayRoot.popupX
+        y: Math.max(overlayRoot.pad, Math.min(overlayRoot.height - height - overlayRoot.pad, overlayRoot.targetCenterY - height / 2)) - 10
+
+        fontFamily: overlayRoot.fontFamily
+        bgColor: overlayRoot.colBg
+        bgOpacity: overlayRoot.chassisOpacity
+        borderColor: overlayRoot.colBorder
+        fgColor: overlayRoot.colFg
+        mutedColor: overlayRoot.colMuted
+        accentColor: overlayRoot.colAccent
+        urgentColor: overlayRoot.colUrgent
+        cornerRadius: overlayRoot.cornerRadius
+        onRequestClose: overlayRoot.close()
     }
 }

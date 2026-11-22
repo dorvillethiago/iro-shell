@@ -16,4 +16,7 @@ Backdrop 1.0 Backdrop.qml
 PowerPopover 1.0 PowerPopover.qml
 CalendarPopover 1.0 CalendarPopover.qml
 SidebarPopovers 1.0 SidebarPopovers.qml
+NotificationPopover 1.0 NotificationPopover.qml
+NotificationToasts 1.0 NotificationToasts.qml
+singleton Notifications 1.0 Notifications.qml
 AppLauncher 1.0 launcher/AppLauncher.qml

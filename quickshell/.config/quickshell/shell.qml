@@ -118,10 +118,37 @@ ShellRoot {
         }
     }
 
+    // Direct IPC endpoint for Notifications toggle & management
+    IpcHandler {
+        target: "notifications"
+
+        function toggle(): void {
+            sidebarPopovers.toggleNotifications();
+        }
+
+        function open(): void {
+            sidebarPopovers.openNotifications();
+        }
+
+        function close(): void {
+            sidebarPopovers.close();
+        }
+
+        function clear(): void {
+            Notifications.dismissAll();
+        }
+
+        function dnd(): void {
+            Notifications.toggleDnd();
+        }
+    }
+
     Component.onCompleted: {
         Quickshell.watchFiles = true;
         reloadTheme();
         reloadBackdrop();
+        // Touch Notifications singleton to initialize D-Bus server at startup
+        let _ = Notifications.count;
     }
 
     FontLoader {
@@ -197,6 +224,13 @@ ShellRoot {
     // Sidebar Popovers (Calendar & Power) Overlay
     SidebarPopovers {
         id: sidebarPopovers
+        themeData: root.themeData
+        fontFamily: nerdFont.name
+    }
+
+    // Floating Notification Toast Overlay (Top-Right Heads-Up Display)
+    NotificationToasts {
+        id: notificationToasts
         themeData: root.themeData
         fontFamily: nerdFont.name
     }
@@ -436,6 +470,8 @@ ShellRoot {
                         borderColor: root.themeData.border ?? "#2a2a2a"
                         cornerRadius: root.themeData.container_radius ?? 14
                         isPowerOpen: sidebarPopovers.activePopup === "power"
+                        isNotificationsOpen: sidebarPopovers.activePopup === "notifications"
+                        onNotificationsRequested: ptY => sidebarPopovers.toggleNotifications(win.screen, ptY)
                         onSettingsRequested: {
                             sidebarPopovers.close();
                             settingsDialog.toggle(win.screen);
