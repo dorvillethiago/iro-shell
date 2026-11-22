@@ -46,10 +46,11 @@ Item {
         closeAnim.stop();
         visible = true;
         card.opacity = 0.0;
-        card.x = 0;
+        card.x = -20;
         card.forceActiveFocus();
         if (Motion.speedFactor === 0) {
             card.opacity = 1.0;
+            card.x = 0;
         } else {
             openAnim.restart();
         }
@@ -58,6 +59,7 @@ Item {
     function close(): void {
         if (!visible || closeAnim.running) return;
         if (Motion.speedFactor === 0) {
+            card.x = 0;
             visible = false;
             return;
         }
@@ -68,10 +70,11 @@ Item {
     function closeInstant(): void {
         openAnim.stop();
         closeAnim.stop();
+        card.x = 0;
         visible = false;
     }
 
-    // Modal Entrance Animation (Fade in)
+    // Modal Entrance Animation (Fade in from Left)
     ParallelAnimation {
         id: openAnim
 
@@ -83,9 +86,18 @@ Item {
             duration: Motion.durFast
             easing.type: Motion.easeStandard
         }
+
+        NumberAnimation {
+            target: card
+            property: "x"
+            from: -20
+            to: 0
+            duration: Motion.durFast
+            easing.type: Motion.easeStandard
+        }
     }
 
-    // Modal Exit Animation (Fade out)
+    // Modal Exit Animation (Fade out to Left)
     ParallelAnimation {
         id: closeAnim
 
@@ -98,7 +110,17 @@ Item {
             easing.type: Motion.easeExit
         }
 
+        NumberAnimation {
+            target: card
+            property: "x"
+            from: 0
+            to: -20
+            duration: Motion.durExit
+            easing.type: Motion.easeExit
+        }
+
         onFinished: {
+            card.x = 0;
             powerCard.visible = false;
         }
     }
