@@ -1,0 +1,507 @@
+import QtQuick
+import Quickshell
+import "."
+
+// Notification Center Popover Card
+// Elegant floating glassmorphic panel listing all active desktop notifications
+Item {
+    id: popoverCard
+
+    signal requestClose()
+    property alias cardItem: card
+
+    property string fontFamily: ""
+    property color bgColor: "#141414"
+    property real bgOpacity: 0.92
+    property color borderColor: "#2a2a2a"
+    property color fgColor: "#e0e0e0"
+    property color mutedColor: "#888888"
+    property color accentColor: "#90d5ff"
+    property color urgentColor: "#e06c75"
+    property int cornerRadius: 14
+
+    implicitWidth: card.width
+    implicitHeight: card.height
+    width: implicitWidth
+    height: implicitHeight
+
+    readonly property bool animating: openAnim.running || closeAnim.running
+
+    function open(): void {
+        closeAnim.stop();
+        visible = true;
+        card.opacity = 0.0;
+        card.x = -20;
+        card.forceActiveFocus();
+        if (Motion.speedFactor === 0) {
+            card.opacity = 1.0;
+            card.x = 0;
+        } else {
+            openAnim.restart();
+        }
+    }
+
+    function close(): void {
+        if (!visible || closeAnim.running) return;
+        if (Motion.speedFactor === 0) {
+            visible = false;
+            return;
+        }
+        openAnim.stop();
+        closeAnim.restart();
+    }
+
+    function closeInstant(): void {
+        openAnim.stop();
+        closeAnim.stop();
+        visible = false;
+    }
+
+    // Modal Entrance Animation (Fade in from Left)
+    ParallelAnimation {
+        id: openAnim
+
+        NumberAnimation {
+            target: card
+            property: "opacity"
+            from: 0.0
+            to: 1.0
+            duration: Motion.durFast
+            easing.type: Motion.easeStandard
+        }
+
+        NumberAnimation {
+            target: card
+            property: "x"
+            from: -20
+            to: 0
+            duration: Motion.durFast
+            easing.type: Motion.easeStandard
+        }
+    }
+
+    // Modal Exit Animation (Fade out to Left)
+    ParallelAnimation {
+        id: closeAnim
+
+        NumberAnimation {
+            target: card
+            property: "opacity"
+            from: 1.0
+            to: 0.0
+            duration: Motion.durExit
+            easing.type: Motion.easeExit
+        }
+
+        NumberAnimation {
+            target: card
+            property: "x"
+            from: 0
+            to: -20
+            duration: Motion.durExit
+            easing.type: Motion.easeExit
+        }
+
+        onFinished: {
+            popoverCard.visible = false;
+        }
+    }
+
+    Rectangle {
+        id: card
+        width: 350
+        height: Notifications.count === 0 ? 180 : Math.min(480, 58 + notifList.contentHeight + 16)
+        radius: popoverCard.cornerRadius
+        color: {
+            let base = Qt.color(popoverCard.bgColor);
+            return Qt.rgba(base.r, base.g, base.b, popoverCard.bgOpacity);
+        }
+        border.width: 1
+        border.color: popoverCard.borderColor
+        clip: true
+
+        Behavior on height {
+            NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard }
+        }
+
+        focus: true
+        Keys.onEscapePressed: popoverCard.requestClose()
+
+        Column {
+            anchors.fill: parent
+            anchors.margins: 12
+            spacing: 10
+
+            // 1. Header Row (Title, Count Badge, DND Toggle & Clear All)
+            Item {
+                width: parent.width
+                height: 26
+
+                Row {
+                    anchors.left: parent.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 8
+
+                    Text {
+                        text: Notifications.dnd ? "󰂛" : "󰂚"
+                        font.family: popoverCard.fontFamily
+                        font.pixelSize: 14
+                        color: Notifications.dnd ? popoverCard.mutedColor : popoverCard.accentColor
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+
+                    Text {
+                        text: "Notifications"
+                        font.family: popoverCard.fontFamily
+                        font.pixelSize: 12
+                        font.bold: true
+                        font.letterSpacing: 0.8
+                        color: popoverCard.fgColor
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+
+                    // Count Badge Pill
+                    Rectangle {
+                        visible: Notifications.count > 0
+                        width: badgeTxt.implicitWidth + 10
+                        height: 16
+                        radius: 8
+                        color: Notifications.dnd ? popoverCard.mutedColor : popoverCard.accentColor
+                        anchors.verticalCenter: parent.verticalCenter
+
+                        Text {
+                            id: badgeTxt
+                            anchors.centerIn: parent
+                            text: Notifications.count.toString()
+                            font.family: popoverCard.fontFamily
+                            font.pixelSize: 9
+                            font.bold: true
+                            color: "#111111"
+                        }
+                    }
+                }
+
+                // Action Controls on Right (DND & Clear All)
+                Row {
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 6
+
+                    // Do Not Disturb (DND) Toggle Button
+                    Rectangle {
+                        width: 26
+                        height: 24
+                        radius: 6
+                        color: Notifications.dnd ? popoverCard.accentColor : (dndMouse.containsMouse ? Qt.rgba(255, 255, 255, 0.08) : "transparent")
+                        border.width: 1
+                        border.color: Notifications.dnd ? "transparent" : (dndMouse.containsMouse ? popoverCard.borderColor : "transparent")
+                        anchors.verticalCenter: parent.verticalCenter
+
+                        Behavior on color { ColorAnimation { duration: Motion.durFast } }
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: Notifications.dnd ? "󰂛" : "󰂚"
+                            font.family: popoverCard.fontFamily
+                            font.pixelSize: 12
+                            color: Notifications.dnd ? "#111111" : (dndMouse.containsMouse ? popoverCard.fgColor : popoverCard.mutedColor)
+                        }
+
+                        MouseArea {
+                            id: dndMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: Notifications.toggleDnd()
+                        }
+                    }
+
+                    // Clear All Notifications Button
+                    Rectangle {
+                        visible: Notifications.count > 0
+                        width: 26
+                        height: 24
+                        radius: 6
+                        color: clearMouse.containsMouse ? Qt.rgba(255, 255, 255, 0.08) : "transparent"
+                        border.width: 1
+                        border.color: clearMouse.containsMouse ? popoverCard.borderColor : "transparent"
+                        anchors.verticalCenter: parent.verticalCenter
+
+                        Behavior on color { ColorAnimation { duration: Motion.durFast } }
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "󰆴"
+                            font.family: popoverCard.fontFamily
+                            font.pixelSize: 12
+                            color: clearMouse.containsMouse ? popoverCard.urgentColor : popoverCard.mutedColor
+                        }
+
+                        MouseArea {
+                            id: clearMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: Notifications.dismissAll()
+                        }
+                    }
+                }
+            }
+
+            // Divider Line
+            Rectangle {
+                width: parent.width
+                height: 1
+                color: Qt.rgba(255, 255, 255, 0.07)
+            }
+
+            // 2. Empty State View
+            Item {
+                visible: Notifications.count === 0
+                width: parent.width
+                height: 110
+
+                Column {
+                    anchors.centerIn: parent
+                    spacing: 6
+
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: "󰂚"
+                        font.family: popoverCard.fontFamily
+                        font.pixelSize: 32
+                        color: popoverCard.mutedColor
+                        opacity: 0.35
+                    }
+
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: "Not much going on ;)"
+                        font.family: popoverCard.fontFamily
+                        font.pixelSize: 12
+                        font.bold: true
+                        color: popoverCard.mutedColor
+                    }
+
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: Notifications.dnd ? "Do Not Disturb is turned ON" : "You're all caught up"
+                        font.family: popoverCard.fontFamily
+                        font.pixelSize: 10
+                        color: popoverCard.mutedColor
+                        opacity: 0.65
+                    }
+                }
+            }
+
+            // 3. Active Notification List
+            ListView {
+                id: notifList
+                visible: Notifications.count > 0
+                width: parent.width
+                height: parent.height - 40
+                clip: true
+                spacing: 8
+                boundsBehavior: Flickable.StopAtBounds
+                model: Notifications.notificationList
+
+                delegate: Rectangle {
+                    id: notifCard
+                    required property var modelData
+                    width: notifList.width
+                    height: cardContent.implicitHeight + 18
+                    radius: Math.max(6, popoverCard.cornerRadius - 4)
+                    color: cardMouse.containsMouse ? Qt.rgba(255, 255, 255, 0.06) : Qt.rgba(255, 255, 255, 0.03)
+                    border.width: 1
+                    border.color: cardMouse.containsMouse ? Qt.rgba(255, 255, 255, 0.12) : Qt.rgba(255, 255, 255, 0.05)
+
+                    Behavior on color { ColorAnimation { duration: Motion.durFast } }
+                    Behavior on border.color { ColorAnimation { duration: Motion.durFast } }
+
+                    // Left Urgency Accent Indicator Bar (Clean inner pill)
+                    Rectangle {
+                        anchors.left: parent.left
+                        anchors.leftMargin: 8
+                        anchors.top: parent.top
+                        anchors.topMargin: 10
+                        anchors.bottomMargin: 10
+                        width: 3
+                        radius: 1.5
+                        color: {
+                            if (notifCard.modelData.urgency === 2) return popoverCard.urgentColor;
+                            if (notifCard.modelData.urgency === 0) return popoverCard.mutedColor;
+                            return popoverCard.accentColor;
+                        }
+                    }
+
+                    Column {
+                        id: cardContent
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.leftMargin: 18
+                        anchors.rightMargin: 10
+                        anchors.topMargin: 9
+                        spacing: 4
+
+                        // Header: Icon, App Name, Relative Timestamp & Dismiss button
+                        Item {
+                            width: parent.width
+                            height: 18
+
+                            Row {
+                                anchors.left: parent.left
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: 6
+
+                                // App Icon or fallback glyph
+                                Item {
+                                    width: 14
+                                    height: 14
+                                    anchors.verticalCenter: parent.verticalCenter
+
+                                    readonly property string iconSrc: Notifications.resolveIcon(notifCard.modelData.appIcon, notifCard.modelData.image)
+
+                                    Image {
+                                        visible: parent.iconSrc !== ""
+                                        anchors.fill: parent
+                                        source: parent.iconSrc
+                                        fillMode: Image.PreserveAspectFit
+                                        smooth: true
+                                        asynchronous: true
+                                    }
+
+                                    Text {
+                                        visible: parent.iconSrc === ""
+                                        anchors.centerIn: parent
+                                        text: "󰂚"
+                                        font.family: popoverCard.fontFamily
+                                        font.pixelSize: 11
+                                        color: popoverCard.accentColor
+                                    }
+                                }
+
+                                Text {
+                                    text: notifCard.modelData.appName || "System"
+                                    font.family: popoverCard.fontFamily
+                                    font.pixelSize: 10
+                                    font.bold: true
+                                    color: popoverCard.accentColor
+                                    elide: Text.ElideRight
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+
+                                Text {
+                                    text: "• " + Notifications.formatRelativeTime(Notifications.timestamps[notifCard.modelData.id])
+                                    font.family: popoverCard.fontFamily
+                                    font.pixelSize: 9
+                                    color: popoverCard.mutedColor
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+                            }
+
+                            // Dismiss (✕) Button
+                            Rectangle {
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 16
+                                height: 16
+                                radius: 8
+                                color: dismissMouse.containsMouse ? Qt.rgba(255, 255, 255, 0.12) : "transparent"
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "✕"
+                                    font.pixelSize: 9
+                                    font.bold: true
+                                    color: dismissMouse.containsMouse ? popoverCard.urgentColor : popoverCard.mutedColor
+                                }
+
+                                MouseArea {
+                                    id: dismissMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: notifCard.modelData.dismiss()
+                                }
+                            }
+                        }
+
+                        // Summary (Title)
+                        Text {
+                            width: parent.width
+                            text: notifCard.modelData.summary || ""
+                            font.family: popoverCard.fontFamily
+                            font.pixelSize: 12
+                            font.bold: true
+                            color: popoverCard.fgColor
+                            wrapMode: Text.Wrap
+                            maximumLineCount: 2
+                            elide: Text.ElideRight
+                        }
+
+                        // Body Text
+                        Text {
+                            visible: notifCard.modelData.body && notifCard.modelData.body.length > 0
+                            width: parent.width
+                            text: notifCard.modelData.body || ""
+                            font.family: popoverCard.fontFamily
+                            font.pixelSize: 11
+                            color: popoverCard.mutedColor
+                            wrapMode: Text.Wrap
+                            maximumLineCount: 3
+                            elide: Text.ElideRight
+                        }
+
+                        // Action Buttons Row (if notification provided actions)
+                        Row {
+                            visible: notifCard.modelData.actions && notifCard.modelData.actions.length > 0
+                            width: parent.width
+                            spacing: 6
+                            topPadding: 3
+
+                            Repeater {
+                                model: notifCard.modelData.actions
+
+                                Rectangle {
+                                    required property var modelData
+                                    height: 22
+                                    width: actionLabel.implicitWidth + 14
+                                    radius: 4
+                                    color: actMouse.containsMouse ? popoverCard.accentColor : Qt.rgba(255, 255, 255, 0.08)
+
+                                    Behavior on color { ColorAnimation { duration: Motion.durFast } }
+
+                                    Text {
+                                        id: actionLabel
+                                        anchors.centerIn: parent
+                                        text: parent.modelData.text
+                                        font.family: popoverCard.fontFamily
+                                        font.pixelSize: 10
+                                        font.bold: true
+                                        color: actMouse.containsMouse ? "#111111" : popoverCard.fgColor
+                                    }
+
+                                    MouseArea {
+                                        id: actMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: Notifications.invokeAction(notifCard.modelData, parent.modelData)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    MouseArea {
+                        id: cardMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        z: -1
+                    }
+                }
+            }
+        }
+    }
+}
