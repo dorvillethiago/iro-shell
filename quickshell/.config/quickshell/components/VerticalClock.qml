@@ -5,7 +5,7 @@ import "."
 Item {
     id: clockRoot
 
-    signal calendarRequested(real centerY)
+    signal calendarRequested()
     property bool isOpen: false
 
     property color fgColor: "#e0e0e0"
@@ -86,8 +86,7 @@ Item {
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onClicked: {
-            let pt = clockRoot.mapToItem(null, 0, 0);
-            clockRoot.calendarRequested(pt.y + clockRoot.height / 2);
+            clockRoot.calendarRequested();
         }
     }
 }

@@ -26,12 +26,13 @@ PanelWindow {
         right: true
     }
 
-    // Active popup state: "" | "calendar" | "power" | "notifications"
+    // Active popup state: "" | "calendar" | "power" | "notifications" | "audio"
     property string activePopup: ""
-    property real targetCenterY: 0
-    property real targetBottomY: 0
 
-    readonly property bool isAnimating: calendarCard.animating || powerCard.animating || notificationsCard.animating
+    readonly property int screenHeight: screen ? screen.height : (overlayRoot.height > 0 ? overlayRoot.height : 1080)
+    readonly property int screenWidth: screen ? screen.width : (overlayRoot.width > 0 ? overlayRoot.width : 1920)
+
+    readonly property bool isAnimating: calendarCard.animating || powerCard.animating || notificationsCard.animating || audioCard.animating
     visible: activePopup !== "" || isAnimating
 
     // Theme Tokens
@@ -45,19 +46,40 @@ PanelWindow {
     readonly property int cornerRadius: themeData.container_radius ?? 14
     readonly property int pad: themeData.outer_padding ?? 14
     readonly property int sideWidth: themeData.sidebar_width ?? 50
-    readonly property int popupX: pad + sideWidth + 10
+    readonly property int popupGap: 10
+    readonly property int popupX: pad + sideWidth + popupGap
 
-    // Background blur effect matching the chassis
-    readonly property Item activeCardItem: {
-        if (calendarCard.visible || calendarCard.animating) return calendarCard.cardItem;
-        if (powerCard.visible || powerCard.animating) return powerCard.cardItem;
-        if (notificationsCard.visible || notificationsCard.animating) return notificationsCard.cardItem;
-        return null;
+    // Popover Anchoring (Approach A: Unified Bottom Baseline)
+    readonly property int bottomMargin: pad + popupGap
+    readonly property int unifiedBottomY: screenHeight - bottomMargin
+
+    function getPopoverY(itemHeight): int {
+        return Math.max(pad, unifiedBottomY - itemHeight);
     }
 
+    // Background blur effect matching the chassis
     BackgroundEffect.blurRegion: Region {
-        item: overlayRoot.activeCardItem
-        radius: overlayRoot.cornerRadius
+        Region {
+            item: (audioCard.visible || audioCard.animating) ? audioCard.volCard : null
+            radius: overlayRoot.cornerRadius
+        }
+        Region {
+            item: (audioCard.visible || audioCard.animating) ? audioCard.outCard : null
+            radius: overlayRoot.cornerRadius
+        }
+        Region {
+            item: ((audioCard.visible || audioCard.animating) && audioCard.inCard && audioCard.inCard.visible) ? audioCard.inCard : null
+            radius: overlayRoot.cornerRadius
+        }
+        Region {
+            item: {
+                if (calendarCard.visible || calendarCard.animating) return calendarCard.cardItem;
+                if (powerCard.visible || powerCard.animating) return powerCard.cardItem;
+                if (notificationsCard.visible || notificationsCard.animating) return notificationsCard.cardItem;
+                return null;
+            }
+            radius: overlayRoot.cornerRadius
+        }
     }
 
     // Input masking: Leave sidebar interactive by punching it out from the overlay mask
@@ -66,7 +88,7 @@ PanelWindow {
         x: 0
         y: 0
         width: overlayRoot.popupX
-        height: overlayRoot.height
+        height: overlayRoot.screenHeight
         visible: false
     }
 
@@ -84,64 +106,88 @@ PanelWindow {
         }
     }
 
-    function toggleCalendar(screen, centerY): void {
+    function toggleCalendar(screen): void {
         if (activePopup === "calendar") {
             close();
         } else {
-            openCalendar(screen, centerY);
+            openCalendar(screen);
         }
     }
 
-    function togglePower(screen, bottomY): void {
+    function togglePower(screen): void {
         if (activePopup === "power") {
             close();
         } else {
-            openPower(screen, bottomY);
+            openPower(screen);
         }
     }
 
-    function toggleNotifications(screen, centerY): void {
+    function toggleNotifications(screen): void {
         if (activePopup === "notifications") {
             close();
         } else {
-            openNotifications(screen, centerY);
+            openNotifications(screen);
         }
     }
 
-    function openCalendar(screen, centerY): void {
-        targetScreen = screen;
-        targetCenterY = centerY;
+    function toggleAudio(screen): void {
+        if (activePopup === "audio") {
+            close();
+        } else {
+            openAudio(screen);
+        }
+    }
+
+    function openCalendar(screen): void {
+        targetScreen = screen ?? targetScreen ?? (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null);
         if (activePopup === "power") {
             powerCard.closeInstant();
         } else if (activePopup === "notifications") {
             notificationsCard.closeInstant();
+        } else if (activePopup === "audio") {
+            audioCard.closeInstant();
         }
         activePopup = "calendar";
         calendarCard.open();
     }
 
-    function openPower(screen, bottomY): void {
-        targetScreen = screen;
-        targetBottomY = bottomY;
+    function openPower(screen): void {
+        targetScreen = screen ?? targetScreen ?? (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null);
         if (activePopup === "calendar") {
             calendarCard.closeInstant();
         } else if (activePopup === "notifications") {
             notificationsCard.closeInstant();
+        } else if (activePopup === "audio") {
+            audioCard.closeInstant();
         }
         activePopup = "power";
         powerCard.open();
     }
 
-    function openNotifications(screen, centerY): void {
-        targetScreen = screen;
-        targetCenterY = centerY;
+    function openNotifications(screen): void {
+        targetScreen = screen ?? targetScreen ?? (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null);
         if (activePopup === "calendar") {
             calendarCard.closeInstant();
         } else if (activePopup === "power") {
             powerCard.closeInstant();
+        } else if (activePopup === "audio") {
+            audioCard.closeInstant();
         }
         activePopup = "notifications";
         notificationsCard.open();
+    }
+
+    function openAudio(screen): void {
+        targetScreen = screen ?? targetScreen ?? (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null);
+        if (activePopup === "calendar") {
+            calendarCard.closeInstant();
+        } else if (activePopup === "power") {
+            powerCard.closeInstant();
+        } else if (activePopup === "notifications") {
+            notificationsCard.closeInstant();
+        }
+        activePopup = "audio";
+        audioCard.open();
     }
 
     function close(): void {
@@ -151,6 +197,8 @@ PanelWindow {
             powerCard.close();
         } else if (activePopup === "notifications") {
             notificationsCard.close();
+        } else if (activePopup === "audio") {
+            audioCard.close();
         }
         activePopup = "";
     }
@@ -174,7 +222,7 @@ PanelWindow {
         z: 1
         visible: false
         x: overlayRoot.popupX
-        y: Math.max(overlayRoot.pad, Math.min(overlayRoot.height - height - overlayRoot.pad, overlayRoot.targetCenterY - height / 2))
+        y: overlayRoot.getPopoverY(height)
 
         fontFamily: overlayRoot.fontFamily
         bgColor: overlayRoot.colBg
@@ -192,7 +240,7 @@ PanelWindow {
         z: 1
         visible: false
         x: overlayRoot.popupX
-        y: Math.max(overlayRoot.pad, overlayRoot.height - height - overlayRoot.pad) - 9
+        y: overlayRoot.getPopoverY(height)
 
         fontFamily: overlayRoot.fontFamily
         bgColor: overlayRoot.colBg
@@ -211,7 +259,27 @@ PanelWindow {
         z: 1
         visible: false
         x: overlayRoot.popupX
-        y: Math.max(overlayRoot.pad, Math.min(overlayRoot.height - height - overlayRoot.pad, overlayRoot.targetCenterY - height / 2)) - 10
+        y: overlayRoot.getPopoverY(height)
+
+        fontFamily: overlayRoot.fontFamily
+        bgColor: overlayRoot.colBg
+        bgOpacity: overlayRoot.chassisOpacity
+        borderColor: overlayRoot.colBorder
+        fgColor: overlayRoot.colFg
+        mutedColor: overlayRoot.colMuted
+        accentColor: overlayRoot.colAccent
+        urgentColor: overlayRoot.colUrgent
+        cornerRadius: overlayRoot.cornerRadius
+        onRequestClose: overlayRoot.close()
+    }
+
+    // Audio Popover Card
+    AudioPopover {
+        id: audioCard
+        z: 1
+        visible: false
+        x: overlayRoot.popupX
+        y: overlayRoot.getPopoverY(height)
 
         fontFamily: overlayRoot.fontFamily
         bgColor: overlayRoot.colBg

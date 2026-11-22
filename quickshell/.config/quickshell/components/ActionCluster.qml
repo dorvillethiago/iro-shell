@@ -1,16 +1,56 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Services.Pipewire
+import "."
 
 Column {
     id: clusterRoot
     spacing: 14
 
-    signal notificationsRequested(real centerY)
+    signal audioRequested()
+    signal notificationsRequested()
     signal settingsRequested()
-    signal powerRequested(real bottomY)
+    signal powerRequested()
+    property bool isAudioOpen: false
     property bool isNotificationsOpen: false
     property bool isPowerOpen: false
+
+    readonly property PwNode sink: Pipewire.defaultAudioSink
+
+    PwObjectTracker {
+        objects: [clusterRoot.sink]
+    }
+
+    readonly property real currentVol: clusterRoot.sink?.audio?.volume ?? 0.0
+    readonly property bool isMuted: clusterRoot.sink?.audio?.muted ?? false
+
+    Process {
+        id: muteToggleProc
+        command: ["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"]
+    }
+
+    Process {
+        id: volStepProc
+        function step(isUp) {
+            command = ["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", isUp ? "5%+" : "5%-"];
+            running = true;
+        }
+    }
+
+    function toggleMute(): void {
+        if (sink && sink.audio) {
+            sink.audio.muted = !sink.audio.muted;
+        }
+        muteToggleProc.running = true;
+    }
+
+    function adjustVolume(delta): void {
+        if (sink && sink.audio) {
+            sink.audio.volume = Math.max(0.0, Math.min(1.0, sink.audio.volume + delta));
+        }
+        volStepProc.step(delta > 0);
+    }
 
     property string fontFamily: ""
     property color accentColor: (typeof root !== "undefined" && root.themeData) ? (root.themeData.accent ?? "#90d5ff") : "#90d5ff"
@@ -22,6 +62,53 @@ Column {
     property int cornerRadius: (typeof root !== "undefined" && root.themeData) ? (root.themeData.container_radius ?? 14) : 14
     property int btnWidth: 24
     property int btnHeight: 24
+
+    // Audio Button (Speaker icon with dynamic volume/mute levels and scroll wheel support)
+    Item {
+        id: audioBtn
+        width: clusterRoot.btnWidth
+        height: clusterRoot.btnHeight
+        anchors.horizontalCenter: parent.horizontalCenter
+
+        Text {
+            anchors.centerIn: parent
+            text: clusterRoot.isMuted ? "󰝟" :
+                  (clusterRoot.currentVol < 0.01 ? "󰝟" :
+                  (clusterRoot.currentVol < 0.33 ? "󰕿" :
+                  (clusterRoot.currentVol < 0.66 ? "󰖀" : "󰕾")))
+            color: clusterRoot.isAudioOpen ? clusterRoot.accentColor :
+                   (audioMouse.containsMouse ? clusterRoot.fgColor :
+                   (clusterRoot.isMuted ? clusterRoot.urgentColor : clusterRoot.mutedColor))
+            font.family: clusterRoot.fontFamily
+            font.pixelSize: 20
+
+            Behavior on color {
+                ColorAnimation { duration: Motion.durFast }
+            }
+        }
+
+        MouseArea {
+            id: audioMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+            cursorShape: Qt.PointingHandCursor
+            onClicked: mouse => {
+                if (mouse.button === Qt.MiddleButton) {
+                    clusterRoot.toggleMute();
+                } else {
+                    clusterRoot.audioRequested();
+                }
+            }
+            onWheel: wheel => {
+                if (wheel.angleDelta.y > 0) {
+                    clusterRoot.adjustVolume(0.05);
+                } else if (wheel.angleDelta.y < 0) {
+                    clusterRoot.adjustVolume(-0.05);
+                }
+            }
+        }
+    }
 
     // Notifications Button (Bell icon connected to Notification Daemon)
     Item {
@@ -76,8 +163,7 @@ Column {
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: {
-                let pt = notifBtn.mapToItem(null, 0, 0);
-                clusterRoot.notificationsRequested(pt.y + notifBtn.height / 2);
+                clusterRoot.notificationsRequested();
             }
         }
     }
@@ -143,8 +229,7 @@ Column {
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: {
-                let pt = powerBtn.mapToItem(null, 0, 0);
-                clusterRoot.powerRequested(pt.y + powerBtn.height);
+                clusterRoot.powerRequested();
             }
         }
     }

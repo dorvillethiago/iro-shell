@@ -118,6 +118,57 @@ ShellRoot {
         }
     }
 
+    // Direct IPC endpoint for Calendar popover
+    IpcHandler {
+        target: "calendar"
+
+        function toggle(): void {
+            sidebarPopovers.toggleCalendar();
+        }
+
+        function open(): void {
+            sidebarPopovers.openCalendar();
+        }
+
+        function close(): void {
+            sidebarPopovers.close();
+        }
+    }
+
+    // Direct IPC endpoint for Power popover
+    IpcHandler {
+        target: "power"
+
+        function toggle(): void {
+            sidebarPopovers.togglePower();
+        }
+
+        function open(): void {
+            sidebarPopovers.openPower();
+        }
+
+        function close(): void {
+            sidebarPopovers.close();
+        }
+    }
+
+    // Direct IPC endpoint for Audio popover & controls
+    IpcHandler {
+        target: "audio"
+
+        function toggle(): void {
+            sidebarPopovers.toggleAudio();
+        }
+
+        function open(): void {
+            sidebarPopovers.openAudio();
+        }
+
+        function close(): void {
+            sidebarPopovers.close();
+        }
+    }
+
     // Direct IPC endpoint for Notifications toggle & management
     IpcHandler {
         target: "notifications"
@@ -447,7 +498,7 @@ ShellRoot {
                         cornerRadius: root.themeData.container_radius ?? 14
                         fontFamily: nerdFont.name
                         isOpen: sidebarPopovers.activePopup === "calendar"
-                        onCalendarRequested: ptY => sidebarPopovers.toggleCalendar(win.screen, ptY)
+                        onCalendarRequested: sidebarPopovers.toggleCalendar(win.screen)
                     }
 
                     // Subtle Divider
@@ -458,7 +509,7 @@ ShellRoot {
                         anchors.horizontalCenter: parent.horizontalCenter
                     }
 
-                    // Action Icons Cluster (Notifications, Settings, Power)
+                    // Action Icons Cluster (Audio, Notifications, Settings, Power)
                     ActionCluster {
                         anchors.horizontalCenter: parent.horizontalCenter
                         fontFamily: nerdFont.name
@@ -469,14 +520,16 @@ ShellRoot {
                         bgColor: root.themeData.background ?? "#141414"
                         borderColor: root.themeData.border ?? "#2a2a2a"
                         cornerRadius: root.themeData.container_radius ?? 14
+                        isAudioOpen: sidebarPopovers.activePopup === "audio"
                         isPowerOpen: sidebarPopovers.activePopup === "power"
                         isNotificationsOpen: sidebarPopovers.activePopup === "notifications"
-                        onNotificationsRequested: ptY => sidebarPopovers.toggleNotifications(win.screen, ptY)
+                        onAudioRequested: sidebarPopovers.toggleAudio(win.screen)
+                        onNotificationsRequested: sidebarPopovers.toggleNotifications(win.screen)
                         onSettingsRequested: {
                             sidebarPopovers.close();
                             settingsDialog.toggle(win.screen);
                         }
-                        onPowerRequested: ptY => sidebarPopovers.togglePower(win.screen, ptY)
+                        onPowerRequested: sidebarPopovers.togglePower(win.screen)
                     }
                 }
             }
