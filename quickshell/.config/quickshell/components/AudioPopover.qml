@@ -24,6 +24,7 @@ Item {
     property color accentColor: "#90d5ff"
     property color urgentColor: "#e06c75"
     property int cornerRadius: 16
+    property int internalPadding: 12
 
     implicitWidth: card.width
     implicitHeight: card.height
@@ -269,7 +270,7 @@ Item {
             Rectangle {
                 id: volPanel
                 width: parent.width
-                height: volCol.implicitHeight + 24
+                height: volCol.implicitHeight + (audioCard.internalPadding * 2)
                 radius: audioCard.cornerRadius
                 color: {
                     let base = Qt.color(audioCard.bgColor);
@@ -285,7 +286,7 @@ Item {
                         left: parent.left
                         right: parent.right
                         top: parent.top
-                        margins: 12
+                        margins: audioCard.internalPadding
                     }
                     spacing: 10
 
@@ -435,7 +436,7 @@ Item {
             Rectangle {
                 id: outPanel
                 width: parent.width
-                height: outCol.implicitHeight + 24
+                height: outCol.implicitHeight + (audioCard.internalPadding * 2)
                 radius: audioCard.cornerRadius
                 color: {
                     let base = Qt.color(audioCard.bgColor);
@@ -451,7 +452,7 @@ Item {
                         left: parent.left
                         right: parent.right
                         top: parent.top
-                        margins: 12
+                        margins: audioCard.internalPadding
                     }
                     spacing: 8
 
@@ -587,7 +588,7 @@ Item {
             Rectangle {
                 id: inPanel
                 width: parent.width
-                height: inCol.implicitHeight + 24
+                height: inCol.implicitHeight + (audioCard.internalPadding * 2)
                 radius: audioCard.cornerRadius
                 color: {
                     let base = Qt.color(audioCard.bgColor);
@@ -604,7 +605,7 @@ Item {
                         left: parent.left
                         right: parent.right
                         top: parent.top
-                        margins: 12
+                        margins: audioCard.internalPadding
                     }
                     spacing: 8
 

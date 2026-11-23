@@ -45,6 +45,7 @@ PanelWindow {
     readonly property color colUrgent: themeData.urgent ?? "#e06c75"
     readonly property int cornerRadius: themeData.container_radius ?? 14
     readonly property int pad: themeData.outer_padding ?? 14
+    readonly property int internalPad: themeData.internal_padding ?? 12
     readonly property int sideWidth: themeData.sidebar_width ?? 50
     readonly property int popupGap: 10
     readonly property int popupX: pad + sideWidth + popupGap
@@ -232,6 +233,7 @@ PanelWindow {
         mutedColor: overlayRoot.colMuted
         accentColor: overlayRoot.colAccent
         cornerRadius: overlayRoot.cornerRadius
+        internalPadding: overlayRoot.internalPad
     }
 
     // Power Popover Card
@@ -251,6 +253,7 @@ PanelWindow {
         accentColor: overlayRoot.colAccent
         urgentColor: overlayRoot.colUrgent
         cornerRadius: overlayRoot.cornerRadius
+        internalPadding: overlayRoot.internalPad
     }
 
     // Notification Center Popover Card
@@ -270,6 +273,7 @@ PanelWindow {
         accentColor: overlayRoot.colAccent
         urgentColor: overlayRoot.colUrgent
         cornerRadius: overlayRoot.cornerRadius
+        internalPadding: overlayRoot.internalPad
         onRequestClose: overlayRoot.close()
     }
 
@@ -290,6 +294,7 @@ PanelWindow {
         accentColor: overlayRoot.colAccent
         urgentColor: overlayRoot.colUrgent
         cornerRadius: overlayRoot.cornerRadius
+        internalPadding: overlayRoot.internalPad
         onRequestClose: overlayRoot.close()
     }
 }

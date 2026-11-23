@@ -18,6 +18,7 @@ Item {
     property color accentColor: "#90d5ff"
     property color urgentColor: "#e06c75"
     property int cornerRadius: 14
+    property int internalPadding: 12
 
     implicitWidth: card.width
     implicitHeight: card.height
@@ -128,7 +129,7 @@ Item {
     Rectangle {
         id: card
         width: 188
-        height: contentCol.implicitHeight + 16
+        height: contentCol.implicitHeight + (powerCard.internalPadding * 2)
         radius: powerCard.cornerRadius
         color: {
             let base = Qt.color(powerCard.bgColor);
@@ -143,7 +144,7 @@ Item {
         Column {
             id: contentCol
             anchors.centerIn: parent
-            width: parent.width - 16
+            width: parent.width - (powerCard.internalPadding * 2)
             spacing: 4
 
             // 1. Log Out

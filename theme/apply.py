@@ -86,6 +86,11 @@ def main():
         help="Base border radius in pixels (default: 16)",
     )
     parser.add_argument(
+        "--internal-padding",
+        type=int,
+        help="Internal content padding in pixels for popups, dialogs, toasts, launcher (default: 12)",
+    )
+    parser.add_argument(
         "--radius-mode",
         choices=["shared", "concentric"],
         help="Radius relation between container and windows: 'shared' (1:1) or 'concentric' (outer = inner + gap)",
@@ -145,6 +150,8 @@ def main():
                 active["accent"] = saved_state["accent"]
             if "border_radius" in saved_state:
                 geometry["border_radius"] = saved_state["border_radius"]
+            if "internal_padding" in saved_state:
+                geometry["internal_padding"] = saved_state["internal_padding"]
             if "radius_mode" in saved_state:
                 geometry["radius_mode"] = saved_state["radius_mode"]
             if "chassis_opacity" in saved_state:
@@ -168,6 +175,7 @@ def main():
         print(f"Active Base:    {active.get('base')}")
         print(f"Active Accent:  {active.get('accent')} (auto_accent: {active.get('auto_accent', False)})")
         print(f"Border Radius:  {geometry.get('border_radius', 16)}px (mode: {geometry.get('radius_mode', 'shared')})")
+        print(f"Internal Padding: {geometry.get('internal_padding', 12)}px")
         print(f"Chassis Opacity: {geometry.get('chassis_opacity', 0.92)}")
         print(f"Animation Speed: {active.get('anim_speed', 1.0)}x")
         print("\nAvailable Dark Base Variants:")
@@ -218,6 +226,12 @@ def main():
             sys.exit(1)
         geometry["border_radius"] = args.radius
 
+    if args.internal_padding is not None:
+        if args.internal_padding < 0:
+            print("Error: Internal padding must be non-negative.", file=sys.stderr)
+            sys.exit(1)
+        geometry["internal_padding"] = args.internal_padding
+
     if args.radius_mode:
         geometry["radius_mode"] = args.radius_mode
 
@@ -249,6 +263,7 @@ def main():
         "accent": active.get("accent", "#e0e0e0"),
         "auto_accent": active.get("auto_accent", False),
         "border_radius": geometry.get("border_radius", 16),
+        "internal_padding": geometry.get("internal_padding", 12),
         "radius_mode": geometry.get("radius_mode", "shared"),
         "chassis_opacity": geometry.get("chassis_opacity", 0.92),
         "anim_speed": active.get("anim_speed", 1.0),
@@ -435,6 +450,7 @@ format = "[$all_status$ahead_behind]($style)"
         "window_radius": window_radius,
         "container_radius": container_radius,
         "outer_padding": outer_pad,
+        "internal_padding": geometry.get("internal_padding", 12),
         "sidebar_width": side_width,
         "chassis_opacity": geometry.get("chassis_opacity", 0.92),
         "anim_speed": active.get("anim_speed", 1.0),

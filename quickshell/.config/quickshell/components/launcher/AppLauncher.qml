@@ -46,6 +46,7 @@ PanelWindow {
     readonly property color colBorder: themeData.border ?? "#2a2a2a"
     readonly property int radiusContainer: themeData.container_radius ?? 16
     readonly property int radiusItem: Math.max(6, Math.min(10, Math.round(radiusContainer * 0.6)))
+    readonly property int internalPad: themeData.internal_padding ?? 12
 
     // Application state
     property var allApps: []
@@ -347,6 +348,7 @@ PanelWindow {
                 mutedColor: launcherRoot.colMuted
                 accentColor: launcherRoot.colAccent
                 borderColor: launcherRoot.colBorder
+                internalPadding: launcherRoot.internalPad
 
                 onTextChanged: launcherRoot.filterApps(text)
                 onNavigateDown: launcherRoot.navigateDown()
@@ -375,6 +377,7 @@ PanelWindow {
                 mutedColor: launcherRoot.colMuted
                 accentColor: launcherRoot.colAccent
                 itemRadius: launcherRoot.radiusItem
+                internalPadding: launcherRoot.internalPad
                 maxHeight: 316
                 animateHeight: launcherState.isOpen && !openAnim.running
 
@@ -396,6 +399,7 @@ PanelWindow {
                 mutedColor: launcherRoot.colMuted
                 accentColor: launcherRoot.colAccent
                 borderColor: launcherRoot.colBorder
+                internalPadding: launcherRoot.internalPad
             }
         }
     }

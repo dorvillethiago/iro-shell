@@ -16,6 +16,7 @@ Item {
     property color mutedColor: "#888888"
     property color accentColor: "#90d5ff"
     property int cornerRadius: 16
+    property int internalPadding: 12
 
     implicitWidth: card.width
     implicitHeight: card.height
@@ -296,7 +297,7 @@ Item {
     Rectangle {
         id: card
         width: 290
-        height: cardCol.implicitHeight + 24
+        height: cardCol.implicitHeight + (popoverCard.internalPadding * 2)
         radius: popoverCard.cornerRadius
         color: {
             let base = Qt.color(popoverCard.bgColor);
@@ -313,7 +314,7 @@ Item {
         Column {
             id: cardCol
             anchors.centerIn: parent
-            width: parent.width - 24
+            width: parent.width - (popoverCard.internalPadding * 2)
             spacing: 10
 
             // 1. Month / Year Header & Month Navigation

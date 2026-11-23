@@ -216,6 +216,7 @@ ShellRoot {
         "container_radius": 16,
         "window_radius": 16,
         "outer_padding": 14,
+        "internal_padding": 12,
         "sidebar_width": 50,
         "chassis_opacity": 0.92,
         "background": "#111111",

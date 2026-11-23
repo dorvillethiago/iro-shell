@@ -11,6 +11,7 @@ Item {
     property color mutedColor: "#888888"
     property color accentColor: "#90d5ff"
     property color borderColor: "#2a2a2a"
+    property int internalPadding: 12
 
     signal navigateDown()
     signal navigateUp()
@@ -18,8 +19,8 @@ Item {
     signal cancel()
     signal clear()
 
-    implicitHeight: 56
-    height: 56
+    implicitHeight: Math.max(48, 32 + internalPadding * 2)
+    height: implicitHeight
 
     function focusInput(): void {
         input.forceActiveFocus();
@@ -32,8 +33,8 @@ Item {
 
     Row {
         anchors.fill: parent
-        anchors.leftMargin: 18
-        anchors.rightMargin: 16
+        anchors.leftMargin: internalPadding + 6
+        anchors.rightMargin: internalPadding + 4
         spacing: 14
 
         // Search magnifying glass icon

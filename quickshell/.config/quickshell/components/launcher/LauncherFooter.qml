@@ -12,9 +12,10 @@ Item {
     property color mutedColor: "#888888"
     property color accentColor: "#90d5ff"
     property color borderColor: "#2a2a2a"
+    property int internalPadding: 12
 
-    implicitHeight: 38
-    height: 38
+    implicitHeight: Math.max(32, 14 + internalPadding * 2)
+    height: implicitHeight
 
     // Separator line
     Rectangle {
@@ -27,7 +28,7 @@ Item {
 
     Row {
         anchors.left: parent.left
-        anchors.leftMargin: 16
+        anchors.leftMargin: footerRoot.internalPadding + 4
         anchors.verticalCenter: parent.verticalCenter
         spacing: 6
 
@@ -52,7 +53,7 @@ Item {
     // Right-hand keyboard shortcut legends
     Row {
         anchors.right: parent.right
-        anchors.rightMargin: 16
+        anchors.rightMargin: footerRoot.internalPadding + 4
         anchors.verticalCenter: parent.verticalCenter
         spacing: 12
 

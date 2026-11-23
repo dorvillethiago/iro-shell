@@ -44,6 +44,7 @@ PanelWindow {
     readonly property color colAccent: themeData.accent ?? "#90d5ff"
     readonly property color colUrgent: themeData.urgent ?? "#e06c75"
     readonly property int cornerRadius: themeData.container_radius ?? 14
+    readonly property int internalPad: themeData.internal_padding ?? 12
 
     // Active toast items: [{ notif, duration, isCritical, created }]
     property var activeToasts: []
@@ -114,7 +115,7 @@ PanelWindow {
                 Rectangle {
                     id: toastCard
                     width: parent.width
-                    height: contentCol.implicitHeight + (toastWrapper.modelData.duration > 0 ? 26 : 20)
+                    height: contentCol.implicitHeight + (toastWrapper.modelData.duration > 0 ? (toastRoot.internalPad * 2 + 2) : (toastRoot.internalPad * 2 - 4))
                     radius: toastRoot.cornerRadius
                     color: {
                         let base = Qt.color(toastRoot.colBg);
@@ -185,10 +186,10 @@ PanelWindow {
                     // Left Urgency Accent Bar (Pill positioned neatly inside without touching borders)
                     Rectangle {
                         anchors.left: parent.left
-                        anchors.leftMargin: 8
+                        anchors.leftMargin: Math.max(4, toastRoot.internalPad - 4)
                         anchors.top: parent.top
-                        anchors.topMargin: 12
-                        anchors.bottomMargin: toastWrapper.modelData.duration > 0 ? 18 : 12
+                        anchors.topMargin: toastRoot.internalPad
+                        anchors.bottomMargin: toastWrapper.modelData.duration > 0 ? (toastRoot.internalPad + 6) : toastRoot.internalPad
                         width: 3
                         radius: 1.5
                         color: {
@@ -204,9 +205,9 @@ PanelWindow {
                         anchors.left: parent.left
                         anchors.right: parent.right
                         anchors.top: parent.top
-                        anchors.leftMargin: 18
-                        anchors.rightMargin: 12
-                        anchors.topMargin: 10
+                        anchors.leftMargin: toastRoot.internalPad + 6
+                        anchors.rightMargin: toastRoot.internalPad
+                        anchors.topMargin: Math.max(6, toastRoot.internalPad - 2)
                         spacing: 4
 
                         // Header Row: Icon, App Name & Close Button

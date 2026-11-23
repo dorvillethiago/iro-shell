@@ -19,6 +19,7 @@ Item {
     property color accentColor: "#90d5ff"
     property color urgentColor: "#e06c75"
     property int cornerRadius: 14
+    property int internalPadding: 12
 
     implicitWidth: card.width
     implicitHeight: card.height
@@ -132,7 +133,7 @@ Item {
 
         Column {
             anchors.fill: parent
-            anchors.margins: 12
+            anchors.margins: popoverCard.internalPadding
             spacing: 10
 
             // 1. Header Row (Title, Count Badge, DND Toggle & Clear All)

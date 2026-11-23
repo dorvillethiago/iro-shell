@@ -19,6 +19,7 @@ PanelWindow {
         { id: "wallpaper", name: "Wallpaper", icon: "󰸉" }
     ]
     property string currentTab: "appearance"
+    readonly property int internalPad: themeData.internal_padding ?? 12
 
     onThemeDataChanged: {
         if (themeData && themeData.anim_speed !== undefined) {
@@ -119,8 +120,9 @@ PanelWindow {
         }
     }
 
-    function open(scr): void {
+    function open(scr, tab): void {
         if (scr) targetScreen = scr;
+        currentTab = tab || "appearance";
         closeAnim.stop();
         dialogState.isOpen = true;
         appearancePage.resetDraft();
@@ -241,7 +243,7 @@ PanelWindow {
 
                 Column {
                     anchors.fill: parent
-                    anchors.margins: 14
+                    anchors.margins: dialogRoot.internalPad + 2
                     spacing: 12
 
                     // Sidebar App Header
@@ -398,7 +400,7 @@ PanelWindow {
                     anchors.top: parent.top
                     anchors.left: parent.left
                     anchors.right: parent.right
-                    anchors.margins: 16
+                    anchors.margins: dialogRoot.internalPad + 4
                     height: 28
 
                     // Active Tab Name as Header with subtle transition
@@ -483,8 +485,8 @@ PanelWindow {
                     anchors.topMargin: 12
                     anchors.left: parent.left
                     anchors.right: parent.right
-                    anchors.leftMargin: 16
-                    anchors.rightMargin: 16
+                    anchors.leftMargin: dialogRoot.internalPad + 4
+                    anchors.rightMargin: dialogRoot.internalPad + 4
                     height: 1
                     color: dialogRoot.themeData.border ?? "#2a2a2a"
 
@@ -500,7 +502,7 @@ PanelWindow {
                     anchors.bottom: parent.bottom
                     anchors.left: parent.left
                     anchors.right: parent.right
-                    anchors.margins: 20
+                    anchors.margins: dialogRoot.internalPad + 8
                     clip: true
 
                     // =========================================================

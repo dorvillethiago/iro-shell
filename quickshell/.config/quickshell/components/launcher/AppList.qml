@@ -11,6 +11,7 @@ Item {
     property color mutedColor: "#888888"
     property color accentColor: "#90d5ff"
     property int itemRadius: 10
+    property int internalPadding: 12
     property int maxHeight: 316
     property bool animateHeight: true
 
@@ -35,7 +36,7 @@ Item {
     ListView {
         id: listView
         anchors.fill: parent
-        anchors.margins: 4
+        anchors.margins: Math.max(2, Math.round(internalPadding / 3))
         spacing: 2
         clip: true
         visible: listRoot.apps.length > 0

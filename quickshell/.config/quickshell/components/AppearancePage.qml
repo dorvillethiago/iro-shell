@@ -13,6 +13,7 @@ Item {
     property string draftBase: themeData.base ?? "minimal"
     property string draftAccent: themeData.accent ?? "#90d5ff"
     property int draftRadius: themeData.border_radius ?? 16
+    property int draftPadding: themeData.internal_padding ?? 12
     property real draftSpeed: typeof themeData.anim_speed === "number" ? themeData.anim_speed : 1.0
     property bool draftAutoAccent: Boolean(themeData.auto_accent)
     property bool isApplying: false
@@ -21,6 +22,7 @@ Item {
         if (draftBase !== (themeData.base ?? "minimal")) return true;
         if ((draftAccent ?? "").toLowerCase() !== (themeData.accent ?? "#90d5ff").toLowerCase()) return true;
         if (draftRadius !== (themeData.border_radius ?? 16)) return true;
+        if (draftPadding !== (themeData.internal_padding ?? 12)) return true;
         if (Math.abs(draftSpeed - (themeData.anim_speed ?? 1.0)) > 0.05) return true;
         if (draftAutoAccent !== Boolean(themeData.auto_accent)) return true;
         return false;
@@ -30,6 +32,7 @@ Item {
         draftBase = themeData.base ?? "minimal";
         draftAccent = themeData.accent ?? "#90d5ff";
         draftRadius = themeData.border_radius ?? 16;
+        draftPadding = themeData.internal_padding ?? 12;
         draftSpeed = typeof themeData.anim_speed === "number" ? themeData.anim_speed : 1.0;
         draftAutoAccent = Boolean(themeData.auto_accent);
     }
@@ -53,6 +56,7 @@ Item {
         let args = [
             "--base", draftBase,
             "--radius", String(draftRadius),
+            "--internal-padding", String(draftPadding),
             "--anim-speed", String(draftSpeed),
             "--auto-accent", draftAutoAccent ? "on" : "off"
         ];
@@ -101,7 +105,16 @@ Item {
             onRadiusSelected: (rad) => appearanceRoot.draftRadius = rad
         }
 
-        // Section 4: Animation Speed Presets & Live Motion Preview
+        // Section 4: Internal Padding Presets
+        PaddingSection {
+            width: parent.width
+            themeData: appearanceRoot.themeData
+            fontFamily: appearanceRoot.fontFamily
+            selectedPadding: appearanceRoot.draftPadding
+            onPaddingSelected: (pad) => appearanceRoot.draftPadding = pad
+        }
+
+        // Section 5: Animation Speed Presets & Live Motion Preview
         SpeedSection {
             width: parent.width
             themeData: appearanceRoot.themeData
@@ -110,7 +123,7 @@ Item {
             onSpeedSelected: (spd) => appearanceRoot.draftSpeed = spd
         }
 
-        // Section 5: Save & Discard Action Footer
+        // Section 6: Save & Discard Action Footer
         ActionFooter {
             width: parent.width
             themeData: appearanceRoot.themeData
