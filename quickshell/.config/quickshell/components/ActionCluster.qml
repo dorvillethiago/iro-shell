@@ -4,9 +4,8 @@ import Quickshell.Io
 import Quickshell.Services.Pipewire
 import "."
 
-Column {
+Item {
     id: clusterRoot
-    spacing: 14
 
     signal audioRequested()
     signal notificationsRequested()
@@ -53,183 +52,222 @@ Column {
     }
 
     property string fontFamily: ""
-    property color accentColor: (typeof root !== "undefined" && root.themeData) ? (root.themeData.accent ?? "#90d5ff") : "#90d5ff"
-    property color fgColor: (typeof root !== "undefined" && root.themeData) ? (root.themeData.foreground ?? "#e0e0e0") : "#e0e0e0"
-    property color mutedColor: (typeof root !== "undefined" && root.themeData) ? (root.themeData.foreground_muted ?? "#888888") : "#888888"
-    property color urgentColor: (typeof root !== "undefined" && root.themeData) ? (root.themeData.urgent ?? "#e06c75") : "#e06c75"
-    property color bgColor: (typeof root !== "undefined" && root.themeData) ? (root.themeData.background ?? "#141414") : "#141414"
-    property color borderColor: (typeof root !== "undefined" && root.themeData) ? (root.themeData.border ?? "#2a2a2a") : "#2a2a2a"
-    property int cornerRadius: (typeof root !== "undefined" && root.themeData) ? (root.themeData.container_radius ?? 14) : 14
+    property color accentColor: "#90d5ff"
+    property color fgColor: "#e0e0e0"
+    property color mutedColor: "#888888"
+    property color urgentColor: "#e06c75"
+    property color surfaceColor: "#222222"
+    property color borderColor: "#2a2a2a"
+    property int cornerRadius: 16
+    property int capsuleWidth: 42
     property int btnWidth: 24
     property int btnHeight: 24
 
-    // Audio Button (Speaker icon with dynamic volume/mute levels and scroll wheel support)
-    Item {
-        id: audioBtn
-        width: clusterRoot.btnWidth
-        height: clusterRoot.btnHeight
+    implicitWidth: capsuleWidth
+    implicitHeight: clusterCol.implicitHeight
+    width: implicitWidth
+    height: implicitHeight
+
+    Column {
+        id: clusterCol
         anchors.horizontalCenter: parent.horizontalCenter
+        spacing: 12
 
-        Text {
-            anchors.centerIn: parent
-            text: clusterRoot.isMuted ? "󰝟" :
-                  (clusterRoot.currentVol < 0.01 ? "󰝟" :
-                  (clusterRoot.currentVol < 0.33 ? "󰕿" :
-                  (clusterRoot.currentVol < 0.66 ? "󰖀" : "󰕾")))
-            color: clusterRoot.isAudioOpen ? clusterRoot.accentColor :
-                   (audioMouse.containsMouse ? clusterRoot.fgColor :
-                   (clusterRoot.isMuted ? clusterRoot.urgentColor : clusterRoot.mutedColor))
-            font.family: clusterRoot.fontFamily
-            font.pixelSize: 20
-
-            Behavior on color {
-                ColorAnimation { duration: Motion.durFast }
-            }
-        }
-
-        MouseArea {
-            id: audioMouse
-            anchors.fill: parent
-            hoverEnabled: true
-            acceptedButtons: Qt.LeftButton | Qt.MiddleButton
-            cursorShape: Qt.PointingHandCursor
-            onClicked: mouse => {
-                if (mouse.button === Qt.MiddleButton) {
-                    clusterRoot.toggleMute();
-                } else {
-                    clusterRoot.audioRequested();
-                }
-            }
-            onWheel: wheel => {
-                if (wheel.angleDelta.y > 0) {
-                    clusterRoot.adjustVolume(0.05);
-                } else if (wheel.angleDelta.y < 0) {
-                    clusterRoot.adjustVolume(-0.05);
-                }
-            }
-        }
-    }
-
-    // Notifications Button (Bell icon connected to Notification Daemon)
-    Item {
-        id: notifBtn
-        width: clusterRoot.btnWidth
-        height: clusterRoot.btnHeight
-        anchors.horizontalCenter: parent.horizontalCenter
-
-        Text {
-            anchors.centerIn: parent
-            text: Notifications.dnd ? "󰂛" : "󰂚"
-            color: clusterRoot.isNotificationsOpen ? clusterRoot.accentColor :
-                   (bellMouse.containsMouse ? clusterRoot.fgColor :
-                   (Notifications.count > 0 ? clusterRoot.fgColor : clusterRoot.mutedColor))
-            font.family: clusterRoot.fontFamily
-            font.pixelSize: 20
-
-            Behavior on color {
-                ColorAnimation { duration: Motion.durFast }
-            }
-        }
-
-        // Unread Notifications Badge / Dot Indicator
+        // 1. Quick Actions Capsule (Volume, Notifications, Settings grouped with surface background)
         Rectangle {
-            visible: Notifications.count > 0
-            x: parent.width - (Notifications.count > 9 ? 8 : 6)
-            y: -1
-            width: Notifications.count > 9 ? 15 : 7
-            height: Notifications.count > 9 ? 12 : 7
-            radius: Notifications.count > 9 ? 6 : 3.5
-            color: Notifications.dnd ? clusterRoot.mutedColor : clusterRoot.accentColor
+            id: actionsCapsule
+            width: clusterRoot.capsuleWidth
+            height: actionsCol.implicitHeight + 24
+            radius: clusterRoot.cornerRadius === 0 ? 0 : Math.min(width / 2, clusterRoot.cornerRadius)
+            color: clusterRoot.surfaceColor
+            border.width: 1
+            border.color: clusterRoot.borderColor
 
-            scale: visible ? 1.0 : 0.0
-            Behavior on scale {
-                NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeSpring; easing.overshoot: Motion.overshootBounce }
+            Behavior on color {
+                ColorAnimation { duration: Motion.durFast }
             }
+            Behavior on border.color {
+                ColorAnimation { duration: Motion.durFast }
+            }
+            Behavior on radius {
+                NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
+            }
+
+            Column {
+                id: actionsCol
+                anchors.centerIn: parent
+                spacing: 10
+
+                // Audio Button (Speaker icon with dynamic volume/mute levels and scroll wheel support)
+                Item {
+                    id: audioBtn
+                    width: clusterRoot.btnWidth
+                    height: clusterRoot.btnHeight
+                    anchors.horizontalCenter: parent.horizontalCenter
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: clusterRoot.isMuted ? "󰝟" :
+                              (clusterRoot.currentVol < 0.01 ? "󰝟" :
+                              (clusterRoot.currentVol < 0.33 ? "󰕿" :
+                              (clusterRoot.currentVol < 0.66 ? "󰖀" : "󰕾")))
+                        color: clusterRoot.isAudioOpen ? clusterRoot.accentColor :
+                               (audioMouse.containsMouse ? clusterRoot.fgColor :
+                               (clusterRoot.isMuted ? clusterRoot.urgentColor : clusterRoot.mutedColor))
+                        font.family: clusterRoot.fontFamily
+                        font.pixelSize: 20
+
+                        Behavior on color {
+                            ColorAnimation { duration: Motion.durFast }
+                        }
+                    }
+
+                    MouseArea {
+                        id: audioMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: mouse => {
+                            if (mouse.button === Qt.MiddleButton) {
+                                clusterRoot.toggleMute();
+                            } else {
+                                clusterRoot.audioRequested();
+                            }
+                        }
+                        onWheel: wheel => {
+                            if (wheel.angleDelta.y > 0) {
+                                clusterRoot.adjustVolume(0.05);
+                            } else if (wheel.angleDelta.y < 0) {
+                                clusterRoot.adjustVolume(-0.05);
+                            }
+                        }
+                    }
+                }
+
+                // Notifications Button (Bell icon connected to Notification Daemon)
+                Item {
+                    id: notifBtn
+                    width: clusterRoot.btnWidth
+                    height: clusterRoot.btnHeight
+                    anchors.horizontalCenter: parent.horizontalCenter
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: Notifications.dnd ? "󰂛" : "󰂚"
+                        color: clusterRoot.isNotificationsOpen ? clusterRoot.accentColor :
+                               (bellMouse.containsMouse ? clusterRoot.fgColor :
+                               (Notifications.count > 0 ? clusterRoot.fgColor : clusterRoot.mutedColor))
+                        font.family: clusterRoot.fontFamily
+                        font.pixelSize: 20
+
+                        Behavior on color {
+                            ColorAnimation { duration: Motion.durFast }
+                        }
+                    }
+
+                    // Unread Notifications Badge / Dot Indicator
+                    Rectangle {
+                        visible: Notifications.count > 0
+                        x: parent.width - (Notifications.count > 9 ? 8 : 6)
+                        y: -1
+                        width: Notifications.count > 9 ? 15 : 7
+                        height: Notifications.count > 9 ? 12 : 7
+                        radius: Notifications.count > 9 ? 6 : 3.5
+                        color: Notifications.dnd ? clusterRoot.mutedColor : clusterRoot.accentColor
+
+                        scale: visible ? 1.0 : 0.0
+                        Behavior on scale {
+                            NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeSpring; easing.overshoot: Motion.overshootBounce }
+                        }
+
+                        Text {
+                            visible: Notifications.count > 9
+                            anchors.centerIn: parent
+                            text: Notifications.count > 99 ? "99+" : Notifications.count.toString()
+                            font.family: clusterRoot.fontFamily
+                            font.pixelSize: 8
+                            font.bold: true
+                            color: "#111111"
+                        }
+                    }
+
+                    MouseArea {
+                        id: bellMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            clusterRoot.notificationsRequested();
+                        }
+                    }
+                }
+
+                // Settings Button (Symmetric Radial Gear from Nerd Font)
+                Item {
+                    id: settingsBtn
+                    width: clusterRoot.btnWidth
+                    height: clusterRoot.btnHeight
+                    anchors.horizontalCenter: parent.horizontalCenter
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "󰒓"
+                        color: settingsMouse.containsMouse ? clusterRoot.accentColor : clusterRoot.mutedColor
+                        font.family: clusterRoot.fontFamily
+                        font.pixelSize: 20
+
+                        rotation: settingsMouse.containsMouse ? 60 : 0
+                        Behavior on rotation {
+                            NumberAnimation {
+                                duration: Motion.durNormal
+                                easing.type: Motion.easeStandard
+                            }
+                        }
+
+                        Behavior on color {
+                            ColorAnimation { duration: Motion.durFast }
+                        }
+                    }
+
+                    MouseArea {
+                        id: settingsMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: clusterRoot.settingsRequested()
+                    }
+                }
+            }
+        }
+
+        // 2. Standalone Power Button (at bottom, outside capsule)
+        Item {
+            id: powerBtn
+            width: clusterRoot.btnWidth
+            height: clusterRoot.btnHeight
+            anchors.horizontalCenter: parent.horizontalCenter
 
             Text {
-                visible: Notifications.count > 9
                 anchors.centerIn: parent
-                text: Notifications.count > 99 ? "99+" : Notifications.count.toString()
+                text: "⏻"
+                color: (powerMouse.containsMouse || clusterRoot.isPowerOpen) ? clusterRoot.urgentColor : clusterRoot.mutedColor
                 font.family: clusterRoot.fontFamily
-                font.pixelSize: 8
-                font.bold: true
-                color: "#111111"
-            }
-        }
+                font.pixelSize: 20
 
-        MouseArea {
-            id: bellMouse
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: {
-                clusterRoot.notificationsRequested();
-            }
-        }
-    }
-
-    // Settings Button (Symmetric Radial Gear from Nerd Font)
-    Item {
-        id: settingsBtn
-        width: clusterRoot.btnWidth
-        height: clusterRoot.btnHeight
-        anchors.horizontalCenter: parent.horizontalCenter
-
-        Text {
-            anchors.centerIn: parent
-            text: "󰒓"
-            color: settingsMouse.containsMouse ? clusterRoot.accentColor : clusterRoot.mutedColor
-            font.family: clusterRoot.fontFamily
-            font.pixelSize: 20
-
-            rotation: settingsMouse.containsMouse ? 60 : 0
-            Behavior on rotation {
-                NumberAnimation {
-                    duration: Motion.durNormal
-                    easing.type: Motion.easeStandard
+                Behavior on color {
+                    ColorAnimation { duration: Motion.durFast }
                 }
             }
 
-            Behavior on color {
-                ColorAnimation { duration: Motion.durFast }
-            }
-        }
-
-        MouseArea {
-            id: settingsMouse
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: clusterRoot.settingsRequested()
-        }
-    }
-
-    // Power Button (Symmetric Radial Power Ring from Nerd Font)
-    Item {
-        id: powerBtn
-        width: clusterRoot.btnWidth
-        height: clusterRoot.btnHeight
-        anchors.horizontalCenter: parent.horizontalCenter
-
-        Text {
-            anchors.centerIn: parent
-            text: "⏻"
-            color: (powerMouse.containsMouse || clusterRoot.isPowerOpen) ? clusterRoot.urgentColor : clusterRoot.mutedColor
-            font.family: clusterRoot.fontFamily
-            font.pixelSize: 20
-
-            Behavior on color {
-                ColorAnimation { duration: Motion.durFast }
-            }
-        }
-
-        MouseArea {
-            id: powerMouse
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: {
-                clusterRoot.powerRequested();
+            MouseArea {
+                id: powerMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    clusterRoot.powerRequested();
+                }
             }
         }
     }

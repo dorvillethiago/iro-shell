@@ -10,7 +10,12 @@ Item {
     property color urgentColor: root.themeData.urgent ?? "#e06c75"
     property color mutedColor: root.themeData.foreground_muted ?? "#777777"
     property color inactiveColor: "#383838"
-    property int themeRadius: root.themeData.border_radius ?? 16
+    property color surfaceColor: (typeof root !== "undefined" && root.themeData) ? (root.themeData.surface_variant ?? "#222222") : "#222222"
+    property color borderColor: (typeof root !== "undefined" && root.themeData) ? (root.themeData.border ?? "#2a2a2a") : "#2a2a2a"
+    property int cornerRadius: (typeof root !== "undefined" && root.themeData) ? (root.themeData.container_radius ?? 16) : 16
+    property int capsuleWidth: (typeof root !== "undefined" && root.themeData) ? Math.max(36, (root.themeData.sidebar_width ?? 50) - 8) : 42
+    property int verticalPad: 12
+    property int themeRadius: cornerRadius
 
     // Motion - dynamically scaled by speedFactor
     property int addDuration: Motion.speedFactor === 0 ? 0 : Math.round(340 * Motion.speedFactor)
@@ -29,7 +34,8 @@ Item {
     }
 
     // Size to content so the sidebar can stack the pills directly under the kanji.
-    implicitHeight: wsList.contentHeight
+    implicitWidth: capsuleWidth
+    implicitHeight: containerCard.height
 
     ListModel {
         id: wsModel
@@ -129,18 +135,44 @@ Item {
         command: ["sh", "-c", "niri msg action focus-monitor " + targetScreen + " && niri msg action focus-workspace " + targetWs]
     }
 
-    ListView {
-        id: wsList
-        anchors.left: parent.left
-        anchors.right: parent.right
+    Rectangle {
+        id: containerCard
+        width: wsRoot.capsuleWidth
+        height: wsModel.count > 0 ? Math.max(0, wsList.contentHeight - wsRoot.gap + (wsRoot.verticalPad * 2)) : 0
+        anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
-        // Viewport taller than the content: ListView only instantiates delegates inside
-        // its visible area, so a pill appended at the end must already be "in view" to
-        // run its appear animation. wsRoot.implicitHeight still reports contentHeight.
-        height: Math.max(contentHeight, 2000)
-        spacing: 0                      // the gap lives inside each slot so it can animate
-        interactive: false
-        model: wsModel
+        radius: wsRoot.cornerRadius === 0 ? 0 : Math.min(width / 2, wsRoot.cornerRadius)
+        color: wsRoot.surfaceColor
+        border.width: 1
+        border.color: wsRoot.borderColor
+        clip: true
+
+        Behavior on color {
+            ColorAnimation { duration: Motion.durFast }
+        }
+        Behavior on border.color {
+            ColorAnimation { duration: Motion.durFast }
+        }
+        Behavior on radius {
+            NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
+        }
+        Behavior on height {
+            NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
+        }
+
+        ListView {
+            id: wsList
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.topMargin: wsRoot.verticalPad
+            // Viewport taller than the content: ListView only instantiates delegates inside
+            // its visible area, so a pill appended at the end must already be "in view" to
+            // run its appear animation. wsRoot.implicitHeight still reports contentHeight.
+            height: Math.max(contentHeight, 2000)
+            spacing: 0                      // the gap lives inside each slot so it can animate
+            interactive: false
+            model: wsModel
 
         // Reordered workspaces slide to their new position.
         move: Transition {
@@ -249,4 +281,5 @@ Item {
             }
         }
     }
+}
 }

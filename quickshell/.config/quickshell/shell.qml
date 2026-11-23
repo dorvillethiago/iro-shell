@@ -451,6 +451,10 @@ ShellRoot {
                     accentColor: root.themeData.accent ?? "#e0e0e0"
                     urgentColor: root.themeData.urgent ?? "#e06c75"
                     mutedColor: root.themeData.foreground_muted ?? "#777777"
+                    surfaceColor: root.themeData.surface_variant ?? "#222222"
+                    borderColor: root.themeData.border ?? "#2a2a2a"
+                    cornerRadius: root.themeData.container_radius ?? 16
+                    capsuleWidth: Math.max(36, (root.themeData.sidebar_width ?? 50) - 8)
                 }
 
                 // Middle: icon + vertical name of the app selected on this screen.
@@ -474,13 +478,13 @@ ShellRoot {
                     accentColor: root.themeData.accent ?? "#90d5ff"
                 }
 
-                // Bottom: Visualizer, Clock, Divider & Action Icons
+                // Bottom: Visualizer, Clock & Action Icons Capsules
                 Column {
                     id: bottomSection
                     width: parent.width
                     anchors.bottom: parent.bottom
                     anchors.bottomMargin: win.pad
-                    spacing: 14
+                    spacing: 12
 
                     // Vertical Audio Visualizer (mirrored waveform, hidden on inactive)
                     AudioVisualizer {
@@ -488,29 +492,18 @@ ShellRoot {
                         barColor: root.themeData.accent ?? "#90d5ff"
                     }
 
-                    // Vertical Clock (HH over MM)
+                    // Vertical Clock (HH over MM + Date)
                     VerticalClock {
                         anchors.horizontalCenter: parent.horizontalCenter
                         fgColor: root.themeData.foreground ?? "#e0e0e0"
                         mutedColor: root.themeData.foreground_muted ?? "#777777"
                         accentColor: root.themeData.accent ?? "#90d5ff"
-                        bgColor: root.themeData.background ?? "#141414"
-                        borderColor: root.themeData.border ?? "#2a2a2a"
-                        cornerRadius: root.themeData.container_radius ?? 14
                         fontFamily: nerdFont.name
                         isOpen: sidebarPopovers.activePopup === "calendar"
                         onCalendarRequested: sidebarPopovers.toggleCalendar(win.screen)
                     }
 
-                    // Subtle Divider
-                    Rectangle {
-                        width: 20
-                        height: 1
-                        color: root.themeData.border ?? "#2a2a2a"
-                        anchors.horizontalCenter: parent.horizontalCenter
-                    }
-
-                    // Action Icons Cluster (Audio, Notifications, Settings, Power)
+                    // Action Icons Cluster (Quick actions capsule + Power below)
                     ActionCluster {
                         anchors.horizontalCenter: parent.horizontalCenter
                         fontFamily: nerdFont.name
@@ -518,9 +511,10 @@ ShellRoot {
                         fgColor: root.themeData.foreground ?? "#e0e0e0"
                         mutedColor: root.themeData.foreground_muted ?? "#888888"
                         urgentColor: root.themeData.urgent ?? "#e06c75"
-                        bgColor: root.themeData.background ?? "#141414"
+                        surfaceColor: root.themeData.surface_variant ?? "#222222"
                         borderColor: root.themeData.border ?? "#2a2a2a"
-                        cornerRadius: root.themeData.container_radius ?? 14
+                        cornerRadius: root.themeData.container_radius ?? 16
+                        capsuleWidth: Math.max(36, (root.themeData.sidebar_width ?? 50) - 8)
                         isAudioOpen: sidebarPopovers.activePopup === "audio"
                         isPowerOpen: sidebarPopovers.activePopup === "power"
                         isNotificationsOpen: sidebarPopovers.activePopup === "notifications"
