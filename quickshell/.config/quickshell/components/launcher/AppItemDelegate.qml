@@ -23,6 +23,10 @@ Rectangle {
     radius: itemRadius
     opacity: 0.0
 
+    Behavior on radius {
+        NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
+    }
+
     color: isSelected
         ? Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.16)
         : (itemMouse.containsMouse ? Qt.rgba(fgColor.r, fgColor.g, fgColor.b, 0.06) : "transparent")
@@ -118,11 +122,15 @@ Rectangle {
             // Fallback letter avatar if icon cannot be loaded
             Rectangle {
                 anchors.fill: parent
-                radius: 6
+                radius: delegateRoot.itemRadius === 0 ? 0 : 6
                 visible: iconImage.status !== Image.Ready
                 color: Qt.rgba(delegateRoot.accentColor.r, delegateRoot.accentColor.g, delegateRoot.accentColor.b, 0.14)
                 border.width: 1
                 border.color: Qt.rgba(delegateRoot.accentColor.r, delegateRoot.accentColor.g, delegateRoot.accentColor.b, 0.3)
+
+                Behavior on radius {
+                    NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
+                }
 
                 Text {
                     anchors.centerIn: parent
@@ -185,11 +193,15 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             height: 20
             width: actionRow.implicitWidth + 10
-            radius: 4
+            radius: delegateRoot.itemRadius === 0 ? 0 : 4
             color: Qt.rgba(delegateRoot.accentColor.r, delegateRoot.accentColor.g, delegateRoot.accentColor.b, 0.18)
             border.width: 1
             border.color: Qt.rgba(delegateRoot.accentColor.r, delegateRoot.accentColor.g, delegateRoot.accentColor.b, 0.35)
             visible: delegateRoot.isSelected
+
+            Behavior on radius {
+                NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
+            }
 
             Row {
                 id: actionRow

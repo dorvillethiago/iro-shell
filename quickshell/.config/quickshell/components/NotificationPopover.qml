@@ -32,7 +32,7 @@ Item {
         closeAnim.stop();
         visible = true;
         card.opacity = 0.0;
-        card.x = -20;
+        card.x = 0;
         card.forceActiveFocus();
         if (Motion.speedFactor === 0) {
             card.opacity = 1.0;
@@ -60,7 +60,7 @@ Item {
         visible = false;
     }
 
-    // Modal Entrance Animation (Fade in from Left)
+    // Modal Entrance Animation (Fade in)
     ParallelAnimation {
         id: openAnim
 
@@ -72,18 +72,9 @@ Item {
             duration: Motion.durFast
             easing.type: Motion.easeStandard
         }
-
-        NumberAnimation {
-            target: card
-            property: "x"
-            from: -20
-            to: 0
-            duration: Motion.durFast
-            easing.type: Motion.easeStandard
-        }
     }
 
-    // Modal Exit Animation (Fade out to Left)
+    // Modal Exit Animation (Fade out)
     ParallelAnimation {
         id: closeAnim
 
@@ -92,15 +83,6 @@ Item {
             property: "opacity"
             from: 1.0
             to: 0.0
-            duration: Motion.durExit
-            easing.type: Motion.easeExit
-        }
-
-        NumberAnimation {
-            target: card
-            property: "x"
-            from: 0
-            to: -20
             duration: Motion.durExit
             easing.type: Motion.easeExit
         }
@@ -169,7 +151,7 @@ Item {
                         visible: Notifications.count > 0
                         width: badgeTxt.implicitWidth + 10
                         height: 16
-                        radius: 8
+                        radius: popoverCard.cornerRadius === 0 ? 0 : 8
                         color: Notifications.dnd ? popoverCard.mutedColor : popoverCard.accentColor
                         anchors.verticalCenter: parent.verticalCenter
 
@@ -195,13 +177,14 @@ Item {
                     Rectangle {
                         width: 26
                         height: 24
-                        radius: 6
+                        radius: popoverCard.cornerRadius === 0 ? 0 : 6
                         color: Notifications.dnd ? popoverCard.accentColor : (dndMouse.containsMouse ? Qt.rgba(255, 255, 255, 0.08) : "transparent")
                         border.width: 1
                         border.color: Notifications.dnd ? "transparent" : (dndMouse.containsMouse ? popoverCard.borderColor : "transparent")
                         anchors.verticalCenter: parent.verticalCenter
 
                         Behavior on color { ColorAnimation { duration: Motion.durFast } }
+                        Behavior on radius { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
 
                         Text {
                             anchors.centerIn: parent
@@ -225,13 +208,14 @@ Item {
                         visible: Notifications.count > 0
                         width: 26
                         height: 24
-                        radius: 6
+                        radius: popoverCard.cornerRadius === 0 ? 0 : 6
                         color: clearMouse.containsMouse ? Qt.rgba(255, 255, 255, 0.08) : "transparent"
                         border.width: 1
                         border.color: clearMouse.containsMouse ? popoverCard.borderColor : "transparent"
                         anchors.verticalCenter: parent.verticalCenter
 
                         Behavior on color { ColorAnimation { duration: Motion.durFast } }
+                        Behavior on radius { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
 
                         Text {
                             anchors.centerIn: parent
@@ -314,11 +298,12 @@ Item {
                     required property var modelData
                     width: notifList.width
                     height: cardContent.implicitHeight + 18
-                    radius: Math.max(6, popoverCard.cornerRadius - 4)
+                    radius: popoverCard.cornerRadius === 0 ? 0 : Math.max(4, popoverCard.cornerRadius - 4)
                     color: cardMouse.containsMouse ? Qt.rgba(255, 255, 255, 0.06) : Qt.rgba(255, 255, 255, 0.03)
                     border.width: 1
                     border.color: cardMouse.containsMouse ? Qt.rgba(255, 255, 255, 0.12) : Qt.rgba(255, 255, 255, 0.05)
 
+                    Behavior on radius { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
                     Behavior on color { ColorAnimation { duration: Motion.durFast } }
                     Behavior on border.color { ColorAnimation { duration: Motion.durFast } }
 
@@ -410,7 +395,7 @@ Item {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: 16
                                 height: 16
-                                radius: 8
+                                radius: popoverCard.cornerRadius === 0 ? 0 : 8
                                 color: dismissMouse.containsMouse ? Qt.rgba(255, 255, 255, 0.12) : "transparent"
 
                                 Text {
@@ -471,7 +456,7 @@ Item {
                                     required property var modelData
                                     height: 22
                                     width: actionLabel.implicitWidth + 14
-                                    radius: 4
+                                    radius: popoverCard.cornerRadius === 0 ? 0 : 4
                                     color: actMouse.containsMouse ? popoverCard.accentColor : Qt.rgba(255, 255, 255, 0.08)
 
                                     Behavior on color { ColorAnimation { duration: Motion.durFast } }

@@ -45,7 +45,7 @@ PanelWindow {
     readonly property color colAccent: themeData.accent ?? "#90d5ff"
     readonly property color colBorder: themeData.border ?? "#2a2a2a"
     readonly property int radiusContainer: themeData.container_radius ?? 16
-    readonly property int radiusItem: Math.max(6, Math.min(10, Math.round(radiusContainer * 0.6)))
+    readonly property int radiusItem: radiusContainer === 0 ? 0 : Math.max(4, Math.min(10, Math.round(radiusContainer * 0.6)))
     readonly property int internalPad: themeData.internal_padding ?? 12
 
     // Application state

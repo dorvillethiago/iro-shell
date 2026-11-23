@@ -113,7 +113,7 @@ Item {
         closeAnim.stop();
         visible = true;
         card.opacity = 0.0;
-        card.x = -20;
+        card.x = 0;
         card.forceActiveFocus();
         if (Motion.speedFactor === 0) {
             card.opacity = 1.0;
@@ -202,7 +202,7 @@ Item {
         return "󰓃";
     }
 
-    // Modal Entrance Animation (Fade in from Left)
+    // Modal Entrance Animation (Fade in)
     ParallelAnimation {
         id: openAnim
 
@@ -214,18 +214,9 @@ Item {
             duration: Motion.durFast
             easing.type: Motion.easeStandard
         }
-
-        NumberAnimation {
-            target: card
-            property: "x"
-            from: -20
-            to: 0
-            duration: Motion.durFast
-            easing.type: Motion.easeStandard
-        }
     }
 
-    // Modal Exit Animation (Fade out to Left)
+    // Modal Exit Animation (Fade out)
     ParallelAnimation {
         id: closeAnim
 
@@ -234,15 +225,6 @@ Item {
             property: "opacity"
             from: 1.0
             to: 0.0
-            duration: Motion.durExit
-            easing.type: Motion.easeExit
-        }
-
-        NumberAnimation {
-            target: card
-            property: "x"
-            from: 0
-            to: -20
             duration: Motion.durExit
             easing.type: Motion.easeExit
         }
@@ -333,12 +315,15 @@ Item {
                         id: sinkSliderTrack
                         width: parent.width
                         height: 32
-                        radius: 16
+                        radius: audioCard.cornerRadius === 0 ? 0 : Math.min(16, audioCard.cornerRadius)
                         color: Qt.rgba(255, 255, 255, 0.05)
                         border.color: sinkSliderMouse.containsMouse ? audioCard.accentColor : audioCard.borderColor
                         border.width: 1
                         clip: true
 
+                        Behavior on radius {
+                            NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
+                        }
                         Behavior on border.color {
                             ColorAnimation { duration: Motion.durFast }
                         }
@@ -350,9 +335,13 @@ Item {
                             anchors.top: parent.top
                             anchors.bottom: parent.bottom
                             width: Math.max(0, Math.min(parent.width, parent.width * audioCard.sinkVolume))
-                            radius: 16
+                            radius: audioCard.cornerRadius === 0 ? 0 : Math.min(16, audioCard.cornerRadius)
                             color: audioCard.sinkMuted ? audioCard.mutedColor : audioCard.accentColor
                             opacity: audioCard.sinkMuted ? 0.35 : 0.85
+
+                            Behavior on radius {
+                                NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
+                            }
 
                             Behavior on width {
                                 enabled: !audioCard.isDraggingSink
@@ -504,7 +493,7 @@ Item {
                             required property var modelData
                             width: parent.width
                             height: 34
-                            radius: 8
+                            radius: audioCard.cornerRadius === 0 ? 0 : Math.min(8, Math.round(audioCard.cornerRadius * 0.5))
 
                             readonly property bool isSelected: (audioCard.sink && audioCard.sink.id === modelData.id)
 
@@ -514,6 +503,9 @@ Item {
                             border.color: isSelected ? audioCard.accentColor : "transparent"
                             border.width: 1
 
+                            Behavior on radius {
+                                NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
+                            }
                             Behavior on color {
                                 ColorAnimation { duration: Motion.durFast }
                             }
@@ -643,12 +635,16 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             height: 20
                             width: 24
-                            radius: 4
+                            radius: audioCard.cornerRadius === 0 ? 0 : 4
                             color: audioCard.sourceMuted ?
                                    Qt.rgba(audioCard.urgentColor.r, audioCard.urgentColor.g, audioCard.urgentColor.b, 0.2) :
                                    (micMuteMouse.containsMouse ? Qt.rgba(255, 255, 255, 0.08) : "transparent")
                             border.color: audioCard.sourceMuted ? audioCard.urgentColor : audioCard.borderColor
                             border.width: 1
+
+                            Behavior on radius {
+                                NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
+                            }
 
                             Text {
                                 anchors.centerIn: parent
@@ -698,11 +694,15 @@ Item {
                         id: sourceSliderTrack
                         width: parent.width
                         height: 24
-                        radius: 12
+                        radius: audioCard.cornerRadius === 0 ? 0 : Math.min(12, audioCard.cornerRadius)
                         color: Qt.rgba(255, 255, 255, 0.05)
                         border.color: sourceSliderMouse.containsMouse ? audioCard.accentColor : audioCard.borderColor
                         border.width: 1
                         clip: true
+
+                        Behavior on radius {
+                            NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
+                        }
 
                         // Progress Fill Bar
                         Rectangle {
@@ -710,9 +710,13 @@ Item {
                             anchors.top: parent.top
                             anchors.bottom: parent.bottom
                             width: Math.max(0, Math.min(parent.width, parent.width * audioCard.sourceVolume))
-                            radius: 12
+                            radius: audioCard.cornerRadius === 0 ? 0 : Math.min(12, audioCard.cornerRadius)
                             color: audioCard.sourceMuted ? audioCard.mutedColor : audioCard.accentColor
                             opacity: audioCard.sourceMuted ? 0.35 : 0.85
+
+                            Behavior on radius {
+                                NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
+                            }
 
                             Behavior on width {
                                 enabled: !audioCard.isDraggingSource

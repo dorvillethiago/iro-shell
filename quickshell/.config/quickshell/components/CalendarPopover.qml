@@ -185,7 +185,7 @@ Item {
         visible = true;
         goToToday();
         card.opacity = 0.0;
-        card.x = -20;
+        card.x = 0;
         card.forceActiveFocus();
         if (Motion.speedFactor === 0) {
             card.opacity = 1.0;
@@ -213,7 +213,7 @@ Item {
         visible = false;
     }
 
-    // Modal Entrance Animation (Fade in from Left)
+    // Modal Entrance Animation (Fade in)
     ParallelAnimation {
         id: openAnim
 
@@ -225,18 +225,9 @@ Item {
             duration: Motion.durFast
             easing.type: Motion.easeStandard
         }
-
-        NumberAnimation {
-            target: card
-            property: "x"
-            from: -20
-            to: 0
-            duration: Motion.durFast
-            easing.type: Motion.easeStandard
-        }
     }
 
-    // Modal Exit Animation (Fade out to Left)
+    // Modal Exit Animation (Fade out)
     ParallelAnimation {
         id: closeAnim
 
@@ -245,15 +236,6 @@ Item {
             property: "opacity"
             from: 1.0
             to: 0.0
-            duration: Motion.durExit
-            easing.type: Motion.easeExit
-        }
-
-        NumberAnimation {
-            target: card
-            property: "x"
-            from: 0
-            to: -20
             duration: Motion.durExit
             easing.type: Motion.easeExit
         }
@@ -344,10 +326,12 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         width: weekText.implicitWidth + 8
                         height: 18
-                        radius: 4
+                        radius: popoverCard.cornerRadius === 0 ? 0 : 4
                         color: Qt.rgba(popoverCard.fgColor.r, popoverCard.fgColor.g, popoverCard.fgColor.b, 0.08)
                         border.width: 1
                         border.color: Qt.rgba(popoverCard.borderColor.r, popoverCard.borderColor.g, popoverCard.borderColor.b, 0.6)
+
+                        Behavior on radius { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
 
                         Text {
                             id: weekText
@@ -379,11 +363,13 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         width: todayText.implicitWidth + 10
                         height: 22
-                        radius: 4
+                        radius: popoverCard.cornerRadius === 0 ? 0 : 4
                         visible: !popoverCard.isCurrentMonth
                         color: todayMouse.containsMouse ? Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.20) : Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.10)
                         border.width: 1
                         border.color: Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.35)
+
+                        Behavior on radius { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
 
                         Text {
                             id: todayText
@@ -408,9 +394,12 @@ Item {
                     Rectangle {
                         width: 24
                         height: 24
-                        radius: 6
+                        radius: popoverCard.cornerRadius === 0 ? 0 : 6
                         color: prevMouse.containsMouse ? Qt.rgba(fgColor.r, fgColor.g, fgColor.b, 0.10) : "transparent"
 
+                        Behavior on radius {
+                            NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
+                        }
                         Behavior on color {
                             ColorAnimation { duration: Motion.durFast }
                         }
@@ -437,9 +426,12 @@ Item {
                     Rectangle {
                         width: 24
                         height: 24
-                        radius: 6
+                        radius: popoverCard.cornerRadius === 0 ? 0 : 6
                         color: nextMouse.containsMouse ? Qt.rgba(fgColor.r, fgColor.g, fgColor.b, 0.10) : "transparent"
 
+                        Behavior on radius {
+                            NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
+                        }
                         Behavior on color {
                             ColorAnimation { duration: Motion.durFast }
                         }
@@ -509,7 +501,7 @@ Item {
                             id: dayCell
                             width: Math.floor((cardCol.width - (6 * 2)) / 7)
                             height: 30
-                            radius: 6
+                            radius: popoverCard.cornerRadius === 0 ? 0 : Math.min(6, Math.round(popoverCard.cornerRadius * 0.4))
 
                             property bool isToday: modelData.isToday
                             property bool isCurrent: modelData.isCurrentMonth
@@ -518,6 +510,9 @@ Item {
                                 ? popoverCard.accentColor
                                 : (cellMouse.containsMouse ? Qt.rgba(fgColor.r, fgColor.g, fgColor.b, 0.08) : "transparent")
 
+                            Behavior on radius {
+                                NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
+                            }
                             Behavior on color {
                                 ColorAnimation { duration: Motion.durFast; easing.type: Motion.easeSnappy }
                             }
