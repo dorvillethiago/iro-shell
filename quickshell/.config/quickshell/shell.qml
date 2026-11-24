@@ -94,6 +94,16 @@ ShellRoot {
             settingsDialog.open();
         }
 
+        function openTab(tab: string): void {
+            sidebarPopovers.close();
+            settingsDialog.open(null, tab);
+        }
+
+        function createWebApp(): void {
+            sidebarPopovers.close();
+            settingsDialog.openCreateWebApp();
+        }
+
         function close(): void {
             settingsDialog.close();
         }
@@ -111,6 +121,16 @@ ShellRoot {
         function open(): void {
             sidebarPopovers.close();
             settingsDialog.open();
+        }
+
+        function openTab(tab: string): void {
+            sidebarPopovers.close();
+            settingsDialog.open(null, tab);
+        }
+
+        function createWebApp(): void {
+            sidebarPopovers.close();
+            settingsDialog.openCreateWebApp();
         }
 
         function close(): void {

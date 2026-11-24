@@ -11,9 +11,13 @@ Item {
     signal notificationsRequested()
     signal settingsRequested()
     signal powerRequested()
+    signal bluetoothRequested()
+    signal networkRequested()
     property bool isAudioOpen: false
     property bool isNotificationsOpen: false
     property bool isPowerOpen: false
+    property bool isBluetoothOpen: false
+    property bool isNetworkOpen: false
 
     readonly property PwNode sink: Pipewire.defaultAudioSink
 
@@ -73,7 +77,92 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         spacing: 12
 
-        // 1. Quick Actions Capsule (Volume, Notifications, Settings grouped with surface background)
+        // 1. Connectivity Capsule (Bluetooth & Internet / Network)
+        Rectangle {
+            id: connectivityCapsule
+            width: clusterRoot.capsuleWidth
+            height: connectivityCol.implicitHeight + 24
+            radius: clusterRoot.cornerRadius === 0 ? 0 : Math.min(width / 2, clusterRoot.cornerRadius)
+            color: clusterRoot.surfaceColor
+            border.width: 1
+            border.color: clusterRoot.borderColor
+
+            Behavior on color {
+                ColorAnimation { duration: Motion.durFast }
+            }
+            Behavior on border.color {
+                ColorAnimation { duration: Motion.durFast }
+            }
+            Behavior on radius {
+                NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
+            }
+
+            Column {
+                id: connectivityCol
+                anchors.centerIn: parent
+                spacing: 10
+
+                // Bluetooth Button
+                Item {
+                    id: btBtn
+                    width: clusterRoot.btnWidth
+                    height: clusterRoot.btnHeight
+                    anchors.horizontalCenter: parent.horizontalCenter
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "󰂯"
+                        color: clusterRoot.isBluetoothOpen ? clusterRoot.accentColor :
+                               (btMouse.containsMouse ? clusterRoot.fgColor : clusterRoot.mutedColor)
+                        font.family: clusterRoot.fontFamily
+                        font.pixelSize: 20
+
+                        Behavior on color {
+                            ColorAnimation { duration: Motion.durFast }
+                        }
+                    }
+
+                    MouseArea {
+                        id: btMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: clusterRoot.bluetoothRequested()
+                    }
+                }
+
+                // Internet / Network Button
+                Item {
+                    id: netBtn
+                    width: clusterRoot.btnWidth
+                    height: clusterRoot.btnHeight
+                    anchors.horizontalCenter: parent.horizontalCenter
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "󰖟"
+                        color: clusterRoot.isNetworkOpen ? clusterRoot.accentColor :
+                               (netMouse.containsMouse ? clusterRoot.fgColor : clusterRoot.mutedColor)
+                        font.family: clusterRoot.fontFamily
+                        font.pixelSize: 20
+
+                        Behavior on color {
+                            ColorAnimation { duration: Motion.durFast }
+                        }
+                    }
+
+                    MouseArea {
+                        id: netMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: clusterRoot.networkRequested()
+                    }
+                }
+            }
+        }
+
+        // 2. Quick Actions Capsule (Volume, Notifications, Settings grouped with surface background)
         Rectangle {
             id: actionsCapsule
             width: clusterRoot.capsuleWidth

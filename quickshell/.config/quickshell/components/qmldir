@@ -8,6 +8,8 @@ ActionCluster 1.0 ActionCluster.qml
 SettingsDialog 1.0 SettingsDialog.qml
 AppearancePage 1.0 AppearancePage.qml
 WallpaperPage 1.0 WallpaperPage.qml
+WebAppsPage 1.0 WebAppsPage.qml
+CreateWebAppDialog 1.0 CreateWebAppDialog.qml
 FocusedApp 1.0 FocusedApp.qml
 singleton Niri 1.0 Niri.qml
 singleton Motion 1.0 Motion.qml
@@ -21,3 +23,6 @@ AudioPopover 1.0 AudioPopover.qml
 NotificationToasts 1.0 NotificationToasts.qml
 singleton Notifications 1.0 Notifications.qml
 AppLauncher 1.0 launcher/AppLauncher.qml
+TrayContextMenu 1.0 TrayContextMenu.qml
+TrayList 1.0 TrayList.qml
+TrayPopover 1.0 TrayPopover.qml

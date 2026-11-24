@@ -16,7 +16,8 @@ PanelWindow {
     property string dialogIcon: "󰒓"
     property var tabs: [
         { id: "appearance", name: "Appearance", icon: "󰏘" },
-        { id: "wallpaper", name: "Wallpaper", icon: "󰸉" }
+        { id: "wallpaper", name: "Wallpaper", icon: "󰸉" },
+        { id: "webapps", name: "Web Apps", icon: "󰖟" }
     ]
     property string currentTab: "appearance"
     readonly property int internalPad: themeData.internal_padding ?? 12
@@ -112,17 +113,38 @@ PanelWindow {
         }
     }
 
-    function toggle(scr): void {
+    function openCreateWebApp(scr): void {
+        open(scr, "webapps");
+        createWebAppModal.open();
+    }
+
+    function toggle(scr, tab): void {
+        if (typeof scr === "string") {
+            tab = scr;
+            scr = null;
+        }
         if (dialogState.isOpen && !closeAnim.running) {
-            close();
+            if (tab && currentTab !== tab) {
+                currentTab = tab;
+            } else {
+                close();
+            }
         } else {
-            open(scr);
+            open(scr, tab);
         }
     }
 
     function open(scr, tab): void {
+        if (typeof scr === "string") {
+            tab = scr;
+            scr = null;
+        }
         if (scr) targetScreen = scr;
-        currentTab = tab || "appearance";
+        if (tab) {
+            currentTab = tab;
+        } else if (!currentTab) {
+            currentTab = "appearance";
+        }
         closeAnim.stop();
         dialogState.isOpen = true;
         appearancePage.resetDraft();
@@ -166,7 +188,13 @@ PanelWindow {
     Item {
         anchors.fill: parent
         focus: dialogState.isOpen
-        Keys.onEscapePressed: dialogRoot.close()
+        Keys.onEscapePressed: {
+            if (createWebAppModal.isOpen) {
+                createWebAppModal.close();
+            } else {
+                dialogRoot.close();
+            }
+        }
     }
 
     // Dimmed Backdrop
@@ -440,10 +468,14 @@ PanelWindow {
                         id: closeBtn
                         width: 28
                         height: 28
-                        radius: 14
+                        radius: (dialogRoot.themeData.border_radius ?? 16) === 0 ? 0 : 14
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
                         color: closeMouse.containsMouse ? (dialogRoot.themeData.surface_variant ?? "#222222") : "transparent"
+
+                        Behavior on radius {
+                            NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
+                        }
 
                         Behavior on color {
                             ColorAnimation { duration: Motion.durFast }
@@ -576,7 +608,56 @@ PanelWindow {
                             fontFamily: dialogRoot.fontFamily
                         }
                     }
+
+                    // =========================================================
+                    // Tab 3: Web Apps Page Wrapper
+                    // =========================================================
+                    Item {
+                        id: webappsPageWrapper
+                        anchors.fill: parent
+                        readonly property bool isCurrent: dialogRoot.currentTab === "webapps"
+                        visible: opacity > 0.001
+                        enabled: isCurrent
+                        opacity: isCurrent ? 1.0 : 0.0
+
+                        property real yShift: isCurrent ? 0 : 8
+                        transform: Translate { y: webappsPageWrapper.yShift }
+
+                        Behavior on opacity {
+                            NumberAnimation {
+                                duration: webappsPageWrapper.isCurrent ? Motion.durNormal : Motion.durFast
+                                easing.type: Motion.easeStandard
+                            }
+                        }
+                        Behavior on yShift {
+                            NumberAnimation {
+                                duration: Motion.durNormal
+                                easing.type: Motion.easeStandard
+                            }
+                        }
+
+                        WebAppsPage {
+                            id: webappsPage
+                            anchors.fill: parent
+                            themeData: dialogRoot.themeData
+                            fontFamily: dialogRoot.fontFamily
+                            onRequestCreate: createWebAppModal.open()
+                        }
+                    }
                 }
+            }
+        }
+    }
+
+    // Nested Modal: Create Web Application Dialog
+    CreateWebAppDialog {
+        id: createWebAppModal
+        anchors.fill: parent
+        themeData: dialogRoot.themeData
+        fontFamily: dialogRoot.fontFamily
+        onAppCreated: (name) => {
+            if (webappsPage) {
+                webappsPage.refresh();
             }
         }
     }
