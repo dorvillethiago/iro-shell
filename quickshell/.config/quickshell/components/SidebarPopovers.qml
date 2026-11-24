@@ -107,11 +107,13 @@ PanelWindow {
         }
     }
 
-    function toggleCalendar(screen): void {
+    property real calendarTargetY: pad + (pad * 2) + 12
+
+    function toggleCalendar(screen, targetY): void {
         if (activePopup === "calendar") {
             close();
         } else {
-            openCalendar(screen);
+            openCalendar(screen, targetY);
         }
     }
 
@@ -139,8 +141,13 @@ PanelWindow {
         }
     }
 
-    function openCalendar(screen): void {
+    function openCalendar(screen, targetY): void {
         targetScreen = screen ?? targetScreen ?? (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null);
+        if (typeof targetY === "number" && targetY > 0) {
+            calendarTargetY = targetY;
+        } else {
+            calendarTargetY = pad + (pad * 2) + 12;
+        }
         if (activePopup === "power") {
             powerCard.closeInstant();
         } else if (activePopup === "notifications") {
@@ -223,7 +230,7 @@ PanelWindow {
         z: 1
         visible: false
         x: overlayRoot.popupX
-        y: overlayRoot.getPopoverY(height)
+        y: overlayRoot.calendarTargetY
 
         fontFamily: overlayRoot.fontFamily
         bgColor: overlayRoot.colBg

@@ -11,6 +11,11 @@ Item {
     property color fgColor: "#e0e0e0"
     property color mutedColor: "#777777"
     property color accentColor: "#90d5ff"
+    property color surfaceColor: "#222222"
+    property color borderColor: "#2a2a2a"
+    property int cornerRadius: 16
+    property int capsuleWidth: 42
+    property int verticalPad: 10
     property string fontFamily: ""
 
     property string hh: "00"
@@ -18,8 +23,8 @@ Item {
     property string weekday: "MON"
     property string day: "01"
 
-    implicitWidth: Math.max(timeCol.implicitWidth, dateCol.implicitWidth) + 8
-    implicitHeight: contentCol.implicitHeight + 4
+    implicitWidth: capsuleWidth
+    implicitHeight: capsuleCard.height
     width: implicitWidth
     height: implicitHeight
 
@@ -37,96 +42,121 @@ Item {
         }
     }
 
-    Column {
-        id: contentCol
-        anchors.centerIn: parent
-        spacing: 0
+    Rectangle {
+        id: capsuleCard
+        width: clockRoot.capsuleWidth
+        height: contentCol.implicitHeight + (clockRoot.verticalPad * 2)
+        anchors.horizontalCenter: parent.horizontalCenter
+        radius: clockRoot.cornerRadius === 0 ? 0 : Math.min(width / 2, clockRoot.cornerRadius)
+        color: clockRoot.surfaceColor
+        border.width: 1
+        border.color: clockRoot.isOpen
+                      ? clockRoot.accentColor
+                      : (clockMouse.containsMouse
+                         ? Qt.rgba(clockRoot.accentColor.r, clockRoot.accentColor.g, clockRoot.accentColor.b, 0.4)
+                         : clockRoot.borderColor)
 
-        // 1. Time Group (HH over MM)
+        Behavior on color {
+            ColorAnimation { duration: Motion.durFast }
+        }
+        Behavior on border.color {
+            ColorAnimation { duration: Motion.durFast }
+        }
+        Behavior on radius {
+            NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
+        }
+
         Column {
-            id: timeCol
-            anchors.horizontalCenter: parent.horizontalCenter
-            spacing: 2
+            id: contentCol
+            anchors.centerIn: parent
+            spacing: 6
 
-            Text {
-                id: hhText
+            // 1. Time Group (HH over MM)
+            Column {
+                id: timeCol
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: clockRoot.hh
-                color: clockRoot.isOpen ? clockRoot.accentColor : clockRoot.fgColor
-                font.pixelSize: 14
-                font.bold: true
-                font.family: clockRoot.fontFamily
+                spacing: 1
 
-                Behavior on color {
-                    ColorAnimation { duration: Motion.durFast }
+                Text {
+                    id: hhText
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: clockRoot.hh
+                    color: clockRoot.isOpen ? clockRoot.accentColor : clockRoot.fgColor
+                    font.pixelSize: 13
+                    font.bold: true
+                    font.family: clockRoot.fontFamily
+
+                    Behavior on color {
+                        ColorAnimation { duration: Motion.durFast }
+                    }
+                }
+
+                Text {
+                    id: mmText
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: clockRoot.mm
+                    color: clockRoot.isOpen ? clockRoot.fgColor : clockRoot.mutedColor
+                    font.pixelSize: 13
+                    font.bold: true
+                    font.family: clockRoot.fontFamily
+
+                    Behavior on color {
+                        ColorAnimation { duration: Motion.durFast }
+                    }
                 }
             }
 
-            Text {
-                id: mmText
+            // Subtle divider between time and date
+            Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: clockRoot.mm
-                color: clockRoot.isOpen ? clockRoot.fgColor : clockRoot.mutedColor
-                font.pixelSize: 14
-                font.bold: true
-                font.family: clockRoot.fontFamily
+                width: 14
+                height: 1
+                color: clockRoot.borderColor
+                opacity: 0.8
+            }
 
-                Behavior on color {
-                    ColorAnimation { duration: Motion.durFast }
+            // 2. Date Group (Weekday name over Day of month)
+            Column {
+                id: dateCol
+                anchors.horizontalCenter: parent.horizontalCenter
+                spacing: 1
+
+                Text {
+                    id: weekdayText
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: clockRoot.weekday
+                    color: clockRoot.mutedColor
+                    font.pixelSize: 9
+                    font.bold: true
+                    font.family: clockRoot.fontFamily
+
+                    Behavior on color {
+                        ColorAnimation { duration: Motion.durFast }
+                    }
+                }
+
+                Text {
+                    id: dayText
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: clockRoot.day
+                    color: clockRoot.isOpen ? clockRoot.accentColor : clockRoot.fgColor
+                    font.pixelSize: 13
+                    font.bold: true
+                    font.family: clockRoot.fontFamily
+
+                    Behavior on color {
+                        ColorAnimation { duration: Motion.durFast }
+                    }
                 }
             }
         }
 
-        // 2. Spacing between Time and Date
-        Item {
-            anchors.horizontalCenter: parent.horizontalCenter
-            width: parent.width
-            height: 10
-        }
-
-        // 3. Date Group (Weekday name over Day of month)
-        Column {
-            id: dateCol
-            anchors.horizontalCenter: parent.horizontalCenter
-            spacing: 2
-
-            Text {
-                id: weekdayText
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: clockRoot.weekday
-                color: clockRoot.mutedColor
-                font.pixelSize: 10
-                font.bold: true
-                font.family: clockRoot.fontFamily
-
-                Behavior on color {
-                    ColorAnimation { duration: Motion.durFast }
-                }
-            }
-
-            Text {
-                id: dayText
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: clockRoot.day
-                color: clockRoot.isOpen ? clockRoot.accentColor : clockRoot.fgColor
-                font.pixelSize: 14
-                font.bold: true
-                font.family: clockRoot.fontFamily
-
-                Behavior on color {
-                    ColorAnimation { duration: Motion.durFast }
-                }
-            }
-        }
-    }
-
-    MouseArea {
-        id: clockMouse
-        anchors.fill: parent
-        hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
-        onClicked: {
-            clockRoot.calendarRequested();
+        MouseArea {
+            id: clockMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: clockRoot.calendarRequested()
         }
     }
 }

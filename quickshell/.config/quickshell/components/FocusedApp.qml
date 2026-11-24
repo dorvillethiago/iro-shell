@@ -1,15 +1,11 @@
 import QtQuick
 import Quickshell
 
-// Icon + vertical name of the app selected on this screen's visible workspace.
-// Shows the app name (from its .desktop entry); the window title appears on hover.
+// Active window icon on this screen's visible workspace (raw, no container, no label).
 //
 // App changes use a "focus pull": nothing moves. The outgoing icon defocuses
 // (blurs) and fades while the incoming one sharpens into the same spot, like a
-// camera racking focus. Names only crossfade (blurred text smears), and the
-// outgoing tile fades faster so the two names barely overlap. This stays calm
-// next to niri's own workspace/column scrolling instead of echoing it.
-// Empty workspace -> outgoing defocus only.
+// camera racking focus. Empty workspace -> outgoing defocus only.
 Item {
     id: appRoot
 
@@ -22,11 +18,8 @@ Item {
     property color borderColor: root.themeData.border ?? "#2a2a2a"
     property int radius: root.themeData.container_radius ?? 16
 
-    // Longest the rotated name may get before eliding (in px, along the sidebar).
-    property int maxNameLength: 220
     property int iconSize: 26
-    // Corner radius applied to app icons (~22% of size, like a squircle app tile).
-    property int iconRadius: Math.round(iconSize * 0.22)
+    property int iconRadius: (root.themeData.border_radius ?? 16) === 0 ? 0 : Math.round(iconSize * 0.22)
 
     // --- motion -------------------------------------------------------------
     property int enterDuration: Motion.speedFactor === 0 ? 0 : Math.round(Motion.durSlow * 0.9)     // incoming: sharpen + fade in
@@ -73,13 +66,8 @@ Item {
     }
 
     function _transition(w) {
-        // Every tile that isn't the incoming one leaves - including one that was
-        // already mid-exit from an interrupted transition. (Only fading the active
-        // tile left a stale tile frozen at partial opacity when switching very fast
-        // onto an empty workspace.) Each tile continues from its current state.
         let incoming = null;
         if (w) {
-            // Reuse whichever tile is less visible, to minimise any snap.
             incoming = tileA.opacity <= tileB.opacity ? tileA : tileB;
             if (incoming === activeTile && tileA.opacity === tileB.opacity)
                 incoming = activeTile === tileA ? tileB : tileA;
@@ -102,14 +90,14 @@ Item {
     // --- layout -------------------------------------------------------------
     implicitWidth: activeTile.implicitWidth
     implicitHeight: activeTile.implicitHeight
+    width: parent ? parent.width : iconSize
+    height: iconSize
 
     component Tile: AppTile {
         id: t
         anchors.centerIn: parent
         opacity: 0
 
-        // Focus pull, owned per tile so interrupting one transition never strands
-        // the other tile mid-animation.
         function enter() {
             exitAnim.stop();
             if (appRoot.enterDuration === 0) {
@@ -160,7 +148,6 @@ Item {
         accentColor: appRoot.accentColor
         iconSize: appRoot.iconSize
         iconRadius: appRoot.iconRadius
-        maxNameLength: appRoot.maxNameLength
     }
 
     Tile { id: tileA }
@@ -168,7 +155,9 @@ Item {
 
     MouseArea {
         id: hover
-        anchors.fill: parent
+        width: appRoot.iconSize
+        height: appRoot.iconSize
+        anchors.centerIn: parent
         hoverEnabled: true
         enabled: appRoot.window !== null
     }
@@ -191,7 +180,7 @@ Item {
             id: tip
             implicitWidth: Math.min(tipText.implicitWidth, 480) + 20
             implicitHeight: tipText.implicitHeight + 12
-            radius: Math.min(appRoot.radius, height / 2)
+            radius: (root.themeData.border_radius ?? 16) === 0 ? 0 : Math.min(appRoot.radius, height / 2)
             color: appRoot.bgColor
             border.width: 1
             border.color: appRoot.borderColor

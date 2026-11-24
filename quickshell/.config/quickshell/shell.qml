@@ -461,11 +461,32 @@ ShellRoot {
                     }
                 }
 
-                // Under the kanji: Dynamic Workspaces with smooth pill morph animation
+                // Under the kanji: Calendar & Clock Capsule Widget
+                VerticalClock {
+                    id: calendarSection
+                    width: parent.width
+                    height: implicitHeight
+                    anchors.top: topSection.bottom
+                    anchors.topMargin: 12
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    fgColor: root.themeData.foreground ?? "#e0e0e0"
+                    mutedColor: root.themeData.foreground_muted ?? "#777777"
+                    accentColor: root.themeData.accent ?? "#90d5ff"
+                    surfaceColor: root.themeData.surface_variant ?? "#222222"
+                    borderColor: root.themeData.border ?? "#2a2a2a"
+                    cornerRadius: root.themeData.container_radius ?? 16
+                    capsuleWidth: Math.max(36, (root.themeData.sidebar_width ?? 50) - 8)
+                    fontFamily: nerdFont.name
+                    isOpen: sidebarPopovers.activePopup === "calendar"
+                    onCalendarRequested: sidebarPopovers.toggleCalendar(win.screen, calendarSection.y)
+                }
+
+                // Under calendar: Dynamic Workspaces with smooth pill morph animation
                 Workspaces {
                     id: workspacesSection
                     width: parent.width
-                    anchors.top: topSection.bottom
+                    height: implicitHeight
+                    anchors.top: calendarSection.bottom
                     anchors.topMargin: 12
                     screenName: win.screen.name
                     accentColor: root.themeData.accent ?? "#e0e0e0"
@@ -477,28 +498,21 @@ ShellRoot {
                     capsuleWidth: Math.max(36, (root.themeData.sidebar_width ?? 50) - 8)
                 }
 
-                // Middle: icon + vertical name of the app selected on this screen.
-                // Centred on the whole sidebar (stable as workspaces come and go),
-                // clamped between the workspaces and the bottom cluster.
+                // Right under the workspace pills container: raw active window icon (no container, no label)
                 FocusedApp {
                     id: focusedApp
-
-                    readonly property int gap: 24
-                    readonly property int minY: workspacesSection.y + workspacesSection.height + gap
-                    readonly property int maxBottom: bottomSection.y - gap
-
                     width: parent.width
-                    height: implicitHeight
-                    y: Math.round(Math.max(minY, Math.min((sidebar.height - height) / 2, maxBottom - height)))
-                    maxNameLength: Math.max(0, Math.min(220, maxBottom - minY - iconSize - 10))
-
+                    height: iconSize
+                    anchors.top: workspacesSection.bottom
+                    anchors.topMargin: 12
+                    anchors.horizontalCenter: parent.horizontalCenter
                     screenName: win.screen.name
                     fgColor: root.themeData.foreground ?? "#e0e0e0"
                     mutedColor: root.themeData.foreground_muted ?? "#888888"
                     accentColor: root.themeData.accent ?? "#90d5ff"
                 }
 
-                // Bottom: Visualizer, Clock & Action Icons Capsules
+                // Bottom: Visualizer & Action Icons Capsules
                 Column {
                     id: bottomSection
                     width: parent.width
@@ -510,17 +524,6 @@ ShellRoot {
                     AudioVisualizer {
                         anchors.horizontalCenter: parent.horizontalCenter
                         barColor: root.themeData.accent ?? "#90d5ff"
-                    }
-
-                    // Vertical Clock (HH over MM + Date)
-                    VerticalClock {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        fgColor: root.themeData.foreground ?? "#e0e0e0"
-                        mutedColor: root.themeData.foreground_muted ?? "#777777"
-                        accentColor: root.themeData.accent ?? "#90d5ff"
-                        fontFamily: nerdFont.name
-                        isOpen: sidebarPopovers.activePopup === "calendar"
-                        onCalendarRequested: sidebarPopovers.toggleCalendar(win.screen)
                     }
 
                     // Action Icons Cluster (Quick actions capsule + Power below)
