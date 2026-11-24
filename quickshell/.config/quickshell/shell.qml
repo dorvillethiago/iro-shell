@@ -512,6 +512,21 @@ ShellRoot {
                     accentColor: root.themeData.accent ?? "#90d5ff"
                 }
 
+                // Center of the sidebar: Media Player Capsule (previous, art, next)
+                MediaPlayer {
+                    id: mediaCapsule
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.verticalCenter: parent.verticalCenter
+                    capsuleWidth: Math.max(36, (root.themeData.sidebar_width ?? 50) - 8)
+                    cornerRadius: root.themeData.container_radius ?? 16
+                    surfaceColor: root.themeData.surface_variant ?? "#222222"
+                    borderColor: root.themeData.border ?? "#2a2a2a"
+                    accentColor: root.themeData.accent ?? "#90d5ff"
+                    fgColor: root.themeData.foreground ?? "#e0e0e0"
+                    mutedColor: root.themeData.foreground_muted ?? "#888888"
+                    fontFamily: nerdFont.name
+                }
+
                 // Bottom: Visualizer & Action Icons Capsules
                 Column {
                     id: bottomSection

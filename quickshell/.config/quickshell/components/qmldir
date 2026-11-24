@@ -26,3 +26,4 @@ AppLauncher 1.0 launcher/AppLauncher.qml
 TrayContextMenu 1.0 TrayContextMenu.qml
 TrayList 1.0 TrayList.qml
 TrayPopover 1.0 TrayPopover.qml
+MediaPlayer 1.0 MediaPlayer.qml
