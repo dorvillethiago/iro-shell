@@ -276,105 +276,11 @@ Item {
     }
 
     // -------------------------------------------------------------
-    // Page Layout
+    // Page Layout: Scrollable Content anchored directly to page top
     // -------------------------------------------------------------
-
-    // Top Header & Refresh Action
-    Item {
-        id: topHeader
-        anchors.top: parent.top
-        anchors.left: parent.left
-        anchors.right: parent.right
-        height: 38
-
-        Row {
-            anchors.left: parent.left
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 10
-
-            Rectangle {
-                width: 32
-                height: 32
-                radius: displayRoot.iconRadius
-                color: Qt.rgba(displayRoot.accentColor.r, displayRoot.accentColor.g, displayRoot.accentColor.b, 0.15)
-                anchors.verticalCenter: parent.verticalCenter
-
-                Behavior on radius {
-                    NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
-                }
-
-                Text {
-                    anchors.centerIn: parent
-                    text: "󰍹"
-                    font.family: displayRoot.fontFamily
-                    font.pixelSize: 18
-                    color: displayRoot.accentColor
-                }
-            }
-
-            Column {
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 2
-
-                Text {
-                    text: "Display & Scaling"
-                    font.pixelSize: 15
-                    font.bold: true
-                    color: displayRoot.fgColor
-                }
-
-                Text {
-                    text: "Configure resolution, orientation, and scaling for connected monitors"
-                    font.pixelSize: 11
-                    color: displayRoot.mutedColor
-                }
-            }
-        }
-
-        // Refresh Button
-        Rectangle {
-            id: refreshBtn
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            width: 30
-            height: 30
-            radius: displayRoot.buttonRadius
-            color: refreshMouse.containsMouse ? displayRoot.surfaceColor : "transparent"
-            border.width: 1
-            border.color: refreshMouse.containsMouse ? displayRoot.borderColor : "transparent"
-
-            Behavior on radius {
-                NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
-            }
-
-            Text {
-                anchors.centerIn: parent
-                text: "󰑐"
-                font.family: displayRoot.fontFamily
-                font.pixelSize: 14
-                color: displayRoot.isRefreshing ? displayRoot.accentColor : displayRoot.mutedColor
-                rotation: displayRoot.isRefreshing ? 360 : 0
-
-                Behavior on rotation {
-                    NumberAnimation { duration: Motion.durSlow; easing.type: Motion.easeStandard }
-                }
-            }
-
-            MouseArea {
-                id: refreshMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: displayRoot.refresh()
-            }
-        }
-    }
-
-    // Scrollable Content
     Flickable {
         id: flick
-        anchors.top: topHeader.bottom
-        anchors.topMargin: 12
+        anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: statusFooter.top
@@ -395,18 +301,103 @@ Item {
             spacing: 16
 
             // =========================================================
-            // 1. Connected Displays Selector
+            // 1. Connected Displays Selector & In-Content Detect Action
             // =========================================================
             Column {
                 width: parent.width
                 spacing: 8
 
-                Text {
-                    text: "CONNECTED MONITORS (" + displayRoot.displays.length + ")"
-                    font.pixelSize: 11
-                    font.bold: true
-                    font.letterSpacing: 0.6
-                    color: displayRoot.mutedColor
+                Item {
+                    width: parent.width
+                    height: 26
+
+                    // Left: Section Category & Count
+                    Row {
+                        anchors.left: parent.left
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 8
+
+                        Text {
+                            text: "CONNECTED MONITORS"
+                            font.family: displayRoot.fontFamily
+                            font.pixelSize: 10
+                            font.bold: true
+                            font.letterSpacing: 0.8
+                            color: displayRoot.mutedColor
+                            anchors.verticalCenter: parent.verticalCenter
+
+                            Behavior on color {
+                                ColorAnimation { duration: Motion.durFast }
+                            }
+                        }
+
+                        Text {
+                            text: "•  " + displayRoot.displays.length + (displayRoot.displays.length === 1 ? " display" : " displays")
+                            font.family: displayRoot.fontFamily
+                            font.pixelSize: 10
+                            font.bold: true
+                            color: displayRoot.accentColor
+                            anchors.verticalCenter: parent.verticalCenter
+
+                            Behavior on color {
+                                ColorAnimation { duration: Motion.durFast }
+                            }
+                        }
+                    }
+
+                    // Right: In-Content Action (Detect / Refresh Displays Button)
+                    Rectangle {
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: dispDetectRow.implicitWidth + 14
+                        height: 26
+                        radius: displayRoot.buttonRadius
+                        color: dispDetectMouse.containsMouse ? displayRoot.surfaceColor : "transparent"
+                        border.width: 1
+                        border.color: dispDetectMouse.containsMouse ? (displayRoot.themeData.foreground_muted ?? "#555555") : displayRoot.borderColor
+
+                        Behavior on radius {
+                            NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
+                        }
+                        Behavior on color {
+                            ColorAnimation { duration: Motion.durFast }
+                        }
+
+                        Row {
+                            id: dispDetectRow
+                            anchors.centerIn: parent
+                            spacing: 5
+
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "󰑐"
+                                font.family: displayRoot.fontFamily
+                                font.pixelSize: 12
+                                color: displayRoot.isRefreshing ? displayRoot.accentColor : displayRoot.fgColor
+                                rotation: displayRoot.isRefreshing ? 360 : 0
+                                Behavior on rotation {
+                                    NumberAnimation { duration: Motion.durSlow; easing.type: Motion.easeStandard }
+                                }
+                            }
+
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "Detect"
+                                font.family: displayRoot.fontFamily
+                                font.pixelSize: 11
+                                font.bold: true
+                                color: displayRoot.fgColor
+                            }
+                        }
+
+                        MouseArea {
+                            id: dispDetectMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: displayRoot.refresh()
+                        }
+                    }
                 }
 
                 // Monitors Cards Row
@@ -571,7 +562,7 @@ Item {
 
                             Text {
                                 text: "Display Scale (" + (displayRoot.currentDisplay ? displayRoot.currentDisplay.name : "") + ")"
-                                font.pixelSize: 14
+                                font.pixelSize: 13
                                 font.bold: true
                                 color: displayRoot.fgColor
                             }
@@ -619,7 +610,7 @@ Item {
                             text: "PRESETS"
                             font.pixelSize: 10
                             font.bold: true
-                            font.letterSpacing: 0.6
+                            font.letterSpacing: 0.8
                             color: displayRoot.mutedColor
                         }
 
@@ -935,7 +926,7 @@ Item {
 
                             Text {
                                 text: "Layout Offset (" + (displayRoot.currentDisplay ? displayRoot.currentDisplay.name : "") + ")"
-                                font.pixelSize: 14
+                                font.pixelSize: 13
                                 font.bold: true
                                 color: displayRoot.fgColor
                             }
@@ -998,7 +989,7 @@ Item {
                                     text: "HORIZONTAL (X)"
                                     font.pixelSize: 10
                                     font.bold: true
-                                    font.letterSpacing: 0.6
+                                    font.letterSpacing: 0.8
                                     color: displayRoot.mutedColor
                                 }
 
@@ -1185,7 +1176,7 @@ Item {
                                     text: "VERTICAL (Y)"
                                     font.pixelSize: 10
                                     font.bold: true
-                                    font.letterSpacing: 0.6
+                                    font.letterSpacing: 0.8
                                     color: displayRoot.mutedColor
                                 }
 

@@ -423,55 +423,93 @@ PanelWindow {
                 width: parent.width - sidebarPane.width - 1
                 height: parent.height
 
-                // Top Header Bar
+                // Top Header Bar with Integrated Title, Subtitle, and Contextual Actions
                 Item {
                     id: contentHeader
                     anchors.top: parent.top
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.margins: dialogRoot.internalPad + 4
-                    height: 28
+                    height: 38
 
-                    // Active Tab Name as Header with subtle transition
-                    Text {
-                        id: activeTabTitle
+                    // Left: Tab Title & Contextual Subtitle
+                    Column {
                         anchors.left: parent.left
                         anchors.verticalCenter: parent.verticalCenter
-                        text: {
-                            for (let i = 0; i < dialogRoot.tabs.length; i++) {
-                                if (dialogRoot.tabs[i].id === dialogRoot.currentTab)
-                                    return dialogRoot.tabs[i].name;
+                        spacing: 2
+
+                        Text {
+                            id: activeTabTitle
+                            text: {
+                                for (let i = 0; i < dialogRoot.tabs.length; i++) {
+                                    if (dialogRoot.tabs[i].id === dialogRoot.currentTab)
+                                        return dialogRoot.tabs[i].name;
+                                }
+                                return "";
                             }
-                            return "";
-                        }
-                        font.family: dialogRoot.fontFamily
-                        font.pixelSize: 16
-                        font.bold: true
-                        color: dialogRoot.themeData.foreground ?? "#ffffff"
+                            font.family: dialogRoot.fontFamily
+                            font.pixelSize: 15
+                            font.bold: true
+                            color: dialogRoot.themeData.foreground ?? "#ffffff"
 
-                        Behavior on color {
-                            ColorAnimation { duration: Motion.durFast }
+                            Behavior on color {
+                                ColorAnimation { duration: Motion.durFast }
+                            }
+
+                            property string trackedTab: dialogRoot.currentTab
+                            onTrackedTabChanged: {
+                                titleFadeAnim.restart();
+                            }
+
+                            SequentialAnimation {
+                                id: titleFadeAnim
+                                NumberAnimation { target: activeTabTitle; property: "opacity"; from: 0.35; to: 1.0; duration: Motion.durNormal; easing.type: Motion.easeStandard }
+                            }
                         }
 
-                        property string trackedTab: dialogRoot.currentTab
-                        onTrackedTabChanged: {
-                            titleFadeAnim.restart();
-                        }
+                        Text {
+                            id: activeTabSubtitle
+                            font.family: dialogRoot.fontFamily
+                            font.pixelSize: 11
+                            color: dialogRoot.themeData.foreground_muted ?? "#888888"
+                            text: {
+                                if (dialogRoot.currentTab === "appearance") {
+                                    return "Theme variant, dynamic accent, geometry & motion";
+                                } else if (dialogRoot.currentTab === "wallpaper") {
+                                    let count = wallpaperPage ? wallpaperPage.wallpapersList.length : 0;
+                                    return count > 0 ? (count + " wallpapers available • Live swww wallpaper engine") : "Desktop wallpapers & dynamic palette extraction";
+                                } else if (dialogRoot.currentTab === "webapps") {
+                                    if (webappsPage && webappsPage.statusMessage !== "") return webappsPage.statusMessage;
+                                    let total = webappsPage ? webappsPage.webappsList.length : 0;
+                                    let running = 0;
+                                    if (webappsPage && webappsPage.webappsList) {
+                                        for (let i = 0; i < total; i++) {
+                                            if (webappsPage.webappsList[i].running) running++;
+                                        }
+                                    }
+                                    return total + " installed web apps" + (running > 0 ? (" • " + running + " running") : "") + " • Isolated profiles";
+                                } else if (dialogRoot.currentTab === "display") {
+                                    if (displayPage && displayPage.statusMessage !== "") return displayPage.statusMessage;
+                                    let dCount = displayPage && displayPage.displays ? displayPage.displays.length : 0;
+                                    return dCount > 0 ? (dCount + (dCount === 1 ? " connected display" : " connected displays") + " • Niri Wayland compositor") : "Configure monitor scale factors and desktop layout";
+                                }
+                                return "";
+                            }
 
-                        SequentialAnimation {
-                            id: titleFadeAnim
-                            NumberAnimation { target: activeTabTitle; property: "opacity"; from: 0.35; to: 1.0; duration: Motion.durNormal; easing.type: Motion.easeStandard }
+                            Behavior on color {
+                                ColorAnimation { duration: Motion.durFast }
+                            }
                         }
                     }
 
-                    // Close Button ✕
+                    // Right: Close Button ✕ (Clean Header - Actions belong in page content)
                     Rectangle {
                         id: closeBtn
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
                         width: 28
                         height: 28
                         radius: (dialogRoot.themeData.border_radius ?? 16) === 0 ? 0 : 14
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
                         color: closeMouse.containsMouse ? (dialogRoot.themeData.surface_variant ?? "#222222") : "transparent"
 
                         Behavior on radius {
@@ -515,7 +553,7 @@ PanelWindow {
                 Rectangle {
                     id: headerDivider
                     anchors.top: contentHeader.bottom
-                    anchors.topMargin: 12
+                    anchors.topMargin: 10
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.leftMargin: dialogRoot.internalPad + 4

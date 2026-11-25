@@ -110,13 +110,6 @@ Item {
     // True whenever mouse is over any part of the capsule or its buttons
     readonly property bool isHovered: capsuleMouse.containsMouse || prevMouse.containsMouse || artMouse.containsMouse || nextMouse.containsMouse
 
-    // Muted opacity (0.35) when idle and not hovered; full unmuted opacity (1.0) when playing or hovered
-    opacity: (isPlaying || isHovered) ? 1.0 : 0.35
-
-    Behavior on opacity {
-        NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
-    }
-
     Rectangle {
         id: capsuleCard
         width: mediaRoot.capsuleWidth
@@ -168,7 +161,7 @@ Item {
                     text: "󰒮"
                     color: prevMouse.containsMouse
                            ? mediaRoot.accentColor
-                           : (mediaRoot.isPlaying || mediaRoot.isHovered ? mediaRoot.fgColor : mediaRoot.mutedColor)
+                           : mediaRoot.fgColor
                     font.family: mediaRoot.fontFamily
                     font.pixelSize: 15
 
@@ -263,7 +256,7 @@ Item {
                         Text {
                             anchors.centerIn: parent
                             text: "󰝚"
-                            color: (mediaRoot.isPlaying || mediaRoot.isHovered) ? mediaRoot.accentColor : mediaRoot.mutedColor
+                            color: mediaRoot.accentColor
                             font.family: mediaRoot.fontFamily
                             font.pixelSize: 14
                             opacity: (artMouse.containsMouse && mediaRoot.hasMedia) ? 0.0 : 1.0
@@ -414,7 +407,7 @@ Item {
                     text: "󰒭"
                     color: nextMouse.containsMouse
                            ? mediaRoot.accentColor
-                           : (mediaRoot.isPlaying || mediaRoot.isHovered ? mediaRoot.fgColor : mediaRoot.mutedColor)
+                           : mediaRoot.fgColor
                     font.family: mediaRoot.fontFamily
                     font.pixelSize: 15
 

@@ -135,84 +135,73 @@ Item {
     // Page Content Layout
     // -------------------------------------------------------------
 
-    // Top Summary & Controls Bar
+    // -------------------------------------------------------------
+    // Page Content Layout: Standardized Section Header & In-Content Actions
+    // -------------------------------------------------------------
     Item {
-        id: topControls
+        id: sectionHeader
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
-        height: 36
+        anchors.leftMargin: 2
+        anchors.rightMargin: 2
+        height: 26
 
-        // Left: App Count & Running Statistics
+        // Left: Section Category & Count
         Row {
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
             spacing: 8
 
-            Rectangle {
-                width: 28
-                height: 28
-                radius: webappsRoot.iconRadius
-                color: Qt.rgba(webappsRoot.accentColor.r, webappsRoot.accentColor.g, webappsRoot.accentColor.b, 0.15)
+            Text {
+                text: "INSTALLED APPLICATIONS"
+                font.family: webappsRoot.fontFamily
+                font.pixelSize: 10
+                font.bold: true
+                font.letterSpacing: 0.8
+                color: webappsRoot.mutedColor
                 anchors.verticalCenter: parent.verticalCenter
 
-                Behavior on radius {
-                    NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
-                }
-
-                Text {
-                    anchors.centerIn: parent
-                    text: "󰖟"
-                    font.family: webappsRoot.fontFamily
-                    font.pixelSize: 16
-                    color: webappsRoot.accentColor
+                Behavior on color {
+                    ColorAnimation { duration: Motion.durFast }
                 }
             }
 
-            Column {
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 1
-
-                Text {
-                    text: {
-                        let total = webappsRoot.webappsList.length;
-                        let running = 0;
-                        for (let i = 0; i < total; i++) {
-                            if (webappsRoot.webappsList[i].running) running++;
-                        }
-                        return total + " Web Apps (" + running + " running)";
+            Text {
+                text: {
+                    let total = webappsRoot.webappsList.length;
+                    let running = 0;
+                    for (let i = 0; i < total; i++) {
+                        if (webappsRoot.webappsList[i].running) running++;
                     }
-                    font.family: webappsRoot.fontFamily
-                    font.pixelSize: 13
-                    font.bold: true
-                    color: webappsRoot.fgColor
+                    return "•  " + total + " installed" + (running > 0 ? (" (" + running + " running)") : "");
                 }
+                font.family: webappsRoot.fontFamily
+                font.pixelSize: 10
+                font.bold: true
+                color: webappsRoot.accentColor
+                anchors.verticalCenter: parent.verticalCenter
 
-                Text {
-                    text: webappsRoot.statusMessage !== "" ? webappsRoot.statusMessage : "Chromium standalone app windows"
-                    font.family: webappsRoot.fontFamily
-                    font.pixelSize: 11
-                    color: webappsRoot.statusMessage !== "" ? webappsRoot.accentColor : webappsRoot.mutedColor
-                    elide: Text.ElideRight
+                Behavior on color {
+                    ColorAnimation { duration: Motion.durFast }
                 }
             }
         }
 
-        // Right: Action Buttons (Sync, Add App)
+        // Right: In-Content Actions (Sync Launchers & Add App)
         Row {
-            id: actionBtnsRow
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 8
+            spacing: 6
 
-            // Sync Launchers Button
+            // Sync Desktop Launchers Button
             Rectangle {
-                width: syncRow.implicitWidth + 16
-                height: 32
+                width: syncRow.implicitWidth + 14
+                height: 26
                 radius: webappsRoot.buttonRadius
                 color: syncMouse.containsMouse ? webappsRoot.surfaceColor : "transparent"
                 border.width: 1
-                border.color: webappsRoot.borderColor
+                border.color: syncMouse.containsMouse ? (webappsRoot.themeData.foreground_muted ?? "#555555") : webappsRoot.borderColor
 
                 Behavior on radius {
                     NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
@@ -224,13 +213,13 @@ Item {
                 Row {
                     id: syncRow
                     anchors.centerIn: parent
-                    spacing: 6
+                    spacing: 5
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "󰑐"
                         font.family: webappsRoot.fontFamily
-                        font.pixelSize: 13
+                        font.pixelSize: 11
                         color: webappsRoot.fgColor
                         rotation: (webappsRoot.isRefreshing || webappsRoot.isExecuting) ? 360 : 0
                         Behavior on rotation {
@@ -242,7 +231,8 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "Sync"
                         font.family: webappsRoot.fontFamily
-                        font.pixelSize: 12
+                        font.pixelSize: 11
+                        font.bold: true
                         color: webappsRoot.fgColor
                     }
                 }
@@ -256,14 +246,12 @@ Item {
                 }
             }
 
-            // Add Web App Button (Opens New Dialog)
+            // Add Web App Button (Accent Fill)
             Rectangle {
-                width: addBtnRow.implicitWidth + 16
-                height: 32
+                width: addBtnRow.implicitWidth + 14
+                height: 26
                 radius: webappsRoot.buttonRadius
-                color: addMouse.containsMouse
-                       ? Qt.lighter(webappsRoot.accentColor, 1.1)
-                       : webappsRoot.accentColor
+                color: addMouse.containsMouse ? Qt.lighter(webappsRoot.accentColor, 1.1) : webappsRoot.accentColor
 
                 Behavior on radius {
                     NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
@@ -275,22 +263,22 @@ Item {
                 Row {
                     id: addBtnRow
                     anchors.centerIn: parent
-                    spacing: 6
+                    spacing: 5
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "󰐕"
                         font.family: webappsRoot.fontFamily
-                        font.pixelSize: 12
+                        font.pixelSize: 11
                         font.bold: true
                         color: "#111111"
                     }
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: "Add Web App"
+                        text: "Add App"
                         font.family: webappsRoot.fontFamily
-                        font.pixelSize: 12
+                        font.pixelSize: 11
                         font.bold: true
                         color: "#111111"
                     }
@@ -310,8 +298,8 @@ Item {
     // App Cards List
     Item {
         id: listContainer
-        anchors.top: topControls.bottom
-        anchors.topMargin: 12
+        anchors.top: sectionHeader.bottom
+        anchors.topMargin: 10
         anchors.bottom: parent.bottom
         anchors.left: parent.left
         anchors.right: parent.right

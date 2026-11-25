@@ -124,6 +124,13 @@ Item {
         command: ["nautilus", Quickshell.env("HOME") + "/Wallpapers"]
     }
 
+    readonly property bool isRefreshing: refreshProc.running
+
+    function openFolder(): void {
+        openFolderProc.running = false;
+        openFolderProc.running = true;
+    }
+
     function selectWallpaper(path): void {
         if (!path || path === wpPage.activePath) return;
         wpPage.optimisticPath = path;  // Instant optimistic UI update
@@ -300,7 +307,7 @@ Item {
             Text {
                 text: "ACTIVE WALLPAPER"
                 font.family: wpPage.fontFamily
-                font.pixelSize: 9
+                font.pixelSize: 10
                 font.bold: true
                 font.letterSpacing: 0.8
                 color: wpPage.themeData.accent ?? "#4ade80"
@@ -337,7 +344,7 @@ Item {
                 Text {
                     text: "AUTO ACCENT"
                     font.family: wpPage.fontFamily
-                    font.pixelSize: 9
+                    font.pixelSize: 10
                     font.bold: true
                     font.letterSpacing: 0.8
                     color: wpPage.themeData.accent ?? "#90d5ff"
@@ -412,60 +419,129 @@ Item {
     }
 
     // -------------------------------------------------------------
-    // 2. Section Header: Title & Actions
+    // 2. Section Header: Standardized Section Label & In-Content Actions
     // -------------------------------------------------------------
     Item {
         id: sectionHeader
         anchors.top: heroBanner.bottom
-        anchors.topMargin: 10
+        anchors.topMargin: 12
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.leftMargin: 2
         anchors.rightMargin: 2
-        height: 22
+        height: 26
 
-        Text {
-            anchors.left: parent.left
-            text: "WALLPAPERS"
-            font.family: wpPage.fontFamily
-            font.pixelSize: 10
-            font.bold: true
-            font.letterSpacing: 0.8
-            color: wpPage.themeData.foreground_muted ?? "#888888"
-            anchors.verticalCenter: parent.verticalCenter
-        }
-
-        // Action Buttons Row (Refresh & Open Folder)
+        // Left: Section Category & Count
         Row {
-            anchors.right: parent.right
-            spacing: 12
+            anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
+            spacing: 8
 
-            // Count label
             Text {
-                text: wpPage.wallpapersList.length + " available"
+                text: "WALLPAPERS"
                 font.family: wpPage.fontFamily
                 font.pixelSize: 10
-                color: wpPage.themeData.foreground_muted ?? "#777777"
+                font.bold: true
+                font.letterSpacing: 0.8
+                color: wpPage.themeData.foreground_muted ?? "#888888"
                 anchors.verticalCenter: parent.verticalCenter
+
+                Behavior on color {
+                    ColorAnimation { duration: Motion.durFast }
+                }
             }
 
-            // Refresh button
-            Rectangle {
-                width: 22
-                height: 22
-                radius: wpPage.themeRadius === 0 ? 0 : 11
-                color: refreshMouse.containsMouse ? (wpPage.themeData.surface_variant ?? "#222222") : "transparent"
+            Text {
+                text: "•  " + wpPage.wallpapersList.length + " available"
+                font.family: wpPage.fontFamily
+                font.pixelSize: 10
+                font.bold: true
+                color: wpPage.themeData.accent ?? "#90d5ff"
                 anchors.verticalCenter: parent.verticalCenter
+
+                Behavior on color {
+                    ColorAnimation { duration: Motion.durFast }
+                }
+            }
+        }
+
+        // Right: In-Content Action Buttons (Open Folder & Rescan)
+        Row {
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 6
+
+            // Open ~/Wallpapers Folder Button
+            Rectangle {
+                width: folderRow.implicitWidth + 14
+                height: 26
+                radius: wpPage.badgeRadius
+                color: folderMouse.containsMouse ? (wpPage.themeData.surface_variant ?? "#222222") : "transparent"
+                border.width: 1
+                border.color: folderMouse.containsMouse ? (wpPage.themeData.foreground_muted ?? "#555555") : (wpPage.themeData.border ?? "#2a2a2a")
+
+                Behavior on radius {
+                    NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
+                }
+                Behavior on color {
+                    ColorAnimation { duration: Motion.durFast }
+                }
+
+                Row {
+                    id: folderRow
+                    anchors.centerIn: parent
+                    spacing: 5
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "󰉋"
+                        font.family: wpPage.fontFamily
+                        font.pixelSize: 12
+                        color: folderMouse.containsMouse ? (wpPage.themeData.accent ?? "#90d5ff") : (wpPage.themeData.foreground ?? "#ffffff")
+                    }
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "Folder"
+                        font.family: wpPage.fontFamily
+                        font.pixelSize: 11
+                        font.bold: true
+                        color: folderMouse.containsMouse ? (wpPage.themeData.accent ?? "#90d5ff") : (wpPage.themeData.foreground ?? "#ffffff")
+                    }
+                }
+
+                MouseArea {
+                    id: folderMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: wpPage.openFolder()
+                }
+            }
+
+            // Rescan / Refresh Button
+            Rectangle {
+                width: 26
+                height: 26
+                radius: wpPage.badgeRadius
+                color: refreshMouse.containsMouse ? (wpPage.themeData.surface_variant ?? "#222222") : "transparent"
+                border.width: 1
+                border.color: refreshMouse.containsMouse ? (wpPage.themeData.foreground_muted ?? "#555555") : (wpPage.themeData.border ?? "#2a2a2a")
+
+                Behavior on radius {
+                    NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
+                }
+                Behavior on color {
+                    ColorAnimation { duration: Motion.durFast }
+                }
 
                 Text {
                     anchors.centerIn: parent
                     text: "󰑐"
                     font.family: wpPage.fontFamily
                     font.pixelSize: 12
-                    color: refreshMouse.containsMouse ? (wpPage.themeData.foreground ?? "#ffffff") : (wpPage.themeData.foreground_muted ?? "#888888")
-
-                    rotation: refreshProc.running ? 360 : 0
+                    color: wpPage.isRefreshing ? (wpPage.themeData.accent ?? "#90d5ff") : (refreshMouse.containsMouse ? (wpPage.themeData.accent ?? "#90d5ff") : (wpPage.themeData.foreground ?? "#ffffff"))
+                    rotation: wpPage.isRefreshing ? 360 : 0
                     Behavior on rotation {
                         NumberAnimation { duration: 600; easing.type: Easing.Linear }
                     }
@@ -477,55 +553,6 @@ Item {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: wpPage.refresh()
-                }
-            }
-
-            // Open ~/Wallpapers Folder Button
-            Rectangle {
-                height: 22
-                width: folderRow.implicitWidth + 12
-                radius: wpPage.badgeRadius
-                color: folderMouse.containsMouse ? (wpPage.themeData.surface_variant ?? "#222222") : "transparent"
-                border.color: folderMouse.containsMouse ? (wpPage.themeData.border ?? "#333333") : "transparent"
-                border.width: 1
-                anchors.verticalCenter: parent.verticalCenter
-
-                Behavior on radius {
-                    NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
-                }
-
-                Row {
-                    id: folderRow
-                    anchors.centerIn: parent
-                    spacing: 5
-
-                    Text {
-                        text: "󰉋"
-                        font.family: wpPage.fontFamily
-                        font.pixelSize: 11
-                        color: folderMouse.containsMouse ? (wpPage.themeData.accent ?? "#90d5ff") : (wpPage.themeData.foreground_muted ?? "#888888")
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-
-                    Text {
-                        text: "Folder"
-                        font.family: wpPage.fontFamily
-                        font.pixelSize: 10
-                        font.bold: true
-                        color: folderMouse.containsMouse ? (wpPage.themeData.foreground ?? "#ffffff") : (wpPage.themeData.foreground_muted ?? "#888888")
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-                }
-
-                MouseArea {
-                    id: folderMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        openFolderProc.running = false;
-                        openFolderProc.running = true;
-                    }
                 }
             }
         }

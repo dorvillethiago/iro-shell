@@ -14,15 +14,18 @@ Column {
     width: parent ? parent.width : 500
     spacing: 8
 
-    Row {
+    Item {
         width: parent.width
-        spacing: 8
+        height: 14
 
         Text {
+            anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
             text: "ANIMATION SPEED"
             font.family: root.fontFamily
             font.pixelSize: 10
             font.bold: true
+            font.letterSpacing: 0.8
             color: root.themeData.foreground_muted ?? "#888888"
 
             Behavior on color {
@@ -31,15 +34,18 @@ Column {
         }
 
         Text {
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
             text: {
                 const cur = root.selectedSpeed;
-                if (cur === 0.0) return "• Instant (0ms • No motion)";
-                if (cur <= 0.6) return "• Snappy (" + Math.round(240 * cur) + "ms)";
-                if (cur >= 1.4) return "• Smooth (" + Math.round(240 * cur) + "ms)";
-                return "• Default (" + Math.round(240 * cur) + "ms)";
+                if (cur === 0.0) return "Instant (0ms)";
+                if (cur <= 0.6) return "Snappy (" + Math.round(240 * cur) + "ms)";
+                if (cur >= 1.4) return "Smooth (" + Math.round(240 * cur) + "ms)";
+                return "Default (" + Math.round(240 * cur) + "ms)";
             }
             font.family: root.fontFamily
             font.pixelSize: 10
+            font.bold: true
             color: root.themeData.accent ?? "#90d5ff"
 
             Behavior on color {

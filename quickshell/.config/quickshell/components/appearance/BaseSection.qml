@@ -14,15 +14,41 @@ Column {
     width: parent ? parent.width : 500
     spacing: 8
 
-    Text {
-        text: "THEME BASE"
-        font.family: root.fontFamily
-        font.pixelSize: 10
-        font.bold: true
-        color: root.themeData.foreground_muted ?? "#888888"
+    Item {
+        width: parent.width
+        height: 14
 
-        Behavior on color {
-            ColorAnimation { duration: Motion.durFast }
+        Text {
+            anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
+            text: "THEME BASE"
+            font.family: root.fontFamily
+            font.pixelSize: 10
+            font.bold: true
+            font.letterSpacing: 0.8
+            color: root.themeData.foreground_muted ?? "#888888"
+
+            Behavior on color {
+                ColorAnimation { duration: Motion.durFast }
+            }
+        }
+
+        Text {
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            text: {
+                if (root.selectedBase === "oled") return "OLED Black";
+                if (root.selectedBase === "grayish") return "Grayish";
+                return "Minimal";
+            }
+            font.family: root.fontFamily
+            font.pixelSize: 10
+            font.bold: true
+            color: root.themeData.accent ?? "#90d5ff"
+
+            Behavior on color {
+                ColorAnimation { duration: Motion.durFast }
+            }
         }
     }
 

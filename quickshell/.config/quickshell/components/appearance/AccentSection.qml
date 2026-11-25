@@ -22,10 +22,12 @@ Column {
 
         Text {
             anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
             text: "DYNAMIC ACCENT"
             font.family: root.fontFamily
             font.pixelSize: 10
             font.bold: true
+            font.letterSpacing: 0.8
             color: root.themeData.foreground_muted ?? "#888888"
 
             Behavior on color {
@@ -35,6 +37,7 @@ Column {
 
         Text {
             anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
             text: root.isAuto ? "AUTO (WALLPAPER)" : "MANUAL"
             font.family: root.fontFamily
             font.pixelSize: 10

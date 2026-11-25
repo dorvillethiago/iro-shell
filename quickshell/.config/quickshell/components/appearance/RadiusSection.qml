@@ -25,6 +25,7 @@ Column {
             font.family: root.fontFamily
             font.pixelSize: 10
             font.bold: true
+            font.letterSpacing: 0.8
             color: root.themeData.foreground_muted ?? "#888888"
 
             Behavior on color {
@@ -37,7 +38,7 @@ Column {
             anchors.verticalCenter: parent.verticalCenter
             text: root.selectedRadius + "px"
             font.family: root.fontFamily
-            font.pixelSize: 11
+            font.pixelSize: 10
             font.bold: true
             color: root.themeData.accent ?? "#90d5ff"
 
