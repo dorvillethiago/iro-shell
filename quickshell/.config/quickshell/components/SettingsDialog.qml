@@ -17,7 +17,8 @@ PanelWindow {
     property var tabs: [
         { id: "appearance", name: "Appearance", icon: "󰏘" },
         { id: "wallpaper", name: "Wallpaper", icon: "󰸉" },
-        { id: "webapps", name: "Web Apps", icon: "󰖟" }
+        { id: "webapps", name: "Web Apps", icon: "󰖟" },
+        { id: "display", name: "Display", icon: "󰍹" }
     ]
     property string currentTab: "appearance"
     readonly property int internalPad: themeData.internal_padding ?? 12
@@ -642,6 +643,41 @@ PanelWindow {
                             themeData: dialogRoot.themeData
                             fontFamily: dialogRoot.fontFamily
                             onRequestCreate: createWebAppModal.open()
+                        }
+                    }
+
+                    // =========================================================
+                    // Tab 4: Display Page Wrapper
+                    // =========================================================
+                    Item {
+                        id: displayPageWrapper
+                        anchors.fill: parent
+                        readonly property bool isCurrent: dialogRoot.currentTab === "display"
+                        visible: opacity > 0.001
+                        enabled: isCurrent
+                        opacity: isCurrent ? 1.0 : 0.0
+
+                        property real yShift: isCurrent ? 0 : 8
+                        transform: Translate { y: displayPageWrapper.yShift }
+
+                        Behavior on opacity {
+                            NumberAnimation {
+                                duration: displayPageWrapper.isCurrent ? Motion.durNormal : Motion.durFast
+                                easing.type: Motion.easeStandard
+                            }
+                        }
+                        Behavior on yShift {
+                            NumberAnimation {
+                                duration: Motion.durNormal
+                                easing.type: Motion.easeStandard
+                            }
+                        }
+
+                        DisplayPage {
+                            id: displayPage
+                            anchors.fill: parent
+                            themeData: dialogRoot.themeData
+                            fontFamily: dialogRoot.fontFamily
                         }
                     }
                 }

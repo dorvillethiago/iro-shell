@@ -1,0 +1,283 @@
+#!/usr/bin/env python3
+"""
+Display and scale management engine for Niri Wayland Compositor.
+Provides live inspection, dynamic fractional scaling, and configuration persistence in config.kdl.
+"""
+
+import sys
+import os
+import re
+import json
+import subprocess
+
+CONFIG_PATH = os.path.expanduser("~/.config/niri/config.kdl")
+DOTFILES_CONFIG_PATH = os.path.expanduser("~/dotfiles/niri/.config/niri/config.kdl")
+
+def get_config_file() -> str:
+    if os.path.exists(CONFIG_PATH):
+        return CONFIG_PATH
+    if os.path.exists(DOTFILES_CONFIG_PATH):
+        return DOTFILES_CONFIG_PATH
+    return CONFIG_PATH
+
+def run_niri_cmd(args: list[str]) -> str:
+    try:
+        res = subprocess.check_output(["niri", "msg"] + args, stderr=subprocess.PIPE)
+        return res.decode("utf-8").strip()
+    except subprocess.CalledProcessError as e:
+        sys.stderr.write(f"Error running niri msg {' '.join(args)}: {e}\n")
+        return ""
+    except FileNotFoundError:
+        sys.stderr.write("niri executable not found\n")
+        return ""
+
+def list_outputs() -> list[dict]:
+    raw_outs = run_niri_cmd(["-j", "outputs"])
+    if not raw_outs:
+        return []
+    try:
+        outs = json.loads(raw_outs)
+    except Exception:
+        return []
+
+    raw_foc = run_niri_cmd(["-j", "focused-output"])
+    foc_name = ""
+    if raw_foc:
+        try:
+            foc_name = json.loads(raw_foc).get("name", "")
+        except Exception:
+            pass
+
+    displays = []
+    for name, info in outs.items():
+        modes = info.get("modes", [])
+        cur_idx = info.get("current_mode", 0)
+        mode = modes[cur_idx] if modes and cur_idx < len(modes) else {}
+        logical = info.get("logical", {})
+        phys = info.get("physical_size", [0, 0])
+
+        w = mode.get("width", 0)
+        h = mode.get("height", 0)
+        hz = round(mode.get("refresh_rate", 0) / 1000.0, 1)
+        scale = round(float(logical.get("scale", 1.0)), 2)
+
+        make = info.get("make", "").strip()
+        model = info.get("model", "").strip()
+        friendly_name = f"{make} {model}".strip() or name
+
+        rec_scales = [1.0, 1.25, 1.5, 1.75, 2.0]
+
+        displays.append({
+            "name": name,
+            "make": make,
+            "model": model,
+            "friendly_name": friendly_name,
+            "is_focused": name == foc_name,
+            "width": w,
+            "height": h,
+            "refresh_rate": hz,
+            "scale": scale,
+            "scale_pct": int(round(scale * 100)),
+            "logical_width": logical.get("width", 0),
+            "logical_height": logical.get("height", 0),
+            "x": logical.get("x", 0),
+            "y": logical.get("y", 0),
+            "transform": logical.get("transform", "Normal"),
+            "vrr_supported": info.get("vrr_supported", False),
+            "vrr_enabled": info.get("vrr_enabled", False),
+            "physical_width_mm": phys[0] if len(phys) > 0 else 0,
+            "physical_height_mm": phys[1] if len(phys) > 1 else 0,
+            "available_scales": rec_scales
+        })
+
+    # Sort focused first, then alphabetical by name
+    displays.sort(key=lambda d: (not d["is_focused"], d["name"]))
+    return displays
+
+def update_kdl_output_scale(content: str, name: str, scale: float, physical_h: int = 0) -> str:
+    formatted_scale = f"{scale:.2f}" if scale % 1 != 0 else f"{scale:.1f}"
+
+    pattern_with_scale = rf'(output\s+"{re.escape(name)}"\s*\{{[^}}]*?scale\s+)[0-9.]+'
+    if re.search(pattern_with_scale, content, re.DOTALL):
+        content = re.sub(pattern_with_scale, rf"\g<1>{formatted_scale}", content, flags=re.DOTALL)
+    else:
+        pattern_no_scale = rf'(output\s+"{re.escape(name)}"\s*\{{)'
+        if re.search(pattern_no_scale, content):
+            content = re.sub(pattern_no_scale, rf"\g<1>\n    scale {formatted_scale}", content)
+        else:
+            content += f'\noutput "{name}" {{\n    scale {formatted_scale}\n}}\n'
+
+    # If DP-2 scale changed, adjust HDMI-A-1 y position
+    if name == "DP-2":
+        ref_h = physical_h if physical_h > 0 else 2160
+        new_y = round(ref_h / scale)
+        hp = r'(output\s+"HDMI-A-1"\s*\{[^}]*?position\s+x=0\s+y=)[0-9]+'
+        if re.search(hp, content, re.DOTALL):
+            content = re.sub(hp, rf"\g<1>{new_y}", content, flags=re.DOTALL)
+
+    return content
+
+def update_kdl_output_position(content: str, name: str, x: int, y: int) -> str:
+    pattern_with_pos = rf'(output\s+"{re.escape(name)}"\s*\{{[^}}]*?position\s+x=)[-0-9]+(\s+y=)[-0-9]+'
+    if re.search(pattern_with_pos, content, re.DOTALL):
+        content = re.sub(pattern_with_pos, rf"\g<1>{x}\g<2>{y}", content, flags=re.DOTALL)
+    else:
+        pattern_no_pos = rf'(output\s+"{re.escape(name)}"\s*\{{)'
+        if re.search(pattern_no_pos, content):
+            content = re.sub(pattern_no_pos, rf"\g<1>\n    position x={x} y={y}", content)
+        else:
+            content += f'\noutput "{name}" {{\n    position x={x} y={y}\n}}\n'
+    return content
+
+def apply_config(scales: list[dict] = None, positions: list[dict] = None) -> dict:
+    displays = list_outputs()
+    disp_map = {d["name"]: d for d in displays}
+
+    scales = scales or []
+    positions = positions or []
+
+    # 1. Apply live in Niri
+    applied_scales = []
+    for s in scales:
+        name = s.get("name")
+        scale_val = s.get("scale")
+        if name and scale_val is not None:
+            try:
+                scale = round(float(scale_val), 2)
+                if 0.5 <= scale <= 3.0:
+                    run_niri_cmd(["output", name, "scale", str(scale)])
+                    applied_scales.append((name, scale))
+            except (ValueError, TypeError):
+                pass
+
+    applied_positions = []
+    for p in positions:
+        name = p.get("name")
+        x = p.get("x")
+        y = p.get("y")
+        if name and x is not None and y is not None:
+            try:
+                ix = int(round(float(x)))
+                iy = int(round(float(y)))
+                run_niri_cmd(["output", name, "position", "set", str(ix), str(iy)])
+                applied_positions.append((name, ix, iy))
+            except (ValueError, TypeError):
+                pass
+
+    # If DP-2 scale changed AND HDMI-A-1 position was NOT explicitly specified, auto-adjust HDMI-A-1
+    explicit_hdmi_pos = any(p[0] == "HDMI-A-1" for p in applied_positions)
+    dp2_scale_item = next((s for s in applied_scales if s[0] == "DP-2"), None)
+    if dp2_scale_item and not explicit_hdmi_pos:
+        target = disp_map.get("DP-2")
+        phys_h = target["height"] if target else 2160
+        new_y = round(phys_h / dp2_scale_item[1])
+        run_niri_cmd(["output", "HDMI-A-1", "position", "set", "0", str(new_y)])
+        applied_positions.append(("HDMI-A-1", 0, new_y))
+
+    # 2. Persist in config.kdl
+    config_file = get_config_file()
+    try:
+        if os.path.exists(config_file):
+            with open(config_file, "r", encoding="utf-8") as f:
+                content = f.read()
+            for name, scale in applied_scales:
+                target = disp_map.get(name)
+                phys_h = target["height"] if target else 2160
+                content = update_kdl_output_scale(content, name, scale, phys_h)
+            for name, x, y in applied_positions:
+                content = update_kdl_output_position(content, name, x, y)
+            with open(config_file, "w", encoding="utf-8") as f:
+                f.write(content)
+
+            # 3. Trigger reload so niri stays in sync
+            run_niri_cmd(["action", "load-config-file"])
+    except Exception as e:
+        return {
+            "success": True,
+            "scales": applied_scales,
+            "positions": applied_positions,
+            "warning": f"Applied live, but failed to persist: {e}"
+        }
+
+    return {
+        "success": True,
+        "scales": [{"name": n, "scale": s} for n, s in applied_scales],
+        "positions": [{"name": n, "x": x, "y": y} for n, x, y in applied_positions]
+    }
+
+def set_scales(pairs: list[tuple[str, float]]) -> dict:
+    scales = [{"name": name, "scale": val} for name, val in pairs]
+    return apply_config(scales=scales)
+
+def set_scale(name: str, scale_val: float) -> dict:
+    res = set_scales([(name, scale_val)])
+    if res.get("success") and "scales" in res and len(res["scales"]) > 0:
+        return {"success": True, "name": res["scales"][0]["name"], "scale": res["scales"][0]["scale"]}
+    return res
+
+def set_position(name: str, x: int, y: int) -> dict:
+    res = apply_config(positions=[{"name": name, "x": x, "y": y}])
+    if res.get("success") and "positions" in res and len(res["positions"]) > 0:
+        return {"success": True, "name": res["positions"][0]["name"], "x": res["positions"][0]["x"], "y": res["positions"][0]["y"]}
+    return res
+
+def main():
+    if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help", "help"):
+        print("Usage: display <command> [args...]")
+        print("Commands:")
+        print("  list                                List connected displays (JSON)")
+        print("  set-scale <name> <scale>            Set single display scale live and persist")
+        print("  set-scales <name> <scale> [...]     Set multiple display scales live and persist")
+        print("  set-position <name> <x> <y>         Set display logical position and persist")
+        print("  apply '<json>'                      Apply scales and positions from JSON object")
+        sys.exit(0)
+
+    cmd = sys.argv[1]
+
+    if cmd == "list":
+        outs = list_outputs()
+        print(json.dumps(outs, indent=2))
+    elif cmd in ("set-scale", "set-scales"):
+        args = sys.argv[2:]
+        if len(args) < 2 or len(args) % 2 != 0:
+            print(json.dumps({"success": False, "error": "Usage: display set-scales <name> <scale> ..."}))
+            sys.exit(1)
+        pairs = []
+        for i in range(0, len(args), 2):
+            try:
+                pairs.append((args[i], float(args[i+1])))
+            except ValueError:
+                print(json.dumps({"success": False, "error": f"Invalid scale: {args[i+1]} for {args[i]}"}))
+                sys.exit(1)
+        res = set_scales(pairs)
+        print(json.dumps(res, indent=2))
+    elif cmd == "set-position":
+        if len(sys.argv) < 5:
+            print(json.dumps({"success": False, "error": "Usage: display set-position <output> <x> <y>"}))
+            sys.exit(1)
+        name = sys.argv[2]
+        try:
+            x = int(float(sys.argv[3]))
+            y = int(float(sys.argv[4]))
+        except ValueError:
+            print(json.dumps({"success": False, "error": f"Invalid position coordinates: {sys.argv[3]} {sys.argv[4]}"}))
+            sys.exit(1)
+        res = set_position(name, x, y)
+        print(json.dumps(res, indent=2))
+    elif cmd == "apply":
+        if len(sys.argv) < 3:
+            print(json.dumps({"success": False, "error": "Usage: display apply '<json>'"}))
+            sys.exit(1)
+        try:
+            payload = json.loads(sys.argv[2])
+        except Exception as e:
+            print(json.dumps({"success": False, "error": f"Invalid JSON payload: {e}"}))
+            sys.exit(1)
+        res = apply_config(scales=payload.get("scales", []), positions=payload.get("positions", []))
+        print(json.dumps(res, indent=2))
+    else:
+        print(json.dumps({"success": False, "error": f"Unknown command: {cmd}"}))
+        sys.exit(1)
+
+if __name__ == "__main__":
+    main()

@@ -100,14 +100,14 @@ input {
 // - At scale 1.50 (150%): DP-2 is 2560x1440 -> HDMI-A-1 aligned at x=0, y=1440
 output "DP-2" {
     mode "3840x2160@60.000"
-    scale 1.50
+    scale 1.75
     position x=0 y=0
 }
 
 output "HDMI-A-1" {
     mode "2560x1080"
     scale 1.0
-    position x=0 y=1440
+    position x=0 y=1234
 }
 
 // Settings that influence how windows are positioned and sized.
