@@ -4,7 +4,7 @@
 // https://niri-wm.github.io/niri/Configuration:-Introduction
 
 // Import dynamic generated colors from cache
-include "/home/dorville/.cache/theme/niri.kdl"
+include "~/.cache/theme/niri.kdl"
 
 // Environment variables for Wayland & Qt/GTK integration.
 environment {
@@ -94,21 +94,10 @@ input {
 // Find more information on the wiki:
 // https://niri-wm.github.io/niri/Configuration:-Outputs
 // Remember to uncomment the node by removing "/-"!
-// Output configuration: 4K TV above Ultrawide
-// Note: Output positions use logical (scaled) pixels.
-// - At scale 1.25 (125%): DP-2 is 3072x1728 -> HDMI-A-1 centered at x=256, y=1728
-// - At scale 1.50 (150%): DP-2 is 2560x1440 -> HDMI-A-1 aligned at x=0, y=1440
-output "DP-2" {
-    mode "3840x2160@60.000"
-    scale 1.75
-    position x=0 y=0
-}
-
-output "HDMI-A-1" {
-    mode "2560x1080"
-    scale 1.0
-    position x=0 y=1234
-}
+// Monitors are machine-specific, so none are configured here: niri arranges
+// connected outputs automatically. Per-machine output blocks (scale, position,
+// mode) live in local.kdl next to this file, which is not tracked by git and is
+// written by the Display page in Settings (or the `display` command).
 
 // Settings that influence how windows are positioned and sized.
 // Find more information on the wiki:
@@ -173,7 +162,7 @@ layout {
 // spawn-at-startup "waybar"
 
 // Wallpaper daemon (swww with smooth transition animations & active wallpaper state)
-spawn-at-startup "/home/dorville/dotfiles/theme/wallpaper.py" "--start"
+spawn-sh-at-startup "$HOME/dotfiles/theme/wallpaper.py --start"
 
 // QuickShell desktop container chassis & sidebar
 spawn-at-startup "qs"
@@ -568,3 +557,6 @@ binds {
     // moving the mouse or pressing any other key.
     Mod+Shift+P { power-off-monitors; }
 }
+
+// Machine-local overrides (monitors etc.). Must stay last so it wins.
+include "local.kdl"
