@@ -9,6 +9,8 @@ CORE_PACKAGES=(alacritty fastfetch gtk niri quickshell zsh iros)
 # Owner-only packages (claude, .zed) are deliberately never listed here.
 
 BACKUP_DIR=""
+BACKUP_MOVED=0      # files moved aside this run
+BACKUP_RELINKED=0   # hand-made links replaced this run
 # Folders other apps share. If one is a symlink to elsewhere, stow can't link
 # inside it, and moving it aside would hide every other app's files: refuse.
 SHARED_DIRS=(.config .local .local/bin .local/share)
@@ -114,6 +116,7 @@ backup_path() {
     mkdir -p "$(dirname "$BACKUP_DIR/$1")"
     mv "$HOME/$1" "$BACKUP_DIR/$1"
     printf 'moved\t%s\n' "$1" >>"$BACKUP_DIR/MANIFEST"
+    BACKUP_MOVED=$((BACKUP_MOVED + 1))
     log "backed up ~/$1 -> $BACKUP_DIR/$1"
 }
 
@@ -122,6 +125,7 @@ relink_path() {
     ensure_backup_dir
     printf 'relinked\t%s\t%s\n' "$1" "$(readlink "$HOME/$1")" >>"$BACKUP_DIR/MANIFEST"
     rm "$HOME/$1"
+    BACKUP_RELINKED=$((BACKUP_RELINKED + 1))
     log "removed hand-made link ~/$1"
 }
 
@@ -140,7 +144,12 @@ apply_links() {
             stow)   to_stow+=("$arg") ;;
         esac
     done
-    [ -n "$BACKUP_DIR" ] && ui_ok "Existing files backed up to ${BACKUP_DIR/#$HOME/~}"
+    if [ "$BACKUP_MOVED" -gt 0 ]; then
+        ui_ok "$BACKUP_MOVED file$([ "$BACKUP_MOVED" = 1 ] || echo s) backed up to $(tildify "$BACKUP_DIR")"
+    fi
+    if [ "$BACKUP_RELINKED" -gt 0 ]; then
+        ui_ok "Replaced $BACKUP_RELINKED hand-made link$([ "$BACKUP_RELINKED" = 1 ] || echo s) (recorded so 'iros uninstall' can restore them)"
+    fi
     [ "${DOTS_TEST_STOP_AFTER_BACKUP:-0}" = 1 ] && return 0
 
     for pkg in "${to_stow[@]}"; do

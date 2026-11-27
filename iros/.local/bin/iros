@@ -144,7 +144,7 @@ restore_manifest() {
     while IFS=$'\t' read -r kind rel old; do
         [ -n "$rel" ] || continue
         if [ -e "$HOME/$rel" ] || [ -L "$HOME/$rel" ]; then
-            ui_warn "~/$rel exists already; left the backup in ${dir/#$HOME/~}"; continue
+            ui_warn "~/$rel exists already; left the backup in $(tildify "$dir")"; continue
         fi
         mkdir -p "$(dirname "$HOME/$rel")"
         case "$kind" in

@@ -101,4 +101,14 @@ test_symlinked_shared_dir_blocks_instead_of_moving() {
     assert_status "$rc" 1; [ -L "$HOME/.config" ] || _fail ".config was moved by apply"
     assert_no_file "$HOME/.dotfiles-backup"
 }
+test_relink_only_does_not_claim_backups() {
+    setup; mkdir -p "$HOME/.config"; ln -s "$DOTFILES_DIR/quickshell/.config/quickshell" "$HOME/.config/quickshell"
+    local out; out="$(apply_links 2>&1)"
+    assert_not_contains "$out" "backed up"; assert_contains "$out" "Replaced 1 hand-made link"
+}
+test_backup_message_uses_tilde_path() {
+    setup; echo mine > "$HOME/.zshrc"
+    local out; out="$(apply_links 2>&1)"
+    assert_contains "$out" "1 file backed up to ~/.dotfiles-backup/"; assert_not_contains "$out" "$HOME/.dotfiles-backup"
+}
 run_tests

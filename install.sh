@@ -149,6 +149,6 @@ log "install finished"
 
 ui_header "All set"
 ui_ok "Iro Shell is installed."
-[ -n "${BACKUP_DIR:-}" ] && ui_info "Files that were in the way are in ${BACKUP_DIR/#$HOME/~}."
+if [ "${BACKUP_MOVED:-0}" -gt 0 ]; then ui_info "Files that were in the way are in $(tildify "$BACKUP_DIR")."; fi
 ui_info "Next: log out, pick ${UI_BOLD}Niri${UI_RESET} at your login screen, and log in."
 ui_info "Press Super+Shift+/ for the keyboard shortcuts. Run 'iros doctor' anytime to check the setup."

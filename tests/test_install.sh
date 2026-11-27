@@ -74,4 +74,12 @@ test_sudo_run_says_dont_use_sudo() {
     setup; local out; out="$(DOTS_EUID=0 HOME=/root bash "$DOTFILES_DIR/install.sh" 2>&1)"; assert_status $? 1
     assert_contains "$out" "without sudo"; assert_not_contains "$out" "must live at"
 }
+test_final_screen_only_mentions_backups_when_files_moved() {
+    setup; mkdir -p "$HOME/.config"; ln -s "$DOTFILES_DIR/quickshell/.config/quickshell" "$HOME/.config/quickshell"
+    local out; out="$(run_install --yes --accept-system)"; assert_status $? 0 "$out"
+    assert_not_contains "$out" "in the way"
+    setup; echo mine > "$HOME/.zshrc"
+    out="$(run_install --yes --accept-system)"; assert_status $? 0 "$out"
+    assert_contains "$out" "in the way are in ~/.dotfiles-backup/"
+}
 run_tests

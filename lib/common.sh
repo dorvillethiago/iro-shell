@@ -21,6 +21,15 @@ CURRENT_STEP=""
 
 # ---------------------------------------------------------------- logging
 
+# tildify PATH: show $HOME as ~ (bash would expand a literal ~ in ${x/#$HOME/~}).
+tildify() {
+    case "$1" in
+        "$HOME")   printf '~' ;;
+        "$HOME"/*) printf '~/%s' "${1#"$HOME"/}" ;;
+        *)         printf '%s' "$1" ;;
+    esac
+}
+
 log() {
     mkdir -p "$(dirname "$DOTS_LOG")"
     printf '[%s] %s\n' "$(date '+%F %T')" "$*" >>"$DOTS_LOG"
