@@ -71,7 +71,7 @@ flowchart LR
 
 ### Two-layer registry (zero git pollution)
 
-Following [agent-rules.md](file:///home/dorville/dotfiles/docs/agent-rules.md#2-zero-runtime-git-pollution-git-working-tree-hygiene), the script **never writes into the repo**:
+Following [agent-rules.md](agent-rules.md#2-zero-runtime-git-pollution-git-working-tree-hygiene), the script **never writes into the repo**:
 
 | File | Tracked | Written by | Purpose |
 | :--- | :---: | :--- | :--- |
@@ -223,7 +223,7 @@ webapp list --json
 
 - Read it with a `Process` + `StdioCollector`, `JSON.parse` the output.
 - Launch or focus with `Process { command: ["webapp", "open", name] }`.
-- `running` is a snapshot. To keep it live, re-run `list` on Niri's `WindowOpenedOrChanged` / `WindowClosed` events instead of polling (see [agent-rules.md §5](file:///home/dorville/dotfiles/docs/agent-rules.md#5-wayland--quickshell-process-management)).
+- `running` is a snapshot. To keep it live, re-run `list` on Niri's `WindowOpenedOrChanged` / `WindowClosed` events instead of polling (see [agent-rules.md §5](agent-rules.md#5-wayland--quickshell-process-management)).
 
 ---
 

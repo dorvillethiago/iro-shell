@@ -40,7 +40,7 @@ This document outlines the strict operational rules and conventions for AI agent
   3. Or use a wrapper script that passes the cache file via CLI flags (e.g., `~/.local/bin/fastfetch`).
 
 > [!NOTE]
-> **Accepted exception:** `claude/.claude/settings.json` is stowed as a symlink into `~/.claude/`, and Claude Code may write to it (e.g. `/model`). Diffs there are expected; the user reviews and commits or discards them. Don't "fix" this with a merge script or generated file. See [claude.md](file:///home/dorville/dotfiles/docs/claude.md).
+> **Accepted exception:** `claude/.claude/settings.json` is stowed as a symlink into `~/.claude/`, and Claude Code may write to it (e.g. `/model`). Diffs there are expected; the user reviews and commits or discards them. Don't "fix" this with a merge script or generated file. See [claude.md](claude.md).
 
 ### What Broke in the Past (The Anti-Patterns):
 | Past Bug | Why It Failed | Correct Solution |
