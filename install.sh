@@ -1,0 +1,145 @@
+#!/usr/bin/env bash
+# Installer for these dotfiles (Niri + QuickShell desktop on Fedora).
+# Safe to re-run: every step checks what's already done and skips it.
+# Usage: ./install.sh [--dry-run] [--yes] [--accept-system] [--reconfigure] [--help]
+set -Eeuo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+export DOTFILES_DIR="${DOTFILES_DIR:-$SCRIPT_DIR}"
+
+usage() {
+    cat <<'EOF'
+Usage: ./install.sh [options]
+
+  --dry-run         Show what would change, then stop. Changes nothing.
+  --yes             Don't ask; reuse earlier answers, defaults for the rest.
+                    Never agrees to a new system-wide change on its own.
+  --accept-system   Agree to system-wide changes (COPR repos, login shell)
+                    without asking. Use with --yes for unattended installs.
+  --reconfigure     Forget earlier answers and ask again.
+  --help            Show this help.
+
+Exit codes: 0 done (or nothing to do), 1 failed, 3 needs your consent.
+EOF
+}
+
+RECONFIGURE=0
+for arg in "$@"; do
+    case "$arg" in
+        --dry-run)       export DOTS_DRY_RUN=1 ;;
+        --yes|-y)        export DOTS_ASSUME_DEFAULTS=1 ;;
+        --accept-system) export DOTS_ACCEPT_SYSTEM=1 ;;
+        --reconfigure)   RECONFIGURE=1 ;;
+        --help|-h)       usage; exit 0 ;;
+        *) echo "Unknown option: $arg" >&2; usage >&2; exit 1 ;;
+    esac
+done
+
+# A dry run must not touch anything, including saved answers and the log.
+if [ "${DOTS_DRY_RUN:-0}" = 1 ]; then
+    real_state="${DOTS_STATE_DIR:-$HOME/.config/dotfiles}"
+    DOTS_STATE_DIR="$(mktemp -d)"; export DOTS_STATE_DIR
+    [ -f "$real_state/choices" ] && cp "$real_state/choices" "$DOTS_STATE_DIR/"
+    DOTS_LOG="$DOTS_STATE_DIR/install.log"; export DOTS_LOG
+fi
+
+# shellcheck source=lib/ui.sh
+source "$DOTFILES_DIR/lib/ui.sh"
+# shellcheck source=lib/common.sh
+source "$DOTFILES_DIR/lib/common.sh"
+for step_file in "$DOTFILES_DIR"/lib/steps/*.sh; do
+    # shellcheck disable=SC1090
+    source "$step_file"
+done
+
+STEPS=(repos packages binaries fonts links configure optional shell)
+declare -A STEP_TITLES=(
+    [repos]="Repositories" [packages]="Packages" [binaries]="Extra tools" [fonts]="Fonts"
+    [links]="Config files" [configure]="First-run setup" [optional]="Extras" [shell]="Shell"
+)
+
+trap 'on_error $?' ERR
+
+ui_header "Niri + QuickShell desktop installer"
+ui_info "Sets up this desktop on Fedora. Nothing changes until you confirm the summary."
+
+if [ "$DOTFILES_DIR" != "$HOME/dotfiles" ]; then
+    ui_error "This repo must live at ~/dotfiles (found it at $DOTFILES_DIR); parts of the desktop look for it there."
+    exit 1
+fi
+
+preflight || exit 1
+
+if [ "$RECONFIGURE" = 1 ] && [ -f "$DOTS_CHOICES" ]; then
+    stowed="$(choices_get stowed)"
+    rm -f "$DOTS_CHOICES"
+    [ -n "$stowed" ] && choices_set stowed "$stowed"
+fi
+
+# ---------------------------------------------------------------- plan
+CURRENT_STEP=choose
+choose_optional
+for step in "${STEPS[@]}"; do
+    CURRENT_STEP="$step"
+    "plan_$step" || exit 1
+done
+
+if [ ${#PENDING_CONSENT[@]} -gt 0 ]; then
+    ui_header "Needs your consent"
+    ui_info "These change your system as a whole, and --yes alone never agrees to them:"
+    for key in "${PENDING_CONSENT[@]}"; do ui_info "  • $key"; done
+    ui_info "Re-run without --yes to be asked, or add --accept-system to agree to all of them."
+    exit 3
+fi
+
+if [ ${#PLAN[@]} -eq 0 ]; then
+    ui_header "Nothing to do"
+    ui_ok "Everything is already set up."
+    exit 0
+fi
+
+ui_header "Here's what will happen"
+for step in "${STEPS[@]}"; do
+    lines=()
+    for entry in "${PLAN[@]}"; do
+        [ "${entry%%$'\t'*}" = "$step" ] && lines+=("${entry#*$'\t'}")
+    done
+    [ ${#lines[@]} -eq 0 ] && continue
+    printf '\n  %s%s%s\n' "$UI_BOLD" "${STEP_TITLES[$step]}" "$UI_RESET"
+    for l in "${lines[@]}"; do ui_info "  • $l"; done
+done
+n_links=0; n_backups=0
+for entry in "${PLAN[@]}"; do
+    case "${entry#*$'\t'}" in "link "*) n_links=$((n_links + 1)) ;; "back up "*) n_backups=$((n_backups + 1)) ;; esac
+done
+echo
+ui_dim "${#PLAN[@]} changes · $n_links config packages linked · $n_backups existing files backed up first"
+
+if [ "${DOTS_DRY_RUN:-0}" = 1 ]; then
+    echo; ui_info "Dry run: nothing was changed."
+    exit 0
+fi
+
+if [ "${DOTS_ASSUME_DEFAULTS:-0}" != 1 ]; then
+    echo
+    if ! ui_confirm "Go ahead?" y; then
+        ui_info "Nothing was changed."
+        exit 0
+    fi
+fi
+
+# ---------------------------------------------------------------- apply
+log "install started (flags: $*)"
+for step in "${STEPS[@]}"; do
+    CURRENT_STEP="$step"
+    ui_header "${STEP_TITLES[$step]}"
+    "apply_$step"
+    ui_ok "Done"
+done
+log "install finished"
+
+ui_header "All set"
+ui_ok "Your desktop is installed."
+[ -n "${BACKUP_DIR:-}" ] && ui_info "Files that were in the way are in ${BACKUP_DIR/#$HOME/~}."
+ui_info "Next: log out, pick ${UI_BOLD}Niri${UI_RESET} at your login screen, and log in."
+ui_info "Press Super+Shift+/ for the keyboard shortcuts. Run 'dots doctor' anytime to check the setup."

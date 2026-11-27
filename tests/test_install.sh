@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+source "$(dirname "$0")/lib.sh"
+
+setup() {
+    export HOME; HOME="$(mk_home)"
+    with_stubs
+    export DOTFILES_DIR="$HOME/dotfiles"; mkdir -p "$DOTFILES_DIR"
+    (cd "$REPO_DIR" && tar --exclude=.git --exclude=.superpowers --exclude=__pycache__ -cf - .) | tar -C "$DOTFILES_DIR" -xf -
+    local osr; osr="$(mktemp)"; printf 'ID=fedora\nVERSION_ID=45\n' > "$osr"
+    export DOTS_OS_RELEASE="$osr" DOTS_OSTREE_MARKER="$HOME/none" DOTS_EUID=1000
+    export DOTS_TTY; DOTS_TTY="$(mktemp)"
+    export STUB_COPR_ENABLED; STUB_COPR_ENABLED="$(mktemp)"
+    export STUB_FONTS="x: JetBrainsMono Nerd Font:style=Regular"
+    export STUB_LOGIN_SHELL=/bin/bash
+    unset DOTS_ASSUME_DEFAULTS DOTS_ACCEPT_SYSTEM DOTS_DRY_RUN DOTS_LOG DOTS_STATE_DIR
+}
+run_install() { bash "$DOTFILES_DIR/install.sh" "$@" 2>&1; }
+snapshot() { find "$HOME" -path "$DOTFILES_DIR" -prune -o -print | sort; }
+
+test_dry_run_changes_nothing() {
+    setup; local before; before="$(snapshot)"
+    local out; out="$(run_install --dry-run --yes --accept-system)"; assert_status $? 0
+    assert_contains "$out" "packages"; assert_contains "$out" "link zsh"
+    assert_eq "$(snapshot)" "$before" "dry run modified HOME"
+    assert_not_contains "$(cat "$STUB_LOG")" "dnf install"
+}
+test_full_run_then_nothing_to_do() {
+    setup; local out
+    out="$(run_install --yes --accept-system)"; assert_status $? 0 "first run failed: $out"
+    assert_link "$HOME/.zshrc" "dotfiles/zsh/.zshrc"
+    assert_file "$HOME/.config/niri/local.kdl"; assert_file "$HOME/.config/dotfiles/choices"
+    assert_contains "$out" "log out, pick"
+    read_pkgs() { sed -e 's/#.*//' -e '/^[[:space:]]*$/d' -e 's/[[:space:]]*$//' "$DOTFILES_DIR/packages/fedora.txt"; }
+    read_pkgs > "$STUB_RPM_INSTALLED"
+    printf 'copr.fedorainfracloud.org/%s\n' lionheartp/Hyprland alebastr/sway-extras > "$STUB_COPR_ENABLED"
+    export STUB_LOGIN_SHELL=/usr/bin/zsh
+    out="$(run_install --yes)"; assert_status $? 0 "second run failed: $out"
+    assert_contains "$out" "Nothing to do"
+}
+test_yes_alone_lists_pending_consent() {
+    setup; local out; out="$(run_install --yes)"; assert_status $? 3
+    assert_contains "$out" "copr_repos"; assert_contains "$out" "chsh_zsh"; assert_contains "$out" "--accept-system"
+    assert_no_file "$HOME/.zshrc"
+}
+test_no_tty_without_yes_refuses() {
+    setup; DOTS_TTY="$HOME/no-tty"; local out; out="$(run_install)"; assert_status $? 1
+    assert_contains "$out" "--yes"
+}
+test_dnf_failure_reports_step_and_links_nothing() {
+    setup; export STUB_DNF_EXIT=1; local out; out="$(run_install --yes --accept-system)"; assert_status $? 1
+    assert_contains "$out" "failed"; assert_contains "$out" "install.log"
+    assert_no_file "$HOME/.zshrc"
+}
+test_interactive_decline_plan_aborts_cleanly() {
+    setup; printf '\ny\ny\nn\n' > "$DOTS_TTY"   # extras: none; coprs: yes; zsh: yes; go ahead: no
+    local out; out="$(run_install)"; assert_status $? 0 "$out"
+    assert_contains "$out" "Nothing was changed"; assert_no_file "$HOME/.zshrc"
+}
+test_must_live_in_home_dotfiles() {
+    setup; mv "$DOTFILES_DIR" "$HOME/elsewhere"
+    local out; out="$(DOTFILES_DIR="$HOME/elsewhere" bash "$HOME/elsewhere/install.sh" --yes 2>&1)"; assert_status $? 1
+    assert_contains "$out" "~/dotfiles"
+}
+run_tests
