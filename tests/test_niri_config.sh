@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The shipped niri config has no machine-specific values and validates.
 set -u
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 cfg=niri/.config/niri/config.kdl
 fail=0
 check() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fail=1; fi; }

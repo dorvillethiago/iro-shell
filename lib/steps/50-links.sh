@@ -5,7 +5,7 @@
 # (which stow refuses to adopt) are replaced by stow-owned ones.
 
 CORE_PACKAGES=(alacritty fastfetch gtk niri quickshell zsh dots)
-OPTIONAL_PACKAGES=(webapps)      # stowed with --no-folding when chosen
+# Optional: webapps (stowed with --no-folding when the user picks web apps).
 # Owner-only packages (claude, .zed) are deliberately never listed here.
 
 BACKUP_DIR=""
@@ -68,8 +68,9 @@ link_actions() {
                    if [ -z "${seen[$c]:-}" ]; then seen[$c]=1; printf '%s\t%s\n' "${c%%:*}" "${c#*:}"; fi ;;
             esac
         done < <(package_files "$pkg")
-        [ $needs = 1 ] && printf 'stow\t%s\n' "$pkg"
+        if [ $needs = 1 ]; then printf 'stow\t%s\n' "$pkg"; fi
     done < <(selected_packages)
+    return 0
 }
 
 plan_links() {

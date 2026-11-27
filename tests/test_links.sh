@@ -8,6 +8,7 @@ setup() {
     local p; for p in alacritty fastfetch gtk niri quickshell zsh dots webapps claude; do
         [ -d "$REPO_DIR/$p" ] && cp -r "$REPO_DIR/$p" "$DOTFILES_DIR/"
     done
+    rm -f "$DOTFILES_DIR/niri/.config/niri/local.kdl" "$DOTFILES_DIR/gtk/.config/gtk-3.0/bookmarks"   # git-ignored, machine-local
     mkdir -p "$DOTFILES_DIR/dots/.local/bin"; [ -f "$DOTFILES_DIR/dots/.local/bin/dots" ] || printf '#!/bin/sh\n' > "$DOTFILES_DIR/dots/.local/bin/dots"
     source "$REPO_DIR/lib/ui.sh"; source "$REPO_DIR/lib/common.sh"; source "$REPO_DIR/lib/steps/50-links.sh"
 }
@@ -73,5 +74,10 @@ test_webapps_linked_unfolded_when_chosen() {
     assert_link "$HOME/.local/bin/webapp" "dotfiles/webapps"
     [ ! -L "$HOME/.config/webapps" ] || _fail "webapps dir should not be folded"
     assert_contains "$(choices_get stowed)" "webapps"
+}
+test_planning_when_linked_does_not_trip_err_trap() {
+    setup; apply_links >/dev/null 2>&1
+    local out; out="$(set -Eeuo pipefail; trap 'echo ERR-TRAP-FIRED' ERR; PLAN=(); plan_links; echo "plan=${#PLAN[@]}")"
+    assert_not_contains "$out" "ERR-TRAP-FIRED"; assert_contains "$out" "plan=0"
 }
 run_tests

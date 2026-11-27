@@ -20,6 +20,14 @@ test_preflight_refuses_non_fedora() {
     setup; printf 'ID=ubuntu\n' > "$DOTS_OS_RELEASE"
     local out; out="$(preflight 2>&1)"; assert_status $? 1; assert_contains "$out" "Fedora only"
 }
+test_preflight_refuses_old_fedora() {
+    setup; printf 'ID=fedora\nVERSION_ID=43\n' > "$DOTS_OS_RELEASE"
+    local out; out="$(preflight 2>&1)"; assert_status $? 1; assert_contains "$out" "Fedora 44"
+}
+test_preflight_accepts_rawhide() {
+    setup; printf 'ID=fedora\nVERSION_ID=46\nREDHAT_SUPPORT_PRODUCT_VERSION=rawhide\n' > "$DOTS_OS_RELEASE"
+    preflight >/dev/null 2>&1; assert_status $? 0
+}
 test_preflight_refuses_atomic() {
     setup; touch "$DOTS_OSTREE_MARKER"
     local out; out="$(preflight 2>&1)"; assert_status $? 1; assert_contains "$out" "Atomic"

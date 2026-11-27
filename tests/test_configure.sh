@@ -9,6 +9,7 @@ setup() {
     cp "$REPO_DIR/theme/default-wallpaper.png" "$DOTFILES_DIR/theme/"
     printf 'import os\nd=os.path.expanduser("~/.cache/theme"); os.makedirs(d, exist_ok=True)\nopen(os.path.join(d,"niri.kdl"),"w").write("layout {}\\n")\n' > "$DOTFILES_DIR/theme/apply.py"
     source "$REPO_DIR/lib/ui.sh"; source "$REPO_DIR/lib/common.sh"
+    # shellcheck disable=SC1090
     for f in "$REPO_DIR"/lib/steps/6*.sh "$REPO_DIR"/lib/steps/7*.sh "$REPO_DIR"/lib/steps/8*.sh; do source "$f"; done
 }
 

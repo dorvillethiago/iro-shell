@@ -4,7 +4,7 @@
 # fails that test only.
 set -u
 TESTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_DIR="$(dirname "$TESTS_DIR")"
+export REPO_DIR; REPO_DIR="$(dirname "$TESTS_DIR")"
 
 _fail() { printf '    assertion failed: %s\n' "$*" >&2; exit 1; }
 assert_eq()       { [ "$1" = "$2" ] || _fail "${3:-expected [$2], got [$1]}"; }

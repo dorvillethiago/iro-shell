@@ -5,7 +5,7 @@ setup() {
     export HOME; HOME="$(mk_home)"
     with_stubs
     export DOTFILES_DIR="$HOME/dotfiles"; mkdir -p "$DOTFILES_DIR"
-    (cd "$REPO_DIR" && tar --exclude=.git --exclude=.superpowers --exclude=__pycache__ -cf - .) | tar -C "$DOTFILES_DIR" -xf -
+    (cd "$REPO_DIR" && tar --exclude-vcs-ignores --exclude=.git --exclude=.superpowers --exclude=__pycache__ -cf - .) | tar -C "$DOTFILES_DIR" -xf -
     local osr; osr="$(mktemp)"; printf 'ID=fedora\nVERSION_ID=45\n' > "$osr"
     export DOTS_OS_RELEASE="$osr" DOTS_OSTREE_MARKER="$HOME/none" DOTS_EUID=1000
     export DOTS_TTY; DOTS_TTY="$(mktemp)"
@@ -32,10 +32,10 @@ test_full_run_then_nothing_to_do() {
     assert_contains "$out" "log out, pick"
     read_pkgs() { sed -e 's/#.*//' -e '/^[[:space:]]*$/d' -e 's/[[:space:]]*$//' "$DOTFILES_DIR/packages/fedora.txt"; }
     read_pkgs > "$STUB_RPM_INSTALLED"
-    printf 'copr.fedorainfracloud.org/%s\n' lionheartp/Hyprland alebastr/sway-extras > "$STUB_COPR_ENABLED"
+    printf 'copr.fedorainfracloud.org/%s\n' lionheartp/Hyprland > "$STUB_COPR_ENABLED"
     export STUB_LOGIN_SHELL=/usr/bin/zsh
     out="$(run_install --yes)"; assert_status $? 0 "second run failed: $out"
-    assert_contains "$out" "Nothing to do"
+    assert_contains "$out" "Nothing to do"; assert_not_contains "$out" "failed"
 }
 test_yes_alone_lists_pending_consent() {
     setup; local out; out="$(run_install --yes)"; assert_status $? 3

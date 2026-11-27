@@ -10,6 +10,7 @@ DOTS_LOG="${DOTS_LOG:-$HOME/.cache/dotfiles/install.log}"
 DOTS_OS_RELEASE="${DOTS_OS_RELEASE:-/etc/os-release}"
 DOTS_OSTREE_MARKER="${DOTS_OSTREE_MARKER:-/run/ostree-booted}"
 DOTS_EUID="${DOTS_EUID:-$EUID}"
+DOTS_MIN_FEDORA=44   # oldest release the QuickShell COPR builds for
 DOTS_ASSUME_DEFAULTS="${DOTS_ASSUME_DEFAULTS:-0}"   # --yes
 DOTS_ACCEPT_SYSTEM="${DOTS_ACCEPT_SYSTEM:-0}"       # --accept-system
 DOTS_DRY_RUN="${DOTS_DRY_RUN:-0}"                   # --dry-run
@@ -42,13 +43,20 @@ preflight() {
         ui_error "Don't run this as root. Run it as your normal user; it asks for sudo when needed."
         return 1
     fi
-    local id=""
+    local id="" version=0
     if [ -r "$DOTS_OS_RELEASE" ]; then
+        # shellcheck source=/dev/null
         id="$(. "$DOTS_OS_RELEASE" && printf '%s' "${ID:-}")"
+        # shellcheck source=/dev/null
+        version="$(. "$DOTS_OS_RELEASE" && printf '%s' "${VERSION_ID:-0}")"
     fi
     if [ "$id" != fedora ]; then
         ui_error "Fedora only for now (detected: ${id:-unknown})."
-        ui_info "Needed on other distros: niri, quickshell, alacritty, stow, swww, starship, zsh, Nerd Fonts."
+        ui_info "Needed on other distros: niri, quickshell, alacritty, stow, awww, starship, zsh, Nerd Fonts."
+        return 1
+    fi
+    if [[ "$version" =~ ^[0-9]+$ ]] && [ "$version" -lt "$DOTS_MIN_FEDORA" ]; then
+        ui_error "Needs Fedora $DOTS_MIN_FEDORA or newer (this is Fedora $version). Upgrade first: https://docs.fedoraproject.org/en-US/quick-docs/upgrading-fedora-offline/"
         return 1
     fi
     if [ -e "$DOTS_OSTREE_MARKER" ]; then
