@@ -1,0 +1,2 @@
+# "~/..." inside quotes is intentional in user-facing messages, not a path.
+disable=SC2088
