@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+echo "$(basename "$0") $*" >> "${STUB_LOG:-/dev/null}"
+if [ -n "${STUB_CURL_FILE:-}" ]; then out=""; while [ $# -gt 0 ]; do [ "$1" = -o ] && out="$2"; shift; done; if [ -n "$out" ]; then cp "$STUB_CURL_FILE" "$out"; else cat "$STUB_CURL_FILE"; fi; fi; exit "${STUB_CURL_EXIT:-0}"

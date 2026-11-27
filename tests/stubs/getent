@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+echo "$(basename "$0") $*" >> "${STUB_LOG:-/dev/null}"
+echo "${USER:-u}:x:1000:1000::${HOME}:${STUB_LOGIN_SHELL:-/bin/bash}"
