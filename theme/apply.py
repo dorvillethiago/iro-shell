@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Theme Engine for dorville's dotfiles.
+Theme engine for these dotfiles.
 Architecture: Dark Base Variant + Dynamic Accent Color.
 Generates runtime configurations into ~/.cache/theme/ without polluting git dotfiles.
 """
