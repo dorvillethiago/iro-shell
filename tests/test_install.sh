@@ -14,7 +14,7 @@ setup() {
     export STUB_LOGIN_SHELL=/bin/bash
     # Fake starship installer (curl stub serves it): creates ~/.local/bin/starship.
     export STUB_CURL_FILE; STUB_CURL_FILE="$(mktemp)"
-    printf '#!/bin/sh\nwhile [ $# -gt 0 ]; do [ "$1" = -b ] && d="$2"; shift; done\nmkdir -p "$d"; printf "#!/bin/sh\\n" > "$d/starship"; chmod +x "$d/starship"\n' > "$STUB_CURL_FILE"
+    printf '#!/bin/sh\nd=""; while [ $# -gt 0 ]; do [ "$1" = -b ] && d="$2"; shift; done\nif [ -n "$d" ]; then n=starship; else n=zed; d="$HOME/.local/bin"; fi\nmkdir -p "$d"; printf "#!/bin/sh\\n" > "$d/$n"; chmod +x "$d/$n"\n' > "$STUB_CURL_FILE"
     unset DOTS_ASSUME_DEFAULTS DOTS_ACCEPT_SYSTEM DOTS_DRY_RUN DOTS_LOG DOTS_STATE_DIR
 }
 run_install() { bash "$DOTFILES_DIR/install.sh" "$@" 2>&1; }
@@ -32,9 +32,9 @@ test_full_run_then_nothing_to_do() {
     out="$(run_install --yes --accept-system)"; assert_status $? 0 "first run failed: $out"
     assert_link "$HOME/.zshrc" "dotfiles/zsh/.zshrc"
     assert_file "$HOME/.config/niri/local.kdl"; assert_file "$HOME/.config/dotfiles/choices"
-    assert_contains "$out" "log out, pick"
+    assert_contains "$out" "Iro Shell is installed"
     read_pkgs() { sed -e 's/#.*//' -e '/^[[:space:]]*$/d' -e 's/[[:space:]]*$//' "$DOTFILES_DIR/packages/fedora.txt"; }
-    read_pkgs > "$STUB_RPM_INSTALLED"
+    { read_pkgs; echo zen-browser; } > "$STUB_RPM_INSTALLED"
     printf 'copr.fedorainfracloud.org/%s\n' lionheartp/Hyprland > "$STUB_COPR_ENABLED"
     export STUB_LOGIN_SHELL=/usr/bin/zsh
     out="$(run_install --yes)"; assert_status $? 0 "second run failed: $out"
@@ -42,7 +42,7 @@ test_full_run_then_nothing_to_do() {
 }
 test_yes_alone_lists_pending_consent() {
     setup; local out; out="$(run_install --yes)"; assert_status $? 3
-    assert_contains "$out" "copr_repos"; assert_contains "$out" "chsh_zsh"; assert_contains "$out" "--accept-system"
+    assert_contains "$out" "copr_repos"; assert_contains "$out" "copr_zen"; assert_contains "$out" "chsh_zsh"; assert_contains "$out" "--accept-system"
     assert_no_file "$HOME/.zshrc"
 }
 test_no_tty_without_yes_refuses() {
@@ -81,5 +81,15 @@ test_final_screen_only_mentions_backups_when_files_moved() {
     setup; echo mine > "$HOME/.zshrc"
     out="$(run_install --yes --accept-system)"; assert_status $? 0 "$out"
     assert_contains "$out" "in the way are in ~/.dotfiles-backup/"
+}
+test_final_screen_without_display_manager_explains_niri_session() {
+    setup; export DOTS_DM_UNIT="$HOME/no-dm"
+    local out; out="$(run_install --yes --accept-system)"; assert_status $? 0 "$out"
+    assert_contains "$out" "niri-session"; assert_not_contains "$out" "at your login screen"
+}
+test_final_screen_with_display_manager_mentions_login_screen() {
+    setup; export DOTS_DM_UNIT; DOTS_DM_UNIT="$(mktemp)"
+    local out; out="$(run_install --yes --accept-system)"; assert_status $? 0 "$out"
+    assert_contains "$out" "at your login screen"; assert_not_contains "$out" "niri-session"
 }
 run_tests

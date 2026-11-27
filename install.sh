@@ -150,5 +150,11 @@ log "install finished"
 ui_header "All set"
 ui_ok "Iro Shell is installed."
 if [ "${BACKUP_MOVED:-0}" -gt 0 ]; then ui_info "Files that were in the way are in $(tildify "$BACKUP_DIR")."; fi
-ui_info "Next: log out, pick ${UI_BOLD}Niri${UI_RESET} at your login screen, and log in."
+# Login screens are the user's business; just say how to start Iro either way.
+if [ -e "${DOTS_DM_UNIT:-/etc/systemd/system/display-manager.service}" ]; then
+    ui_info "Next: log out, pick ${UI_BOLD}Niri${UI_RESET} at your login screen, and log in."
+else
+    ui_info "Next: no login screen is set up, so start Iro from a text console (tty) with: ${UI_BOLD}niri-session${UI_RESET}"
+    ui_dim "  Prefer a login screen? Install one yourself, e.g. Ly or GDM."
+fi
 ui_info "Press Super+Shift+/ for the keyboard shortcuts. Run 'iros doctor' anytime to check the setup."

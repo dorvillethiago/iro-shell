@@ -85,4 +85,14 @@ test_uninstall_keeps_machine_local_files() {
     assert_eq "$(cat "$HOME/.config/niri/local.kdl")" 'output "X" {}'
     assert_eq "$(cat "$HOME/.config/gtk-3.0/bookmarks")" 'file:///x X'
 }
+test_doctor_checks_audio_visualizer() {
+    setup; local out; out="$(bash "$DOTS" doctor --no-session 2>&1)"
+    assert_contains "$out" "Audio visualizer"
+}
+test_doctor_fails_when_picked_editor_missing() {
+    setup; install_links
+    mkdir -p "$HOME/.config/dotfiles"; printf 'opt_zed=yes\nopt_zen=no\n' > "$HOME/.config/dotfiles/choices"
+    local out; out="$(PATH="$TESTS_DIR/stubs:/usr/bin:/bin" bash "$DOTS" doctor --no-session 2>&1)"
+    assert_contains "$out" "✗ Zed"; assert_not_contains "$out" "✗ Zen"
+}
 run_tests

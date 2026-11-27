@@ -24,7 +24,7 @@ run '~/.local/bin/iros doctor --no-session'
 echo "::endgroup::"
 
 echo "::group::second install must be a no-op"
-out="$(run 'cd ~/dotfiles && ./install.sh --yes' 2>&1)"; echo "$out"
+rc=0; out="$(run 'cd ~/dotfiles && ./install.sh --yes' 2>&1)" || rc=$?; echo "$out"; echo "(exit $rc)"
 grep -q "Nothing to do" <<<"$out" || { echo "second run was not a no-op" >&2; exit 1; }
 echo "::endgroup::"
 echo "container install: OK"

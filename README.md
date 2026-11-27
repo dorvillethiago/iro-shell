@@ -15,7 +15,7 @@ curl -fsSL https://raw.githubusercontent.com/dorvillethiago/iro-shell/main/boots
 It downloads this repo to `~/dotfiles`, shows exactly what it will change, and only starts after you confirm. Then log out and pick **Niri** at your login screen.
 
 - **Preview first:** `... | bash -s -- --dry-run`
-- **What it changes:** installs packages with dnf, enables the community COPR repo for QuickShell and awww (asked first), installs JetBrainsMono Nerd Font and starship for your user, links the configs into `$HOME` (anything in the way is backed up to `~/.dotfiles-backup/`), and optionally makes zsh your login shell (asked). Your display manager and login screen are left alone.
+- **What it changes:** installs packages with dnf, enables community COPR repos for QuickShell, awww and Zen Browser (asked first), installs Zen Browser and the Zed editor by default (untick them in the extras menu if you prefer others), installs JetBrainsMono Nerd Font and starship for your user, links the configs into `$HOME` (anything in the way is backed up to `~/.dotfiles-backup/`), and optionally makes zsh your login shell (asked). Your display manager and login screen are left alone.
 - **Afterwards:** `iros update` to get the latest version, `iros doctor` to check the setup, `iros uninstall` to remove it and restore your backups.
 - **Monitors:** none are hard-coded. Niri arranges your screens automatically; adjust them in Settings → Display. Those settings are saved in `~/.config/niri/local.kdl`, which stays on your machine.
 

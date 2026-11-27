@@ -34,13 +34,13 @@ Order (`STEPS` in `install.sh`): `repos → packages → binaries → fonts → 
 
 | Step | What it does |
 | :--- | :--- |
-| `10-repos` | Enables COPR `lionheartp/Hyprland` (QuickShell and awww), consent key `copr_repos`. Declining aborts: QuickShell is required. |
+| `10-repos` | Enables COPR `lionheartp/Hyprland` (QuickShell and awww, consent `copr_repos`, required: declining aborts) and, when Zen is picked, `sneexy/zen-browser` (consent `copr_zen`, declining just skips Zen). One question covers both; `ask_system_many` saves each answer separately. |
 | `20-packages` | `dnf install` whatever in `packages/fedora.txt` isn't installed (`rpm -q`). |
 | `30-binaries` | starship via its official installer into `~/.local/bin` (not packaged in Fedora). |
 | `40-fonts` | JetBrainsMono Nerd Font into `~/.local/share/fonts/JetBrainsMonoNF` (see [fonts-and-glyphs.md](fonts-and-glyphs.md)). |
 | `50-links` | Stow packages `alacritty fastfetch gtk niri quickshell zsh iros` (+ `webapps` with `--no-folding` if chosen). |
 | `60-configure` | Creates `~/.config/niri/local.kdl` (niri rejects the whole config if an include is missing), runs `theme/apply.py`, seeds `~/Wallpapers` with `theme/default-wallpaper.png` if empty. |
-| `70-optional` | Chromium + `webapp sync`, Zen Browser (COPR `sneexy/zen-browser`, consent `copr_zen`), Zed (official installer). |
+| `70-optional` | Zen Browser (`dnf`, from the COPR above) and Zed (official installer) are ticked by default; web apps (Chromium + `webapp sync`) are not. `iros doctor` fails on a picked extra that's missing and only warns on unpicked ones. |
 | `80-shell` | `chsh` to zsh (consent `chsh_zsh`). |
 
 ### Adding a step

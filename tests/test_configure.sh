@@ -34,20 +34,20 @@ test_wallpaper_seeded_only_into_empty_dir() {
 test_second_configure_plans_nothing() {
     setup; apply_configure >/dev/null 2>&1; PLAN=(); plan_configure; assert_eq "${#PLAN[@]}" 0
 }
-test_optional_choices_default_off_under_yes() {
+test_optional_defaults_zen_and_zed_on_webapps_off() {
     setup; DOTS_ASSUME_DEFAULTS=1; choose_optional >/dev/null
-    assert_eq "$(choices_get opt_webapps)" "no"; assert_eq "$(choices_get opt_zed)" "no"
+    assert_eq "$(choices_get opt_webapps)" "no"; assert_eq "$(choices_get opt_zen)" "yes"; assert_eq "$(choices_get opt_zed)" "yes"
 }
 test_optional_choices_remembered_under_yes() {
-    setup; printf '1\n3\n\n' > "$DOTS_TTY"; choose_optional >/dev/null
-    assert_eq "$(choices_get opt_webapps)" "yes"; assert_eq "$(choices_get opt_zed)" "yes"; assert_eq "$(choices_get opt_zen)" "no"
+    setup; printf '1\n3\n\n' > "$DOTS_TTY"; choose_optional >/dev/null   # web apps on, Zed off
+    assert_eq "$(choices_get opt_webapps)" "yes"; assert_eq "$(choices_get opt_zed)" "no"; assert_eq "$(choices_get opt_zen)" "yes"
     DOTS_ASSUME_DEFAULTS=1; choose_optional >/dev/null
-    assert_eq "$(choices_get opt_webapps)" "yes"; assert_eq "$(choices_get opt_zed)" "yes"
+    assert_eq "$(choices_get opt_webapps)" "yes"; assert_eq "$(choices_get opt_zed)" "no"
 }
-test_zen_needs_system_consent_under_yes() {
-    setup; choices_set opt_zen yes; DOTS_ASSUME_DEFAULTS=1
-    plan_optional >/dev/null
-    assert_contains "${PENDING_CONSENT[*]}" "copr_zen"
+test_zen_installed_only_with_copr_consent() {
+    setup; choices_set opt_zen yes; choices_set copr_zen yes
+    plan_optional >/dev/null; assert_contains "${PLAN[*]}" "Zen Browser"
+    PLAN=(); choices_set copr_zen no; plan_optional >/dev/null; assert_not_contains "${PLAN[*]}" "Zen Browser"
 }
 test_chsh_not_called_under_yes_without_consent() {
     setup; DOTS_ASSUME_DEFAULTS=1 STUB_LOGIN_SHELL=/bin/bash

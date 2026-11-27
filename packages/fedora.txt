@@ -21,6 +21,9 @@ wireplumber
 playerctl
 brightnessctl
 ffmpeg-free             # thumbnails, accent extraction, blurred backdrop
+pipewire-pulseaudio     # audio visualizer captures playback through the pulse API
+python3-gobject-base    # audio visualizer (GStreamer from Python)
+gstreamer1-plugins-good # audio visualizer: pulsesrc + spectrum elements
 
 # Fonts (Nerd Font itself is installed per-user, see lib/steps/40-fonts.sh)
 google-noto-sans-cjk-vf-fonts

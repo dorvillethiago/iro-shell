@@ -12,7 +12,7 @@ setup() {
     for f in "$REPO_DIR"/lib/steps/1*.sh "$REPO_DIR"/lib/steps/2*.sh "$REPO_DIR"/lib/steps/3*.sh; do source "$f"; done
 }
 all_installed() { read_package_list "$REPO_DIR/packages/fedora.txt" > "$STUB_RPM_INSTALLED"; echo dnf5-plugins >> "$STUB_RPM_INSTALLED"; }
-all_coprs() { printf 'copr.fedorainfracloud.org/%s\n' "${COPR_REPOS[@]}" > "$STUB_COPR_ENABLED"; }
+all_coprs() { printf 'copr.fedorainfracloud.org/%s\n' "${COPR_REQUIRED[@]}" > "$STUB_COPR_ENABLED"; }
 
 test_package_list_has_core_and_no_comments() {
     setup; local l; l="$(read_package_list "$REPO_DIR/packages/fedora.txt")"
@@ -68,7 +68,31 @@ test_starship_missing_installs_to_local_bin() {
 }
 test_copr_detected_under_pipefail_with_long_output() {
     setup; set -o pipefail
-    { printf 'copr.fedorainfracloud.org/%s\n' "${COPR_REPOS[@]}"; seq 1 200000 | sed 's|^|copr.fedorainfracloud.org/x/|'; } > "$STUB_COPR_ENABLED"
+    { printf 'copr.fedorainfracloud.org/%s\n' "${COPR_REQUIRED[@]}"; seq 1 200000 | sed 's|^|copr.fedorainfracloud.org/x/|'; } > "$STUB_COPR_ENABLED"
     assert_eq "$(missing_coprs)" ""
+}
+test_package_list_has_visualizer_runtime() {
+    setup; local l; l="$(read_package_list "$REPO_DIR/packages/fedora.txt")"
+    for p in python3-gobject-base gstreamer1-plugins-good pipewire-pulseaudio; do assert_contains "$l" "$p"; done
+}
+test_zen_copr_joins_the_single_question() {
+    setup; all_installed; choices_set opt_zen yes; printf 'y\n' > "$DOTS_TTY"
+    plan_repos >/dev/null; assert_eq "${#PLAN[@]}" 2
+    assert_contains "${PLAN[*]}" "sneexy/zen-browser"
+    assert_eq "$(choices_get copr_repos)" "yes"; assert_eq "$(choices_get copr_zen)" "yes"
+}
+test_zen_copr_pending_under_yes() {
+    setup; all_installed; choices_set opt_zen yes; DOTS_ASSUME_DEFAULTS=1
+    plan_repos >/dev/null; assert_eq "${PENDING_CONSENT[*]}" "copr_repos copr_zen"
+}
+test_zen_copr_skipped_when_zen_not_chosen_or_installed() {
+    setup; all_installed; choices_set copr_repos yes; choices_set opt_zen no
+    plan_repos >/dev/null; assert_not_contains "${PLAN[*]}" "zen"
+    choices_set opt_zen yes; echo zen-browser >> "$STUB_RPM_INSTALLED"; PLAN=()
+    plan_repos >/dev/null; assert_not_contains "${PLAN[*]}" "zen"
+}
+test_zen_declined_earlier_does_not_block_install() {
+    setup; all_installed; choices_set copr_repos yes; choices_set opt_zen yes; choices_set copr_zen no
+    plan_repos >/dev/null; assert_status $? 0; assert_not_contains "${PLAN[*]}" "zen"
 }
 run_tests

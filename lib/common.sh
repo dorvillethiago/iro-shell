@@ -151,6 +151,30 @@ ask_system() {
     return 1
 }
 
+# ask_system_many PROMPT KEY... -> 0 asked/answered, 2 needs consent (under --yes).
+# One question for several system-wide changes; each key keeps its own answer,
+# so the caller checks `choices_get KEY` afterwards. Saved answers aren't re-asked.
+ask_system_many() {
+    local prompt="$1" k; shift
+    local -a ask=()
+    for k in "$@"; do
+        case "$(choices_get "$k")" in
+            yes) ;;
+            no)  [ "$DOTS_ACCEPT_SYSTEM" = 1 ] && ask+=("$k") ;;
+            *)   ask+=("$k") ;;
+        esac
+    done
+    [ ${#ask[@]} -eq 0 ] && return 0
+    if [ "$DOTS_ACCEPT_SYSTEM" = 1 ]; then
+        for k in "${ask[@]}"; do choices_set "$k" yes; done; return 0
+    fi
+    if [ "$DOTS_ASSUME_DEFAULTS" = 1 ]; then PENDING_CONSENT+=("${ask[@]}"); return 2; fi
+    local ans=no
+    ui_confirm "$prompt" n && ans=yes
+    for k in "${ask[@]}"; do choices_set "$k" "$ans"; done
+    return 0
+}
+
 # ---------------------------------------------------------------- plan
 
 plan_add() { PLAN+=("$1"$'\t'"$2"); }

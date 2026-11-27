@@ -90,6 +90,18 @@ fastfetch_not_shadowed() {
     local f="$HOME/.local/bin/fastfetch"
     [ ! -e "$f" ] || [ -L "$f" ]
 }
+# The visualizer runs GStreamer from Python: pulsesrc (monitor capture) + spectrum.
+visualizer_ok() {
+    python3 - <<'PY'
+import gi
+gi.require_version("Gst", "1.0")
+from gi.repository import Gst
+Gst.init(None)
+missing = [e for e in ("pulsesrc", "spectrum") if not Gst.ElementFactory.find(e)]
+if missing:
+    raise SystemExit("missing GStreamer elements: " + ", ".join(missing))
+PY
+}
 niri_config_valid() { niri validate -c "$HOME/.config/niri/config.kdl"; }
 
 cmd_doctor() {
@@ -102,10 +114,20 @@ cmd_doctor() {
     check "$NERD_FONT_FAMILY installed" "run ~/dotfiles/install.sh" nerd_font_installed
     check "CJK font installed" "sudo dnf install google-noto-sans-cjk-vf-fonts" bash -c 'fc-list | grep -F "Noto Sans CJK" >/dev/null'
     check "Config files linked" "run ~/dotfiles/install.sh to relink" links_ok
+    check "Audio visualizer can run" "sudo dnf install python3-gobject-base gstreamer1-plugins-good pipewire-pulseaudio" visualizer_ok
     check "Monitor settings file exists" "run ~/dotfiles/install.sh (creates ~/.config/niri/local.kdl)" test -f "$HOME/.config/niri/local.kdl"
     check "Niri config is valid" "run: niri validate" niri_config_valid
-    warn_check "Zen Browser (Super+B)" "not installed; pick it in install.sh --reconfigure" command -v zen-browser
-    warn_check "Zed (Super+Z)" "not installed; pick it in install.sh --reconfigure" command -v zed
+    # Picked extras must be there; unpicked ones only warn (their keybinds do nothing).
+    if [ "$(choices_get opt_zen yes)" = yes ]; then
+        check "Zen Browser (Super+B)" "run ~/dotfiles/install.sh" command -v zen-browser
+    else
+        warn_check "Zen Browser (Super+B)" "not installed; pick it in install.sh --reconfigure" command -v zen-browser
+    fi
+    if [ "$(choices_get opt_zed yes)" = yes ]; then
+        check "Zed (Super+Z)" "run ~/dotfiles/install.sh" command -v zed
+    else
+        warn_check "Zed (Super+Z)" "not installed; pick it in install.sh --reconfigure" command -v zed
+    fi
     warn_check "Nautilus (Super+E)" "not installed" command -v nautilus
     warn_check "fastfetch uses the themed config" "~/.local/bin/fastfetch shadows the system fastfetch; remove it" fastfetch_not_shadowed
     if [ $no_session = 0 ]; then

@@ -1,8 +1,7 @@
 # zsh configuration
 # Managed with GNU Stow in ~/dotfiles/zsh
 
-# Path configuration
-export PATH="$HOME/.local/bin:$HOME/bin:$PATH"
+# PATH is set in ~/.zshenv so non-interactive and login shells get it too.
 
 # History settings
 HISTFILE="$HOME/.zsh_history"
