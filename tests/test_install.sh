@@ -12,6 +12,9 @@ setup() {
     export STUB_COPR_ENABLED; STUB_COPR_ENABLED="$(mktemp)"
     export STUB_FONTS="x: JetBrainsMono Nerd Font:style=Regular"
     export STUB_LOGIN_SHELL=/bin/bash
+    # Fake starship installer (curl stub serves it): creates ~/.local/bin/starship.
+    export STUB_CURL_FILE; STUB_CURL_FILE="$(mktemp)"
+    printf '#!/bin/sh\nwhile [ $# -gt 0 ]; do [ "$1" = -b ] && d="$2"; shift; done\nmkdir -p "$d"; printf "#!/bin/sh\\n" > "$d/starship"; chmod +x "$d/starship"\n' > "$STUB_CURL_FILE"
     unset DOTS_ASSUME_DEFAULTS DOTS_ACCEPT_SYSTEM DOTS_DRY_RUN DOTS_LOG DOTS_STATE_DIR
 }
 run_install() { bash "$DOTFILES_DIR/install.sh" "$@" 2>&1; }
@@ -66,5 +69,9 @@ test_dangling_dotfile_link_is_backed_up_end_to_end() {
     local out; out="$(run_install --yes --accept-system)"; assert_status $? 0 "$out"
     assert_not_contains "$out" "failed"
     assert_link "$HOME/.zshrc" "dotfiles/zsh/.zshrc"
+}
+test_sudo_run_says_dont_use_sudo() {
+    setup; local out; out="$(DOTS_EUID=0 HOME=/root bash "$DOTFILES_DIR/install.sh" 2>&1)"; assert_status $? 1
+    assert_contains "$out" "without sudo"; assert_not_contains "$out" "must live at"
 }
 run_tests

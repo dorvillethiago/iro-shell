@@ -66,6 +66,12 @@ ui_header "Iro Shell installer"
 ui_info "A Niri + QuickShell desktop that takes its colors from your wallpaper."
 ui_info "Nothing changes until you confirm the summary."
 
+if [ "${DOTS_EUID:-$EUID}" = 0 ]; then
+    ui_error "Run this without sudo, as your normal user: ~/dotfiles/install.sh"
+    ui_info "It asks for your password itself when a step needs administrator rights."
+    exit 1
+fi
+
 if [ "$DOTFILES_DIR" != "$HOME/dotfiles" ]; then
     ui_error "This repo must live at ~/dotfiles (found it at $DOTFILES_DIR); parts of the desktop look for it there."
     exit 1

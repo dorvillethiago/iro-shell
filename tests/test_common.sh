@@ -14,7 +14,7 @@ setup() {
 test_preflight_passes_on_fedora() { setup; preflight >/dev/null 2>&1; assert_status $? 0; }
 test_preflight_refuses_root() {
     setup; DOTS_EUID=0
-    local out; out="$(preflight 2>&1)"; assert_status $? 1; assert_contains "$out" "root"
+    local out; out="$(preflight 2>&1)"; assert_status $? 1; assert_contains "$out" "without sudo"
 }
 test_preflight_refuses_non_fedora() {
     setup; printf 'ID=ubuntu\n' > "$DOTS_OS_RELEASE"

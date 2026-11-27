@@ -19,7 +19,7 @@ jobs:
     steps:
       - run: dnf install -y -q git tar stow python3 zsh unzip
       - uses: actions/checkout@v4
-      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - run: git config --system --add safe.directory '*'   # tests use temp HOMEs, so --global wouldn't be seen
       - run: bash tests/run.sh
 
   fedora:

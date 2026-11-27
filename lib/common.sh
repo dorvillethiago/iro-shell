@@ -40,7 +40,7 @@ has_tty() { { : <"${DOTS_TTY:-/dev/tty}"; } 2>/dev/null; }
 
 preflight() {
     if [ "$DOTS_EUID" = 0 ]; then
-        ui_error "Don't run this as root. Run it as your normal user; it asks for sudo when needed."
+        ui_error "Run this without sudo, as your normal user. It asks for your password when needed."
         return 1
     fi
     local id="" version=0
