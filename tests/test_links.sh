@@ -77,7 +77,28 @@ test_webapps_linked_unfolded_when_chosen() {
 }
 test_planning_when_linked_does_not_trip_err_trap() {
     setup; apply_links >/dev/null 2>&1
-    local out; out="$(set -Eeuo pipefail; trap 'echo ERR-TRAP-FIRED' ERR; PLAN=(); plan_links; echo "plan=${#PLAN[@]}")"
+    local out; out="$( (set -Eeuo pipefail; trap 'echo ERR-TRAP-FIRED >&2' ERR; PLAN=(); plan_links; echo "plan=${#PLAN[@]}") 2>&1 )"
     assert_not_contains "$out" "ERR-TRAP-FIRED"; assert_contains "$out" "plan=0"
+}
+strict() { ( set -Eeuo pipefail; trap 'echo ERR-TRAP-FIRED >&2; exit 1' ERR; "$@" ) 2>&1; }
+
+test_dangling_link_is_backed_up_under_strict_mode() {
+    setup; ln -s /nonexistent/dir/zshrc "$HOME/.zshrc"
+    plan_and_print() { plan_links; printf '%s\n' "${PLAN[@]}"; }
+    out="$(strict plan_and_print)"
+    assert_not_contains "$out" "ERR-TRAP-FIRED"; assert_contains "$out" "back up .zshrc"
+    out="$(strict apply_links)"; assert_not_contains "$out" "ERR-TRAP-FIRED"
+    assert_link "$HOME/.zshrc" "dotfiles/zsh/.zshrc"
+    assert_contains "$(cat "$HOME"/.dotfiles-backup/*/MANIFEST)" $'moved\t.zshrc'
+}
+test_symlinked_shared_dir_blocks_instead_of_moving() {
+    setup; mkdir -p "$HOME/realcfg/someapp"; ln -s "$HOME/realcfg" "$HOME/.config"
+    local out rc=0; out="$(plan_links 2>&1)" || rc=$?
+    assert_status "$rc" 1; assert_contains "$out" "~/.config is a link"
+    assert_not_contains "${PLAN[*]}" "back up .config"
+    [ -L "$HOME/.config" ] || _fail ".config was touched"
+    rc=0; apply_links >/dev/null 2>&1 || rc=$?
+    assert_status "$rc" 1; [ -L "$HOME/.config" ] || _fail ".config was moved by apply"
+    assert_no_file "$HOME/.dotfiles-backup"
 }
 run_tests

@@ -120,7 +120,40 @@ cmd_doctor() {
 
 # ---------------------------------------------------------------- uninstall
 
-latest_backup() { find "$HOME/.dotfiles-backup" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort | tail -n1; }
+# All backup folders, newest first (an install, then later updates, can each add one).
+backup_dirs() { find "$HOME/.dotfiles-backup" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort -r; }
+
+# Files written at runtime inside folded (directory-linked) packages live in the
+# repo; copy them out so unlinking doesn't take them away. pkg-relative paths.
+MACHINE_LOCAL_FILES=(niri/.config/niri/local.kdl gtk/.config/gtk-3.0/bookmarks)
+
+keep_machine_local_files() {
+    local f rel
+    for f in "${MACHINE_LOCAL_FILES[@]}"; do
+        rel="${f#*/}"
+        [ -f "$DOTFILES_DIR/$f" ] || continue
+        if [ -e "$HOME/$rel" ] || [ -L "$HOME/$rel" ]; then continue; fi
+        mkdir -p "$(dirname "$HOME/$rel")"
+        cp -p "$DOTFILES_DIR/$f" "$HOME/$rel" && ui_ok "Kept your ~/$rel"
+    done
+}
+
+# restore_manifest DIR: put back what DIR/MANIFEST recorded, skipping paths that exist.
+restore_manifest() {
+    local dir="$1" kind rel old
+    while IFS=$'\t' read -r kind rel old; do
+        [ -n "$rel" ] || continue
+        if [ -e "$HOME/$rel" ] || [ -L "$HOME/$rel" ]; then
+            ui_warn "~/$rel exists already; left the backup in ${dir/#$HOME/~}"; continue
+        fi
+        mkdir -p "$(dirname "$HOME/$rel")"
+        case "$kind" in
+            moved)    [ -e "$dir/$rel" ] || [ -L "$dir/$rel" ] || continue
+                      mv "$dir/$rel" "$HOME/$rel" && ui_ok "Restored ~/$rel" ;;
+            relinked) ln -s "$old" "$HOME/$rel" && ui_ok "Restored link ~/$rel" ;;
+        esac
+    done <"$dir/MANIFEST"
+}
 
 cmd_uninstall() {
     local assume=0
@@ -129,8 +162,8 @@ cmd_uninstall() {
     IFS=, read -r -a pkgs <<<"$(choices_get stowed "$(selected_packages | paste -sd, -)")"
     ui_header "dots uninstall"
     ui_info "This removes the links for: ${pkgs[*]}"
-    local backup; backup="$(latest_backup)"
-    [ -n "$backup" ] && ui_info "and restores the files backed up in ${backup/#$HOME/~}."
+    local -a backups; mapfile -t backups < <(backup_dirs)
+    [ ${#backups[@]} -gt 0 ] && ui_info "and restores the files backed up in ~/.dotfiles-backup/."
     if [ $assume = 0 ] && ! ui_confirm "Continue?" n; then ui_info "Nothing was changed."; return 0; fi
 
     local pkg
@@ -139,19 +172,11 @@ cmd_uninstall() {
         # shellcheck disable=SC2046
         ui_spin "Unlinking $pkg" stow -D $(stow_flags "$pkg") -d "$DOTFILES_DIR" -t "$HOME" "$pkg" || return 1
     done
-    if [ -n "$backup" ] && [ -f "$backup/MANIFEST" ]; then
-        local kind rel old
-        while IFS=$'\t' read -r kind rel old; do
-            if [ -e "$HOME/$rel" ] || [ -L "$HOME/$rel" ]; then
-                ui_warn "~/$rel exists already; left the backup in place"; continue
-            fi
-            mkdir -p "$(dirname "$HOME/$rel")"
-            case "$kind" in
-                moved)    mv "$backup/$rel" "$HOME/$rel" && ui_ok "Restored ~/$rel" ;;
-                relinked) ln -s "$old" "$HOME/$rel" && ui_ok "Restored link ~/$rel" ;;
-            esac
-        done <"$backup/MANIFEST"
-    fi
+    keep_machine_local_files
+    local dir
+    for dir in "${backups[@]}"; do
+        [ -f "$dir/MANIFEST" ] && restore_manifest "$dir"
+    done
     choices_set stowed ""
     echo
     ui_info "Packages were left installed. To remove them too:"

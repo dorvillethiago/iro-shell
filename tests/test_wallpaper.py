@@ -62,5 +62,22 @@ class WallpaperBinaryTests(unittest.TestCase):
         self.assertNotIn('"swww-daemon", "--no-cache"', src)
 
 
+class ApplyDefaultWallpaperTests(unittest.TestCase):
+    def test_theme_json_defaults_to_shipped_wallpaper(self):
+        import json, subprocess
+        home = tempfile.mkdtemp(prefix="user name ")
+        os.symlink(str(SCRIPT.parent.parent), os.path.join(home, "dotfiles"))
+        env = dict(os.environ, HOME=home)
+        subprocess.run(["python3", str(SCRIPT.parent / "apply.py")], env=env, check=True,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        theme = json.load(open(os.path.join(home, ".cache/theme/theme.json")))
+        self.assertEqual(os.path.realpath(theme["wallpaper"]),
+                         str((SCRIPT.parent / "default-wallpaper.png").resolve()))
+
+    def test_no_tree_mp4_anywhere_in_theme_scripts(self):
+        for f in ("apply.py", "wallpaper.py"):
+            self.assertNotIn("Tree.mp4", (SCRIPT.parent / f).read_text().replace("Tree.mp4.jpg for Tree.webp", ""))
+
+
 if __name__ == "__main__":
     unittest.main()

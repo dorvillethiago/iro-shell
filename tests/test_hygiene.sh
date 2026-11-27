@@ -12,4 +12,7 @@ check "niri local.kdl ignored"        'git check-ignore -q niri/.config/niri/loc
 check "zshrc has no owner name"       '[ "$(grep -c dorville zsh/.zshrc)" = 0 ]'
 check "zshrc parses"                  'zsh -n zsh/.zshrc'
 check "fastfetch is a zsh function"   '[ "$(HOME=$(mktemp -d) zsh -c "source zsh/.zshrc >/dev/null 2>&1; whence -w fastfetch")" = "fastfetch: function" ]'
+export manual; manual="$(sed -n '/Manual install with GNU Stow/,/^## /p' README.md)"
+check "manual install creates local.kdl" 'grep -q "local.kdl" <<<"$manual"'
+check "manual install quotes \$HOME"     '! grep -q -- "--target=\$HOME" <<<"$manual"'
 exit $fail

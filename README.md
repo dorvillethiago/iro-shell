@@ -105,17 +105,19 @@ The installer above does this for you. To link the configurations by hand instea
 
 ```bash
 cd ~/dotfiles
-stow --target=$HOME niri alacritty fastfetch gtk quickshell zsh
-stow --no-folding --target=$HOME webapps   # see docs/webapps.md
-stow --no-folding --target=$HOME claude    # owner's personal Claude Code config, see docs/claude.md
-webapp sync   # generate launchers for the default web apps
+stow --target="$HOME" niri alacritty fastfetch gtk quickshell zsh dots
+touch ~/.config/niri/local.kdl                 # required: niri refuses its config if this include is missing
+python3 theme/apply.py                         # generate theme files niri/alacritty/quickshell read
+stow --no-folding --target="$HOME" webapps     # optional, see docs/webapps.md
+webapp sync                                    # generate launchers for the default web apps
+stow --no-folding --target="$HOME" claude      # owner's personal Claude Code config, see docs/claude.md
 ```
 
 If stow reports a conflict for `.zshrc`, a plain (non-symlinked) `~/.zshrc` already exists. See [Zsh Shell](docs/zsh.md) for how to resolve it.
 
 To unlink a package:
 ```bash
-stow -D --target=$HOME <package-name>
+stow -D --target="$HOME" <package-name>
 ```
 
 ---

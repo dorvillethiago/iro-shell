@@ -61,4 +61,10 @@ test_must_live_in_home_dotfiles() {
     local out; out="$(DOTFILES_DIR="$HOME/elsewhere" bash "$HOME/elsewhere/install.sh" --yes 2>&1)"; assert_status $? 1
     assert_contains "$out" "~/dotfiles"
 }
+test_dangling_dotfile_link_is_backed_up_end_to_end() {
+    setup; ln -s /nonexistent/dir/zshrc "$HOME/.zshrc"
+    local out; out="$(run_install --yes --accept-system)"; assert_status $? 0 "$out"
+    assert_not_contains "$out" "failed"
+    assert_link "$HOME/.zshrc" "dotfiles/zsh/.zshrc"
+}
 run_tests

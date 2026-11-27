@@ -9,6 +9,9 @@ CORE_PACKAGES=(alacritty fastfetch gtk niri quickshell zsh dots)
 # Owner-only packages (claude, .zed) are deliberately never listed here.
 
 BACKUP_DIR=""
+# Folders other apps share. If one is a symlink to elsewhere, stow can't link
+# inside it, and moving it aside would hide every other app's files: refuse.
+SHARED_DIRS=(.config .local .local/bin .local/share)
 
 selected_packages() {
     printf '%s\n' "${CORE_PACKAGES[@]}"
@@ -23,7 +26,9 @@ package_files() {
     (cd "$DOTFILES_DIR/$1" && find . \( -name __pycache__ -prune \) -o \( -type f -o -type l \) -print | sed 's|^\./||' | sort)
 }
 
-# classify_target PKG RELPATH -> ok | relink:<rel> | backup:<rel> | free
+is_shared_dir() { local d; for d in "${SHARED_DIRS[@]}"; do [ "$d" = "$1" ] && return 0; done; return 1; }
+
+# classify_target PKG RELPATH -> ok | relink:<rel> | backup:<rel> | blocked:<rel> | free
 # Looks at the target and each ancestor (shallowest first) under $HOME.
 classify_target() {
     local pkg="$1" rel="$2" partial="" part resolved expected
@@ -32,13 +37,16 @@ classify_target() {
         partial="${partial:+$partial/}$part"
         local p="$HOME/$partial"
         if [ -L "$p" ]; then
-            resolved="$(readlink -f "$p")"
-            expected="$(readlink -f "$DOTFILES_DIR/$pkg/$partial")"
-            if [ "$resolved" = "$expected" ]; then
+            # || true: readlink -f fails on links whose parent dirs are gone (dangling).
+            resolved="$(readlink -f "$p" 2>/dev/null || true)"
+            expected="$(readlink -f "$DOTFILES_DIR/$pkg/$partial" 2>/dev/null || true)"
+            if [ -n "$resolved" ] && [ "$resolved" = "$expected" ]; then
                 case "$(readlink "$p")" in
                     /*) printf 'relink:%s\n' "$partial" ;;   # absolute: stow won't own it
                     *)  printf 'ok\n' ;;
                 esac
+            elif is_shared_dir "$partial"; then
+                printf 'blocked:%s\n' "$partial"
             else
                 printf 'backup:%s\n' "$partial"
             fi
@@ -73,16 +81,23 @@ link_actions() {
     return 0
 }
 
+# report_blocked RELPATH: explain a shared folder we won't touch.
+report_blocked() {
+    ui_error "~/$1 is a link to $(readlink "$HOME/$1"). Stow can't put links inside a linked folder, and moving it would hide other apps' files."
+    ui_info "Replace the link with a real folder (e.g. rm ~/$1 && cp -a \"$(readlink -f "$HOME/$1" 2>/dev/null || readlink "$HOME/$1")\" ~/$1), then re-run."
+}
+
 plan_links() {
-    local action arg
+    local action arg blocked=0
     while IFS=$'\t' read -r action arg; do
         case "$action" in
+            blocked) report_blocked "$arg"; blocked=1 ;;
             backup) plan_add links "back up $arg" ;;
             relink) plan_add links "replace hand-made link $arg" ;;
             stow)   plan_add links "link $arg" ;;
         esac
     done < <(link_actions)
-    return 0
+    return $blocked
 }
 
 ensure_backup_dir() {
@@ -112,14 +127,19 @@ relink_path() {
 
 apply_links() {
     local action arg pkg
-    local -a to_stow=()
-    while IFS=$'\t' read -r action arg; do
+    local -a to_stow=() actions=()
+    mapfile -t actions < <(link_actions)
+    for action in "${actions[@]}"; do
+        if [ "${action%%$'\t'*}" = blocked ]; then report_blocked "${action#*$'\t'}"; return 1; fi
+    done
+    for action in "${actions[@]}"; do
+        IFS=$'\t' read -r action arg <<<"$action"
         case "$action" in
             backup) backup_path "$arg" ;;
             relink) relink_path "$arg" ;;
             stow)   to_stow+=("$arg") ;;
         esac
-    done < <(link_actions)
+    done
     [ -n "$BACKUP_DIR" ] && ui_ok "Existing files backed up to ${BACKUP_DIR/#$HOME/~}"
     [ "${DOTS_TEST_STOP_AFTER_BACKUP:-0}" = 1 ] && return 0
 

@@ -72,4 +72,22 @@ test_uninstall_never_touches_claude() {
     install_links; bash "$DOTS" uninstall --yes >/dev/null 2>&1
     assert_link "$HOME/.claude/CLAUDE.md" "claude"
 }
+test_uninstall_restores_from_every_backup_folder() {
+    setup; printf 'orig zshrc\n' > "$HOME/.zshrc"
+    install_links                                    # backup A holds .zshrc
+    local b="$HOME/.dotfiles-backup/29991231-235959"  # a later backup B
+    mkdir -p "$b/.config"; printf 'orig foo\n' > "$b/.config/foo.conf"; printf 'moved\t.config/foo.conf\n' > "$b/MANIFEST"
+    bash "$DOTS" uninstall --yes >/dev/null 2>&1
+    assert_eq "$(cat "$HOME/.zshrc")" "orig zshrc"
+    assert_eq "$(cat "$HOME/.config/foo.conf")" "orig foo"
+}
+test_uninstall_keeps_machine_local_files() {
+    setup; install_links
+    echo 'output "X" {}' > "$HOME/.config/niri/local.kdl"              # lands in the repo (folded dir)
+    echo 'file:///x X' > "$HOME/.config/gtk-3.0/bookmarks"
+    bash "$DOTS" uninstall --yes >/dev/null 2>&1
+    [ ! -L "$HOME/.config/niri" ] || _fail "niri still linked"
+    assert_eq "$(cat "$HOME/.config/niri/local.kdl")" 'output "X" {}'
+    assert_eq "$(cat "$HOME/.config/gtk-3.0/bookmarks")" 'file:///x X'
+}
 run_tests
