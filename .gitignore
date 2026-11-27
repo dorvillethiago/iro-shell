@@ -11,3 +11,6 @@ __pycache__/
 # Machine-local files that live inside stowed (folded) directories
 gtk/.config/gtk-3.0/bookmarks
 niri/.config/niri/local.kdl
+
+# Editor project settings (personal)
+.zed/

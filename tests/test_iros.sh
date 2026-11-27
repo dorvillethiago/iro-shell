@@ -67,11 +67,6 @@ test_uninstall_round_trip_restores_original() {
     assert_eq "$leftover" "" "links into the repo remain"
     assert_contains "$out" "dnf remove"
 }
-test_uninstall_never_touches_claude() {
-    setup; mkdir -p "$HOME/.claude"; ln -s "$DOTFILES_DIR/claude/.claude/CLAUDE.md" "$HOME/.claude/CLAUDE.md"
-    install_links; bash "$DOTS" uninstall --yes >/dev/null 2>&1
-    assert_link "$HOME/.claude/CLAUDE.md" "claude"
-}
 test_uninstall_restores_from_every_backup_folder() {
     setup; printf 'orig zshrc\n' > "$HOME/.zshrc"
     install_links                                    # backup A holds .zshrc

@@ -79,7 +79,6 @@ links_ok() {
     local -a pkgs
     IFS=, read -r -a pkgs <<<"$(choices_get stowed "$(selected_packages | paste -sd, -)")"
     for pkg in "${pkgs[@]}"; do
-        [ "$pkg" = claude ] && continue
         local rel
         while IFS= read -r rel; do
             [ "$(classify_target "$pkg" "$rel")" = ok ] || { echo "not linked: ~/$rel ($pkg)"; bad=1; break; }
@@ -168,7 +167,6 @@ cmd_uninstall() {
 
     local pkg
     for pkg in "${pkgs[@]}"; do
-        [ "$pkg" = claude ] && continue   # owner-only, never managed here
         # shellcheck disable=SC2046
         ui_spin "Unlinking $pkg" stow -D $(stow_flags "$pkg") -d "$DOTFILES_DIR" -t "$HOME" "$pkg" || return 1
     done

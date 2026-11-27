@@ -6,7 +6,6 @@
 
 CORE_PACKAGES=(alacritty fastfetch gtk niri quickshell zsh iros)
 # Optional: webapps (stowed with --no-folding when the user picks web apps).
-# Owner-only packages (claude, .zed) are deliberately never listed here.
 
 BACKUP_DIR=""
 BACKUP_MOVED=0      # files moved aside this run

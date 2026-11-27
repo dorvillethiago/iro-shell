@@ -5,7 +5,7 @@ setup() {
     export HOME; HOME="$(mk_home)"
     with_stubs
     export DOTFILES_DIR="$HOME/dotfiles"; mkdir -p "$DOTFILES_DIR"
-    local p; for p in alacritty fastfetch gtk niri quickshell zsh iros webapps claude; do
+    local p; for p in alacritty fastfetch gtk niri quickshell zsh iros webapps; do
         [ -d "$REPO_DIR/$p" ] && cp -r "$REPO_DIR/$p" "$DOTFILES_DIR/"
     done
     rm -f "$DOTFILES_DIR/niri/.config/niri/local.kdl" "$DOTFILES_DIR/gtk/.config/gtk-3.0/bookmarks"   # git-ignored, machine-local
@@ -63,10 +63,6 @@ test_interrupted_after_backup_resumes() {
     apply_links >/dev/null 2>&1; assert_status $? 0
     all_linked; assert_eq "$(backups)" 1
     assert_eq "$(cat "$HOME"/.dotfiles-backup/*/.zshrc)" "mine"
-}
-test_claude_never_linked() {
-    setup; apply_links >/dev/null 2>&1
-    assert_no_file "$HOME/.claude"; assert_not_contains "$(cat "$STUB_LOG")" "claude"
 }
 test_webapps_linked_unfolded_when_chosen() {
     setup; choices_set opt_webapps yes; mkdir -p "$HOME/.local/bin"

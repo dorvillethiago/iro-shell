@@ -50,7 +50,6 @@ Managed with **GNU Stow**:
 ├── packages/fedora.txt        # dnf packages the installer installs
 ├── iros/                      # the `iros` command (update / doctor / uninstall)
 ├── tests/                     # installer test suite (tests/run.sh) + Fedora container test
-├── claude/                    # owner's personal Claude Code config (never installed by install.sh)
 ├── docs/                      # Comprehensive technical docs & agent guidelines
 │   ├── README.md              # Documentation index
 │   ├── agent-rules.md         # Operational rules & zero git-pollution guidelines
@@ -60,7 +59,7 @@ Managed with **GNU Stow**:
 │   ├── fonts-and-glyphs.md    # Typography, Nerd Fonts & Japanese CJK guide
 │   ├── zsh.md                 # Shell setup, stow conflicts & nvm loading
 │   ├── webapps.md             # `webapp` tool: Chromium app windows, registry, app-ids
-│   └── claude.md              # Claude Code config: instructions, settings, commands, skills
+│   └── installer.md           # installer, `iros` command, tests & CI
 ├── fastfetch/
 │   └── .config/fastfetch/config.jsonc
 ├── gtk/
@@ -94,7 +93,6 @@ Comprehensive architecture guides, tricky gotchas, and guidelines for maintainer
 - 🪟 **[Niri Compositor](docs/niri-compositor.md):** Dual-monitor scaling (4K TV above Ultrawide) and window layout rules.
 - 🔤 **[Fonts & Glyphs](docs/fonts-and-glyphs.md):** Fedora Nerd Font installation, CJK `.ttc` handling, and Japanese kanji rendering.
 - 🐚 **[Zsh Shell](docs/zsh.md):** Bash-login vs zsh-terminal split, stowing `.zshrc`, and loading nvm/Node.
-- 🤖 **[Claude Code Config](docs/claude.md):** global instructions, `/task` & `/manage-review`, `pr-description` skill, global settings.
 - 🌐 **[Web Apps](docs/webapps.md):** `webapp` CLI for WhatsApp Web & co. as Chromium app windows, application launchers, Niri app-ids.
 
 ---
@@ -110,7 +108,6 @@ touch ~/.config/niri/local.kdl                 # required: niri refuses its conf
 python3 theme/apply.py                         # generate theme files niri/alacritty/quickshell read
 stow --no-folding --target="$HOME" webapps     # optional, see docs/webapps.md
 webapp sync                                    # generate launchers for the default web apps
-stow --no-folding --target="$HOME" claude      # owner's personal Claude Code config, see docs/claude.md
 ```
 
 If stow reports a conflict for `.zshrc`, a plain (non-symlinked) `~/.zshrc` already exists. See [Zsh Shell](docs/zsh.md) for how to resolve it.

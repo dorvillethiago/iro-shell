@@ -16,7 +16,6 @@ Welcome to the internal engineering documentation for **Iro Shell**. This docume
 | **[zsh.md](zsh.md)** | **Zsh Shell Setup** | Bash login shell vs Alacritty zsh, stowing `.zshrc`, installers that only patch `.bashrc`, nvm/Node loading |
 | **[webapps.md](webapps.md)** | **Web App Manager (`webapp`)** | Chromium `--app` windows, two-layer registry, Wayland app-id derivation, icon fetching, QuickShell JSON interface |
 | **[installer.md](installer.md)** | **Installer & `iros` command** | bootstrap → install.sh step contract, flags & exit codes, saved answers, backups/MANIFEST, machine-local files, tests & CI |
-| **[claude.md](claude.md)** | **Claude Code Config** | Global CLAUDE.md git rules, `/task` & `/manage-review` commands, `pr-description` skill, `--no-folding` stow into `~/.claude`, settings.json symlink trade-off |
 
 ---
 
@@ -92,9 +91,8 @@ pkill qs && qs &
 ```bash
 # Link all modules to home directory
 cd ~/dotfiles
-stow --target=$HOME alacritty fastfetch gtk niri quickshell zsh
-stow --no-folding --target=$HOME webapps   # see docs/webapps.md
-stow --no-folding --target=$HOME claude    # see docs/claude.md
+stow --target="$HOME" alacritty fastfetch gtk niri quickshell zsh iros
+stow --no-folding --target="$HOME" webapps   # see docs/webapps.md
 ```
 
 ### Web Apps:
