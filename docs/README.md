@@ -1,6 +1,6 @@
 # Dotfiles Technical Documentation & Architecture Index
 
-Welcome to the internal engineering documentation for these dotfiles. This documentation serves as the primary technical reference for both human maintainers and AI agents navigating, modifying, and debugging this repository.
+Welcome to the internal engineering documentation for **Iro Shell**. This documentation serves as the primary technical reference for both human maintainers and AI agents navigating, modifying, and debugging this repository.
 
 ---
 
@@ -15,7 +15,7 @@ Welcome to the internal engineering documentation for these dotfiles. This docum
 | **[fonts-and-glyphs.md](fonts-and-glyphs.md)** | **Typography, Fonts & Glyphs Guide** | Fedora Nerd Font trap, CJK font installation, variable `.ttc` handling in QML, Japanese kanji rendering |
 | **[zsh.md](zsh.md)** | **Zsh Shell Setup** | Bash login shell vs Alacritty zsh, stowing `.zshrc`, installers that only patch `.bashrc`, nvm/Node loading |
 | **[webapps.md](webapps.md)** | **Web App Manager (`webapp`)** | Chromium `--app` windows, two-layer registry, Wayland app-id derivation, icon fetching, QuickShell JSON interface |
-| **[installer.md](installer.md)** | **Installer & `dots` command** | bootstrap → install.sh step contract, flags & exit codes, saved answers, backups/MANIFEST, machine-local files, tests & CI |
+| **[installer.md](installer.md)** | **Installer & `iros` command** | bootstrap → install.sh step contract, flags & exit codes, saved answers, backups/MANIFEST, machine-local files, tests & CI |
 | **[claude.md](claude.md)** | **Claude Code Config** | Global CLAUDE.md git rules, `/task` & `/manage-review` commands, `pr-description` skill, `--no-folding` stow into `~/.claude`, settings.json symlink trade-off |
 
 ---

@@ -11,7 +11,7 @@ jobs:
       - name: shellcheck
         run: |
           docker run --rm -v "$PWD:/mnt" -w /mnt koalaman/shellcheck:stable -x -S warning \
-            bootstrap.sh install.sh lib/*.sh lib/steps/*.sh dots/.local/bin/dots tests/*.sh
+            bootstrap.sh install.sh lib/*.sh lib/steps/*.sh iros/.local/bin/iros tests/*.sh
 
   unit:
     runs-on: ubuntu-latest

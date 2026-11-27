@@ -15,4 +15,5 @@ check "fastfetch is a zsh function"   '[ "$(HOME=$(mktemp -d) zsh -c "source zsh
 export manual; manual="$(sed -n '/Manual install with GNU Stow/,/^## /p' README.md)"
 check "manual install creates local.kdl" 'grep -q "local.kdl" <<<"$manual"'
 check "manual install quotes \$HOME"     '! grep -q -- "--target=\$HOME" <<<"$manual"'
+check "no OWNER placeholder in bootstrap/README" '! grep -n "OWNER" bootstrap.sh README.md'
 exit $fail

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # One-line installer:
-#   curl -fsSL https://raw.githubusercontent.com/OWNER/dotfiles/main/bootstrap.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/dorvillethiago/iro-shell/main/bootstrap.sh | bash
 # Clones (or updates) the repo at ~/dotfiles, then runs install.sh.
 # Arguments are passed through, e.g. `| bash -s -- --dry-run`.
 # Everything is inside main(), called on the last line, so a partially
 # downloaded script can't run half-way.
 
-REPO_URL="${DOTS_REPO_URL:-https://github.com/OWNER/dotfiles.git}"
+REPO_URL="${DOTS_REPO_URL:-https://github.com/dorvillethiago/iro-shell.git}"
 TARGET="$HOME/dotfiles"
 
 say()  { printf '  %s\n' "$*"; }
@@ -31,7 +31,7 @@ ensure_git() {
 
 main() {
     set -euo pipefail
-    printf '\n━━ dotfiles bootstrap\n'
+    printf '\n━━ Iro Shell\n'
     ensure_git
     if [ -e "$TARGET" ]; then
         local origin=""

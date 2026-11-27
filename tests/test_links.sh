@@ -5,11 +5,11 @@ setup() {
     export HOME; HOME="$(mk_home)"
     with_stubs
     export DOTFILES_DIR="$HOME/dotfiles"; mkdir -p "$DOTFILES_DIR"
-    local p; for p in alacritty fastfetch gtk niri quickshell zsh dots webapps claude; do
+    local p; for p in alacritty fastfetch gtk niri quickshell zsh iros webapps claude; do
         [ -d "$REPO_DIR/$p" ] && cp -r "$REPO_DIR/$p" "$DOTFILES_DIR/"
     done
     rm -f "$DOTFILES_DIR/niri/.config/niri/local.kdl" "$DOTFILES_DIR/gtk/.config/gtk-3.0/bookmarks"   # git-ignored, machine-local
-    mkdir -p "$DOTFILES_DIR/dots/.local/bin"; [ -f "$DOTFILES_DIR/dots/.local/bin/dots" ] || printf '#!/bin/sh\n' > "$DOTFILES_DIR/dots/.local/bin/dots"
+    mkdir -p "$DOTFILES_DIR/iros/.local/bin"; [ -f "$DOTFILES_DIR/iros/.local/bin/iros" ] || printf '#!/bin/sh\n' > "$DOTFILES_DIR/iros/.local/bin/iros"
     source "$REPO_DIR/lib/ui.sh"; source "$REPO_DIR/lib/common.sh"; source "$REPO_DIR/lib/steps/50-links.sh"
 }
 backups() { find "$HOME/.dotfiles-backup" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | wc -l; }
@@ -17,13 +17,13 @@ all_linked() {
     assert_link "$HOME/.zshrc" "dotfiles/zsh/.zshrc"
     assert_link "$HOME/.config/niri" "dotfiles/niri/.config/niri"
     assert_link "$HOME/.config/quickshell" "dotfiles/quickshell/.config/quickshell"
-    assert_link "$HOME/.local/bin/dots" "dotfiles/dots/.local/bin/dots"
+    assert_link "$HOME/.local/bin/iros" "dotfiles/iros/.local/bin/iros"
 }
 
 test_fresh_home_links_everything_without_backups() {
     setup; plan_links; apply_links >/dev/null 2>&1; assert_status $? 0
     all_linked; assert_eq "$(backups)" 0
-    assert_eq "$(choices_get stowed)" "alacritty,fastfetch,gtk,niri,quickshell,zsh,dots"
+    assert_eq "$(choices_get stowed)" "alacritty,fastfetch,gtk,niri,quickshell,zsh,iros"
 }
 test_existing_real_files_are_backed_up() {
     setup; echo "mine" > "$HOME/.zshrc"; mkdir -p "$HOME/.config/niri"; echo "my niri" > "$HOME/.config/niri/config.kdl"

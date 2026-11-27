@@ -1,6 +1,6 @@
-# dorville's dotfiles
+# Iro Shell
 
-Dotfiles and rice for **Fedora Linux**, powered by **Niri** (scrollable tiling Wayland compositor), **Alacritty**, and **QuickShell**.
+**Iro** (色, "color") is a polished desktop for **Fedora Linux** that takes its colors from your wallpaper. Every part of the UI can be customized, and the defaults look right before you touch a setting. Built on **Niri** (scrollable tiling Wayland compositor), **QuickShell** and **Alacritty**.
 
 ---
 
@@ -9,14 +9,14 @@ Dotfiles and rice for **Fedora Linux**, powered by **Niri** (scrollable tiling W
 On a fresh **Fedora 44 or newer** (Workstation or any spin, not Atomic/Silverblue), as your normal user:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/OWNER/dotfiles/main/bootstrap.sh | bash
+curl -fsSL https://raw.githubusercontent.com/dorvillethiago/iro-shell/main/bootstrap.sh | bash
 ```
 
 It downloads this repo to `~/dotfiles`, shows exactly what it will change, and only starts after you confirm. Then log out and pick **Niri** at your login screen.
 
 - **Preview first:** `... | bash -s -- --dry-run`
 - **What it changes:** installs packages with dnf, enables the community COPR repo for QuickShell and awww (asked first), installs JetBrainsMono Nerd Font and starship for your user, links the configs into `$HOME` (anything in the way is backed up to `~/.dotfiles-backup/`), and optionally makes zsh your login shell (asked). Your display manager and login screen are left alone.
-- **Afterwards:** `dots update` to get the latest version, `dots doctor` to check the setup, `dots uninstall` to remove it and restore your backups.
+- **Afterwards:** `iros update` to get the latest version, `iros doctor` to check the setup, `iros uninstall` to remove it and restore your backups.
 - **Monitors:** none are hard-coded. Niri arranges your screens automatically; adjust them in Settings → Display. Those settings are saved in `~/.config/niri/local.kdl`, which stays on your machine.
 
 Details: [docs/installer.md](docs/installer.md).
@@ -48,7 +48,7 @@ Managed with **GNU Stow**:
 ├── install.sh                 # guided installer (see docs/installer.md)
 ├── lib/                       # installer UI, shared logic and one file per install step
 ├── packages/fedora.txt        # dnf packages the installer installs
-├── dots/                      # the `dots` command (update / doctor / uninstall)
+├── iros/                      # the `iros` command (update / doctor / uninstall)
 ├── tests/                     # installer test suite (tests/run.sh) + Fedora container test
 ├── claude/                    # owner's personal Claude Code config (never installed by install.sh)
 ├── docs/                      # Comprehensive technical docs & agent guidelines
@@ -105,7 +105,7 @@ The installer above does this for you. To link the configurations by hand instea
 
 ```bash
 cd ~/dotfiles
-stow --target="$HOME" niri alacritty fastfetch gtk quickshell zsh dots
+stow --target="$HOME" niri alacritty fastfetch gtk quickshell zsh iros
 touch ~/.config/niri/local.kdl                 # required: niri refuses its config if this include is missing
 python3 theme/apply.py                         # generate theme files niri/alacritty/quickshell read
 stow --no-folding --target="$HOME" webapps     # optional, see docs/webapps.md

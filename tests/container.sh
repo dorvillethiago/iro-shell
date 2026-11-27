@@ -20,7 +20,7 @@ run 'cd ~/dotfiles && ./install.sh --yes --accept-system'
 echo "::endgroup::"
 
 echo "::group::doctor"
-run '~/.local/bin/dots doctor --no-session'
+run '~/.local/bin/iros doctor --no-session'
 echo "::endgroup::"
 
 echo "::group::second install must be a no-op"

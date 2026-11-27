@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# dots — keep this desktop up to date, check it, or remove it.
-#   dots update                pull the latest version and apply it
-#   dots doctor [--no-session] check that everything is in place
-#   dots uninstall [--yes]     remove the config links and restore backups
+# iros — the Iro Shell command: keep it up to date, check it, or remove it.
+#   iros update                pull the latest version and apply it
+#   iros doctor [--no-session] check that everything is in place
+#   iros uninstall [--yes]     remove the config links and restore backups
 set -uo pipefail
 
 DOTFILES_DIR="${DOTFILES_DIR:-$HOME/dotfiles}"
 if [ ! -f "$DOTFILES_DIR/lib/common.sh" ]; then
-    echo "dots: can't find the dotfiles at $DOTFILES_DIR" >&2; exit 1
+    echo "iros: can't find Iro Shell at $DOTFILES_DIR" >&2; exit 1
 fi
 # shellcheck source=../../../lib/ui.sh
 source "$DOTFILES_DIR/lib/ui.sh"
@@ -20,7 +20,7 @@ source "$DOTFILES_DIR/lib/steps/50-links.sh"
 
 usage() {
     cat <<'EOF'
-Usage: dots <command>
+Usage: iros <command>
 
   update                 Download the latest version and apply it.
   doctor [--no-session]  Check that everything is installed and linked.
@@ -35,7 +35,7 @@ EOF
 
 cmd_update() {
     if [ -n "$(git -C "$DOTFILES_DIR" status --porcelain --untracked-files=no)" ]; then
-        ui_error "~/dotfiles has uncommitted changes to tracked files. Commit or stash them, then run 'dots update' again."
+        ui_error "~/dotfiles has uncommitted changes to tracked files. Commit or stash them, then run 'iros update' again."
         git -C "$DOTFILES_DIR" status --short --untracked-files=no >&2
         return 1
     fi
@@ -96,7 +96,7 @@ niri_config_valid() { niri validate -c "$HOME/.config/niri/config.kdl"; }
 cmd_doctor() {
     local no_session=0
     [ "${1:-}" = --no-session ] && no_session=1
-    ui_header "dots doctor"
+    ui_header "iros doctor"
     check "Niri session available" "install the niri package" test -f "${DOTS_SESSIONS_DIR:-/usr/share/wayland-sessions}/niri.desktop"
     check "QuickShell installed" "install quickshell (COPR lionheartp/Hyprland)" command -v qs
     check "Wallpaper daemon (awww) installed" "sudo dnf install awww (COPR lionheartp/Hyprland)" bash -c 'command -v awww || command -v swww'
@@ -160,7 +160,7 @@ cmd_uninstall() {
     [ "${1:-}" = --yes ] && assume=1
     local -a pkgs
     IFS=, read -r -a pkgs <<<"$(choices_get stowed "$(selected_packages | paste -sd, -)")"
-    ui_header "dots uninstall"
+    ui_header "iros uninstall"
     ui_info "This removes the links for: ${pkgs[*]}"
     local -a backups; mapfile -t backups < <(backup_dirs)
     [ ${#backups[@]} -gt 0 ] && ui_info "and restores the files backed up in ~/.dotfiles-backup/."

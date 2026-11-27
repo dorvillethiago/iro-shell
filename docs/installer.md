@@ -1,6 +1,6 @@
 # Installer
 
-How `bootstrap.sh`, `install.sh` and `dots` work, for maintainers. The user-facing summary is in the [README](../README.md#-install).
+How `bootstrap.sh`, `install.sh` and `iros` work, for maintainers. The user-facing summary is in the [README](../README.md#-install).
 
 ## Entry points
 
@@ -8,7 +8,7 @@ How `bootstrap.sh`, `install.sh` and `dots` work, for maintainers. The user-faci
 | :--- | :--- |
 | `bootstrap.sh` | `curl … \| bash` target. Ensures git, clones `main` to `~/dotfiles` (or `git pull --ff-only` if it's already this repo; refuses a foreign `~/dotfiles`), then `exec`s `install.sh` with stdin from `/dev/tty` so prompts read the keyboard, not the piped script. All code runs from `main()` on the last line, so a truncated download can't run half a script. |
 | `install.sh` | Guided installer. Plans every step, shows a summary, asks once, applies. |
-| `dots/.local/bin/dots` | Installed command (stow package `dots`): `update`, `doctor [--no-session]`, `uninstall [--yes]`. |
+| `iros/.local/bin/iros` | Installed command (stow package `iros`): `update`, `doctor [--no-session]`, `uninstall [--yes]`. |
 
 The repo **must** live at `~/dotfiles`: QuickShell and the theme scripts reference that path. `install.sh` refuses to run from anywhere else.
 
@@ -38,7 +38,7 @@ Order (`STEPS` in `install.sh`): `repos → packages → binaries → fonts → 
 | `20-packages` | `dnf install` whatever in `packages/fedora.txt` isn't installed (`rpm -q`). |
 | `30-binaries` | starship via its official installer into `~/.local/bin` (not packaged in Fedora). |
 | `40-fonts` | JetBrainsMono Nerd Font into `~/.local/share/fonts/JetBrainsMonoNF` (see [fonts-and-glyphs.md](fonts-and-glyphs.md)). |
-| `50-links` | Stow packages `alacritty fastfetch gtk niri quickshell zsh dots` (+ `webapps` with `--no-folding` if chosen). Never `claude`. |
+| `50-links` | Stow packages `alacritty fastfetch gtk niri quickshell zsh iros` (+ `webapps` with `--no-folding` if chosen). Never `claude`. |
 | `60-configure` | Creates `~/.config/niri/local.kdl` (niri rejects the whole config if an include is missing), runs `theme/apply.py`, seeds `~/Wallpapers` with `theme/default-wallpaper.png` if empty. |
 | `70-optional` | Chromium + `webapp sync`, Zen Browser (COPR `sneexy/zen-browser`, consent `copr_zen`), Zed (official installer). |
 | `80-shell` | `chsh` to zsh (consent `chsh_zsh`). |
@@ -57,7 +57,7 @@ Order (`STEPS` in `install.sh`): `repos → packages → binaries → fonts → 
 | :--- | :--- | :--- |
 | `copr_repos`, `copr_zen`, `chsh_zsh` | `yes`/`no` | `ask_system` (system-wide; a saved `no` is respected until `--reconfigure`) |
 | `opt_webapps`, `opt_zen`, `opt_zed` | `yes`/`no` | `choose_optional` |
-| `stowed` | comma list | `50-links`; read by `dots doctor` / `dots uninstall` |
+| `stowed` | comma list | `50-links`; read by `iros doctor` / `iros uninstall` |
 
 ## Backups and uninstall
 
@@ -66,11 +66,11 @@ Before linking, anything in the way is moved to `~/.dotfiles-backup/<YYYYmmdd-HH
 - `moved<TAB>relpath`: a real file or a link to somewhere else, moved aside.
 - `relinked<TAB>relpath<TAB>old-target`: a hand-made absolute link into this repo. Stow won't adopt absolute links, so it's replaced by a stow-owned relative one.
 
-`dots uninstall` unstows the packages in `stowed`, then replays the latest `MANIFEST` (skipping any path that exists again). Packages, fonts and COPRs stay; it prints the commands to remove them.
+`iros uninstall` unstows the packages in `stowed`, then replays the latest `MANIFEST` (skipping any path that exists again). Packages, fonts and COPRs stay; it prints the commands to remove them.
 
 ## Machine-local files
 
-Files written at runtime inside stowed (folded) directories are gitignored, so `dots update`'s clean-tree check (tracked files only) never trips on them:
+Files written at runtime inside stowed (folded) directories are gitignored, so `iros update`'s clean-tree check (tracked files only) never trips on them:
 
 - `niri/.config/niri/local.kdl`: monitor blocks, written by the `display` command and Settings → Display. Included last by `config.kdl`.
 - `gtk/.config/gtk-3.0/bookmarks`: file-manager bookmarks.

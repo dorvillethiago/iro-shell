@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Step: link config packages into $HOME with GNU Stow.
 # Anything in the way is moved to ~/.dotfiles-backup/<timestamp>/ first (with a
-# MANIFEST that `dots uninstall` uses to restore). Hand-made links into this repo
+# MANIFEST that `iros uninstall` uses to restore). Hand-made links into this repo
 # (which stow refuses to adopt) are replaced by stow-owned ones.
 
-CORE_PACKAGES=(alacritty fastfetch gtk niri quickshell zsh dots)
+CORE_PACKAGES=(alacritty fastfetch gtk niri quickshell zsh iros)
 # Optional: webapps (stowed with --no-folding when the user picks web apps).
 # Owner-only packages (claude, .zed) are deliberately never listed here.
 

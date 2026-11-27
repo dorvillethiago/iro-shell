@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installer for these dotfiles (Niri + QuickShell desktop on Fedora).
+# Iro Shell installer (Niri + QuickShell desktop on Fedora).
 # Safe to re-run: every step checks what's already done and skips it.
 # Usage: ./install.sh [--dry-run] [--yes] [--accept-system] [--reconfigure] [--help]
 set -Eeuo pipefail
@@ -62,8 +62,9 @@ declare -A STEP_TITLES=(
 
 trap 'on_error $?' ERR
 
-ui_header "Niri + QuickShell desktop installer"
-ui_info "Sets up this desktop on Fedora. Nothing changes until you confirm the summary."
+ui_header "Iro Shell installer"
+ui_info "A Niri + QuickShell desktop that takes its colors from your wallpaper."
+ui_info "Nothing changes until you confirm the summary."
 
 if [ "$DOTFILES_DIR" != "$HOME/dotfiles" ]; then
     ui_error "This repo must live at ~/dotfiles (found it at $DOTFILES_DIR); parts of the desktop look for it there."
@@ -141,7 +142,7 @@ done
 log "install finished"
 
 ui_header "All set"
-ui_ok "Your desktop is installed."
+ui_ok "Iro Shell is installed."
 [ -n "${BACKUP_DIR:-}" ] && ui_info "Files that were in the way are in ${BACKUP_DIR/#$HOME/~}."
 ui_info "Next: log out, pick ${UI_BOLD}Niri${UI_RESET} at your login screen, and log in."
-ui_info "Press Super+Shift+/ for the keyboard shortcuts. Run 'dots doctor' anytime to check the setup."
+ui_info "Press Super+Shift+/ for the keyboard shortcuts. Run 'iros doctor' anytime to check the setup."

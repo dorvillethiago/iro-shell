@@ -7,7 +7,7 @@ setup() {
     export DOTFILES_DIR="$HOME/dotfiles"; mkdir -p "$DOTFILES_DIR"
     (cd "$REPO_DIR" && tar --exclude-vcs-ignores --exclude=.git --exclude=.superpowers --exclude=__pycache__ -cf - .) | tar -C "$DOTFILES_DIR" -xf -
     export DOTS_TTY; DOTS_TTY="$(mktemp)"
-    DOTS="$DOTFILES_DIR/dots/.local/bin/dots"
+    DOTS="$DOTFILES_DIR/iros/.local/bin/iros"
 }
 git_fixture() {
     git -C "$DOTFILES_DIR" init -q -b main
