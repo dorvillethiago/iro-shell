@@ -1,6 +1,6 @@
 # Dotfiles Technical Documentation & Architecture Index
 
-Welcome to the internal engineering documentation for **dorville's dotfiles**. This documentation serves as the primary technical reference for both human maintainers and AI agents navigating, modifying, and debugging this repository.
+Welcome to the internal engineering documentation for **Iro Shell**. This documentation serves as the primary technical reference for both human maintainers and AI agents navigating, modifying, and debugging this repository.
 
 ---
 
@@ -8,14 +8,14 @@ Welcome to the internal engineering documentation for **dorville's dotfiles**. T
 
 | Guide | Description | Key Topics |
 | :--- | :--- | :--- |
-| **[agent-rules.md](file:///home/dorville/dotfiles/docs/agent-rules.md)** | **Strict Operational Rules for AI Agents** | Never auto-commit rule, zero runtime git pollution, GNU Stow conventions, headless verification |
-| **[theme-engine.md](file:///home/dorville/dotfiles/docs/theme-engine.md)** | **Central Dynamic Theme System** | Three-tier architecture, catalog vs runtime cache, contrast luminance, radius modes (shared vs concentric) |
-| **[quickshell.md](file:///home/dorville/dotfiles/docs/quickshell.md)** | **Desktop Chassis & Wayland Layer-Shell** | Optical cutout illusion, Region masking, Layer-shell spacers vs struts, QML gotchas, dynamic workspace stream, focused-app widget & Niri state singleton |
-| **[niri-compositor.md](file:///home/dorville/dotfiles/docs/niri-compositor.md)** | **Niri Compositor & Multi-Monitor Setup** | Dual-display topology (4K TV above Ultrawide), 1.50 fractional scaling symmetry, window rules, IPC |
-| **[fonts-and-glyphs.md](file:///home/dorville/dotfiles/docs/fonts-and-glyphs.md)** | **Typography, Fonts & Glyphs Guide** | Fedora Nerd Font trap, CJK font installation, variable `.ttc` handling in QML, Japanese kanji rendering |
-| **[zsh.md](file:///home/dorville/dotfiles/docs/zsh.md)** | **Zsh Shell Setup** | Bash login shell vs Alacritty zsh, stowing `.zshrc`, installers that only patch `.bashrc`, nvm/Node loading |
-| **[webapps.md](file:///home/dorville/dotfiles/docs/webapps.md)** | **Web App Manager (`webapp`)** | Chromium `--app` windows, two-layer registry, Wayland app-id derivation, icon fetching, QuickShell JSON interface |
-| **[claude.md](file:///home/dorville/dotfiles/docs/claude.md)** | **Claude Code Config** | Global CLAUDE.md git rules, `/task` & `/manage-review` commands, `pr-description` skill, `--no-folding` stow into `~/.claude`, settings.json symlink trade-off |
+| **[agent-rules.md](agent-rules.md)** | **Strict Operational Rules for AI Agents** | Never auto-commit rule, zero runtime git pollution, GNU Stow conventions, headless verification |
+| **[theme-engine.md](theme-engine.md)** | **Central Dynamic Theme System** | Three-tier architecture, catalog vs runtime cache, contrast luminance, radius modes (shared vs concentric) |
+| **[quickshell.md](quickshell.md)** | **Desktop Chassis & Wayland Layer-Shell** | Optical cutout illusion, Region masking, Layer-shell spacers vs struts, QML gotchas, dynamic workspace stream, focused-app widget & Niri state singleton |
+| **[niri-compositor.md](niri-compositor.md)** | **Niri Compositor & Multi-Monitor Setup** | Dual-display topology (4K TV above Ultrawide), 1.50 fractional scaling symmetry, window rules, IPC |
+| **[fonts-and-glyphs.md](fonts-and-glyphs.md)** | **Typography, Fonts & Glyphs Guide** | Fedora Nerd Font trap, CJK font installation, variable `.ttc` handling in QML, Japanese kanji rendering |
+| **[zsh.md](zsh.md)** | **Zsh Shell Setup** | Bash login shell vs Alacritty zsh, stowing `.zshrc`, installers that only patch `.bashrc`, nvm/Node loading |
+| **[webapps.md](webapps.md)** | **Web App Manager (`webapp`)** | Chromium `--app` windows, two-layer registry, Wayland app-id derivation, icon fetching, QuickShell JSON interface |
+| **[installer.md](installer.md)** | **Installer & `iros` command** | bootstrap → install.sh step contract, flags & exit codes, saved answers, backups/MANIFEST, machine-local files, tests & CI |
 
 ---
 
@@ -25,7 +25,7 @@ Welcome to the internal engineering documentation for **dorville's dotfiles**. T
 flowchart TD
     subgraph CompositorTier ["Compositor & Display Layer"]
         Niri["Niri (Scrollable Tiling Compositor)\nDP-2 (4K @ 1.50) + HDMI-A-1 (Ultrawide @ 1.0)"]
-        LiveWallpaper["swww (WlrLayer.Background)\nSmooth 60fps animated & static wallpaper transitions"]
+        LiveWallpaper["awww, formerly swww (WlrLayer.Background)\nSmooth 60fps animated & static wallpaper transitions"]
     end
 
     subgraph ShellTier ["Desktop Shell & Framing Layer"]
@@ -91,9 +91,8 @@ pkill qs && qs &
 ```bash
 # Link all modules to home directory
 cd ~/dotfiles
-stow --target=$HOME alacritty fastfetch gtk niri quickshell zsh
-stow --no-folding --target=$HOME webapps   # see docs/webapps.md
-stow --no-folding --target=$HOME claude    # see docs/claude.md
+stow --target="$HOME" alacritty fastfetch gtk niri quickshell zsh iros
+stow --no-folding --target="$HOME" webapps   # see docs/webapps.md
 ```
 
 ### Web Apps:

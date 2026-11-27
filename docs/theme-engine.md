@@ -120,7 +120,7 @@ The engine supports two distinct aesthetic relationships between tiled windows a
    - Ideal when windows maintain a consistent outer gap from the chassis, creating a nested concentric frame.
 
 ### 4.3 Dominant Wallpaper Accent Extraction Algorithm
-When `auto_accent` is active, changing wallpapers triggers automatic palette extraction implemented in [theme/wallpaper.py](file:///home/dorville/dotfiles/theme/wallpaper.py):
+When `auto_accent` is active, changing wallpapers triggers automatic palette extraction implemented in [theme/wallpaper.py](../theme/wallpaper.py):
 
 1. **Dependency-Free Raw Pixel Sampling**:
    Instead of pulling heavy Python dependencies (`numpy`, `PIL`, `cv2`), `wallpaper.py` samples a $48 \times 48$ RGB frame directly from video or still wallpapers via `ffmpeg`:
@@ -147,7 +147,7 @@ When `auto_accent` is active, changing wallpapers triggers automatic palette ext
 ## 5. Adding New Applications to the Theme Engine
 
 To wire a new application into the theme engine:
-1. Edit [apply.py](file:///home/dorville/dotfiles/theme/apply.py).
+1. Edit [apply.py](../theme/apply.py).
 2. Generate the app's configuration file inside `~/.cache/theme/<app>.<ext>`.
 3. Configure the app's main dotfile in `~/dotfiles/<app>/...` to import or source the generated cache file.
 4. Ensure the git-tracked file remains completely static and never hardcodes runtime-generated values.

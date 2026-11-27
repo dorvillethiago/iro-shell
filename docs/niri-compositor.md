@@ -30,7 +30,7 @@ The physical workstation setup consists of two stacked displays:
 > **Key Architectural Symmetry:**
 > Because DP-2 at scale 1.50 has a logical width of $\frac{3840}{1.50} = 2560\text{px}$, and HDMI-A-1 has a native width of $2560\text{px}$, **both displays share identical logical widths**. Mouse cursor movement transitioning vertically between screens is perfectly continuous with zero horizontal offset.
 
-Configured in [config.kdl](file:///home/dorville/dotfiles/niri/.config/niri/config.kdl#L97-L107):
+Configured in [config.kdl](../niri/.config/niri/config.kdl#L97-L107):
 ```kdl
 output "DP-2" {
     mode "3840x2160@60.000"

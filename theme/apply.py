@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Theme Engine for dorville's dotfiles.
+Theme engine for these dotfiles.
 Architecture: Dark Base Variant + Dynamic Accent Color.
 Generates runtime configurations into ~/.cache/theme/ without polluting git dotfiles.
 """
@@ -17,6 +17,8 @@ import time
 THEME_JSON = os.path.expanduser("~/dotfiles/theme/colors.json")
 CACHE_DIR = os.path.expanduser("~/.cache/theme")
 STATE_JSON = os.path.join(CACHE_DIR, "state.json")
+# Shipped fallback wallpaper (see make-default-wallpaper.sh)
+DEFAULT_WALLPAPER = os.path.join(os.path.dirname(os.path.realpath(__file__)), "default-wallpaper.png")
 
 
 def get_contrast_text(hex_code: str) -> str:
@@ -267,7 +269,7 @@ def main():
         "radius_mode": geometry.get("radius_mode", "shared"),
         "chassis_opacity": geometry.get("chassis_opacity", 0.92),
         "anim_speed": active.get("anim_speed", 1.0),
-        "wallpaper": active.get("wallpaper", os.path.expanduser("~/Wallpapers/Tree.mp4")),
+        "wallpaper": active.get("wallpaper", DEFAULT_WALLPAPER),
     }
     state_str = json.dumps(state, indent=2) + "\n"
     with open(STATE_JSON, "w") as f:
@@ -454,7 +456,7 @@ format = "[$all_status$ahead_behind]($style)"
         "sidebar_width": side_width,
         "chassis_opacity": geometry.get("chassis_opacity", 0.92),
         "anim_speed": active.get("anim_speed", 1.0),
-        "wallpaper": active.get("wallpaper", os.path.expanduser("~/Wallpapers/Tree.mp4")),
+        "wallpaper": active.get("wallpaper", DEFAULT_WALLPAPER),
         "gaps": gaps,
     }
     theme_json_str = json.dumps(theme_json_data, indent=2) + "\n"

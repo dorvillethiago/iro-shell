@@ -1,8 +1,7 @@
-# dorville's zsh configuration
+# zsh configuration
 # Managed with GNU Stow in ~/dotfiles/zsh
 
-# Path configuration
-export PATH="$HOME/.local/bin:$HOME/bin:$PATH"
+# PATH is set in ~/.zshenv so non-interactive and login shells get it too.
 
 # History settings
 HISTFILE="$HOME/.zsh_history"
@@ -46,6 +45,16 @@ alias neofetch='fastfetch'
 export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
 [ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"
+
+# fastfetch: use the theme engine's generated config when it exists
+fastfetch() {
+    local themed="${XDG_CACHE_HOME:-$HOME/.cache}/theme/fastfetch.jsonc"
+    if [ -f "$themed" ]; then
+        command fastfetch -c "$themed" "$@"
+    else
+        command fastfetch "$@"
+    fi
+}
 
 # Display modern system fetch on terminal launch
 if [[ -o interactive ]] && command -v fastfetch >/dev/null 2>&1; then

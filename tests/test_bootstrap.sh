@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+source "$(dirname "$0")/lib.sh"
+
+setup() {
+    export HOME; HOME="$(mk_home)"
+    local src="$HOME/src"; mkdir -p "$src"
+    git -C "$src" init -q -b main
+    printf '#!/bin/sh\necho installer-ran\n' > "$src/install.sh"
+    git -C "$src" add . && git -C "$src" -c user.name=t -c user.email=t@t commit -q -m init
+    git clone -q --bare "$src" "$HOME/remote.git"
+    export DOTS_REPO_URL="file://$HOME/remote.git" DOTS_BOOTSTRAP_DRY=1
+}
+run_bootstrap() { bash "$REPO_DIR/bootstrap.sh" </dev/null 2>&1; }
+
+test_fresh_home_clones_main() {
+    setup; local out; out="$(run_bootstrap)"; assert_status $? 0 "$out"
+    assert_file "$HOME/dotfiles/install.sh"
+    assert_eq "$(git -C "$HOME/dotfiles" branch --show-current)" "main"
+    assert_contains "$out" "install.sh"
+}
+test_existing_clone_pulls() {
+    setup; run_bootstrap >/dev/null
+    git clone -q "$HOME/remote.git" "$HOME/w"; echo new > "$HOME/w/NEW"
+    git -C "$HOME/w" add NEW && git -C "$HOME/w" -c user.name=t -c user.email=t@t commit -q -m new && git -C "$HOME/w" push -q origin main
+    local out; out="$(run_bootstrap)"; assert_status $? 0 "$out"
+    assert_file "$HOME/dotfiles/NEW"
+}
+test_foreign_dotfiles_untouched() {
+    setup; mkdir -p "$HOME/dotfiles"; echo mine > "$HOME/dotfiles/x"
+    local out; out="$(run_bootstrap)"; assert_status $? 1
+    assert_contains "$out" "already exists"; assert_eq "$(cat "$HOME/dotfiles/x")" "mine"
+    assert_eq "$(ls -A "$HOME/dotfiles")" "x"
+}
+test_same_repo_different_url_form_is_recognised() {
+    setup; run_bootstrap >/dev/null
+    export DOTS_REPO_URL="file://$HOME/remote.git/"
+    local out; out="$(run_bootstrap)"; assert_status $? 0 "$out"
+}
+test_url_normalisation() {
+    source "$REPO_DIR/bootstrap.sh" --source-only
+    assert_eq "$(normalize_url git@github.com:me/dotfiles.git)" "github.com/me/dotfiles"
+    assert_eq "$(normalize_url https://github.com/me/dotfiles)" "github.com/me/dotfiles"
+    assert_eq "$(normalize_url https://github.com/me/dotfiles.git/)" "github.com/me/dotfiles"
+}
+run_tests

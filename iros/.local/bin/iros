@@ -1,0 +1,220 @@
+#!/usr/bin/env bash
+# iros — the Iro Shell command: keep it up to date, check it, or remove it.
+#   iros update                pull the latest version and apply it
+#   iros doctor [--no-session] check that everything is in place
+#   iros uninstall [--yes]     remove the config links and restore backups
+set -uo pipefail
+
+DOTFILES_DIR="${DOTFILES_DIR:-$HOME/dotfiles}"
+if [ ! -f "$DOTFILES_DIR/lib/common.sh" ]; then
+    echo "iros: can't find Iro Shell at $DOTFILES_DIR" >&2; exit 1
+fi
+# shellcheck source=../../../lib/ui.sh
+source "$DOTFILES_DIR/lib/ui.sh"
+# shellcheck source=../../../lib/common.sh
+source "$DOTFILES_DIR/lib/common.sh"
+# shellcheck source=../../../lib/steps/40-fonts.sh
+source "$DOTFILES_DIR/lib/steps/40-fonts.sh"
+# shellcheck source=../../../lib/steps/50-links.sh
+source "$DOTFILES_DIR/lib/steps/50-links.sh"
+
+usage() {
+    cat <<'EOF'
+Usage: iros <command>
+
+  update                 Download the latest version and apply it.
+  doctor [--no-session]  Check that everything is installed and linked.
+                         --no-session skips checks that need a running desktop.
+  uninstall [--yes]      Remove the config links and put back the files that
+                         were backed up during install. Packages stay installed.
+  help                   Show this help.
+EOF
+}
+
+# ---------------------------------------------------------------- update
+
+cmd_update() {
+    if [ -n "$(git -C "$DOTFILES_DIR" status --porcelain --untracked-files=no)" ]; then
+        ui_error "~/dotfiles has uncommitted changes to tracked files. Commit or stash them, then run 'iros update' again."
+        git -C "$DOTFILES_DIR" status --short --untracked-files=no >&2
+        return 1
+    fi
+    ui_spin "Downloading the latest version" git -C "$DOTFILES_DIR" pull --ff-only || {
+        ui_error "Couldn't fast-forward ~/dotfiles. See $DOTS_LOG."; return 1; }
+    local rc=0
+    bash "$DOTFILES_DIR/install.sh" --yes || rc=$?
+    if [ $rc = 3 ] && has_tty; then
+        ui_info "The update needs your answer on a few things:"
+        rc=0
+        bash "$DOTFILES_DIR/install.sh" || rc=$?
+    fi
+    [ $rc = 0 ] || return $rc
+    if [ -f "$DOTFILES_DIR/theme/apply.py" ]; then
+        ui_spin "Refreshing theme files" python3 "$DOTFILES_DIR/theme/apply.py" || true
+    fi
+    ui_ok "Up to date."
+}
+
+# ---------------------------------------------------------------- doctor
+
+DOCTOR_FAILED=0
+check() {   # check LABEL HINT CMD...
+    local label="$1" hint="$2"; shift 2
+    local out
+    if out="$("$@" 2>&1)"; then
+        ui_ok "$label"
+    else
+        ui_error "$label — $hint"; DOCTOR_FAILED=1
+        [ -n "$out" ] && printf '%s\n' "$out" | head -n 5 | sed 's/^/    /' >&2
+    fi
+    return 0
+}
+warn_check() {
+    local label="$1" hint="$2"; shift 2
+    if "$@" >/dev/null 2>&1; then ui_ok "$label"; else ui_warn "$label — $hint"; fi
+}
+
+links_ok() {
+    local pkg bad=0
+    local -a pkgs
+    IFS=, read -r -a pkgs <<<"$(choices_get stowed "$(selected_packages | paste -sd, -)")"
+    for pkg in "${pkgs[@]}"; do
+        local rel
+        while IFS= read -r rel; do
+            [ "$(classify_target "$pkg" "$rel")" = ok ] || { echo "not linked: ~/$rel ($pkg)"; bad=1; break; }
+        done < <(package_files "$pkg")
+    done
+    return $bad
+}
+fastfetch_not_shadowed() {
+    local f="$HOME/.local/bin/fastfetch"
+    [ ! -e "$f" ] || [ -L "$f" ]
+}
+# The visualizer runs GStreamer from Python: pulsesrc (monitor capture) + spectrum.
+visualizer_ok() {
+    python3 - <<'PY'
+import gi
+gi.require_version("Gst", "1.0")
+from gi.repository import Gst
+Gst.init(None)
+missing = [e for e in ("pulsesrc", "spectrum") if not Gst.ElementFactory.find(e)]
+if missing:
+    raise SystemExit("missing GStreamer elements: " + ", ".join(missing))
+PY
+}
+niri_config_valid() { niri validate -c "$HOME/.config/niri/config.kdl"; }
+
+cmd_doctor() {
+    local no_session=0
+    [ "${1:-}" = --no-session ] && no_session=1
+    ui_header "iros doctor"
+    check "Niri session available" "install the niri package" test -f "${DOTS_SESSIONS_DIR:-/usr/share/wayland-sessions}/niri.desktop"
+    check "QuickShell installed" "install quickshell (COPR lionheartp/Hyprland)" command -v qs
+    check "Wallpaper daemon (awww) installed" "sudo dnf install awww (COPR lionheartp/Hyprland)" bash -c 'command -v awww || command -v swww'
+    check "$NERD_FONT_FAMILY installed" "run ~/dotfiles/install.sh" nerd_font_installed
+    check "CJK font installed" "sudo dnf install google-noto-sans-cjk-vf-fonts" bash -c 'fc-list | grep -F "Noto Sans CJK" >/dev/null'
+    check "Config files linked" "run ~/dotfiles/install.sh to relink" links_ok
+    check "Audio visualizer can run" "sudo dnf install python3-gobject-base gstreamer1-plugins-good pipewire-pulseaudio" visualizer_ok
+    check "Monitor settings file exists" "run ~/dotfiles/install.sh (creates ~/.config/niri/local.kdl)" test -f "$HOME/.config/niri/local.kdl"
+    check "Niri config is valid" "run: niri validate" niri_config_valid
+    # Picked extras must be there; unpicked ones only warn (their keybinds do nothing).
+    if [ "$(choices_get opt_zen yes)" = yes ]; then
+        check "Zen Browser (Super+B)" "run ~/dotfiles/install.sh" command -v zen-browser
+    else
+        warn_check "Zen Browser (Super+B)" "not installed; pick it in install.sh --reconfigure" command -v zen-browser
+    fi
+    if [ "$(choices_get opt_zed yes)" = yes ]; then
+        check "Zed (Super+Z)" "run ~/dotfiles/install.sh" command -v zed
+    else
+        warn_check "Zed (Super+Z)" "not installed; pick it in install.sh --reconfigure" command -v zed
+    fi
+    warn_check "Nautilus (Super+E)" "not installed" command -v nautilus
+    warn_check "fastfetch uses the themed config" "~/.local/bin/fastfetch shadows the system fastfetch; remove it" fastfetch_not_shadowed
+    if [ $no_session = 0 ]; then
+        warn_check "Niri is running" "log in to the Niri session" bash -c '[ -n "${NIRI_SOCKET:-}" ]'
+        warn_check "QuickShell is running" "start it with: qs" pgrep -x qs
+    fi
+    echo
+    if [ $DOCTOR_FAILED = 0 ]; then ui_ok "All good."; else ui_error "Some checks failed (see above)."; fi
+    return $DOCTOR_FAILED
+}
+
+# ---------------------------------------------------------------- uninstall
+
+# All backup folders, newest first (an install, then later updates, can each add one).
+backup_dirs() { find "$HOME/.dotfiles-backup" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort -r; }
+
+# Files written at runtime inside folded (directory-linked) packages live in the
+# repo; copy them out so unlinking doesn't take them away. pkg-relative paths.
+MACHINE_LOCAL_FILES=(niri/.config/niri/local.kdl gtk/.config/gtk-3.0/bookmarks)
+
+keep_machine_local_files() {
+    local f rel
+    for f in "${MACHINE_LOCAL_FILES[@]}"; do
+        rel="${f#*/}"
+        [ -f "$DOTFILES_DIR/$f" ] || continue
+        if [ -e "$HOME/$rel" ] || [ -L "$HOME/$rel" ]; then continue; fi
+        mkdir -p "$(dirname "$HOME/$rel")"
+        cp -p "$DOTFILES_DIR/$f" "$HOME/$rel" && ui_ok "Kept your ~/$rel"
+    done
+}
+
+# restore_manifest DIR: put back what DIR/MANIFEST recorded, skipping paths that exist.
+restore_manifest() {
+    local dir="$1" kind rel old
+    while IFS=$'\t' read -r kind rel old; do
+        [ -n "$rel" ] || continue
+        if [ -e "$HOME/$rel" ] || [ -L "$HOME/$rel" ]; then
+            ui_warn "~/$rel exists already; left the backup in $(tildify "$dir")"; continue
+        fi
+        mkdir -p "$(dirname "$HOME/$rel")"
+        case "$kind" in
+            moved)    [ -e "$dir/$rel" ] || [ -L "$dir/$rel" ] || continue
+                      mv "$dir/$rel" "$HOME/$rel" && ui_ok "Restored ~/$rel" ;;
+            relinked) ln -s "$old" "$HOME/$rel" && ui_ok "Restored link ~/$rel" ;;
+        esac
+    done <"$dir/MANIFEST"
+}
+
+cmd_uninstall() {
+    local assume=0
+    [ "${1:-}" = --yes ] && assume=1
+    local -a pkgs
+    IFS=, read -r -a pkgs <<<"$(choices_get stowed "$(selected_packages | paste -sd, -)")"
+    ui_header "iros uninstall"
+    ui_info "This removes the links for: ${pkgs[*]}"
+    local -a backups; mapfile -t backups < <(backup_dirs)
+    [ ${#backups[@]} -gt 0 ] && ui_info "and restores the files backed up in ~/.dotfiles-backup/."
+    if [ $assume = 0 ] && ! ui_confirm "Continue?" n; then ui_info "Nothing was changed."; return 0; fi
+
+    local pkg
+    for pkg in "${pkgs[@]}"; do
+        # shellcheck disable=SC2046
+        ui_spin "Unlinking $pkg" stow -D $(stow_flags "$pkg") -d "$DOTFILES_DIR" -t "$HOME" "$pkg" || return 1
+    done
+    keep_machine_local_files
+    local dir
+    for dir in "${backups[@]}"; do
+        [ -f "$dir/MANIFEST" ] && restore_manifest "$dir"
+    done
+    choices_set stowed ""
+    echo
+    ui_info "Packages were left installed. To remove them too:"
+    ui_dim "  sudo dnf remove $(read_package_list_safe | paste -sd' ' -)"
+    ui_dim "  rm -rf ~/.local/share/fonts/$NERD_FONT_DIR_NAME ~/.local/bin/starship && fc-cache -f"
+    ui_dim "  sudo dnf copr remove lionheartp/Hyprland"
+    ui_ok "Uninstalled."
+}
+
+read_package_list_safe() {
+    sed -e 's/#.*//' -e 's/[[:space:]]*$//' -e '/^[[:space:]]*$/d' "$DOTFILES_DIR/packages/fedora.txt" |
+        grep -vxE 'git|curl|unzip|python3|fontconfig|zsh'   # keep basics the system relies on
+}
+
+case "${1:-help}" in
+    update)    shift; cmd_update "$@" ;;
+    doctor)    shift; cmd_doctor "$@" ;;
+    uninstall) shift; cmd_uninstall "$@" ;;
+    help|-h|--help) usage ;;
+    *) usage >&2; exit 1 ;;
+esac

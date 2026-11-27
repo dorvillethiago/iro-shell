@@ -1,6 +1,25 @@
-# dorville's dotfiles
+# Iro Shell
 
-Personal dotfiles and rice configuration for **Fedora Linux**, powered by **Niri** (scrollable tiling Wayland compositor), **Alacritty**, and **QuickShell**.
+**Iro** (色, "color") is a polished desktop for **Fedora Linux** that takes its colors from your wallpaper. Every part of the UI can be customized, and the defaults look right before you touch a setting. Built on **Niri** (scrollable tiling Wayland compositor), **QuickShell** and **Alacritty**.
+
+---
+
+## 🚀 Install
+
+On a fresh **Fedora 44 or newer** (Workstation or any spin, not Atomic/Silverblue), as your normal user:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/dorvillethiago/iro-shell/main/bootstrap.sh | bash
+```
+
+It downloads this repo to `~/dotfiles`, shows exactly what it will change, and only starts after you confirm. Then log out and pick **Niri** at your login screen.
+
+- **Preview first:** `... | bash -s -- --dry-run`
+- **What it changes:** installs packages with dnf, enables community COPR repos for QuickShell, awww and Zen Browser (asked first), installs Zen Browser and the Zed editor by default (untick them in the extras menu if you prefer others), installs JetBrainsMono Nerd Font and starship for your user, links the configs into `$HOME` (anything in the way is backed up to `~/.dotfiles-backup/`), and optionally makes zsh your login shell (asked). Your display manager and login screen are left alone.
+- **Afterwards:** `iros update` to get the latest version, `iros doctor` to check the setup, `iros uninstall` to remove it and restore your backups.
+- **Monitors:** none are hard-coded. Niri arranges your screens automatically; adjust them in Settings → Display. Those settings are saved in `~/.config/niri/local.kdl`, which stays on your machine.
+
+Details: [docs/installer.md](docs/installer.md).
 
 ---
 
@@ -11,9 +30,9 @@ Personal dotfiles and rice configuration for **Fedora Linux**, powered by **Niri
 - **Desktop Shell:** [QuickShell](https://github.com/quickshell-mirror/quickshell) (Custom hardware chassis & sidebar)
 - **Terminal:** [Alacritty](https://github.com/alacritty/alacritty) (GPU-accelerated, borderless)
 - **App Launcher:** [QuickShell](https://github.com/quickshell-mirror/quickshell) (Custom modern application launcher)
-- **Display Manager:** Ly (TUI DM)
-- **Wallpaper:** `mpvpaper` live video wallpaper (`Tree.mp4`)
-- **Display Setup:** Dual Monitor (4K TV mounted above 2560x1080 Ultrawide)
+- **Display Manager:** Ly (TUI DM): the owner's choice, not installed by the installer
+- **Wallpaper:** `awww` (formerly swww) with animated transitions; wallpapers live in `~/Wallpapers` (a default is provided)
+- **Display Setup (owner's machine):** Dual Monitor (4K TV mounted above 2560x1080 Ultrawide)
 
 ---
 
@@ -25,7 +44,12 @@ Managed with **GNU Stow**:
 ~/dotfiles/
 ├── alacritty/
 │   └── .config/alacritty/alacritty.toml
-├── claude/                    # Claude Code: CLAUDE.md, settings, /commands, skills (stowed)
+├── bootstrap.sh               # curl | bash entry point: clones to ~/dotfiles, runs install.sh
+├── install.sh                 # guided installer (see docs/installer.md)
+├── lib/                       # installer UI, shared logic and one file per install step
+├── packages/fedora.txt        # dnf packages the installer installs
+├── iros/                      # the `iros` command (update / doctor / uninstall)
+├── tests/                     # installer test suite (tests/run.sh) + Fedora container test
 ├── docs/                      # Comprehensive technical docs & agent guidelines
 │   ├── README.md              # Documentation index
 │   ├── agent-rules.md         # Operational rules & zero git-pollution guidelines
@@ -35,7 +59,7 @@ Managed with **GNU Stow**:
 │   ├── fonts-and-glyphs.md    # Typography, Nerd Fonts & Japanese CJK guide
 │   ├── zsh.md                 # Shell setup, stow conflicts & nvm loading
 │   ├── webapps.md             # `webapp` tool: Chromium app windows, registry, app-ids
-│   └── claude.md              # Claude Code config: instructions, settings, commands, skills
+│   └── installer.md           # installer, `iros` command, tests & CI
 ├── fastfetch/
 │   └── .config/fastfetch/config.jsonc
 ├── gtk/
@@ -61,36 +85,36 @@ Managed with **GNU Stow**:
 
 ## 📚 Technical Documentation
 
-Comprehensive architecture guides, tricky gotchas, and guidelines for maintainers and AI agents are located in [`docs/`](file:///home/dorville/dotfiles/docs/README.md):
+Comprehensive architecture guides, tricky gotchas, and guidelines for maintainers and AI agents are located in [`docs/`](docs/README.md):
 
-- 🤖 **[Agent Rules & Git Hygiene](file:///home/dorville/dotfiles/docs/agent-rules.md):** Mandatory review workflow (never auto-commit) and zero-runtime-pollution standards.
-- 🎨 **[Theme Engine](file:///home/dorville/dotfiles/docs/theme-engine.md):** Base variant catalog, dynamic accent calculation, and radius geometry modes.
-- 🖥️ **[QuickShell Chassis](file:///home/dorville/dotfiles/docs/quickshell.md):** Optical cutout illusion, input mask click-through, and layer-shell spacers.
-- 🪟 **[Niri Compositor](file:///home/dorville/dotfiles/docs/niri-compositor.md):** Dual-monitor scaling (4K TV above Ultrawide) and window layout rules.
-- 🔤 **[Fonts & Glyphs](file:///home/dorville/dotfiles/docs/fonts-and-glyphs.md):** Fedora Nerd Font installation, CJK `.ttc` handling, and Japanese kanji rendering.
-- 🐚 **[Zsh Shell](file:///home/dorville/dotfiles/docs/zsh.md):** Bash-login vs zsh-terminal split, stowing `.zshrc`, and loading nvm/Node.
-- 🤖 **[Claude Code Config](file:///home/dorville/dotfiles/docs/claude.md):** global instructions, `/task` & `/manage-review`, `pr-description` skill, global settings.
-- 🌐 **[Web Apps](file:///home/dorville/dotfiles/docs/webapps.md):** `webapp` CLI for WhatsApp Web & co. as Chromium app windows, application launchers, Niri app-ids.
+- 🤖 **[Agent Rules & Git Hygiene](docs/agent-rules.md):** Mandatory review workflow (never auto-commit) and zero-runtime-pollution standards.
+- 🎨 **[Theme Engine](docs/theme-engine.md):** Base variant catalog, dynamic accent calculation, and radius geometry modes.
+- 🖥️ **[QuickShell Chassis](docs/quickshell.md):** Optical cutout illusion, input mask click-through, and layer-shell spacers.
+- 🪟 **[Niri Compositor](docs/niri-compositor.md):** Dual-monitor scaling (4K TV above Ultrawide) and window layout rules.
+- 🔤 **[Fonts & Glyphs](docs/fonts-and-glyphs.md):** Fedora Nerd Font installation, CJK `.ttc` handling, and Japanese kanji rendering.
+- 🐚 **[Zsh Shell](docs/zsh.md):** Bash-login vs zsh-terminal split, stowing `.zshrc`, and loading nvm/Node.
+- 🌐 **[Web Apps](docs/webapps.md):** `webapp` CLI for WhatsApp Web & co. as Chromium app windows, application launchers, Niri app-ids.
 
 ---
 
-## ⚡ Deployment with GNU Stow
+## ⚡ Manual install with GNU Stow
 
-To link all configurations into `$HOME`:
+The installer above does this for you. To link the configurations by hand instead (packages and fonts not included):
 
 ```bash
 cd ~/dotfiles
-stow --target=$HOME niri alacritty fastfetch gtk quickshell zsh
-stow --no-folding --target=$HOME webapps   # see docs/webapps.md
-stow --no-folding --target=$HOME claude    # see docs/claude.md
-webapp sync   # generate launchers for the default web apps
+stow --target="$HOME" niri alacritty fastfetch gtk quickshell zsh iros
+touch ~/.config/niri/local.kdl                 # required: niri refuses its config if this include is missing
+python3 theme/apply.py                         # generate theme files niri/alacritty/quickshell read
+stow --no-folding --target="$HOME" webapps     # optional, see docs/webapps.md
+webapp sync                                    # generate launchers for the default web apps
 ```
 
-If stow reports a conflict for `.zshrc`, a plain (non-symlinked) `~/.zshrc` already exists. See [Zsh Shell](file:///home/dorville/dotfiles/docs/zsh.md) for how to resolve it.
+If stow reports a conflict for `.zshrc`, a plain (non-symlinked) `~/.zshrc` already exists. See [Zsh Shell](docs/zsh.md) for how to resolve it.
 
 To unlink a package:
 ```bash
-stow -D --target=$HOME <package-name>
+stow -D --target="$HOME" <package-name>
 ```
 
 ---

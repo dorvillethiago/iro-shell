@@ -1,0 +1,37 @@
+# Packages installed with dnf. One per line; comments and blank lines are ignored.
+# All come from the official Fedora repos except where noted.
+
+# Desktop
+niri
+quickshell              # COPR lionheartp/Hyprland
+awww                    # COPR lionheartp/Hyprland (wallpaper daemon, formerly swww)
+xwayland-satellite
+alacritty
+swaylock
+nautilus
+
+# Shell
+zsh
+zsh-autosuggestions
+zsh-syntax-highlighting
+fastfetch
+
+# Audio, media, brightness
+wireplumber
+playerctl
+brightnessctl
+ffmpeg-free             # thumbnails, accent extraction, blurred backdrop
+pipewire-pulseaudio     # audio visualizer captures playback through the pulse API
+python3-gobject-base    # audio visualizer (GStreamer from Python)
+gstreamer1-plugins-good # audio visualizer: pulsesrc + spectrum elements
+
+# Fonts (Nerd Font itself is installed per-user, see lib/steps/40-fonts.sh)
+google-noto-sans-cjk-vf-fonts
+fontconfig
+
+# Tooling the installer and scripts rely on
+stow
+python3
+git
+curl
+unzip

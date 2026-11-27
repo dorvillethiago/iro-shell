@@ -10,15 +10,19 @@ import re
 import json
 import subprocess
 
-CONFIG_PATH = os.path.expanduser("~/.config/niri/config.kdl")
-DOTFILES_CONFIG_PATH = os.path.expanduser("~/dotfiles/niri/.config/niri/config.kdl")
+LOCAL_CONFIG_PATH = os.path.expanduser("~/.config/niri/local.kdl")
 
-def get_config_file() -> str:
-    if os.path.exists(CONFIG_PATH):
-        return CONFIG_PATH
-    if os.path.exists(DOTFILES_CONFIG_PATH):
-        return DOTFILES_CONFIG_PATH
-    return CONFIG_PATH
+def ensure_local_config() -> str:
+    """Returns the machine-local niri config path, creating an empty file if missing.
+
+    Output settings are persisted here (included by config.kdl, untracked by git)
+    so the shared, version-controlled config.kdl is never rewritten at runtime.
+    """
+    os.makedirs(os.path.dirname(LOCAL_CONFIG_PATH), exist_ok=True)
+    if not os.path.exists(LOCAL_CONFIG_PATH):
+        with open(LOCAL_CONFIG_PATH, "w", encoding="utf-8") as f:
+            f.write("// Machine-local niri settings (not tracked by git). Written by the Display settings page.\n")
+    return LOCAL_CONFIG_PATH
 
 def run_niri_cmd(args: list[str]) -> str:
     try:
@@ -94,7 +98,7 @@ def list_outputs() -> list[dict]:
     displays.sort(key=lambda d: (not d["is_focused"], d["name"]))
     return displays
 
-def update_kdl_output_scale(content: str, name: str, scale: float, physical_h: int = 0) -> str:
+def update_kdl_output_scale(content: str, name: str, scale: float) -> str:
     formatted_scale = f"{scale:.2f}" if scale % 1 != 0 else f"{scale:.1f}"
 
     pattern_with_scale = rf'(output\s+"{re.escape(name)}"\s*\{{[^}}]*?scale\s+)[0-9.]+'
@@ -106,16 +110,29 @@ def update_kdl_output_scale(content: str, name: str, scale: float, physical_h: i
             content = re.sub(pattern_no_scale, rf"\g<1>\n    scale {formatted_scale}", content)
         else:
             content += f'\noutput "{name}" {{\n    scale {formatted_scale}\n}}\n'
-
-    # If DP-2 scale changed, adjust HDMI-A-1 y position
-    if name == "DP-2":
-        ref_h = physical_h if physical_h > 0 else 2160
-        new_y = round(ref_h / scale)
-        hp = r'(output\s+"HDMI-A-1"\s*\{[^}]*?position\s+x=0\s+y=)[0-9]+'
-        if re.search(hp, content, re.DOTALL):
-            content = re.sub(hp, rf"\g<1>{new_y}", content, flags=re.DOTALL)
-
     return content
+
+def restack_below(displays: list[dict], name: str, new_scale: float) -> list[tuple[str, int, int]]:
+    """Keeps outputs that sit flush below `name` attached after its scale changes.
+
+    An output counts as directly below when its top edge is within 1px of the
+    rescaled output's bottom edge and their horizontal ranges overlap.
+    Returns (name, x, new_y) for each output that should move.
+    """
+    out = next((d for d in displays if d["name"] == name), None)
+    if not out or not new_scale:
+        return []
+    old_bottom = out["y"] + out["logical_height"]
+    new_bottom = out["y"] + round(out["height"] / new_scale)
+    left, right = out["x"], out["x"] + out["logical_width"]
+    moves = []
+    for d in displays:
+        if d["name"] == name:
+            continue
+        overlaps = d["x"] < right and d["x"] + d["logical_width"] > left
+        if overlaps and abs(d["y"] - old_bottom) <= 1 and d["y"] != new_bottom:
+            moves.append((d["name"], d["x"], new_bottom))
+    return moves
 
 def update_kdl_output_position(content: str, name: str, x: int, y: int) -> str:
     pattern_with_pos = rf'(output\s+"{re.escape(name)}"\s*\{{[^}}]*?position\s+x=)[-0-9]+(\s+y=)[-0-9]+'
@@ -131,7 +148,6 @@ def update_kdl_output_position(content: str, name: str, x: int, y: int) -> str:
 
 def apply_config(scales: list[dict] = None, positions: list[dict] = None) -> dict:
     displays = list_outputs()
-    disp_map = {d["name"]: d for d in displays}
 
     scales = scales or []
     positions = positions or []
@@ -164,26 +180,24 @@ def apply_config(scales: list[dict] = None, positions: list[dict] = None) -> dic
             except (ValueError, TypeError):
                 pass
 
-    # If DP-2 scale changed AND HDMI-A-1 position was NOT explicitly specified, auto-adjust HDMI-A-1
-    explicit_hdmi_pos = any(p[0] == "HDMI-A-1" for p in applied_positions)
-    dp2_scale_item = next((s for s in applied_scales if s[0] == "DP-2"), None)
-    if dp2_scale_item and not explicit_hdmi_pos:
-        target = disp_map.get("DP-2")
-        phys_h = target["height"] if target else 2160
-        new_y = round(phys_h / dp2_scale_item[1])
-        run_niri_cmd(["output", "HDMI-A-1", "position", "set", "0", str(new_y)])
-        applied_positions.append(("HDMI-A-1", 0, new_y))
+    # Keep outputs stacked flush below a rescaled output attached, unless the
+    # caller positioned them explicitly.
+    explicit = {p[0] for p in applied_positions}
+    for name, scale in applied_scales:
+        for other, x, y in restack_below(displays, name, scale):
+            if other not in explicit:
+                run_niri_cmd(["output", other, "position", "set", str(x), str(y)])
+                applied_positions.append((other, x, y))
+                explicit.add(other)
 
-    # 2. Persist in config.kdl
-    config_file = get_config_file()
+    # 2. Persist in the machine-local config (never the tracked config.kdl)
     try:
+        config_file = ensure_local_config()
         if os.path.exists(config_file):
             with open(config_file, "r", encoding="utf-8") as f:
                 content = f.read()
             for name, scale in applied_scales:
-                target = disp_map.get(name)
-                phys_h = target["height"] if target else 2160
-                content = update_kdl_output_scale(content, name, scale, phys_h)
+                content = update_kdl_output_scale(content, name, scale)
             for name, x, y in applied_positions:
                 content = update_kdl_output_position(content, name, x, y)
             with open(config_file, "w", encoding="utf-8") as f:

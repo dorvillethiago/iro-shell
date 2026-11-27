@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Repo hygiene: nothing personal or generated is tracked; zsh config is portable.
+set -u
+cd "$(dirname "$0")/.." || exit 1
+fail=0
+check() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fail=1; fi; }
+
+check "no tracked __pycache__"        '[ "$(git ls-files | grep -c __pycache__)" = 0 ]'
+check "gtk bookmarks untracked"       '[ -z "$(git ls-files gtk/.config/gtk-3.0/bookmarks)" ]'
+check "gtk bookmarks ignored"         'git check-ignore -q gtk/.config/gtk-3.0/bookmarks'
+check "niri local.kdl ignored"        'git check-ignore -q niri/.config/niri/local.kdl'
+check "zshrc has no owner name"       '[ "$(grep -c dorville zsh/.zshrc)" = 0 ]'
+check "zshrc parses"                  'zsh -n zsh/.zshrc'
+check "fastfetch is a zsh function"   '[ "$(HOME=$(mktemp -d) zsh -c "source zsh/.zshrc >/dev/null 2>&1; whence -w fastfetch")" = "fastfetch: function" ]'
+export manual; manual="$(sed -n '/Manual install with GNU Stow/,/^## /p' README.md)"
+check "manual install creates local.kdl" 'grep -q "local.kdl" <<<"$manual"'
+check "manual install quotes \$HOME"     '! grep -q -- "--target=\$HOME" <<<"$manual"'
+check "no OWNER placeholder in bootstrap/README" '! grep -n "OWNER" bootstrap.sh README.md'
+check "non-interactive login zsh has ~/.local/bin" '[[ ":$(env -i HOME=/tmp/h ZDOTDIR="$PWD/zsh" PATH=/usr/bin:/bin zsh -lc "print \$PATH"):" == *":/tmp/h/.local/bin:"* ]]'
+check "PATH has no duplicate ~/.local/bin in interactive zsh" '[ "$(env -i HOME=/tmp/h ZDOTDIR="$PWD/zsh" PATH=/usr/bin:/bin TERM=dumb zsh -ic "print -l \$path" 2>/dev/null | grep -c "^/tmp/h/.local/bin$")" = 1 ]'
+exit $fail

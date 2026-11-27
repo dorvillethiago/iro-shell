@@ -1,0 +1,91 @@
+# Installer
+
+How `bootstrap.sh`, `install.sh` and `iros` work, for maintainers. The user-facing summary is in the [README](../README.md#-install).
+
+## Entry points
+
+| File | Role |
+| :--- | :--- |
+| `bootstrap.sh` | `curl … \| bash` target. Ensures git, clones `main` to `~/dotfiles` (or `git pull --ff-only` if it's already this repo; refuses a foreign `~/dotfiles`), then `exec`s `install.sh` with stdin from `/dev/tty` so prompts read the keyboard, not the piped script. All code runs from `main()` on the last line, so a truncated download can't run half a script. |
+| `install.sh` | Guided installer. Plans every step, shows a summary, asks once, applies. |
+| `iros/.local/bin/iros` | Installed command (stow package `iros`): `update`, `doctor [--no-session]`, `uninstall [--yes]`. |
+
+The repo **must** live at `~/dotfiles`: QuickShell and the theme scripts reference that path. `install.sh` refuses to run from anywhere else.
+
+## Flags and exit codes
+
+| Flag | Meaning |
+| :--- | :--- |
+| `--dry-run` | Plan and print the summary, change nothing (saved answers and the log go to a temp dir). |
+| `--yes` | No questions: reuse saved answers, defaults for the rest. **Never** agrees to a new system-wide change. |
+| `--accept-system` | Agree to system-wide changes (COPR repos, login shell) without asking. CI uses `--yes --accept-system`. |
+| `--reconfigure` | Forget saved answers (keeps the record of linked packages) and ask again. |
+
+Exit codes: `0` done or nothing to do · `1` failed (the message names the step; details in `~/.cache/dotfiles/install.log`) · `3` needs consent (`--yes` hit a system-wide change; the keys are listed).
+
+## Steps
+
+`install.sh` sources `lib/ui.sh`, `lib/common.sh` and every `lib/steps/NN-name.sh`. Each step defines two functions:
+
+- `plan_<name>`: read-only. Records intended changes with `plan_add <step> "<description>"`, asks any questions (via `ask_user` / `ask_system`), returns non-zero only to abort the whole install.
+- `apply_<name>`: idempotent. Re-checks the current state and only does what's still missing. Must be safe to run again after an interrupted run.
+
+Order (`STEPS` in `install.sh`): `repos → packages → binaries → fonts → links → configure → optional → shell`. Optional extras are chosen before planning (`choose_optional`) so `links` knows whether to link `webapps`.
+
+| Step | What it does |
+| :--- | :--- |
+| `10-repos` | Enables COPR `lionheartp/Hyprland` (QuickShell and awww, consent `copr_repos`, required: declining aborts) and, when Zen is picked, `sneexy/zen-browser` (consent `copr_zen`, declining just skips Zen). One question covers both; `ask_system_many` saves each answer separately. |
+| `20-packages` | `dnf install` whatever in `packages/fedora.txt` isn't installed (`rpm -q`). |
+| `30-binaries` | starship via its official installer into `~/.local/bin` (not packaged in Fedora). |
+| `40-fonts` | JetBrainsMono Nerd Font into `~/.local/share/fonts/JetBrainsMonoNF` (see [fonts-and-glyphs.md](fonts-and-glyphs.md)). |
+| `50-links` | Stow packages `alacritty fastfetch gtk niri quickshell zsh iros` (+ `webapps` with `--no-folding` if chosen). |
+| `60-configure` | Creates `~/.config/niri/local.kdl` (niri rejects the whole config if an include is missing), runs `theme/apply.py`, seeds `~/Wallpapers` with `theme/default-wallpaper.png` if empty. |
+| `70-optional` | Zen Browser (`dnf`, from the COPR above) and Zed (official installer) are ticked by default; web apps (Chromium + `webapp sync`) are not. `iros doctor` fails on a picked extra that's missing and only warns on unpicked ones. |
+| `80-shell` | `chsh` to zsh (consent `chsh_zsh`). |
+
+### Adding a step
+
+1. Create `lib/steps/NN-name.sh` with `plan_name` and `apply_name`.
+2. Add `name` to `STEPS` and `STEP_TITLES` in `install.sh`.
+3. Add `tests/test_name.sh` using the stubs (below). Avoid `grep -q` at the end of a pipeline: under `pipefail` the producer gets SIGPIPE and a match reads as a failure. Use `grep … >/dev/null`.
+
+## Saved answers
+
+`~/.config/dotfiles/choices`, `key=value` lines:
+
+| Key | Values | Set by |
+| :--- | :--- | :--- |
+| `copr_repos`, `copr_zen`, `chsh_zsh` | `yes`/`no` | `ask_system` (system-wide; a saved `no` is respected until `--reconfigure`) |
+| `opt_webapps`, `opt_zen`, `opt_zed` | `yes`/`no` | `choose_optional` |
+| `stowed` | comma list | `50-links`; read by `iros doctor` / `iros uninstall` |
+
+## Backups and uninstall
+
+Before linking, anything in the way is moved to `~/.dotfiles-backup/<YYYYmmdd-HHMMSS>/` (same relative path) and recorded in its `MANIFEST`:
+
+- `moved<TAB>relpath`: a real file or a link to somewhere else, moved aside.
+- `relinked<TAB>relpath<TAB>old-target`: a hand-made absolute link into this repo. Stow won't adopt absolute links, so it's replaced by a stow-owned relative one.
+
+`iros uninstall` unstows the packages in `stowed`, then replays the latest `MANIFEST` (skipping any path that exists again). Packages, fonts and COPRs stay; it prints the commands to remove them.
+
+## Machine-local files
+
+Files written at runtime inside stowed (folded) directories are gitignored, so `iros update`'s clean-tree check (tracked files only) never trips on them:
+
+- `niri/.config/niri/local.kdl`: monitor blocks, written by the `display` command and Settings → Display. Included last by `config.kdl`.
+- `gtk/.config/gtk-3.0/bookmarks`: file-manager bookmarks.
+
+## Tests
+
+```bash
+bash tests/run.sh          # all unit/integration tests (stubs, temp $HOME with a space in it)
+tests/container.sh         # real install in a fresh Fedora container (podman or docker)
+```
+
+`tests/stubs/` fakes `sudo dnf rpm fc-list fc-cache chsh curl getent`, logging calls to `$STUB_LOG`. Knobs: `STUB_RPM_INSTALLED` (file of installed package names), `STUB_COPR_ENABLED`, `STUB_DNF_EXIT`, `STUB_FONTS`, `STUB_CURL_FILE` / `STUB_CURL_EXIT`, `STUB_LOGIN_SHELL`. `lib/common.sh` also reads `DOTS_OS_RELEASE`, `DOTS_OSTREE_MARKER`, `DOTS_EUID` and `DOTS_TTY` so tests can fake the system.
+
+CI (`.github/workflows/ci.yml`): shellcheck (`-S warning`), the test suite in a Fedora container, and `tests/container.sh`.
+
+## Package sources
+
+Official Fedora repos first. Exceptions: QuickShell (COPR `lionheartp/Hyprland`, which sets the Fedora 44 minimum), awww, the renamed swww (same COPR; its build has no `swww` compatibility binaries, so `theme/wallpaper.py` prefers `awww` and falls back to `swww`), starship and Zed (official installers into `~/.local`), Zen Browser (COPR `sneexy/zen-browser`). `ffmpeg-free` is used, so RPM Fusion isn't needed.
