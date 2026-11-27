@@ -4,7 +4,7 @@
 # Desktop
 niri
 quickshell              # COPR lionheartp/Hyprland
-swww                    # COPR alebastr/sway-extras (wallpaper daemon)
+awww                    # COPR lionheartp/Hyprland (wallpaper daemon, formerly swww)
 xwayland-satellite
 alacritty
 swaylock

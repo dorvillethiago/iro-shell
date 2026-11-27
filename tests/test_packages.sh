@@ -8,6 +8,7 @@ setup() {
     export STUB_COPR_ENABLED; STUB_COPR_ENABLED="$(mktemp)"
     source "$REPO_DIR/lib/ui.sh"; source "$REPO_DIR/lib/common.sh"
     DOTFILES_DIR="$REPO_DIR"
+    # shellcheck disable=SC1090
     for f in "$REPO_DIR"/lib/steps/1*.sh "$REPO_DIR"/lib/steps/2*.sh "$REPO_DIR"/lib/steps/3*.sh; do source "$f"; done
 }
 all_installed() { read_package_list "$REPO_DIR/packages/fedora.txt" > "$STUB_RPM_INSTALLED"; echo dnf5-plugins >> "$STUB_RPM_INSTALLED"; }
@@ -15,7 +16,7 @@ all_coprs() { printf 'copr.fedorainfracloud.org/%s\n' "${COPR_REPOS[@]}" > "$STU
 
 test_package_list_has_core_and_no_comments() {
     setup; local l; l="$(read_package_list "$REPO_DIR/packages/fedora.txt")"
-    assert_contains "$l" "niri"; assert_contains "$l" "quickshell"; assert_contains "$l" "swww"
+    assert_contains "$l" "niri"; assert_contains "$l" "quickshell"; assert_contains "$l" "awww"
     assert_not_contains "$l" "#"; assert_not_contains "$l" "mpvpaper"
 }
 test_all_installed_plans_nothing() {
@@ -44,13 +45,14 @@ test_coprs_pending_under_yes() {
     plan_repos >/dev/null; assert_status $? 0
     assert_eq "${PENDING_CONSENT[*]}" "copr_repos"
 }
-test_coprs_enable_only_missing() {
-    setup; all_installed; printf 'copr.fedorainfracloud.org/%s\n' "${COPR_REPOS[0]}" > "$STUB_COPR_ENABLED"
+test_copr_enabled_once_and_skipped_when_present() {
+    setup; all_installed; : > "$STUB_COPR_ENABLED"
     choices_set copr_repos yes
     plan_repos; assert_eq "${#PLAN[@]}" 1
     apply_repos >/dev/null 2>&1
     assert_eq "$(grep -c '^dnf copr enable' "$STUB_LOG")" 1
-    assert_contains "$(cat "$STUB_LOG")" "${COPR_REPOS[1]}"
+    assert_contains "$(cat "$STUB_LOG")" "lionheartp/Hyprland"
+    all_coprs; PLAN=(); plan_repos; assert_eq "${#PLAN[@]}" 0
 }
 test_starship_on_path_plans_nothing() {
     setup; mkdir -p "$HOME/bin"; printf '#!/bin/sh\n' > "$HOME/bin/starship"; chmod +x "$HOME/bin/starship"

@@ -39,5 +39,28 @@ class WallpaperDefaultTests(unittest.TestCase):
         self.assertNotIn('"Tree.mp4"', SCRIPT.read_text())  # no hard-coded fallback literal
 
 
+class WallpaperBinaryTests(unittest.TestCase):
+    def _load_with_path(self, names):
+        home = tempfile.mkdtemp(prefix="user name ")
+        bindir = pathlib.Path(home, "bin"); bindir.mkdir()
+        for n in names:
+            f = bindir / n; f.write_text("#!/bin/sh\n"); f.chmod(0o755)
+        with mock.patch.dict(os.environ, {"PATH": str(bindir)}):
+            return load(home)
+
+    def test_prefers_awww(self):
+        mod = self._load_with_path(["awww", "awww-daemon", "swww", "swww-daemon"])
+        self.assertEqual((mod.WALL_BIN, mod.WALL_DAEMON), ("awww", "awww-daemon"))
+
+    def test_falls_back_to_swww(self):
+        mod = self._load_with_path(["swww", "swww-daemon"])
+        self.assertEqual((mod.WALL_BIN, mod.WALL_DAEMON), ("swww", "swww-daemon"))
+
+    def test_no_hardcoded_swww_commands(self):
+        src = SCRIPT.read_text()
+        self.assertNotIn('["swww"', src)
+        self.assertNotIn('"swww-daemon", "--no-cache"', src)
+
+
 if __name__ == "__main__":
     unittest.main()
