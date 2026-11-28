@@ -43,6 +43,30 @@ on_error() {
     exit 1
 }
 
+# ---------------------------------------------------------------- downloads
+# Anything fetched from outside Fedora's repos is pinned to a version and a SHA-256.
+
+# machine_arch: x86_64 or aarch64, the architectures with pinned downloads.
+machine_arch() {
+    local arch="${DOTS_ARCH:-$(uname -m)}"
+    case "$arch" in
+        x86_64|aarch64) printf '%s' "$arch" ;;
+        *) ui_error "No pinned download for this architecture ($arch)."; return 1 ;;
+    esac
+}
+
+# fetch_verified LABEL URL SHA256 DEST: download, and discard it unless the checksum matches.
+fetch_verified() {
+    local label="$1" url="$2" want="$3" dest="$4"
+    ui_spin "Downloading $label" curl -fsSL "$url" -o "$dest" || return 1
+    if ! printf '%s  %s\n' "$want" "$dest" | sha256sum --check --status; then
+        ui_error "$label: the download doesn't match its expected checksum, so it wasn't installed."
+        log "checksum mismatch for $url: expected $want, got $(sha256sum "$dest" | cut -d' ' -f1)"
+        rm -f "$dest"
+        return 1
+    fi
+}
+
 # ---------------------------------------------------------------- preflight
 
 has_tty() { { : <"${DOTS_TTY:-/dev/tty}"; } 2>/dev/null; }

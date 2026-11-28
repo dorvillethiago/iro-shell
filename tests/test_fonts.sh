@@ -8,6 +8,7 @@ setup() {
     local z; z="$(mktemp -d)/JetBrainsMono.zip"
     python3 -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1], "w").writestr("JetBrainsMonoNerdFont-Regular.ttf", b"fake")' "$z"
     export STUB_CURL_FILE="$z"
+    NERD_FONT_SHA256="$(sha256sum "$z" | cut -d' ' -f1)"
 }
 
 test_font_present_plans_nothing() {
@@ -28,6 +29,12 @@ test_download_failure_fails_step() {
     setup; export STUB_FONTS="" STUB_CURL_EXIT=22
     apply_fonts >/dev/null 2>&1; assert_ne $? 0
     assert_no_file "$HOME/.local/share/fonts/JetBrainsMonoNF/JetBrainsMonoNerdFont-Regular.ttf"
+}
+test_checksum_mismatch_installs_nothing() {
+    setup; export STUB_FONTS=""; NERD_FONT_SHA256="$(printf '%064d' 0)"
+    local out; out="$(apply_fonts 2>&1)"; assert_status $? 1
+    assert_contains "$out" "checksum"
+    assert_no_file "$HOME/.local/share/fonts/JetBrainsMonoNF"
 }
 test_detects_font_under_pipefail_with_long_output() {
     setup; set -o pipefail

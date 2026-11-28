@@ -88,6 +88,24 @@ bash tests/lint_qml.sh     # QML lint; needs qt6-qtdeclarative-devel and quicksh
 
 CI (`.github/workflows/ci.yml`): shellcheck (`-S warning`) and ruff, the test suite in a Fedora container, qmllint (zero warnings; the script lists the categories that are off), and `tests/container.sh`.
 
+## Pinned downloads
+
+Three things come from GitHub releases. Each is pinned to a version and a SHA-256, no remote install script is run, and a file that doesn't match is discarded and fails the step. Only x86_64 and aarch64 are covered for the binaries.
+
+| What | Constants | File | Release assets |
+|---|---|---|---|
+| starship | `STARSHIP_VERSION`, `STARSHIP_SHA256_<arch>` | `lib/steps/30-binaries.sh` | `starship-<arch>-unknown-linux-musl.tar.gz` |
+| Nerd Font | `NERD_FONT_VERSION`, `NERD_FONT_SHA256` | `lib/steps/40-fonts.sh` | `JetBrainsMono.zip` |
+| Zed | `ZED_VERSION`, `ZED_SHA256_<arch>` | `lib/steps/70-optional.sh` | `zed-linux-<arch>.tar.gz` |
+
+To update one, print the digests GitHub publishes for a release, then change the version and checksums together:
+
+```bash
+gh api repos/starship/starship/releases/tags/v1.27.0 -q '.assets[] | .name + " " + .digest'
+```
+
+(`ryanoasis/nerd-fonts` and `zed-industries/zed` for the others.) `tests/container.sh`, which CI runs, downloads the real files, so a wrong pin fails there. Zed updates itself after the install; starship and the font stay at the pinned version, and the installer skips them once present. The checksum variables accept an environment override for the tests.
+
 ## Package sources
 
-Official Fedora repos first. Exceptions: QuickShell (COPR `lionheartp/Hyprland`, which sets the Fedora 44 minimum), awww, the renamed swww (same COPR; its build has no `swww` compatibility binaries, so `theme/wallpaper.py` prefers `awww` and falls back to `swww`), starship and Zed (official installers into `~/.local`), Zen Browser (COPR `sneexy/zen-browser`). `ffmpeg-free` is used, so RPM Fusion isn't needed.
+Official Fedora repos first. Exceptions: QuickShell (COPR `lionheartp/Hyprland`, which sets the Fedora 44 minimum), awww, the renamed swww (same COPR; its build has no `swww` compatibility binaries, so `theme/wallpaper.py` prefers `awww` and falls back to `swww`), starship and Zed (pinned release archives, unpacked into `~/.local`), Zen Browser (COPR `sneexy/zen-browser`). `ffmpeg-free` is used, so RPM Fusion isn't needed.

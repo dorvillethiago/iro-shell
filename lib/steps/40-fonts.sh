@@ -3,7 +3,10 @@
 # the icon glyphs (see docs/fonts-and-glyphs.md).
 
 NERD_FONT_FAMILY="JetBrainsMono Nerd Font"
-NERD_FONT_URL="https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.zip"
+# To update: change the version and the checksum (see docs/installer.md).
+NERD_FONT_VERSION="v3.5.1"
+NERD_FONT_URL="https://github.com/ryanoasis/nerd-fonts/releases/download/$NERD_FONT_VERSION/JetBrainsMono.zip"
+NERD_FONT_SHA256="${NERD_FONT_SHA256:-fab782a66f7d3019da64f6572db9fc5d3a4bcb19f9fa13e2d8a62e3693d6396e}"
 NERD_FONT_DIR_NAME="JetBrainsMonoNF"
 
 # No `grep -q`: it exits early, fc-list gets SIGPIPE, and pipefail turns a match into failure.
@@ -18,7 +21,7 @@ apply_fonts() {
     nerd_font_installed && return 0
     local dir="$HOME/.local/share/fonts/$NERD_FONT_DIR_NAME" tmp
     tmp="$(mktemp -d)"
-    ui_spin "Downloading $NERD_FONT_FAMILY" curl -fsSL "$NERD_FONT_URL" -o "$tmp/font.zip" || { rm -rf "$tmp"; return 1; }
+    fetch_verified "$NERD_FONT_FAMILY $NERD_FONT_VERSION" "$NERD_FONT_URL" "$NERD_FONT_SHA256" "$tmp/font.zip" || { rm -rf "$tmp"; return 1; }
     mkdir -p "$dir"
     ui_spin "Installing $NERD_FONT_FAMILY" unzip -o -q "$tmp/font.zip" -d "$dir" || { rm -rf "$tmp"; return 1; }
     rm -rf "$tmp"

@@ -58,13 +58,63 @@ test_starship_on_path_plans_nothing() {
     setup; mkdir -p "$HOME/bin"; printf '#!/bin/sh\n' > "$HOME/bin/starship"; chmod +x "$HOME/bin/starship"
     PATH="$HOME/bin:$PATH" plan_binaries; assert_eq "${#PLAN[@]}" 0
 }
+# fake_release: a tarball shaped like the real downloads, served by the curl stub,
+# with the pinned checksums pointed at it.
+fake_release() {
+    local d; d="$(mktemp -d)"
+    mkdir -p "$d/zed.app/bin" "$d/zed.app/share/applications" "$d/zed.app/share/icons/hicolor/512x512/apps"
+    printf '#!/bin/sh\n' > "$d/starship"; printf '#!/bin/sh\n' > "$d/zed.app/bin/zed"; chmod +x "$d/starship" "$d/zed.app/bin/zed"
+    printf '[Desktop Entry]\nExec=zed %%U\nIcon=zed\n' > "$d/zed.app/share/applications/dev.zed.Zed.desktop"
+    tar -czf "$d.tar.gz" -C "$d" starship zed.app
+    export STUB_CURL_FILE="$d.tar.gz"
+    local sum; sum="$(sha256sum "$d.tar.gz" | cut -d' ' -f1)"
+    STARSHIP_SHA256_x86_64="$sum"; STARSHIP_SHA256_aarch64="$sum"; ZED_SHA256_x86_64="$sum"; ZED_SHA256_aarch64="$sum"
+}
+stub_path() { PATH="$TESTS_DIR/stubs:/usr/bin:/bin"; }
 test_starship_missing_installs_to_local_bin() {
-    setup; local fake; fake="$(mktemp)"
-    printf '#!/bin/sh\n# fake starship installer: last arg pair is -b DIR\nwhile [ $# -gt 0 ]; do [ "$1" = -b ] && d="$2"; shift; done\nmkdir -p "$d"; printf "#!/bin/sh\\n" > "$d/starship"; chmod +x "$d/starship"\n' > "$fake"
-    export STUB_CURL_FILE="$fake"
-    PATH="$TESTS_DIR/stubs:/usr/bin:/bin" plan_binaries; assert_eq "${#PLAN[@]}" 1
-    PATH="$TESTS_DIR/stubs:/usr/bin:/bin" apply_binaries >/dev/null 2>&1; assert_status $? 0
+    setup; fake_release; stub_path
+    plan_binaries; assert_eq "${#PLAN[@]}" 1
+    apply_binaries >/dev/null 2>&1; assert_status $? 0
     assert_file "$HOME/.local/bin/starship"
+    assert_contains "$(cat "$STUB_LOG")" "releases/download/$STARSHIP_VERSION/starship-"
+}
+test_starship_checksum_mismatch_installs_nothing() {
+    setup; fake_release; stub_path
+    # shellcheck disable=SC2034  # read through ${!sum}
+    STARSHIP_SHA256_x86_64="$(printf '%064d' 0)" STARSHIP_SHA256_aarch64="$(printf '%064d' 0)"
+    local out; out="$(apply_binaries 2>&1)"; assert_status $? 1
+    assert_contains "$out" "checksum"
+    assert_no_file "$HOME/.local/bin/starship"
+}
+test_unsupported_architecture_downloads_nothing() {
+    setup; fake_release; stub_path
+    local out; out="$(DOTS_ARCH=riscv64 apply_binaries 2>&1)"; assert_status $? 1
+    assert_contains "$out" "riscv64"
+    assert_not_contains "$(cat "$STUB_LOG")" "curl"
+}
+test_zed_installs_with_launcher_and_link() {
+    setup; source "$REPO_DIR/lib/steps/70-optional.sh"; fake_release; stub_path
+    choices_set opt_zed yes
+    apply_optional >/dev/null 2>&1; assert_status $? 0
+    assert_link "$HOME/.local/bin/zed" ".local/zed.app/bin/zed"
+    local entry; entry="$(cat "$HOME/.local/share/applications/dev.zed.Zed.desktop")"
+    assert_contains "$entry" "Exec=$HOME/.local/zed.app/bin/zed %U"
+    assert_contains "$entry" "Icon=$HOME/.local/zed.app/share/icons/hicolor/512x512/apps/zed.png"
+}
+test_zed_checksum_mismatch_installs_nothing() {
+    setup; source "$REPO_DIR/lib/steps/70-optional.sh"; fake_release; stub_path
+    choices_set opt_zed yes
+    ZED_SHA256_x86_64="$(printf '%064d' 0)"; ZED_SHA256_aarch64="$ZED_SHA256_x86_64"
+    apply_optional >/dev/null 2>&1; assert_ne $? 0
+    assert_no_file "$HOME/.local/zed.app"; assert_no_file "$HOME/.local/bin/zed"
+}
+test_pins_are_complete() {
+    setup; source "$REPO_DIR/lib/steps/40-fonts.sh"; source "$REPO_DIR/lib/steps/70-optional.sh"
+    local v
+    for v in STARSHIP_SHA256_x86_64 STARSHIP_SHA256_aarch64 ZED_SHA256_x86_64 ZED_SHA256_aarch64 NERD_FONT_SHA256; do
+        [[ "${!v}" =~ ^[0-9a-f]{64}$ ]] || _fail "$v is not a SHA-256: ${!v}"
+    done
+    ! grep -rnE 'releases/latest|install\.sh \||zed\.dev/install|starship\.rs/install' "$REPO_DIR/lib" || _fail "an unpinned download is back"
 }
 test_copr_detected_under_pipefail_with_long_output() {
     setup; set -o pipefail

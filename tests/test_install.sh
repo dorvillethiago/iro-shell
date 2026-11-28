@@ -12,9 +12,16 @@ setup() {
     export STUB_COPR_ENABLED; STUB_COPR_ENABLED="$(mktemp)"
     export STUB_FONTS="x: JetBrainsMono Nerd Font:style=Regular"
     export STUB_LOGIN_SHELL=/bin/bash
-    # Fake starship installer (curl stub serves it): creates ~/.local/bin/starship.
-    export STUB_CURL_FILE; STUB_CURL_FILE="$(mktemp)"
-    printf '#!/bin/sh\nd=""; while [ $# -gt 0 ]; do [ "$1" = -b ] && d="$2"; shift; done\nif [ -n "$d" ]; then n=starship; else n=zed; d="$HOME/.local/bin"; fi\nmkdir -p "$d"; printf "#!/bin/sh\\n" > "$d/$n"; chmod +x "$d/$n"\n' > "$STUB_CURL_FILE"
+    # One fake release tarball (the curl stub serves it for starship and Zed),
+    # with the pinned checksums pointed at it.
+    local d; d="$(mktemp -d)"
+    mkdir -p "$d/zed.app/bin" "$d/zed.app/share/applications"
+    printf '#!/bin/sh\n' > "$d/starship"; printf '#!/bin/sh\n' > "$d/zed.app/bin/zed"; chmod +x "$d/starship" "$d/zed.app/bin/zed"
+    printf '[Desktop Entry]\nExec=zed\nIcon=zed\n' > "$d/zed.app/share/applications/dev.zed.Zed.desktop"
+    tar -czf "$d.tar.gz" -C "$d" starship zed.app
+    export STUB_CURL_FILE="$d.tar.gz"
+    local sum; sum="$(sha256sum "$d.tar.gz" | cut -d' ' -f1)"
+    export STARSHIP_SHA256_x86_64="$sum" STARSHIP_SHA256_aarch64="$sum" ZED_SHA256_x86_64="$sum" ZED_SHA256_aarch64="$sum"
     unset DOTS_ASSUME_DEFAULTS DOTS_ACCEPT_SYSTEM DOTS_DRY_RUN DOTS_LOG DOTS_STATE_DIR
 }
 run_install() { bash "$DOTFILES_DIR/install.sh" "$@" 2>&1; }
