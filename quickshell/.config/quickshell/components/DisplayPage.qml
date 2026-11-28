@@ -206,7 +206,10 @@ Item {
             if (code === 0) {
                 try {
                     let res = JSON.parse(applyOut.text.trim());
-                    if (res && res.success) {
+                    if (res && res.success && res.warning) {
+                        // Applied live but not saved; "Error" selects the urgent styling.
+                        displayRoot.statusMessage = "Error: " + res.warning;
+                    } else if (res && res.success) {
                         displayRoot.statusMessage = "Display layout & scaling saved and applied";
                     } else if (res && res.error) {
                         displayRoot.statusMessage = "Error: " + res.error;
@@ -1511,6 +1514,8 @@ Item {
 
             Text {
                 text: displayRoot.statusMessage
+                width: Math.min(implicitWidth, statusFooter.width - 48)
+                elide: Text.ElideRight
                 font.pixelSize: 12
                 color: displayRoot.fgColor
                 anchors.verticalCenter: parent.verticalCenter

@@ -62,18 +62,7 @@ class WallpaperBinaryTests(unittest.TestCase):
         self.assertNotIn('"swww-daemon", "--no-cache"', src)
 
 
-class ApplyDefaultWallpaperTests(unittest.TestCase):
-    def test_theme_json_defaults_to_shipped_wallpaper(self):
-        import json, subprocess
-        home = tempfile.mkdtemp(prefix="user name ")
-        os.symlink(str(SCRIPT.parent.parent), os.path.join(home, "dotfiles"))
-        env = dict(os.environ, HOME=home)
-        subprocess.run(["python3", str(SCRIPT.parent / "apply.py")], env=env, check=True,
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        theme = json.load(open(os.path.join(home, ".cache/theme/theme.json")))
-        self.assertEqual(os.path.realpath(theme["wallpaper"]),
-                         str((SCRIPT.parent / "default-wallpaper.png").resolve()))
-
+class ThemeScriptSourceTests(unittest.TestCase):
     def test_no_tree_mp4_anywhere_in_theme_scripts(self):
         for f in ("apply.py", "wallpaper.py"):
             self.assertNotIn("Tree.mp4", (SCRIPT.parent / f).read_text().replace("Tree.mp4.jpg for Tree.webp", ""))
@@ -87,6 +76,33 @@ class AccentFallbackTests(unittest.TestCase):
         for name in ("foo.png", "foo-2.png", "foo-3.png"):
             (d / name).write_bytes(b"junk")
         self.assertEqual(mod.extract_accent_color(str(d / "foo.png")), "#90d5ff")
+
+
+class FfmpegOutputTests(unittest.TestCase):
+    def setUp(self):
+        self.home = tempfile.mkdtemp(prefix="user name ")
+        self.mod = load(self.home)
+        self.video = pathlib.Path(self.home, "clip.mp4")
+        self.video.write_bytes(b"x")
+        self.cache = pathlib.Path(self.mod.WALLPAPER_CACHE)
+
+    def run_with_ffmpeg(self, exit_code):
+        """Calls get_thumbnail with an ffmpeg that writes its output file, then exits."""
+        bindir = pathlib.Path(self.home, "bin"); bindir.mkdir(exist_ok=True)
+        fake = bindir / "ffmpeg"
+        fake.write_text(f'#!/bin/sh\nfor last; do :; done\nprintf data >"$last"\nexit {exit_code}\n')
+        fake.chmod(0o755)
+        with mock.patch.dict(os.environ, {"PATH": f"{bindir}:/usr/bin:/bin"}):
+            return self.mod.get_thumbnail(str(self.video))
+
+    def test_failed_run_leaves_no_thumbnail(self):
+        self.assertEqual(self.run_with_ffmpeg(1), str(self.video))
+        self.assertEqual(list(self.cache.iterdir()), [])
+
+    def test_finished_run_is_kept(self):
+        thumb = pathlib.Path(self.run_with_ffmpeg(0))
+        self.assertEqual(thumb, self.cache / "clip.mp4.jpg")
+        self.assertEqual(list(self.cache.iterdir()), [thumb])
 
 
 if __name__ == "__main__":

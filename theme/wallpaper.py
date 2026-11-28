@@ -18,7 +18,7 @@ import time
 from collections import defaultdict
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib"))
-from fileio import atomic_write_text, load_json_object  # noqa: E402
+from fileio import atomic_write_bytes, atomic_write_text, load_json_object  # noqa: E402
 
 WALLPAPER_DIR = os.path.expanduser("~/Wallpapers")
 CACHE_DIR = os.path.expanduser("~/.cache/theme")
@@ -105,6 +105,24 @@ def list_available_files() -> list:
     return valid
 
 
+def _ffmpeg_to_file(args: list, dest: str, timeout: float) -> bool:
+    """Runs ffmpeg into a temporary file; replaces `dest` only if it finished cleanly."""
+    folder, name = os.path.split(dest)
+    tmp = os.path.join(folder, f".{name}.{os.getpid()}.tmp.jpg")
+    try:
+        res = subprocess.run(["ffmpeg", "-y", *args, tmp], stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL, check=False, timeout=timeout)
+        if res.returncode == 0 and os.path.isfile(tmp) and os.path.getsize(tmp) > 0:
+            os.replace(tmp, dest)
+            return True
+    except (OSError, subprocess.SubprocessError):
+        pass
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+    return False
+
+
 def get_thumbnail(path: str) -> str:
     """Returns a thumbnail path for a wallpaper (generating via ffmpeg for videos if needed)."""
     ensure_dirs()
@@ -123,7 +141,8 @@ def get_thumbnail(path: str) -> str:
     sibling_thumb = os.path.join(WALLPAPER_CACHE, f"{base_name}.mp4.jpg")
     if os.path.isfile(sibling_thumb) and os.path.getsize(sibling_thumb) > 0:
         try:
-            shutil.copyfile(sibling_thumb, thumb_file)
+            with open(sibling_thumb, "rb") as f:
+                atomic_write_bytes(thumb_file, f.read())
             return thumb_file
         except Exception:
             return sibling_thumb
@@ -135,34 +154,8 @@ def get_thumbnail(path: str) -> str:
             return sibling_img
 
     # Extract 1st frame with ffmpeg
-    try:
-        subprocess.run(
-            [
-                "ffmpeg",
-                "-y",
-                "-ss",
-                "00:00:01",
-                "-i",
-                path,
-                "-vframes",
-                "1",
-                "-update",
-                "1",
-                "-vf",
-                "scale=480:-1",
-                thumb_file,
-            ],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            check=False,
-            timeout=5,
-        )
-        if os.path.isfile(thumb_file) and os.path.getsize(thumb_file) > 0:
-            return thumb_file
-    except Exception:
-        pass
-
-    return path
+    args = ["-ss", "00:00:01", "-i", path, "-vframes", "1", "-update", "1", "-vf", "scale=480:-1"]
+    return thumb_file if _ffmpeg_to_file(args, thumb_file, timeout=5) else path
 
 
 def _sample_pixels(path: str):
@@ -380,44 +373,20 @@ def generate_blurred_backdrop(path: str) -> str:
         return BLUR_WALLPAPER
 
     displayable = resolve_displayable_image(path)
-    tmp_blur = f"{BLUR_WALLPAPER}.tmp.{os.getpid()}.jpg"
-    try:
-        cmd = [
-            "ffmpeg",
-            "-y",
-            "-i",
-            displayable,
-            "-vframes",
-            "1",
-            "-update",
-            "1",
-            "-vf",
-            "scale=1920:-1:flags=fast_bilinear,boxblur=25:5",
-            "-q:v",
-            "3",
-            tmp_blur,
-        ]
-        res = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5)
-        if res.returncode == 0 and os.path.isfile(tmp_blur) and os.path.getsize(tmp_blur) > 0:
-            os.replace(tmp_blur, BLUR_WALLPAPER)
-            # Notify QuickShell backdrop window if active
-            try:
-                subprocess.run(
-                    ["qs", "ipc", "call", "backdrop", "reload"],
-                    check=False,
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
-                    timeout=1.0,
-                )
-            except Exception:
-                pass
-            return BLUR_WALLPAPER
-    except Exception as e:
-        if os.path.exists(tmp_blur):
-            try:
-                os.remove(tmp_blur)
-            except Exception:
-                pass
+    args = ["-i", displayable, "-vframes", "1", "-update", "1",
+            "-vf", "scale=1920:-1:flags=fast_bilinear,boxblur=25:5", "-q:v", "3"]
+    if _ffmpeg_to_file(args, BLUR_WALLPAPER, timeout=5):
+        # Notify QuickShell backdrop window if active
+        try:
+            subprocess.run(
+                ["qs", "ipc", "call", "backdrop", "reload"],
+                check=False,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=1.0,
+            )
+        except Exception:
+            pass
     return BLUR_WALLPAPER
 
 

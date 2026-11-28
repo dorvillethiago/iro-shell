@@ -35,6 +35,11 @@ class ApplyStateTests(unittest.TestCase):
         self.cache.mkdir(parents=True, exist_ok=True)
         self.state.write_text(text)
 
+    def test_theme_json_defaults_to_shipped_wallpaper(self):
+        self.apply()
+        theme = json.loads((self.cache / "theme.json").read_text())
+        self.assertEqual(os.path.realpath(theme["wallpaper"]), str(REPO / "theme/default-wallpaper.png"))
+
     def test_damaged_state_is_kept_and_reported(self):
         self.write_state('{"base":"oled",')
         res = self.apply("--radius", "4")
