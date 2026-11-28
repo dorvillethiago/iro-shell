@@ -66,7 +66,7 @@ Before linking, anything in the way is moved to `~/.dotfiles-backup/<YYYYmmdd-HH
 - `moved<TAB>relpath`: a real file or a link to somewhere else, moved aside.
 - `relinked<TAB>relpath<TAB>old-target`: a hand-made absolute link into this repo. Stow won't adopt absolute links, so it's replaced by a stow-owned relative one.
 
-`iros uninstall` unstows the packages in `stowed`, then replays the latest `MANIFEST` (skipping any path that exists again). Packages, fonts and COPRs stay; it prints the commands to remove them.
+`iros uninstall` unstows the packages in `stowed`, then replays every `MANIFEST`, oldest first, skipping any path that exists again. If two backups hold the same path, the earlier file is restored and the later one stays in its backup folder. A replayed manifest is renamed to `MANIFEST.restored`, so a later uninstall ignores it; if something can't be put back, the manifest is kept and the command exits 1. Packages, fonts and COPRs stay; it prints the commands to remove them.
 
 ## Machine-local files
 

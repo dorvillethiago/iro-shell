@@ -76,6 +76,39 @@ test_uninstall_restores_from_every_backup_folder() {
     assert_eq "$(cat "$HOME/.zshrc")" "orig zshrc"
     assert_eq "$(cat "$HOME/.config/foo.conf")" "orig foo"
 }
+test_uninstall_prefers_the_earlier_of_two_backups() {
+    setup; printf 'orig zshrc\n' > "$HOME/.zshrc"; install_links
+    sleep 1.1                                        # backup folders are named by the second
+    rm "$HOME/.zshrc"; printf 'rewritten later\n' > "$HOME/.zshrc"; install_links
+    local out; out="$(bash "$DOTS" uninstall --yes 2>&1)"; assert_status $? 0 "$out"
+    assert_eq "$(cat "$HOME/.zshrc")" "orig zshrc"
+    assert_eq "$(cat "$HOME"/.dotfiles-backup/*/.zshrc)" "rewritten later" "the later file should be kept"
+}
+test_uninstall_does_not_replay_an_earlier_cycle() {
+    setup; printf 'first\n' > "$HOME/.zshrc"; install_links; bash "$DOTS" uninstall --yes >/dev/null 2>&1
+    sleep 1.1; printf 'second\n' > "$HOME/.zshrc"; install_links; sleep 1.1
+    rm "$HOME/.zshrc"; printf 'second, rewritten\n' > "$HOME/.zshrc"; install_links
+    bash "$DOTS" uninstall --yes >/dev/null 2>&1
+    assert_eq "$(cat "$HOME/.zshrc")" "second"
+}
+test_uninstall_restores_a_linked_config_folder() {
+    setup; mkdir -p "$HOME/.config" "$HOME/mine/niri"; printf 'my niri\n' > "$HOME/mine/niri/config.kdl"
+    ln -s "$HOME/mine/niri" "$HOME/.config/niri"; install_links
+    echo 'output "X" {}' > "$HOME/.config/niri/local.kdl"
+    local out; out="$(bash "$DOTS" uninstall --yes 2>&1)"; assert_status $? 0 "$out"
+    assert_eq "$(readlink "$HOME/.config/niri")" "$HOME/mine/niri"
+    assert_eq "$(cat "$HOME/.config/niri/config.kdl")" "my niri"
+    assert_eq "$(cat "$HOME/.config/niri/local.kdl")" 'output "X" {}'
+}
+test_uninstall_reports_a_failed_restore() {
+    setup; install_links
+    local b="$HOME/.dotfiles-backup/29991231-235959"
+    mkdir -p "$b/blocker"; printf 'x\n' > "$b/blocker/file"; printf 'moved\tblocker/file\n' > "$b/MANIFEST"
+    printf 'a file where a folder is needed\n' > "$HOME/blocker"
+    local out; out="$(bash "$DOTS" uninstall --yes 2>&1)"; assert_status $? 1 "$out"
+    assert_contains "$out" "Couldn't restore ~/blocker/file"
+    assert_file "$b/MANIFEST"; assert_file "$b/blocker/file"
+}
 test_uninstall_keeps_machine_local_files() {
     setup; install_links
     echo 'output "X" {}' > "$HOME/.config/niri/local.kdl"              # lands in the repo (folded dir)

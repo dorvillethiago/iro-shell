@@ -141,8 +141,15 @@ cmd_doctor() {
 
 # ---------------------------------------------------------------- uninstall
 
-# All backup folders, newest first (an install, then later updates, can each add one).
-backup_dirs() { find "$HOME/.dotfiles-backup" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort -r; }
+# Backup folders still to be restored, oldest first (an install, then later
+# updates, can each add one).
+backup_dirs() {
+    local dir
+    while IFS= read -r dir; do
+        [ -f "$dir/MANIFEST" ] && printf '%s\n' "$dir"
+    done < <(find "$HOME/.dotfiles-backup" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort)
+    return 0
+}
 
 # Files written at runtime inside folded (directory-linked) packages live in the
 # repo; copy them out so unlinking doesn't take them away. pkg-relative paths.
@@ -160,20 +167,24 @@ keep_machine_local_files() {
 }
 
 # restore_manifest DIR: put back what DIR/MANIFEST recorded, skipping paths that exist.
+# Returns 1 if something couldn't be put back.
 restore_manifest() {
-    local dir="$1" kind rel old
+    local dir="$1" kind rel old rc=0
     while IFS=$'\t' read -r kind rel old; do
         [ -n "$rel" ] || continue
         if [ -e "$HOME/$rel" ] || [ -L "$HOME/$rel" ]; then
             ui_warn "~/$rel exists already; left the backup in $(tildify "$dir")"; continue
         fi
-        mkdir -p "$(dirname "$HOME/$rel")"
+        mkdir -p "$(dirname "$HOME/$rel")" || { ui_error "Couldn't restore ~/$rel"; rc=1; continue; }
         case "$kind" in
             moved)    [ -e "$dir/$rel" ] || [ -L "$dir/$rel" ] || continue
-                      mv "$dir/$rel" "$HOME/$rel" && ui_ok "Restored ~/$rel" ;;
-            relinked) ln -s "$old" "$HOME/$rel" && ui_ok "Restored link ~/$rel" ;;
+                      if mv "$dir/$rel" "$HOME/$rel"; then ui_ok "Restored ~/$rel"
+                      else ui_error "Couldn't restore ~/$rel"; rc=1; fi ;;
+            relinked) if ln -s "$old" "$HOME/$rel"; then ui_ok "Restored link ~/$rel"
+                      else ui_error "Couldn't restore link ~/$rel"; rc=1; fi ;;
         esac
     done <"$dir/MANIFEST"
+    return $rc
 }
 
 cmd_uninstall() {
@@ -192,17 +203,27 @@ cmd_uninstall() {
         # shellcheck disable=SC2046
         ui_spin "Unlinking $pkg" stow -D $(stow_flags "$pkg") -d "$DOTFILES_DIR" -t "$HOME" "$pkg" || return 1
     done
-    keep_machine_local_files
-    local dir
+    # Oldest first, so where two backups hold the same path the earlier file wins.
+    local dir failed=0
     for dir in "${backups[@]}"; do
-        [ -f "$dir/MANIFEST" ] && restore_manifest "$dir"
+        if restore_manifest "$dir"; then
+            mv "$dir/MANIFEST" "$dir/MANIFEST.restored"   # a later uninstall must not replay it
+        else
+            failed=1
+        fi
     done
+    # After the restore: this may create folders that a backup needs to put back.
+    keep_machine_local_files
     choices_set stowed ""
     echo
     ui_info "Packages were left installed. To remove them too:"
     ui_dim "  sudo dnf remove $(read_package_list_safe | paste -sd' ' -)"
     ui_dim "  rm -rf ~/.local/share/fonts/$NERD_FONT_DIR_NAME ~/.local/bin/starship && fc-cache -f"
     ui_dim "  sudo dnf copr remove lionheartp/Hyprland"
+    if [ $failed = 1 ]; then
+        ui_error "Uninstalled, but some files couldn't be restored. They're still in ~/.dotfiles-backup/."
+        return 1
+    fi
     ui_ok "Uninstalled."
 }
 
