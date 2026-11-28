@@ -221,15 +221,21 @@ PanelWindow {
         return "";
     }
 
-    // Dismiss on Escape key
+    // Dismiss on Escape key. A Shortcut works whatever has keyboard focus; a Keys
+    // handler here never saw the key once a text input had been focused.
     Item {
         anchors.fill: parent
         focus: dialogState.isOpen
-        Keys.onEscapePressed: {
-            if (createWebAppModal.isOpen) {
-                createWebAppModal.close();
-            } else {
-                dialogRoot.close();
+
+        Shortcut {
+            sequence: "Escape"
+            enabled: dialogState.isOpen
+            onActivated: {
+                if (createWebAppModal.isOpen) {
+                    createWebAppModal.close();
+                } else {
+                    dialogRoot.close();
+                }
             }
         }
     }
