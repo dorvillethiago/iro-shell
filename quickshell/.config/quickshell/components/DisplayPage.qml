@@ -203,22 +203,19 @@ Item {
         }
         onExited: (code) => {
             displayRoot.isApplying = false;
-            if (code === 0) {
-                try {
-                    let res = JSON.parse(applyOut.text.trim());
-                    if (res && res.success && res.warning) {
-                        // Applied live but not saved; "Error" selects the urgent styling.
-                        displayRoot.statusMessage = "Error: " + res.warning;
-                    } else if (res && res.success) {
-                        displayRoot.statusMessage = "Display layout & scaling saved and applied";
-                    } else if (res && res.error) {
-                        displayRoot.statusMessage = "Error: " + res.error;
-                    }
-                } catch (e) {
-                    displayRoot.statusMessage = "Display changes applied successfully";
-                }
+            // display exits 1 when a change is refused, and still prints why.
+            let res = null;
+            try {
+                res = JSON.parse(applyOut.text.trim());
+            } catch (e) {
+                console.warn("[DisplayPage] Unreadable apply result:", e);
+            }
+            const problems = res ? [res.error, res.warning].filter(Boolean).join("; ") : "";
+            if (code === 0 && res && res.success && !problems) {
+                displayRoot.statusMessage = "Display layout & scaling saved and applied";
             } else {
-                displayRoot.statusMessage = "Failed to apply changes (exit " + code + ")";
+                // "Error" selects the urgent styling.
+                displayRoot.statusMessage = "Error: " + (problems || "couldn't apply display changes (exit " + code + ")");
             }
             statusTimer.restart();
             displayRoot.refresh();

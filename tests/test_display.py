@@ -1,5 +1,5 @@
 """Tests for niri/.local/bin/display (generic outputs, persists to local.kdl)."""
-import importlib.machinery, importlib.util, os, pathlib, tempfile, unittest
+import importlib.machinery, importlib.util, json, os, pathlib, subprocess, tempfile, unittest
 from unittest import mock
 
 SCRIPT = pathlib.Path(__file__).resolve().parent.parent / "niri/.local/bin/display"
@@ -25,6 +25,84 @@ class DisplayTests(unittest.TestCase):
         self.home = tempfile.mkdtemp(prefix="user name ")
         self.mod = load(self.home)
 
+    def fake_niri(self):
+        """Puts a stand-in `niri` first on PATH. It logs its arguments, reports outputs
+        named GONE as missing, fails for BROKEN, and rejects configs containing INVALID."""
+        bindir = pathlib.Path(self.home, "bin"); bindir.mkdir(exist_ok=True)
+        self.calls = pathlib.Path(self.home, "niri.log"); self.calls.write_text("")
+        fake = bindir / "niri"
+        fake.write_text(f"""#!/bin/sh
+echo "$*" >>'{self.calls}'
+case "$*" in
+  "validate -c "*) if grep -q INVALID "$3"; then echo 'bad config' >&2; exit 1; fi ;;
+  "msg -j output GONE "*) echo '"OutputWasMissing"' ;;
+  "msg -j output BROKEN "*) echo 'error: no such luck' >&2; exit 2 ;;
+  "msg -j output "*) echo '"Applied"' ;;
+esac
+""")
+        fake.chmod(0o755)
+        return mock.patch.dict(os.environ, {"PATH": f"{bindir}:/usr/bin:/bin"})
+
+    def niri_calls(self):
+        return self.calls.read_text().splitlines()
+
+    def local_config(self):
+        return pathlib.Path(self.home, ".config/niri/local.kdl")
+
+    def apply(self, **changes):
+        with self.fake_niri(), mock.patch.object(self.mod, "list_outputs", return_value=[]):
+            return self.mod.apply_config(**changes)
+
+    def test_refused_changes_are_reported_and_not_saved(self):
+        for name, why in (("GONE", "not connected"), ("BROKEN", "no such luck")):
+            res = self.apply(scales=[{"name": name, "scale": 1.5}],
+                             positions=[{"name": name, "x": 1, "y": 2}])
+            self.assertFalse(res["success"])
+            self.assertEqual((res["scales"], res["positions"]), ([], []))
+            self.assertIn(why, res["error"])
+            self.assertFalse(self.local_config().exists())
+            self.assertNotIn("msg action load-config-file", self.niri_calls())
+
+    def test_only_accepted_changes_are_saved(self):
+        res = self.apply(scales=[{"name": "A", "scale": 1.5}, {"name": "GONE", "scale": 2}])
+        self.assertFalse(res["success"])
+        self.assertEqual(res["scales"], [{"name": "A", "scale": 1.5}])
+        saved = self.local_config().read_text()
+        self.assertIn('output "A"', saved)
+        self.assertNotIn("GONE", saved)
+
+    def test_invalid_input_is_reported(self):
+        for changes in ({"scales": [{"name": "A", "scale": 9}]}, {"scales": [{"name": "A", "scale": "x"}]},
+                        {"scales": [{"name": "A", "scale": float("nan")}]}, {"scales": [{"scale": 1}]},
+                        {"positions": [{"name": "A", "x": float("inf"), "y": 0}]}):
+            res = self.apply(**changes)
+            self.assertFalse(res["success"], changes)
+            self.assertTrue(res["error"], changes)
+            self.assertEqual(self.niri_calls(), [], changes)
+
+    def test_negative_position_is_not_read_as_a_flag(self):
+        self.assertTrue(self.apply(positions=[{"name": "A", "x": -10, "y": -20}])["success"])
+        self.assertIn("msg -j output A position set -- -10 -20", self.niri_calls())
+
+    def test_config_rejected_by_niri_is_not_saved(self):
+        self.local_config().parent.mkdir(parents=True)
+        self.local_config().write_text("// INVALID\n")
+        res = self.apply(scales=[{"name": "A", "scale": 1.5}])
+        self.assertIn("left unchanged", res["warning"])
+        self.assertEqual(self.local_config().read_text(), "// INVALID\n")
+        self.assertEqual(os.listdir(self.local_config().parent), ["local.kdl"])
+        self.assertNotIn("msg action load-config-file", self.niri_calls())
+
+    def test_cli_exit_status_follows_success(self):
+        for payload, status in (('{"scales":[{"name":"A","scale":1.5}]}', 0),
+                                ('{"scales":[{"name":"GONE","scale":1.5}]}', 1),
+                                ('[]', 1), ('{"scales":[1]}', 1)):
+            with self.fake_niri():
+                res = subprocess.run(["python3", "-B", str(SCRIPT), "apply", payload],
+                                     env=dict(os.environ, HOME=self.home), capture_output=True, text=True)
+            self.assertEqual(res.returncode, status, (payload, res.stderr))
+            self.assertEqual(json.loads(res.stdout)["success"], status == 0, payload)
+
     def test_no_hardcoded_outputs(self):
         src = SCRIPT.read_text()
         for needle in ("DP-2", "HDMI-A-1", "~/dotfiles"):
@@ -45,8 +123,7 @@ class DisplayTests(unittest.TestCase):
         cfg = pathlib.Path(self.home, ".config/niri/config.kdl")
         cfg.parent.mkdir(parents=True)
         cfg.write_text("sentinel\n")
-        with mock.patch.object(self.mod, "run_niri_cmd", return_value=""), \
-             mock.patch.object(self.mod, "list_outputs", return_value=[dict(A)]):
+        with self.fake_niri(), mock.patch.object(self.mod, "list_outputs", return_value=[dict(A)]):
             self.mod.apply_config(scales=[{"name": "A", "scale": 1.5}])
         self.assertEqual(cfg.read_text(), "sentinel\n")
         local = pathlib.Path(self.home, ".config/niri/local.kdl").read_text()
@@ -65,15 +142,14 @@ class DisplayTests(unittest.TestCase):
         self.assertEqual(self.mod.restack_below([dict(A), side], "A", 1.5), [])
 
     def test_apply_restacks_unless_positioned_explicitly(self):
-        calls = []
-        with mock.patch.object(self.mod, "run_niri_cmd", side_effect=lambda a: calls.append(a) or ""), \
-             mock.patch.object(self.mod, "list_outputs", return_value=[dict(A), dict(B)]):
+        moved = "msg -j output B position set -- 0 1440"
+        with self.fake_niri(), mock.patch.object(self.mod, "list_outputs", return_value=[dict(A), dict(B)]):
             self.mod.apply_config(scales=[{"name": "A", "scale": 1.5}])
-            self.assertIn(["output", "B", "position", "set", "0", "1440"], calls)
-            calls.clear()
+            self.assertIn(moved, self.niri_calls())
+            self.calls.write_text("")
             self.mod.apply_config(scales=[{"name": "A", "scale": 1.5}],
                                   positions=[{"name": "B", "x": 10, "y": 20}])
-            self.assertNotIn(["output", "B", "position", "set", "0", "1440"], calls)
+            self.assertNotIn(moved, self.niri_calls())
 
     def test_update_scale_adds_block_when_missing(self):
         out = self.mod.update_kdl_output_scale("", "X", 1.25)
@@ -123,8 +199,7 @@ class DisplayTests(unittest.TestCase):
 
     def test_persist_failure_returns_warning(self):
         os.makedirs(os.path.join(self.home, ".config/niri/local.kdl"))  # unwritable as a file
-        with mock.patch.object(self.mod, "run_niri_cmd", return_value=""), \
-             mock.patch.object(self.mod, "list_outputs", return_value=[dict(A)]):
+        with self.fake_niri(), mock.patch.object(self.mod, "list_outputs", return_value=[dict(A)]):
             res = self.mod.set_position("A", 1, 2)
             self.assertEqual((res["name"], res["x"], res["y"]), ("A", 1, 2))
             self.assertIn("failed to persist", res["warning"])

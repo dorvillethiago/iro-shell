@@ -9,6 +9,7 @@ import os
 import re
 import json
 import subprocess
+import tempfile
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "..", "lib"))
 from fileio import atomic_write_text  # noqa: E402
@@ -36,6 +37,41 @@ def run_niri_cmd(args: list[str]) -> str:
     except FileNotFoundError:
         sys.stderr.write("niri executable not found\n")
         return ""
+
+def _first_line(text: str) -> str:
+    """The first non-blank line of command output, without terminal colors."""
+    plain = re.sub(r"\x1b\[[0-9;]*m", "", text)
+    return next((line.strip() for line in plain.splitlines() if line.strip()), "")
+
+def change_output(name: str, *action: str) -> str | None:
+    """Applies a live output change. Returns None, or why niri didn't apply it."""
+    try:
+        res = subprocess.run(["niri", "msg", "-j", "output", name, *action],
+                             capture_output=True, text=True, timeout=5)
+    except (OSError, subprocess.SubprocessError) as e:
+        return str(e)
+    if res.returncode != 0:
+        return _first_line(res.stderr) or f"niri exited with status {res.returncode}"
+    # niri exits 0 for an unknown output and only says so in the reply.
+    if "OutputWasMissing" in res.stdout:
+        return "output is not connected"
+    return None
+
+def save_config(path: str, content: str) -> None:
+    """Replaces `path` with `content`, but only if niri accepts it."""
+    # Validated next to `path`, so relative includes resolve the same way.
+    fd, candidate = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".candidate.", suffix=".kdl")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(content)
+        res = subprocess.run(["niri", "validate", "-c", candidate],
+                             capture_output=True, text=True, timeout=5)
+    finally:
+        os.remove(candidate)
+    if res.returncode != 0:
+        sys.stderr.write(res.stderr)
+        raise ValueError(f"niri rejects the new config, so {os.path.basename(path)} was left unchanged")
+    atomic_write_text(path, content)
 
 def list_outputs() -> list[dict]:
     raw_outs = run_niri_cmd(["-j", "outputs"])
@@ -246,50 +282,74 @@ def apply_config(scales: list[dict] = None, positions: list[dict] = None) -> dic
     scales = scales or []
     positions = positions or []
 
-    # 1. Apply live in Niri
+    errors = []
+
+    def apply_position(name: str, x: int, y: int) -> bool:
+        # "--" keeps negative coordinates from being read as command-line flags.
+        error = change_output(name, "position", "set", "--", str(x), str(y))
+        if error:
+            errors.append(f"{name}: position not applied ({error})")
+        return error is None
+
+    # 1. Apply live in Niri. Only what niri accepts is reported and persisted.
     applied_scales = []
     for s in scales:
         name = s.get("name")
         scale_val = s.get("scale")
-        if name and scale_val is not None:
-            try:
-                scale = round(float(scale_val), 2)
-                if 0.5 <= scale <= 3.0:
-                    run_niri_cmd(["output", name, "scale", str(scale)])
-                    applied_scales.append((name, scale))
-            except (ValueError, TypeError):
-                pass
+        if not name or scale_val is None:
+            errors.append("a scale entry needs a name and a scale")
+            continue
+        try:
+            scale = round(float(scale_val), 2)
+        except (ValueError, TypeError):
+            scale = None
+        if scale is None or not 0.5 <= scale <= 3.0:
+            errors.append(f"{name}: scale must be between 0.5 and 3.0, got {scale_val}")
+            continue
+        error = change_output(name, "scale", str(scale))
+        if error:
+            errors.append(f"{name}: scale not applied ({error})")
+        else:
+            applied_scales.append((name, scale))
 
     applied_positions = []
+    requested = set()
     for p in positions:
         name = p.get("name")
         x = p.get("x")
         y = p.get("y")
-        if name and x is not None and y is not None:
-            try:
-                ix = int(round(float(x)))
-                iy = int(round(float(y)))
-                run_niri_cmd(["output", name, "position", "set", str(ix), str(iy)])
-                applied_positions.append((name, ix, iy))
-            except (ValueError, TypeError):
-                pass
+        if not name or x is None or y is None:
+            errors.append("a position entry needs a name, x and y")
+            continue
+        requested.add(name)
+        try:
+            ix = int(round(float(x)))
+            iy = int(round(float(y)))
+        except (ValueError, TypeError, OverflowError):
+            errors.append(f"{name}: invalid position {x}, {y}")
+            continue
+        if apply_position(name, ix, iy):
+            applied_positions.append((name, ix, iy))
 
     # Keep outputs stacked flush below a rescaled output attached, unless the
     # caller positioned them explicitly.
-    explicit = {p[0] for p in applied_positions}
     for name, scale in applied_scales:
         for other, x, y in restack_below(displays, name, scale):
-            if other not in explicit:
-                run_niri_cmd(["output", other, "position", "set", str(x), str(y)])
-                applied_positions.append((other, x, y))
-                explicit.add(other)
+            if other not in requested:
+                requested.add(other)
+                if apply_position(other, x, y):
+                    applied_positions.append((other, x, y))
 
     # 2. Persist in the machine-local config (never the tracked config.kdl)
     result = {
-        "success": True,
+        "success": not errors,
         "scales": [{"name": n, "scale": s} for n, s in applied_scales],
         "positions": [{"name": n, "x": x, "y": y} for n, x, y in applied_positions]
     }
+    if errors:
+        result["error"] = "; ".join(errors)
+    if not applied_scales and not applied_positions:
+        return result  # nothing changed, so leave the config alone
     try:
         config_file = ensure_local_config()
         with open(config_file, "r", encoding="utf-8") as f:
@@ -298,7 +358,7 @@ def apply_config(scales: list[dict] = None, positions: list[dict] = None) -> dic
             content = update_kdl_output_scale(content, name, scale)
         for name, x, y in applied_positions:
             content = update_kdl_output_position(content, name, x, y)
-        atomic_write_text(config_file, content)
+        save_config(config_file, content)
 
         # 3. Trigger reload so niri stays in sync
         run_niri_cmd(["action", "load-config-file"])
@@ -313,17 +373,23 @@ def set_scales(pairs: list[tuple[str, float]]) -> dict:
 
 def set_scale(name: str, scale_val: float) -> dict:
     res = set_scales([(name, scale_val)])
-    if res.get("success") and "scales" in res and len(res["scales"]) > 0:
+    if res["success"] and res["scales"]:
         warning = {"warning": res["warning"]} if "warning" in res else {}
         return {"success": True, **res["scales"][0], **warning}
     return res
 
 def set_position(name: str, x: int, y: int) -> dict:
     res = apply_config(positions=[{"name": name, "x": x, "y": y}])
-    if res.get("success") and "positions" in res and len(res["positions"]) > 0:
+    if res["success"] and res["positions"]:
         warning = {"warning": res["warning"]} if "warning" in res else {}
         return {"success": True, **res["positions"][0], **warning}
     return res
+
+def report(result: dict) -> None:
+    """Prints a change result as JSON and exits 1 if anything was not applied."""
+    print(json.dumps(result, indent=2))
+    if not result["success"]:
+        sys.exit(1)
 
 def main():
     if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help", "help"):
@@ -353,8 +419,7 @@ def main():
             except ValueError:
                 print(json.dumps({"success": False, "error": f"Invalid scale: {args[i+1]} for {args[i]}"}))
                 sys.exit(1)
-        res = set_scales(pairs)
-        print(json.dumps(res, indent=2))
+        report(set_scales(pairs))
     elif cmd == "set-position":
         if len(sys.argv) < 5:
             print(json.dumps({"success": False, "error": "Usage: display set-position <output> <x> <y>"}))
@@ -366,8 +431,7 @@ def main():
         except ValueError:
             print(json.dumps({"success": False, "error": f"Invalid position coordinates: {sys.argv[3]} {sys.argv[4]}"}))
             sys.exit(1)
-        res = set_position(name, x, y)
-        print(json.dumps(res, indent=2))
+        report(set_position(name, x, y))
     elif cmd == "apply":
         if len(sys.argv) < 3:
             print(json.dumps({"success": False, "error": "Usage: display apply '<json>'"}))
@@ -377,8 +441,11 @@ def main():
         except Exception as e:
             print(json.dumps({"success": False, "error": f"Invalid JSON payload: {e}"}))
             sys.exit(1)
-        res = apply_config(scales=payload.get("scales", []), positions=payload.get("positions", []))
-        print(json.dumps(res, indent=2))
+        entries = [payload.get(k, []) for k in ("scales", "positions")] if isinstance(payload, dict) else [None]
+        if not all(isinstance(group, list) and all(isinstance(e, dict) for e in group) for group in entries):
+            print(json.dumps({"success": False, "error": "Invalid JSON payload: expected lists of objects under scales/positions"}))
+            sys.exit(1)
+        report(apply_config(scales=entries[0], positions=entries[1]))
     else:
         print(json.dumps({"success": False, "error": f"Unknown command: {cmd}"}))
         sys.exit(1)
