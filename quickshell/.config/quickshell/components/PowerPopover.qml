@@ -10,13 +10,13 @@ Item {
     property alias cardItem: card
 
     property string fontFamily: ""
-    property color bgColor: "#141414"
+    property color bgColor: Defaults.popoverBackground
     property real bgOpacity: 0.92
-    property color borderColor: "#2a2a2a"
-    property color fgColor: "#e0e0e0"
-    property color mutedColor: "#888888"
-    property color accentColor: "#90d5ff"
-    property color urgentColor: "#e06c75"
+    property color borderColor: Defaults.border
+    property color fgColor: Defaults.foreground
+    property color mutedColor: Defaults.foregroundMuted
+    property color accentColor: Defaults.accent
+    property color urgentColor: Defaults.urgent
     property int cornerRadius: 14
     property int internalPadding: 12
 

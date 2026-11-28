@@ -37,12 +37,12 @@ PanelWindow {
 
     // Theme Tokens
     readonly property real chassisOpacity: themeData.chassis_opacity ?? 0.92
-    readonly property color colBg: themeData.background ?? "#111111"
-    readonly property color colBorder: themeData.border ?? "#2a2a2a"
-    readonly property color colFg: themeData.foreground ?? "#e0e0e0"
-    readonly property color colMuted: themeData.foreground_muted ?? "#888888"
-    readonly property color colAccent: themeData.accent ?? "#90d5ff"
-    readonly property color colUrgent: themeData.urgent ?? "#e06c75"
+    readonly property color colBg: themeData.background ?? Defaults.background
+    readonly property color colBorder: themeData.border ?? Defaults.border
+    readonly property color colFg: themeData.foreground ?? Defaults.foreground
+    readonly property color colMuted: themeData.foreground_muted ?? Defaults.foregroundMuted
+    readonly property color colAccent: themeData.accent ?? Defaults.accent
+    readonly property color colUrgent: themeData.urgent ?? Defaults.urgent
     readonly property int cornerRadius: themeData.container_radius ?? 14
     readonly property int internalPad: themeData.internal_padding ?? 12
 
@@ -348,7 +348,7 @@ PanelWindow {
                                         font.family: toastRoot.fontFamily
                                         font.pixelSize: 10
                                         font.bold: true
-                                        color: actMouse.containsMouse ? "#111111" : toastRoot.colFg
+                                        color: actMouse.containsMouse ? Defaults.accentText : toastRoot.colFg
                                     }
 
                                     MouseArea {

@@ -13,6 +13,7 @@ CreateWebAppDialog 1.0 CreateWebAppDialog.qml
 FocusedApp 1.0 FocusedApp.qml
 singleton Niri 1.0 Niri.qml
 singleton Motion 1.0 Motion.qml
+singleton Defaults 1.0 Defaults.qml
 AppTile 1.0 AppTile.qml
 Backdrop 1.0 Backdrop.qml
 PowerPopover 1.0 PowerPopover.qml

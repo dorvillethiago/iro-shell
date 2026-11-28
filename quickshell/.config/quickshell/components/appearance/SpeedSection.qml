@@ -26,7 +26,7 @@ Column {
             font.pixelSize: 10
             font.bold: true
             font.letterSpacing: 0.8
-            color: root.themeData.foreground_muted ?? "#888888"
+            color: root.themeData.foreground_muted ?? Defaults.foregroundMuted
 
             Behavior on color {
                 ColorAnimation { duration: Motion.durFast }
@@ -46,7 +46,7 @@ Column {
             font.family: root.fontFamily
             font.pixelSize: 10
             font.bold: true
-            color: root.themeData.accent ?? "#90d5ff"
+            color: root.themeData.accent ?? Defaults.accent
 
             Behavior on color {
                 ColorAnimation { duration: Motion.durFast }
@@ -59,8 +59,8 @@ Column {
         width: parent.width
         height: 18
         radius: (root.themeData.border_radius ?? 16) === 0 ? 0 : 9
-        color: root.themeData.surface ?? "#141414"
-        border.color: root.themeData.border ?? "#2a2a2a"
+        color: root.themeData.surface ?? Defaults.surface
+        border.color: root.themeData.border ?? Defaults.border
         border.width: 1
 
         Behavior on radius {
@@ -73,7 +73,7 @@ Column {
             height: 12
             radius: (root.themeData.border_radius ?? 16) === 0 ? 0 : 6
             anchors.verticalCenter: parent.verticalCenter
-            color: root.themeData.accent ?? "#90d5ff"
+            color: root.themeData.accent ?? Defaults.accent
 
             property bool movedRight: false
             x: movedRight ? (parent.width - width - 3) : 3
@@ -94,7 +94,7 @@ Column {
             text: root.selectedSpeed === 0 ? "Zero animation delay" : "Live timing test track"
             font.family: root.fontFamily
             font.pixelSize: 9
-            color: root.themeData.foreground_muted ?? "#888888"
+            color: root.themeData.foreground_muted ?? Defaults.foregroundMuted
             opacity: 0.55
         }
     }
@@ -119,10 +119,10 @@ Column {
                 width: Math.floor((root.width - (3 * 8)) / 4)
                 height: 34
                 radius: (root.themeData.border_radius ?? 16) === 0 ? 0 : Math.min(8, Math.round((root.themeData.border_radius ?? 16) * 0.5))
-                color: isActive ? (root.themeData.surface_variant ?? "#222222") : (speedMouse.containsMouse ? (root.themeData.background ?? "#141414") : "transparent")
+                color: isActive ? (root.themeData.surface_variant ?? Defaults.surfaceVariant) : (speedMouse.containsMouse ? (root.themeData.background ?? Defaults.background) : "transparent")
 
                 readonly property bool isActive: Math.abs(root.selectedSpeed - modelData.value) < 0.05
-                border.color: isActive ? (root.themeData.accent ?? "#90d5ff") : (speedMouse.containsMouse ? (root.themeData.foreground_muted ?? "#555555") : (root.themeData.border ?? "#2a2a2a"))
+                border.color: isActive ? (root.themeData.accent ?? Defaults.accent) : (speedMouse.containsMouse ? (root.themeData.foreground_muted ?? Defaults.foregroundMuted) : (root.themeData.border ?? Defaults.border))
                 border.width: isActive ? 2 : 1
 
                 Behavior on color {
@@ -144,7 +144,7 @@ Column {
                         font.family: root.fontFamily
                         font.pixelSize: 11
                         font.bold: speedPill.isActive
-                        color: speedPill.isActive ? (root.themeData.foreground ?? "#ffffff") : (root.themeData.foreground_muted ?? "#888888")
+                        color: speedPill.isActive ? (root.themeData.foreground ?? Defaults.foreground) : (root.themeData.foreground_muted ?? Defaults.foregroundMuted)
                         anchors.verticalCenter: parent.verticalCenter
 
                         Behavior on color {
@@ -156,7 +156,7 @@ Column {
                         text: speedPill.modelData.desc
                         font.family: root.fontFamily
                         font.pixelSize: 9
-                        color: speedPill.isActive ? (root.themeData.accent ?? "#90d5ff") : Qt.rgba(1, 1, 1, 0.3)
+                        color: speedPill.isActive ? (root.themeData.accent ?? Defaults.accent) : Qt.rgba(1, 1, 1, 0.3)
                         anchors.verticalCenter: parent.verticalCenter
 
                         Behavior on color {

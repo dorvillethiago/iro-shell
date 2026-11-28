@@ -31,7 +31,7 @@ Item {
             width: 7
             height: 7
             radius: 3.5
-            color: root.themeData.accent ?? "#90d5ff"
+            color: root.themeData.accent ?? Defaults.accent
             anchors.verticalCenter: parent.verticalCenter
         }
 
@@ -39,7 +39,7 @@ Item {
             text: root.isApplying ? "Saving changes..." : "Unsaved changes"
             font.family: root.fontFamily
             font.pixelSize: 11
-            color: root.themeData.foreground_muted ?? "#888888"
+            color: root.themeData.foreground_muted ?? Defaults.foregroundMuted
             anchors.verticalCenter: parent.verticalCenter
         }
     }
@@ -54,8 +54,8 @@ Item {
             width: discardText.implicitWidth + 20
             height: 32
             radius: (root.themeData.border_radius ?? 16) === 0 ? 0 : Math.min(8, Math.round((root.themeData.border_radius ?? 16) * 0.5))
-            color: discardMouse.containsMouse ? (root.themeData.surface_variant ?? "#222222") : "transparent"
-            border.color: root.themeData.border ?? "#2a2a2a"
+            color: discardMouse.containsMouse ? (root.themeData.surface_variant ?? Defaults.surfaceVariant) : "transparent"
+            border.color: root.themeData.border ?? Defaults.border
             border.width: 1
             opacity: (root.hasChanges && !root.isApplying) ? 1.0 : 0.0
             visible: opacity > 0.01
@@ -70,7 +70,7 @@ Item {
                 font.family: root.fontFamily
                 font.pixelSize: 11
                 font.bold: true
-                color: root.themeData.foreground_muted ?? "#888888"
+                color: root.themeData.foreground_muted ?? Defaults.foregroundMuted
             }
 
             MouseArea {
@@ -89,7 +89,7 @@ Item {
             width: saveRow.implicitWidth + 24
             height: 32
             radius: (root.themeData.border_radius ?? 16) === 0 ? 0 : Math.min(8, Math.round((root.themeData.border_radius ?? 16) * 0.5))
-            color: canSave ? (root.themeData.accent ?? "#90d5ff") : (root.themeData.surface_variant ?? "#222222")
+            color: canSave ? (root.themeData.accent ?? Defaults.accent) : (root.themeData.surface_variant ?? Defaults.surfaceVariant)
             opacity: canSave ? 1.0 : (root.isApplying ? 0.7 : 0.45)
 
             Behavior on color { ColorAnimation { duration: Motion.durFast } }
@@ -105,7 +105,7 @@ Item {
                     font.family: root.fontFamily
                     font.pixelSize: 12
                     font.bold: true
-                    color: saveBtn.canSave ? "#111111" : (root.themeData.foreground_muted ?? "#888888")
+                    color: saveBtn.canSave ? Defaults.accentText : (root.themeData.foreground_muted ?? Defaults.foregroundMuted)
                     anchors.verticalCenter: parent.verticalCenter
                 }
 
@@ -114,7 +114,7 @@ Item {
                     font.family: root.fontFamily
                     font.pixelSize: 11
                     font.bold: true
-                    color: saveBtn.canSave ? "#111111" : (root.themeData.foreground_muted ?? "#888888")
+                    color: saveBtn.canSave ? Defaults.accentText : (root.themeData.foreground_muted ?? Defaults.foregroundMuted)
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }

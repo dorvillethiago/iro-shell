@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
+import "."
 
 // Wallpaper Page: Live Gallery, Hero Preview, and IPC Controller for Appearance Dialog
 Item {
@@ -188,7 +189,7 @@ Item {
         anchors.rightMargin: 2
         height: 84
         radius: wpPage.heroRadius
-        color: wpPage.themeData.surface_variant ?? "#222222"
+        color: wpPage.themeData.surface_variant ?? Defaults.surfaceVariant
 
         Behavior on radius {
             NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
@@ -315,7 +316,7 @@ Item {
                 width: 7
                 height: 7
                 radius: wpPage.themeRadius === 0 ? 0 : 3.5
-                color: wpPage.themeData.accent ?? "#4ade80"
+                color: wpPage.themeData.accent ?? Defaults.accent
                 anchors.verticalCenter: parent.verticalCenter
             }
 
@@ -325,7 +326,7 @@ Item {
                 font.pixelSize: 10
                 font.bold: true
                 font.letterSpacing: 0.8
-                color: wpPage.themeData.accent ?? "#4ade80"
+                color: wpPage.themeData.accent ?? Defaults.accent
                 anchors.verticalCenter: parent.verticalCenter
             }
         }
@@ -340,7 +341,7 @@ Item {
             width: autoAccentPillRow.implicitWidth + 14
             radius: wpPage.badgeRadius > 0 ? 9 : 0
             color: Qt.rgba(0, 0, 0, 0.65)
-            border.color: wpPage.themeData.accent ?? "#90d5ff"
+            border.color: wpPage.themeData.accent ?? Defaults.accent
             border.width: 1
 
             Row {
@@ -352,7 +353,7 @@ Item {
                     text: "󰸉"
                     font.family: wpPage.fontFamily
                     font.pixelSize: 10
-                    color: wpPage.themeData.accent ?? "#90d5ff"
+                    color: wpPage.themeData.accent ?? Defaults.accent
                     anchors.verticalCenter: parent.verticalCenter
                 }
 
@@ -362,7 +363,7 @@ Item {
                     font.pixelSize: 10
                     font.bold: true
                     font.letterSpacing: 0.8
-                    color: wpPage.themeData.accent ?? "#90d5ff"
+                    color: wpPage.themeData.accent ?? Defaults.accent
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }
@@ -381,7 +382,7 @@ Item {
                 font.family: wpPage.fontFamily
                 font.pixelSize: 13
                 font.bold: true
-                color: "#ffffff"
+                color: Defaults.white
                 elide: Text.ElideRight
                 anchors.verticalCenter: parent.verticalCenter
             }
@@ -411,7 +412,7 @@ Item {
                     font.family: wpPage.fontFamily
                     font.pixelSize: 9
                     font.bold: true
-                    color: "#dddddd"
+                    color: Defaults.softWhite
                 }
             }
         }
@@ -421,7 +422,7 @@ Item {
             anchors.fill: parent
             radius: wpPage.heroRadius
             color: "transparent"
-            border.color: wpPage.themeData.border ?? "#2a2a2a"
+            border.color: wpPage.themeData.border ?? Defaults.border
             border.width: 1
 
             Behavior on radius {
@@ -458,7 +459,7 @@ Item {
                 font.pixelSize: 10
                 font.bold: true
                 font.letterSpacing: 0.8
-                color: wpPage.themeData.foreground_muted ?? "#888888"
+                color: wpPage.themeData.foreground_muted ?? Defaults.foregroundMuted
                 anchors.verticalCenter: parent.verticalCenter
 
                 Behavior on color {
@@ -471,7 +472,7 @@ Item {
                 font.family: wpPage.fontFamily
                 font.pixelSize: 10
                 font.bold: true
-                color: wpPage.themeData.accent ?? "#90d5ff"
+                color: wpPage.themeData.accent ?? Defaults.accent
                 anchors.verticalCenter: parent.verticalCenter
 
                 Behavior on color {
@@ -491,9 +492,9 @@ Item {
                 width: folderRow.implicitWidth + 14
                 height: 26
                 radius: wpPage.badgeRadius
-                color: folderMouse.containsMouse ? (wpPage.themeData.surface_variant ?? "#222222") : "transparent"
+                color: folderMouse.containsMouse ? (wpPage.themeData.surface_variant ?? Defaults.surfaceVariant) : "transparent"
                 border.width: 1
-                border.color: folderMouse.containsMouse ? (wpPage.themeData.foreground_muted ?? "#555555") : (wpPage.themeData.border ?? "#2a2a2a")
+                border.color: folderMouse.containsMouse ? (wpPage.themeData.foreground_muted ?? Defaults.foregroundMuted) : (wpPage.themeData.border ?? Defaults.border)
 
                 Behavior on radius {
                     NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
@@ -512,7 +513,7 @@ Item {
                         text: "󰉋"
                         font.family: wpPage.fontFamily
                         font.pixelSize: 12
-                        color: folderMouse.containsMouse ? (wpPage.themeData.accent ?? "#90d5ff") : (wpPage.themeData.foreground ?? "#ffffff")
+                        color: folderMouse.containsMouse ? (wpPage.themeData.accent ?? Defaults.accent) : (wpPage.themeData.foreground ?? Defaults.foreground)
                     }
 
                     Text {
@@ -521,7 +522,7 @@ Item {
                         font.family: wpPage.fontFamily
                         font.pixelSize: 11
                         font.bold: true
-                        color: folderMouse.containsMouse ? (wpPage.themeData.accent ?? "#90d5ff") : (wpPage.themeData.foreground ?? "#ffffff")
+                        color: folderMouse.containsMouse ? (wpPage.themeData.accent ?? Defaults.accent) : (wpPage.themeData.foreground ?? Defaults.foreground)
                     }
                 }
 
@@ -539,9 +540,9 @@ Item {
                 width: 26
                 height: 26
                 radius: wpPage.badgeRadius
-                color: refreshMouse.containsMouse ? (wpPage.themeData.surface_variant ?? "#222222") : "transparent"
+                color: refreshMouse.containsMouse ? (wpPage.themeData.surface_variant ?? Defaults.surfaceVariant) : "transparent"
                 border.width: 1
-                border.color: refreshMouse.containsMouse ? (wpPage.themeData.foreground_muted ?? "#555555") : (wpPage.themeData.border ?? "#2a2a2a")
+                border.color: refreshMouse.containsMouse ? (wpPage.themeData.foreground_muted ?? Defaults.foregroundMuted) : (wpPage.themeData.border ?? Defaults.border)
 
                 Behavior on radius {
                     NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
@@ -555,7 +556,7 @@ Item {
                     text: "󰑐"
                     font.family: wpPage.fontFamily
                     font.pixelSize: 12
-                    color: wpPage.isRefreshing ? (wpPage.themeData.accent ?? "#90d5ff") : (refreshMouse.containsMouse ? (wpPage.themeData.accent ?? "#90d5ff") : (wpPage.themeData.foreground ?? "#ffffff"))
+                    color: wpPage.isRefreshing ? (wpPage.themeData.accent ?? Defaults.accent) : (refreshMouse.containsMouse ? (wpPage.themeData.accent ?? Defaults.accent) : (wpPage.themeData.foreground ?? Defaults.foreground))
                     rotation: wpPage.isRefreshing ? 360 : 0
                     Behavior on rotation {
                         NumberAnimation { duration: 600; easing.type: Easing.Linear }
@@ -619,7 +620,7 @@ Item {
                     Rectangle {
                         anchors.fill: parent
                         radius: wpPage.cardRadius
-                        color: wpPage.themeData.surface_variant ?? "#222222"
+                        color: wpPage.themeData.surface_variant ?? Defaults.surfaceVariant
 
                         Behavior on radius {
                             NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
@@ -703,7 +704,7 @@ Item {
                             font.family: wpPage.fontFamily
                             font.pixelSize: 8
                             font.bold: true
-                            color: "#ffffff"
+                            color: Defaults.white
                         }
                     }
 
@@ -716,7 +717,7 @@ Item {
                         width: 18
                         height: 18
                         radius: wpPage.themeRadius === 0 ? 0 : 9
-                        color: wpPage.themeData.accent ?? "#4ade80"
+                        color: wpPage.themeData.accent ?? Defaults.accent
                         opacity: wpCard.isSelected ? 1.0 : 0.0
                         scale: wpCard.isSelected ? 1.0 : 0.6
                         visible: opacity > 0.001
@@ -740,7 +741,7 @@ Item {
                             text: "✓"
                             font.pixelSize: 10
                             font.bold: true
-                            color: "#111111"
+                            color: Defaults.accentText
                         }
                     }
 
@@ -754,7 +755,7 @@ Item {
                         font.family: wpPage.fontFamily
                         font.pixelSize: 11
                         font.bold: wpCard.isSelected
-                        color: wpCard.isSelected ? (wpPage.themeData.accent ?? "#4ade80") : "#ffffff"
+                        color: wpCard.isSelected ? (wpPage.themeData.accent ?? Defaults.accent) : Defaults.white
                         elide: Text.ElideRight
 
                         Behavior on color {
@@ -770,8 +771,8 @@ Item {
                         radius: wpPage.cardRadius
                         color: "transparent"
                         border.width: wpCard.isSelected ? 2 : 1.5
-                        border.color: wpCard.isSelected ? (wpPage.themeData.accent ?? "#4ade80")
-                                     : (cardMouse.containsMouse ? (wpPage.themeData.accent ?? "#4ade80") : Qt.rgba(1, 1, 1, 0.2))
+                        border.color: wpCard.isSelected ? (wpPage.themeData.accent ?? Defaults.accent)
+                                     : (cardMouse.containsMouse ? (wpPage.themeData.accent ?? Defaults.accent) : Qt.rgba(1, 1, 1, 0.2))
                         opacity: wpCard.isSelected ? 1.0 : (cardMouse.containsMouse ? 0.8 : 0.0)
 
                         Behavior on radius {
@@ -809,7 +810,7 @@ Item {
         width: 3
         height: Math.max(16, galleryFlickable.visibleArea.heightRatio * galleryFlickable.height)
         radius: 1.5
-        color: wpPage.themeData.accent ?? "#90d5ff"
+        color: wpPage.themeData.accent ?? Defaults.accent
         opacity: (galleryFlickable.moving || galleryFlickable.dragging) ? 0.7 : (galleryFlickable.visibleArea.heightRatio < 1.0 ? 0.25 : 0.0)
         visible: opacity > 0.001
 
@@ -836,7 +837,7 @@ Item {
             text: "󰋼"
             font.family: wpPage.fontFamily
             font.pixelSize: 11
-            color: wpPage.themeData.foreground_muted ?? "#888888"
+            color: wpPage.themeData.foreground_muted ?? Defaults.foregroundMuted
             anchors.verticalCenter: parent.verticalCenter
         }
 
@@ -844,7 +845,7 @@ Item {
             text: "Drop videos (.mp4, .webm) or images (.png, .webp, .jpg) into ~/Wallpapers"
             font.family: wpPage.fontFamily
             font.pixelSize: 10
-            color: wpPage.themeData.foreground_muted ?? "#888888"
+            color: wpPage.themeData.foreground_muted ?? Defaults.foregroundMuted
             anchors.verticalCenter: parent.verticalCenter
         }
     }

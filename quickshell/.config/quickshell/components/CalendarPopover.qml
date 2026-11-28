@@ -9,12 +9,12 @@ Item {
     property alias cardItem: card
 
     property string fontFamily: ""
-    property color bgColor: "#141414"
+    property color bgColor: Defaults.popoverBackground
     property real bgOpacity: 0.92
-    property color borderColor: "#2a2a2a"
-    property color fgColor: "#e0e0e0"
-    property color mutedColor: "#888888"
-    property color accentColor: "#90d5ff"
+    property color borderColor: Defaults.border
+    property color fgColor: Defaults.foreground
+    property color mutedColor: Defaults.foregroundMuted
+    property color accentColor: Defaults.accent
     property int cornerRadius: 16
     property int internalPadding: 12
 
@@ -50,10 +50,10 @@ Item {
     }
 
     function getContrastColor(hex): color {
-        if (!hex) return "#ffffff";
+        if (!hex) return Defaults.white;
         let c = Qt.color(hex);
         let lum = 0.299 * c.r + 0.587 * c.g + 0.114 * c.b;
-        return lum > 0.55 ? "#111111" : "#ffffff";
+        return lum > 0.55 ? Defaults.accentText : Defaults.white;
     }
 
     function getWeekNumber(d): int {

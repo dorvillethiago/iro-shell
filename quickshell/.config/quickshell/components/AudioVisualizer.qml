@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "."
 
 Item {
     id: vizRoot
@@ -8,7 +9,7 @@ Item {
     width: 24
     height: 22
 
-    property color barColor: root.themeData.accent ?? "#90d5ff"
+    property color barColor: root.themeData.accent ?? Defaults.accent
     property var levels: [0.0, 0.0, 0.0, 0.0]
     property bool audioActive: false
     property int restartDelay: 1000     // ms; doubles while the analyzer keeps failing

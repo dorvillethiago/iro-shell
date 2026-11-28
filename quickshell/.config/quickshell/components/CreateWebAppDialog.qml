@@ -11,15 +11,15 @@ Item {
     property var themeData: ({})
     property string fontFamily: ""
 
-    readonly property color surfaceColor: themeData.surface_variant ?? "#222222"
-    readonly property color cardColor: themeData.surface ?? "#181818"
-    readonly property color bgCol: themeData.background ?? "#111111"
-    readonly property color borderColor: themeData.border ?? "#2a2a2a"
-    readonly property color fgColor: themeData.foreground ?? "#e0e0e0"
-    readonly property color mutedColor: themeData.foreground_muted ?? "#888888"
-    readonly property color accentColor: themeData.accent ?? "#90d5ff"
-    readonly property color urgentColor: themeData.urgent ?? "#e06c75"
-    readonly property color successColor: "#70c080"
+    readonly property color surfaceColor: themeData.surface_variant ?? Defaults.surfaceVariant
+    readonly property color cardColor: themeData.surface ?? Defaults.surface
+    readonly property color bgCol: themeData.background ?? Defaults.background
+    readonly property color borderColor: themeData.border ?? Defaults.border
+    readonly property color fgColor: themeData.foreground ?? Defaults.foreground
+    readonly property color mutedColor: themeData.foreground_muted ?? Defaults.foregroundMuted
+    readonly property color accentColor: themeData.accent ?? Defaults.accent
+    readonly property color urgentColor: themeData.urgent ?? Defaults.urgent
+    readonly property color successColor: Defaults.success
 
     // -------------------------------------------------------------
     // Dynamic Theme Geometry & Radius Tokens
@@ -754,7 +754,7 @@ Item {
                                 text: "󰑐"
                                 font.family: modalRoot.fontFamily
                                 font.pixelSize: 12
-                                color: "#111111"
+                                color: Defaults.accentText
                                 rotation: modalRoot.isExecuting ? 360 : 0
                                 Behavior on rotation {
                                     NumberAnimation { duration: 800; loops: Animation.Infinite }
@@ -767,7 +767,7 @@ Item {
                                 font.family: modalRoot.fontFamily
                                 font.pixelSize: 12
                                 font.bold: true
-                                color: submitBtn.canSubmit ? "#111111" : modalRoot.mutedColor
+                                color: submitBtn.canSubmit ? Defaults.accentText : modalRoot.mutedColor
                             }
                         }
 

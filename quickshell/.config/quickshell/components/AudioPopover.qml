@@ -16,13 +16,13 @@ Item {
     property alias inCard: inPanel
 
     property string fontFamily: ""
-    property color bgColor: "#141414"
+    property color bgColor: Defaults.popoverBackground
     property real bgOpacity: 0.92
-    property color borderColor: "#2a2a2a"
-    property color fgColor: "#e0e0e0"
-    property color mutedColor: "#888888"
-    property color accentColor: "#90d5ff"
-    property color urgentColor: "#e06c75"
+    property color borderColor: Defaults.border
+    property color fgColor: Defaults.foreground
+    property color mutedColor: Defaults.foregroundMuted
+    property color accentColor: Defaults.accent
+    property color urgentColor: Defaults.urgent
     property int cornerRadius: 16
     property int internalPadding: 12
 
@@ -367,7 +367,7 @@ Item {
                                 font.family: audioCard.fontFamily
                                 font.pixelSize: 13
                                 color: audioCard.sinkMuted ? audioCard.urgentColor :
-                                       (audioCard.sinkVolume > 0.15 ? "#111111" : audioCard.fgColor)
+                                       (audioCard.sinkVolume > 0.15 ? Defaults.accentText : audioCard.fgColor)
                             }
 
                             Text {
@@ -378,7 +378,7 @@ Item {
                                 font.pixelSize: 11
                                 font.bold: true
                                 color: audioCard.sinkMuted ? audioCard.mutedColor :
-                                       (audioCard.sinkVolume > 0.85 ? "#111111" : audioCard.fgColor)
+                                       (audioCard.sinkVolume > 0.85 ? Defaults.accentText : audioCard.fgColor)
                             }
                         }
 
@@ -738,7 +738,7 @@ Item {
                                 font.family: audioCard.fontFamily
                                 font.pixelSize: 11
                                 color: audioCard.sourceMuted ? audioCard.urgentColor :
-                                       (audioCard.sourceVolume > 0.15 ? "#111111" : audioCard.fgColor)
+                                       (audioCard.sourceVolume > 0.15 ? Defaults.accentText : audioCard.fgColor)
                             }
 
                             Text {
@@ -749,7 +749,7 @@ Item {
                                 font.pixelSize: 10
                                 font.bold: true
                                 color: audioCard.sourceMuted ? audioCard.mutedColor :
-                                       (audioCard.sourceVolume > 0.85 ? "#111111" : audioCard.fgColor)
+                                       (audioCard.sourceVolume > 0.85 ? Defaults.accentText : audioCard.fgColor)
                             }
                         }
 

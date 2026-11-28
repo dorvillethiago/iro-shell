@@ -7,9 +7,9 @@ Item {
     property var apps: []
     property int selectedIndex: 0
     property string fontFamily: ""
-    property color fgColor: "#e0e0e0"
-    property color mutedColor: "#888888"
-    property color accentColor: "#90d5ff"
+    property color fgColor: Defaults.foreground
+    property color mutedColor: Defaults.foregroundMuted
+    property color accentColor: Defaults.accent
     property int itemRadius: 10
     property int internalPadding: 12
     property int maxHeight: 316

@@ -1,10 +1,11 @@
 import QtQuick
+import "."
 
 Item {
     id: kanjiRoot
     property string fontFamily: ""
-    property color accentColor: root.themeData.accent ?? "#e0e0e0"
-    property color fgColor: root.themeData.foreground ?? "#e0e0e0"
+    property color accentColor: root.themeData.accent ?? Defaults.accent
+    property color fgColor: root.themeData.foreground ?? Defaults.foreground
 
     signal requested()
 

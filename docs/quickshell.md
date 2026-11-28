@@ -234,10 +234,19 @@ quickshell/.config/quickshell/
 │   ├── NotificationPopover.qml # Notification Center popover panel
 │   ├── NotificationToasts.qml  # Floating heads-up toast notifications overlay
 │   ├── Notifications.qml   # Singleton: D-Bus NotificationServer daemon & state
-│   └── Motion.qml          # Singleton: centralized motion tokens & animation physics
+│   ├── Motion.qml          # Singleton: centralized motion tokens & animation physics
+│   └── Defaults.qml        # Singleton: every hard-coded color, defined once (see 6.0)
 └── scripts/
     └── audio-spectrum.py   # Low-overhead PipeWire monitor GStreamer pipeline
 ```
+
+### 6.0 Colors
+Don't write hex colors in components. Live theme colors come from `themeData` (`~/.cache/theme/theme.json`), with the fallback taken from the `Defaults` singleton; fixed colors are named there too:
+```qml
+color: themeData.accent ?? Defaults.accent   // themed
+color: Defaults.accentText                   // fixed
+```
+The swatch lists in `appearance/AccentSection.qml` and `appearance/BaseSection.qml` are the exception: they are the choices offered to the user.
 
 ### 6.1 Audio Visualizer Architecture
 Rather than requiring heavyweight C++ plugins or unmaintained external packages, the audio visualizer utilizes GStreamer with PipeWire's default monitor audio sink:

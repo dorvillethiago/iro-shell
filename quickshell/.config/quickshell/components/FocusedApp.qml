@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import "."
 
 // Active window icon on this screen's visible workspace (raw, no container, no label).
 //
@@ -11,11 +12,11 @@ Item {
 
     required property string screenName
     property string fontFamily: ""
-    property color fgColor: root.themeData.foreground ?? "#e0e0e0"
-    property color mutedColor: root.themeData.foreground_muted ?? "#888888"
-    property color accentColor: root.themeData.accent ?? "#90d5ff"
-    property color bgColor: root.themeData.background ?? "#111111"
-    property color borderColor: root.themeData.border ?? "#2a2a2a"
+    property color fgColor: root.themeData.foreground ?? Defaults.foreground
+    property color mutedColor: root.themeData.foreground_muted ?? Defaults.foregroundMuted
+    property color accentColor: root.themeData.accent ?? Defaults.accent
+    property color bgColor: root.themeData.background ?? Defaults.background
+    property color borderColor: root.themeData.border ?? Defaults.border
     property int radius: root.themeData.container_radius ?? 16
 
     property int iconSize: 26

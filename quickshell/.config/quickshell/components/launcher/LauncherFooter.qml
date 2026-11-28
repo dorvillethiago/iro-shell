@@ -8,10 +8,10 @@ Item {
     property int totalCount: 0
     property bool hasQuery: false
     property string fontFamily: ""
-    property color fgColor: "#e0e0e0"
-    property color mutedColor: "#888888"
-    property color accentColor: "#90d5ff"
-    property color borderColor: "#2a2a2a"
+    property color fgColor: Defaults.foreground
+    property color mutedColor: Defaults.foregroundMuted
+    property color accentColor: Defaults.accent
+    property color borderColor: Defaults.border
     property int internalPadding: 12
 
     implicitHeight: Math.max(32, 14 + internalPadding * 2)

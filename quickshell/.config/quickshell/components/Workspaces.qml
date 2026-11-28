@@ -6,12 +6,12 @@ Item {
     id: wsRoot
 
     required property string screenName
-    property color accentColor: root.themeData.accent ?? "#e0e0e0"
-    property color urgentColor: root.themeData.urgent ?? "#e06c75"
-    property color mutedColor: root.themeData.foreground_muted ?? "#777777"
-    property color inactiveColor: "#383838"
-    property color surfaceColor: (typeof root !== "undefined" && root.themeData) ? (root.themeData.surface_variant ?? "#222222") : "#222222"
-    property color borderColor: (typeof root !== "undefined" && root.themeData) ? (root.themeData.border ?? "#2a2a2a") : "#2a2a2a"
+    property color accentColor: root.themeData.accent ?? Defaults.accent
+    property color urgentColor: root.themeData.urgent ?? Defaults.urgent
+    property color mutedColor: root.themeData.foreground_muted ?? Defaults.foregroundMuted
+    property color inactiveColor: Defaults.inactivePill
+    property color surfaceColor: (typeof root !== "undefined" && root.themeData) ? (root.themeData.surface_variant ?? Defaults.surfaceVariant) : Defaults.surfaceVariant
+    property color borderColor: (typeof root !== "undefined" && root.themeData) ? (root.themeData.border ?? Defaults.border) : Defaults.border
     property int cornerRadius: (typeof root !== "undefined" && root.themeData) ? (root.themeData.container_radius ?? 16) : 16
     property int capsuleWidth: (typeof root !== "undefined" && root.themeData) ? Math.max(36, (root.themeData.sidebar_width ?? 50) - 8) : 42
     property int verticalPad: 12

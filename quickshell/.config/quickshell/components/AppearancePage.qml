@@ -11,7 +11,7 @@ Item {
 
     // Pure in-memory draft state: zero background subprocesses while clicking!
     property string draftBase: themeData.base ?? "minimal"
-    property string draftAccent: themeData.accent ?? "#90d5ff"
+    property string draftAccent: themeData.accent ?? Defaults.accent
     property int draftRadius: themeData.border_radius ?? 16
     property int draftPadding: themeData.internal_padding ?? 12
     property real draftSpeed: typeof themeData.anim_speed === "number" ? themeData.anim_speed : 1.0
@@ -20,7 +20,7 @@ Item {
 
     readonly property bool hasChanges: {
         if (draftBase !== (themeData.base ?? "minimal")) return true;
-        if ((draftAccent ?? "").toLowerCase() !== (themeData.accent ?? "#90d5ff").toLowerCase()) return true;
+        if ((draftAccent ?? "").toLowerCase() !== (themeData.accent ?? Defaults.accent).toLowerCase()) return true;
         if (draftRadius !== (themeData.border_radius ?? 16)) return true;
         if (draftPadding !== (themeData.internal_padding ?? 12)) return true;
         if (Math.abs(draftSpeed - (themeData.anim_speed ?? 1.0)) > 0.05) return true;
@@ -30,7 +30,7 @@ Item {
 
     function resetDraft(): void {
         draftBase = themeData.base ?? "minimal";
-        draftAccent = themeData.accent ?? "#90d5ff";
+        draftAccent = themeData.accent ?? Defaults.accent;
         draftRadius = themeData.border_radius ?? 16;
         draftPadding = themeData.internal_padding ?? 12;
         draftSpeed = typeof themeData.anim_speed === "number" ? themeData.anim_speed : 1.0;

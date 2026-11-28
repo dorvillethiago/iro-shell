@@ -13,15 +13,15 @@ Item {
     property var themeData: ({})
     property string fontFamily: ""
 
-    readonly property color surfaceColor: themeData.surface_variant ?? "#222222"
-    readonly property color cardColor: themeData.surface ?? "#181818"
-    readonly property color bgCol: themeData.background ?? "#111111"
-    readonly property color borderColor: themeData.border ?? "#2a2a2a"
-    readonly property color fgColor: themeData.foreground ?? "#e0e0e0"
-    readonly property color mutedColor: themeData.foreground_muted ?? "#888888"
-    readonly property color accentColor: themeData.accent ?? "#90d5ff"
-    readonly property color urgentColor: themeData.urgent ?? "#e06c75"
-    readonly property color successColor: "#70c080"
+    readonly property color surfaceColor: themeData.surface_variant ?? Defaults.surfaceVariant
+    readonly property color cardColor: themeData.surface ?? Defaults.surface
+    readonly property color bgCol: themeData.background ?? Defaults.background
+    readonly property color borderColor: themeData.border ?? Defaults.border
+    readonly property color fgColor: themeData.foreground ?? Defaults.foreground
+    readonly property color mutedColor: themeData.foreground_muted ?? Defaults.foregroundMuted
+    readonly property color accentColor: themeData.accent ?? Defaults.accent
+    readonly property color urgentColor: themeData.urgent ?? Defaults.urgent
+    readonly property color successColor: Defaults.success
 
     // -------------------------------------------------------------
     // Dynamic Theme Geometry & Radius Tokens
@@ -354,7 +354,7 @@ Item {
                         radius: displayRoot.buttonRadius
                         color: dispDetectMouse.containsMouse ? displayRoot.surfaceColor : "transparent"
                         border.width: 1
-                        border.color: dispDetectMouse.containsMouse ? (displayRoot.themeData.foreground_muted ?? "#555555") : displayRoot.borderColor
+                        border.color: dispDetectMouse.containsMouse ? (displayRoot.themeData.foreground_muted ?? Defaults.foregroundMuted) : displayRoot.borderColor
 
                         Behavior on radius {
                             NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
@@ -508,7 +508,7 @@ Item {
                                             text: Math.round(parent.cardScale * 100) + "%"
                                             font.pixelSize: 10
                                             font.bold: true
-                                            color: isSelected ? "#111111" : (parent.isModified ? displayRoot.accentColor : displayRoot.fgColor)
+                                            color: isSelected ? Defaults.accentText : (parent.isModified ? displayRoot.accentColor : displayRoot.fgColor)
                                         }
                                     }
                                 }
@@ -651,14 +651,14 @@ Item {
                                             text: Math.round(presetBtn.modelData * 100) + "%"
                                             font.pixelSize: 11
                                             font.bold: true
-                                            color: presetBtn.isCurrent ? "#111111" : displayRoot.fgColor
+                                            color: presetBtn.isCurrent ? Defaults.accentText : displayRoot.fgColor
                                         }
 
                                         Text {
                                             anchors.horizontalCenter: parent.horizontalCenter
                                             text: presetBtn.modelData.toFixed(2) + "x"
                                             font.pixelSize: 9
-                                            color: presetBtn.isCurrent ? "#333333" : displayRoot.mutedColor
+                                            color: presetBtn.isCurrent ? Defaults.accentTextMuted : displayRoot.mutedColor
                                         }
                                     }
 
@@ -1113,7 +1113,7 @@ Item {
                                             text: "Origin (x=0)"
                                             font.pixelSize: 10
                                             font.bold: true
-                                            color: displayRoot.activeX === 0 ? "#111111" : displayRoot.fgColor
+                                            color: displayRoot.activeX === 0 ? Defaults.accentText : displayRoot.fgColor
                                         }
                                         MouseArea {
                                             id: xZeroMouse
@@ -1145,7 +1145,7 @@ Item {
                                             text: "Center (" + xCenterBtn.centerOffset + "px)"
                                             font.pixelSize: 10
                                             font.bold: true
-                                            color: displayRoot.activeX === xCenterBtn.centerOffset && xCenterBtn.centerOffset > 0 ? "#111111" : displayRoot.fgColor
+                                            color: displayRoot.activeX === xCenterBtn.centerOffset && xCenterBtn.centerOffset > 0 ? Defaults.accentText : displayRoot.fgColor
                                         }
                                         MouseArea {
                                             id: xCenterMouse
@@ -1300,7 +1300,7 @@ Item {
                                             text: "Origin (y=0)"
                                             font.pixelSize: 10
                                             font.bold: true
-                                            color: displayRoot.activeY === 0 ? "#111111" : displayRoot.fgColor
+                                            color: displayRoot.activeY === 0 ? Defaults.accentText : displayRoot.fgColor
                                         }
                                         MouseArea {
                                             id: yZeroMouse
@@ -1329,7 +1329,7 @@ Item {
                                             text: "Stack Below (" + yStackBtn.stackOffset + ")"
                                             font.pixelSize: 10
                                             font.bold: true
-                                            color: displayRoot.activeY === yStackBtn.stackOffset && yStackBtn.stackOffset > 0 ? "#111111" : displayRoot.fgColor
+                                            color: displayRoot.activeY === yStackBtn.stackOffset && yStackBtn.stackOffset > 0 ? Defaults.accentText : displayRoot.fgColor
                                         }
                                         MouseArea {
                                             id: yStackMouse

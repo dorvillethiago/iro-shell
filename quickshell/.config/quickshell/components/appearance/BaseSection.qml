@@ -26,7 +26,7 @@ Column {
             font.pixelSize: 10
             font.bold: true
             font.letterSpacing: 0.8
-            color: root.themeData.foreground_muted ?? "#888888"
+            color: root.themeData.foreground_muted ?? Defaults.foregroundMuted
 
             Behavior on color {
                 ColorAnimation { duration: Motion.durFast }
@@ -44,7 +44,7 @@ Column {
             font.family: root.fontFamily
             font.pixelSize: 10
             font.bold: true
-            color: root.themeData.accent ?? "#90d5ff"
+            color: root.themeData.accent ?? Defaults.accent
 
             Behavior on color {
                 ColorAnimation { duration: Motion.durFast }
@@ -78,7 +78,7 @@ Column {
                 color: modelData.bg
 
                 readonly property bool isActive: root.selectedBase === modelData.key
-                border.color: isActive ? (root.themeData.accent ?? "#90d5ff") : (baseMouse.containsMouse ? (root.themeData.foreground_muted ?? "#555555") : (root.themeData.border ?? "#2a2a2a"))
+                border.color: isActive ? (root.themeData.accent ?? Defaults.accent) : (baseMouse.containsMouse ? (root.themeData.foreground_muted ?? Defaults.foregroundMuted) : (root.themeData.border ?? Defaults.border))
                 border.width: isActive ? 2 : 1
 
                 Behavior on border.color {
@@ -93,7 +93,7 @@ Column {
                         width: baseCard.isActive ? 12 : 6
                         height: 6
                         radius: 3
-                        color: baseCard.isActive ? (root.themeData.accent ?? "#90d5ff") : (root.themeData.foreground_muted ?? "#666666")
+                        color: baseCard.isActive ? (root.themeData.accent ?? Defaults.accent) : (root.themeData.foreground_muted ?? Defaults.foregroundMuted)
                         anchors.verticalCenter: parent.verticalCenter
 
                         Behavior on width {
@@ -113,7 +113,7 @@ Column {
                         font.family: root.fontFamily
                         font.pixelSize: 12
                         font.bold: baseCard.isActive
-                        color: baseCard.isActive ? (root.themeData.foreground ?? "#ffffff") : (root.themeData.foreground_muted ?? "#aaaaaa")
+                        color: baseCard.isActive ? (root.themeData.foreground ?? Defaults.foreground) : (root.themeData.foreground_muted ?? Defaults.foregroundMuted)
                         anchors.verticalCenter: parent.verticalCenter
 
                         Behavior on color {

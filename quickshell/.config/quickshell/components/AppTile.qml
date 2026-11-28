@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Effects
+import "."
 
 // One app tile: rounded active window icon.
 // FocusedApp owns two of these and cross-animates them ("focus pull"): `opacity`
@@ -13,9 +14,9 @@ Item {
     property bool hovered: false
 
     property string fontFamily: ""
-    property color fgColor: "#e0e0e0"
-    property color mutedColor: "#888888"
-    property color accentColor: "#90d5ff"
+    property color fgColor: Defaults.foreground
+    property color mutedColor: Defaults.foregroundMuted
+    property color accentColor: Defaults.accent
     property int iconSize: 26
     property int iconRadius: (root.themeData.border_radius ?? 16) === 0 ? 0 : Math.round(iconSize * 0.22)
 

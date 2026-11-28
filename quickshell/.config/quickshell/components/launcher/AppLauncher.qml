@@ -37,13 +37,13 @@ PanelWindow {
     // Theme Color Tokens
     readonly property real chassisOpacity: themeData.chassis_opacity ?? 0.92
     readonly property color colBg: {
-        let base = Qt.color(themeData.background ?? "#111111");
+        let base = Qt.color(themeData.background ?? Defaults.background);
         return Qt.rgba(base.r, base.g, base.b, chassisOpacity);
     }
-    readonly property color colFg: themeData.foreground ?? "#e0e0e0"
-    readonly property color colMuted: themeData.foreground_muted ?? "#888888"
-    readonly property color colAccent: themeData.accent ?? "#90d5ff"
-    readonly property color colBorder: themeData.border ?? "#2a2a2a"
+    readonly property color colFg: themeData.foreground ?? Defaults.foreground
+    readonly property color colMuted: themeData.foreground_muted ?? Defaults.foregroundMuted
+    readonly property color colAccent: themeData.accent ?? Defaults.accent
+    readonly property color colBorder: themeData.border ?? Defaults.border
     readonly property int radiusContainer: themeData.container_radius ?? 16
     readonly property int radiusItem: radiusContainer === 0 ? 0 : Math.max(4, Math.min(10, Math.round(radiusContainer * 0.6)))
     readonly property int internalPad: themeData.internal_padding ?? 12

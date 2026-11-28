@@ -56,12 +56,12 @@ Item {
     }
 
     property string fontFamily: ""
-    property color accentColor: "#90d5ff"
-    property color fgColor: "#e0e0e0"
-    property color mutedColor: "#888888"
-    property color urgentColor: "#e06c75"
-    property color surfaceColor: "#222222"
-    property color borderColor: "#2a2a2a"
+    property color accentColor: Defaults.accent
+    property color fgColor: Defaults.foreground
+    property color mutedColor: Defaults.foregroundMuted
+    property color urgentColor: Defaults.urgent
+    property color surfaceColor: Defaults.surfaceVariant
+    property color borderColor: Defaults.border
     property int cornerRadius: 16
     property int capsuleWidth: 42
     property int btnWidth: 24
@@ -277,7 +277,7 @@ Item {
                             font.family: clusterRoot.fontFamily
                             font.pixelSize: 8
                             font.bold: true
-                            color: "#111111"
+                            color: Defaults.accentText
                         }
                     }
 

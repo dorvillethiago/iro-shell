@@ -230,8 +230,8 @@ PanelWindow {
         width: 780
         height: 620
         radius: dialogRoot.themeData.container_radius ?? 16
-        color: dialogRoot.themeData.surface ?? "#181818"
-        border.color: dialogRoot.themeData.border ?? "#2a2a2a"
+        color: dialogRoot.themeData.surface ?? Defaults.surface
+        border.color: dialogRoot.themeData.border ?? Defaults.border
         border.width: 1
         clip: true
         opacity: 0.0
@@ -262,7 +262,7 @@ PanelWindow {
                 id: sidebarPane
                 width: 200
                 height: parent.height
-                color: dialogRoot.themeData.background ?? "#111111"
+                color: dialogRoot.themeData.background ?? Defaults.background
                 topLeftRadius: Math.max(0, (card.radius ?? 16) - 1)
                 bottomLeftRadius: Math.max(0, (card.radius ?? 16) - 1)
                 topRightRadius: 0
@@ -293,7 +293,7 @@ PanelWindow {
                             text: dialogRoot.dialogIcon
                             font.family: dialogRoot.fontFamily
                             font.pixelSize: 17
-                            color: dialogRoot.themeData.accent ?? "#90d5ff"
+                            color: dialogRoot.themeData.accent ?? Defaults.accent
                             anchors.verticalCenter: parent.verticalCenter
                         }
 
@@ -302,7 +302,7 @@ PanelWindow {
                             font.family: dialogRoot.fontFamily
                             font.pixelSize: 14
                             font.bold: true
-                            color: dialogRoot.themeData.foreground ?? "#e0e0e0"
+                            color: dialogRoot.themeData.foreground ?? Defaults.foreground
                             anchors.verticalCenter: parent.verticalCenter
                         }
                     }
@@ -311,7 +311,7 @@ PanelWindow {
                     Rectangle {
                         width: parent.width
                         height: 1
-                        color: dialogRoot.themeData.border ?? "#2a2a2a"
+                        color: dialogRoot.themeData.border ?? Defaults.border
                     }
 
                     // Navigation Category List
@@ -334,7 +334,7 @@ PanelWindow {
                                 }
 
                                 readonly property bool isActive: dialogRoot.currentTab === modelData.id
-                                color: isActive ? (dialogRoot.themeData.surface_variant ?? "#222222") : (tabMouse.containsMouse ? (dialogRoot.themeData.surface ?? "#181818") : "transparent")
+                                color: isActive ? (dialogRoot.themeData.surface_variant ?? Defaults.surfaceVariant) : (tabMouse.containsMouse ? (dialogRoot.themeData.surface ?? Defaults.surface) : "transparent")
 
                                 Behavior on color {
                                     ColorAnimation { duration: Motion.durFast }
@@ -351,7 +351,7 @@ PanelWindow {
                                         width: 3
                                         height: tabItem.isActive ? 18 : 6
                                         radius: (dialogRoot.themeData.border_radius ?? 16) === 0 ? 0 : 1.5
-                                        color: dialogRoot.themeData.accent ?? "#90d5ff"
+                                        color: dialogRoot.themeData.accent ?? Defaults.accent
                                         anchors.verticalCenter: parent.verticalCenter
                                         opacity: tabItem.isActive ? 1.0 : 0.0
 
@@ -372,7 +372,7 @@ PanelWindow {
                                         text: tabItem.modelData.icon ?? "\uf013"
                                         font.family: dialogRoot.fontFamily
                                         font.pixelSize: 15
-                                        color: tabItem.isActive ? (dialogRoot.themeData.accent ?? "#90d5ff") : (tabMouse.containsMouse ? (dialogRoot.themeData.foreground ?? "#ffffff") : (dialogRoot.themeData.foreground_muted ?? "#888888"))
+                                        color: tabItem.isActive ? (dialogRoot.themeData.accent ?? Defaults.accent) : (tabMouse.containsMouse ? (dialogRoot.themeData.foreground ?? Defaults.foreground) : (dialogRoot.themeData.foreground_muted ?? Defaults.foregroundMuted))
                                         anchors.verticalCenter: parent.verticalCenter
 
                                         Behavior on color {
@@ -386,7 +386,7 @@ PanelWindow {
                                         font.family: dialogRoot.fontFamily
                                         font.pixelSize: 13
                                         font.bold: tabItem.isActive
-                                        color: tabItem.isActive ? (dialogRoot.themeData.foreground ?? "#ffffff") : (tabMouse.containsMouse ? (dialogRoot.themeData.foreground ?? "#ffffff") : (dialogRoot.themeData.foreground_muted ?? "#888888"))
+                                        color: tabItem.isActive ? (dialogRoot.themeData.foreground ?? Defaults.foreground) : (tabMouse.containsMouse ? (dialogRoot.themeData.foreground ?? Defaults.foreground) : (dialogRoot.themeData.foreground_muted ?? Defaults.foregroundMuted))
                                         anchors.verticalCenter: parent.verticalCenter
 
                                         Behavior on color {
@@ -416,7 +416,7 @@ PanelWindow {
             Rectangle {
                 width: 1
                 height: parent.height
-                color: dialogRoot.themeData.border ?? "#2a2a2a"
+                color: dialogRoot.themeData.border ?? Defaults.border
 
                 Behavior on color {
                     ColorAnimation { duration: Motion.durFast }
@@ -458,7 +458,7 @@ PanelWindow {
                             font.family: dialogRoot.fontFamily
                             font.pixelSize: 15
                             font.bold: true
-                            color: dialogRoot.themeData.foreground ?? "#ffffff"
+                            color: dialogRoot.themeData.foreground ?? Defaults.foreground
 
                             Behavior on color {
                                 ColorAnimation { duration: Motion.durFast }
@@ -479,8 +479,8 @@ PanelWindow {
                             id: activeTabSubtitle
                             font.family: dialogRoot.fontFamily
                             font.pixelSize: 11
-                            color: text.startsWith("Error") ? (dialogRoot.themeData.urgent ?? "#e06c75")
-                                                            : (dialogRoot.themeData.foreground_muted ?? "#888888")
+                            color: text.startsWith("Error") ? (dialogRoot.themeData.urgent ?? Defaults.urgent)
+                                                            : (dialogRoot.themeData.foreground_muted ?? Defaults.foregroundMuted)
                             width: Math.min(implicitWidth, 440)
                             elide: Text.ElideRight
                             text: {
@@ -523,7 +523,7 @@ PanelWindow {
                         width: 28
                         height: 28
                         radius: (dialogRoot.themeData.border_radius ?? 16) === 0 ? 0 : 14
-                        color: closeMouse.containsMouse ? (dialogRoot.themeData.surface_variant ?? "#222222") : "transparent"
+                        color: closeMouse.containsMouse ? (dialogRoot.themeData.surface_variant ?? Defaults.surfaceVariant) : "transparent"
 
                         Behavior on radius {
                             NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
@@ -538,7 +538,7 @@ PanelWindow {
                             text: "✕"
                             font.pixelSize: 12
                             font.bold: true
-                            color: closeMouse.containsMouse ? (dialogRoot.themeData.foreground ?? "#ffffff") : (dialogRoot.themeData.foreground_muted ?? "#888888")
+                            color: closeMouse.containsMouse ? (dialogRoot.themeData.foreground ?? Defaults.foreground) : (dialogRoot.themeData.foreground_muted ?? Defaults.foregroundMuted)
 
                             rotation: closeMouse.containsMouse ? 90 : 0
                             Behavior on rotation {
@@ -572,7 +572,7 @@ PanelWindow {
                     anchors.leftMargin: dialogRoot.internalPad + 4
                     anchors.rightMargin: dialogRoot.internalPad + 4
                     height: 1
-                    color: dialogRoot.themeData.border ?? "#2a2a2a"
+                    color: dialogRoot.themeData.border ?? Defaults.border
 
                     Behavior on color {
                         ColorAnimation { duration: Motion.durFast }

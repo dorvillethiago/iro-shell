@@ -8,7 +8,7 @@ Column {
     property var themeData: ({})
     property string fontFamily: ""
     property bool isAuto: false
-    property string selectedAccent: "#90d5ff"
+    property string selectedAccent: Defaults.accent
 
     signal toggleAuto()
     signal accentSelected(string color)
@@ -28,7 +28,7 @@ Column {
             font.pixelSize: 10
             font.bold: true
             font.letterSpacing: 0.8
-            color: root.themeData.foreground_muted ?? "#888888"
+            color: root.themeData.foreground_muted ?? Defaults.foregroundMuted
 
             Behavior on color {
                 ColorAnimation { duration: Motion.durFast }
@@ -42,7 +42,7 @@ Column {
             font.family: root.fontFamily
             font.pixelSize: 10
             font.bold: true
-            color: root.isAuto ? (root.themeData.accent ?? "#90d5ff") : (root.themeData.foreground_muted ?? "#666666")
+            color: root.isAuto ? (root.themeData.accent ?? Defaults.accent) : (root.themeData.foreground_muted ?? Defaults.foregroundMuted)
 
             Behavior on color {
                 ColorAnimation { duration: Motion.durFast }
@@ -56,8 +56,8 @@ Column {
         width: parent.width
         height: 44
         radius: (root.themeData.border_radius ?? 16) === 0 ? 0 : Math.max(4, Math.round((root.themeData.border_radius ?? 16) * 0.65))
-        color: root.isAuto ? (root.themeData.surface_variant ?? "#222222") : (cardMouse.containsMouse ? (root.themeData.surface ?? "#181818") : "transparent")
-        border.color: root.isAuto ? (root.themeData.accent ?? "#90d5ff") : (cardMouse.containsMouse ? (root.themeData.foreground_muted ?? "#555555") : (root.themeData.border ?? "#2a2a2a"))
+        color: root.isAuto ? (root.themeData.surface_variant ?? Defaults.surfaceVariant) : (cardMouse.containsMouse ? (root.themeData.surface ?? Defaults.surface) : "transparent")
+        border.color: root.isAuto ? (root.themeData.accent ?? Defaults.accent) : (cardMouse.containsMouse ? (root.themeData.foreground_muted ?? Defaults.foregroundMuted) : (root.themeData.border ?? Defaults.border))
         border.width: root.isAuto ? 2 : 1
 
         Behavior on color { ColorAnimation { duration: Motion.durFast } }
@@ -74,7 +74,7 @@ Column {
                 text: "󰸉"
                 font.family: root.fontFamily
                 font.pixelSize: 18
-                color: root.isAuto ? (root.themeData.accent ?? "#90d5ff") : (root.themeData.foreground_muted ?? "#888888")
+                color: root.isAuto ? (root.themeData.accent ?? Defaults.accent) : (root.themeData.foreground_muted ?? Defaults.foregroundMuted)
                 anchors.verticalCenter: parent.verticalCenter
 
                 Behavior on color { ColorAnimation { duration: Motion.durFast } }
@@ -89,7 +89,7 @@ Column {
                     font.family: root.fontFamily
                     font.pixelSize: 12
                     font.bold: root.isAuto
-                    color: root.isAuto ? (root.themeData.foreground ?? "#ffffff") : (root.themeData.foreground_muted ?? "#aaaaaa")
+                    color: root.isAuto ? (root.themeData.foreground ?? Defaults.foreground) : (root.themeData.foreground_muted ?? Defaults.foregroundMuted)
 
                     Behavior on color { ColorAnimation { duration: Motion.durFast } }
                 }
@@ -98,7 +98,7 @@ Column {
                     text: root.isAuto ? "Harmonizes accent color with active wallpaper" : "Extracts dominant accent color on wallpaper change"
                     font.family: root.fontFamily
                     font.pixelSize: 10
-                    color: root.themeData.foreground_muted ?? "#666666"
+                    color: root.themeData.foreground_muted ?? Defaults.foregroundMuted
 
                     Behavior on color { ColorAnimation { duration: Motion.durFast } }
                 }
@@ -117,8 +117,8 @@ Column {
                 id: switchTrack
                 anchors.fill: parent
                 radius: 10
-                color: root.isAuto ? (root.themeData.accent ?? "#90d5ff") : (root.themeData.surface ?? "#1e1e1e")
-                border.color: root.isAuto ? (root.themeData.accent ?? "#90d5ff") : (root.themeData.border ?? "#3a3a3a")
+                color: root.isAuto ? (root.themeData.accent ?? Defaults.accent) : (root.themeData.surface ?? Defaults.surface)
+                border.color: root.isAuto ? (root.themeData.accent ?? Defaults.accent) : (root.themeData.border ?? Defaults.border)
                 border.width: 1
 
                 Behavior on color { ColorAnimation { duration: Motion.durFast } }
@@ -129,7 +129,7 @@ Column {
                     width: 14
                     height: 14
                     radius: 7
-                    color: root.isAuto ? "#111111" : (root.themeData.foreground_muted ?? "#888888")
+                    color: root.isAuto ? Defaults.accentText : (root.themeData.foreground_muted ?? Defaults.foregroundMuted)
                     anchors.verticalCenter: parent.verticalCenter
                     x: root.isAuto ? (parent.width - width - 3) : 3
 

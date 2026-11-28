@@ -9,9 +9,9 @@ Rectangle {
     property int appIndex: -1
     property bool isSelected: false
     property string fontFamily: ""
-    property color fgColor: "#e0e0e0"
-    property color mutedColor: "#888888"
-    property color accentColor: "#90d5ff"
+    property color fgColor: Defaults.foreground
+    property color mutedColor: Defaults.foregroundMuted
+    property color accentColor: Defaults.accent
     property int itemRadius: 10
     property real animYOffset: 0
 

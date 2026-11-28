@@ -26,7 +26,7 @@ Column {
             font.pixelSize: 10
             font.bold: true
             font.letterSpacing: 0.8
-            color: root.themeData.foreground_muted ?? "#888888"
+            color: root.themeData.foreground_muted ?? Defaults.foregroundMuted
 
             Behavior on color {
                 ColorAnimation { duration: Motion.durFast }
@@ -40,7 +40,7 @@ Column {
             font.family: root.fontFamily
             font.pixelSize: 10
             font.bold: true
-            color: root.themeData.accent ?? "#90d5ff"
+            color: root.themeData.accent ?? Defaults.accent
 
             Behavior on color {
                 ColorAnimation { duration: Motion.durFast }
@@ -63,10 +63,10 @@ Column {
                 width: Math.floor((root.width - (5 * 8)) / 6)
                 height: 34
                 radius: (root.themeData.border_radius ?? 16) === 0 ? 0 : Math.min(8, Math.round((root.themeData.border_radius ?? 16) * 0.5))
-                color: isActive ? (root.themeData.surface_variant ?? "#222222") : (padMouse.containsMouse ? (root.themeData.background ?? "#141414") : "transparent")
+                color: isActive ? (root.themeData.surface_variant ?? Defaults.surfaceVariant) : (padMouse.containsMouse ? (root.themeData.background ?? Defaults.background) : "transparent")
 
                 readonly property bool isActive: root.selectedPadding === modelData
-                border.color: isActive ? (root.themeData.accent ?? "#90d5ff") : (padMouse.containsMouse ? (root.themeData.foreground_muted ?? "#555555") : (root.themeData.border ?? "#2a2a2a"))
+                border.color: isActive ? (root.themeData.accent ?? Defaults.accent) : (padMouse.containsMouse ? (root.themeData.foreground_muted ?? Defaults.foregroundMuted) : (root.themeData.border ?? Defaults.border))
                 border.width: isActive ? 2 : 1
 
                 Behavior on radius {
@@ -86,7 +86,7 @@ Column {
                     font.family: root.fontFamily
                     font.pixelSize: 11
                     font.bold: padPill.isActive
-                    color: padPill.isActive ? (root.themeData.foreground ?? "#ffffff") : (root.themeData.foreground_muted ?? "#888888")
+                    color: padPill.isActive ? (root.themeData.foreground ?? Defaults.foreground) : (root.themeData.foreground_muted ?? Defaults.foregroundMuted)
 
                     Behavior on color {
                         ColorAnimation { duration: Motion.durFast }

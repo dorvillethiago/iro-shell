@@ -240,13 +240,13 @@ ShellRoot {
         "internal_padding": 12,
         "sidebar_width": 50,
         "chassis_opacity": 0.92,
-        "background": "#111111",
-        "border": "#2a2a2a",
-        "accent": "#90d5ff",
+        "background": Defaults.background,
+        "border": Defaults.border,
+        "accent": Defaults.accent,
         "auto_accent": false,
-        "foreground": "#e0e0e0",
-        "foreground_muted": "#888888",
-        "urgent": "#e06c75",
+        "foreground": Defaults.foreground,
+        "foreground_muted": Defaults.foregroundMuted,
+        "urgent": Defaults.urgent,
         "anim_speed": 1.0
     })
 
@@ -362,7 +362,7 @@ ShellRoot {
             readonly property int cornerR: root.themeData.container_radius ?? 16
             readonly property real chassisOpacity: root.themeData.chassis_opacity ?? 0.92
             readonly property color chassisBg: {
-                let base = Qt.color(root.themeData.background ?? "#111111");
+                let base = Qt.color(root.themeData.background ?? Defaults.background);
                 return Qt.rgba(base.r, base.g, base.b, chassisOpacity);
             }
 
@@ -431,7 +431,7 @@ ShellRoot {
                     height: win.cutoutH
                     radius: win.cornerR
                     color: "transparent"
-                    border.color: root.themeData.border ?? "#2a2a2a"
+                    border.color: root.themeData.border ?? Defaults.border
                     border.width: 1
 
                     Behavior on radius {
@@ -458,8 +458,8 @@ ShellRoot {
                     anchors.top: parent.top
                     anchors.topMargin: win.pad
                     fontFamily: cjkFont.name
-                    accentColor: root.themeData.accent ?? "#e0e0e0"
-                    fgColor: root.themeData.foreground ?? "#e0e0e0"
+                    accentColor: root.themeData.accent ?? Defaults.accent
+                    fgColor: root.themeData.foreground ?? Defaults.foreground
                     onRequested: {
                         sidebarPopovers.close();
                         appLauncher.toggle(win.screen);
@@ -474,11 +474,11 @@ ShellRoot {
                     anchors.top: topSection.bottom
                     anchors.topMargin: 12
                     anchors.horizontalCenter: parent.horizontalCenter
-                    fgColor: root.themeData.foreground ?? "#e0e0e0"
-                    mutedColor: root.themeData.foreground_muted ?? "#777777"
-                    accentColor: root.themeData.accent ?? "#90d5ff"
-                    surfaceColor: root.themeData.surface_variant ?? "#222222"
-                    borderColor: root.themeData.border ?? "#2a2a2a"
+                    fgColor: root.themeData.foreground ?? Defaults.foreground
+                    mutedColor: root.themeData.foreground_muted ?? Defaults.foregroundMuted
+                    accentColor: root.themeData.accent ?? Defaults.accent
+                    surfaceColor: root.themeData.surface_variant ?? Defaults.surfaceVariant
+                    borderColor: root.themeData.border ?? Defaults.border
                     cornerRadius: root.themeData.container_radius ?? 16
                     capsuleWidth: Math.max(36, (root.themeData.sidebar_width ?? 50) - 8)
                     fontFamily: nerdFont.name
@@ -494,11 +494,11 @@ ShellRoot {
                     anchors.top: calendarSection.bottom
                     anchors.topMargin: 12
                     screenName: win.screen.name
-                    accentColor: root.themeData.accent ?? "#e0e0e0"
-                    urgentColor: root.themeData.urgent ?? "#e06c75"
-                    mutedColor: root.themeData.foreground_muted ?? "#777777"
-                    surfaceColor: root.themeData.surface_variant ?? "#222222"
-                    borderColor: root.themeData.border ?? "#2a2a2a"
+                    accentColor: root.themeData.accent ?? Defaults.accent
+                    urgentColor: root.themeData.urgent ?? Defaults.urgent
+                    mutedColor: root.themeData.foreground_muted ?? Defaults.foregroundMuted
+                    surfaceColor: root.themeData.surface_variant ?? Defaults.surfaceVariant
+                    borderColor: root.themeData.border ?? Defaults.border
                     cornerRadius: root.themeData.container_radius ?? 16
                     capsuleWidth: Math.max(36, (root.themeData.sidebar_width ?? 50) - 8)
                 }
@@ -512,9 +512,9 @@ ShellRoot {
                     anchors.topMargin: 12
                     anchors.horizontalCenter: parent.horizontalCenter
                     screenName: win.screen.name
-                    fgColor: root.themeData.foreground ?? "#e0e0e0"
-                    mutedColor: root.themeData.foreground_muted ?? "#888888"
-                    accentColor: root.themeData.accent ?? "#90d5ff"
+                    fgColor: root.themeData.foreground ?? Defaults.foreground
+                    mutedColor: root.themeData.foreground_muted ?? Defaults.foregroundMuted
+                    accentColor: root.themeData.accent ?? Defaults.accent
                 }
 
                 // Center of the sidebar: Media Player Capsule (previous, art, next)
@@ -524,11 +524,11 @@ ShellRoot {
                     anchors.verticalCenter: parent.verticalCenter
                     capsuleWidth: Math.max(36, (root.themeData.sidebar_width ?? 50) - 8)
                     cornerRadius: root.themeData.container_radius ?? 16
-                    surfaceColor: root.themeData.surface_variant ?? "#222222"
-                    borderColor: root.themeData.border ?? "#2a2a2a"
-                    accentColor: root.themeData.accent ?? "#90d5ff"
-                    fgColor: root.themeData.foreground ?? "#e0e0e0"
-                    mutedColor: root.themeData.foreground_muted ?? "#888888"
+                    surfaceColor: root.themeData.surface_variant ?? Defaults.surfaceVariant
+                    borderColor: root.themeData.border ?? Defaults.border
+                    accentColor: root.themeData.accent ?? Defaults.accent
+                    fgColor: root.themeData.foreground ?? Defaults.foreground
+                    mutedColor: root.themeData.foreground_muted ?? Defaults.foregroundMuted
                     fontFamily: nerdFont.name
                 }
 
@@ -543,19 +543,19 @@ ShellRoot {
                     // Vertical Audio Visualizer (mirrored waveform, hidden on inactive)
                     AudioVisualizer {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        barColor: root.themeData.accent ?? "#90d5ff"
+                        barColor: root.themeData.accent ?? Defaults.accent
                     }
 
                     // Action Icons Cluster (Quick actions capsule + Power below)
                     ActionCluster {
                         anchors.horizontalCenter: parent.horizontalCenter
                         fontFamily: nerdFont.name
-                        accentColor: root.themeData.accent ?? "#90d5ff"
-                        fgColor: root.themeData.foreground ?? "#e0e0e0"
-                        mutedColor: root.themeData.foreground_muted ?? "#888888"
-                        urgentColor: root.themeData.urgent ?? "#e06c75"
-                        surfaceColor: root.themeData.surface_variant ?? "#222222"
-                        borderColor: root.themeData.border ?? "#2a2a2a"
+                        accentColor: root.themeData.accent ?? Defaults.accent
+                        fgColor: root.themeData.foreground ?? Defaults.foreground
+                        mutedColor: root.themeData.foreground_muted ?? Defaults.foregroundMuted
+                        urgentColor: root.themeData.urgent ?? Defaults.urgent
+                        surfaceColor: root.themeData.surface_variant ?? Defaults.surfaceVariant
+                        borderColor: root.themeData.border ?? Defaults.border
                         cornerRadius: root.themeData.container_radius ?? 16
                         capsuleWidth: Math.max(36, (root.themeData.sidebar_width ?? 50) - 8)
                         isAudioOpen: sidebarPopovers.activePopup === "audio"
