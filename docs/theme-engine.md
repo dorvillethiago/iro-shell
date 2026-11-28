@@ -43,7 +43,7 @@ flowchart TD
    - Created on the fly by `apply.py`.
    - Stores current active overrides (e.g. `base: "minimal"`, `accent: "#90d5ff"`, `border_radius: 16`, `radius_mode: "shared"`).
    - Ignored by git because it lives outside the repository under `~/.cache/`.
-   - `apply.py` and `wallpaper.py` hold a lock (`state.json.lock`, see `lib/fileio.py`) while changing it, so concurrent commands wait for each other. Anything new that rewrites the state must do the same.
+   - `apply.py` and `wallpaper.py` hold a lock (`state.json.lock`, see `lib/fileio.py`) while changing it, so concurrent commands wait for each other. Anything new that rewrites the state, or `wallpapers.json` (which records the active wallpaper), must do the same.
 3. **Generated Config Cache (`~/.cache/theme/*`)**:
    - Ephemeral configuration snippets consumed directly by desktop components via includes, imports, or file watchers.
 

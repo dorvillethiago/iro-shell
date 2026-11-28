@@ -287,7 +287,7 @@ def extract_accent_color(path: str) -> str:
 
 def list_wallpapers_data() -> dict:
     """Returns a structured dictionary of all wallpapers with metadata and active state."""
-    active = get_active_wallpaper()
+    ensure_dirs()
     files = list_available_files()
     items = []
 
@@ -301,7 +301,6 @@ def list_wallpapers_data() -> dict:
         display_name = base_name.replace("-", " ").replace("_", " ")
 
         thumb = get_thumbnail(path)
-        is_active = os.path.realpath(path) == os.path.realpath(active)
 
         items.append({
             "name": display_name,
@@ -310,18 +309,23 @@ def list_wallpapers_data() -> dict:
             "type": "video" if is_video else "image",
             "format": ext.lstrip(".").upper(),
             "thumb": thumb,
-            "active": is_active,
         })
 
-    data = {
-        "active": active,
-        "count": len(items),
-        "wallpapers": items,
-    }
-    try:
-        atomic_write_json(WALLPAPERS_JSON, data)
-    except Exception:
-        pass
+    # Thumbnails can be slow, so the active wallpaper is read only now, under the
+    # lock: one picked in the meantime isn't overwritten with the old one.
+    with locked(STATE_JSON):
+        active = get_active_wallpaper()
+        for item in items:
+            item["active"] = os.path.realpath(item["path"]) == os.path.realpath(active)
+        data = {
+            "active": active,
+            "count": len(items),
+            "wallpapers": items,
+        }
+        try:
+            atomic_write_json(WALLPAPERS_JSON, data)
+        except Exception:
+            pass
 
     return data
 

@@ -32,7 +32,7 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
-from fileio import atomic_write_bytes, atomic_write_text  # noqa: E402
+from fileio import atomic_write_bytes, atomic_write_text, locked  # noqa: E402
 
 HOME = Path.home()
 XDG_CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", HOME / ".config"))
@@ -82,6 +82,13 @@ def read_json(path: Path) -> dict:
 def write_state(apps: dict) -> None:
     STATE_DIR.mkdir(parents=True, exist_ok=True)
     atomic_write_text(STATE_FILE, json.dumps({"apps": apps}, indent=2, sort_keys=True) + "\n")
+
+
+def registry_lock():
+    """Held while the registry is read, changed and written back, with its launchers.
+    Never held during a download, so one slow site doesn't stall other commands."""
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    return locked(STATE_FILE)
 
 
 def find_browser() -> str:
@@ -335,18 +342,21 @@ def write_desktop(name: str, app: dict) -> None:
 
 def sync(fetch_missing_icons: bool = True) -> list[str]:
     """Make desktop entries match the registry. Returns names written."""
-    apps = load_apps()
-    written = []
-    for name, app in apps.items():
-        if fetch_missing_icons and not app.get("icon") and not any(ICONS_DIR.glob(f"{name}.*")):
-            install_icon(name, app["url"])
-        write_desktop(name, app)
-        written.append(name)
-    # drop entries for apps that no longer exist
-    for f in DESKTOP_DIR.glob(f"{DESKTOP_PREFIX}*.desktop"):
-        n = f.stem[len(DESKTOP_PREFIX):]
-        if n not in apps:
-            f.unlink()
+    if fetch_missing_icons:
+        for name, app in load_apps().items():
+            if not app.get("icon") and not any(ICONS_DIR.glob(f"{name}.*")):
+                install_icon(name, app["url"])
+    with registry_lock():
+        apps = load_apps()  # as it is now, not as it was before the downloads
+        written = []
+        for name, app in apps.items():
+            write_desktop(name, app)
+            written.append(name)
+        # drop entries for apps that no longer exist
+        for f in DESKTOP_DIR.glob(f"{DESKTOP_PREFIX}*.desktop"):
+            n = f.stem[len(DESKTOP_PREFIX):]
+            if n not in apps:
+                f.unlink()
     return written
 
 
@@ -378,10 +388,12 @@ def cmd_add(args) -> None:
         die("name must be lowercase letters, digits and dashes (e.g. 'whatsapp', 'google-chat')")
     url = normalize_url(args.url)
 
-    user = read_json(STATE_FILE).get("apps", {})
+    def refuse_duplicate(apps: dict) -> None:
+        if name in apps and not args.force:
+            die(f"'{name}' already exists ({apps[name]['url']}); use --force to replace it")
+
     existing = load_apps()
-    if name in existing and not args.force:
-        die(f"'{name}' already exists ({existing[name]['url']}); use --force to replace it")
+    refuse_duplicate(existing)  # fail before downloading anything
 
     for other, app in existing.items():
         if other != name and app_id_for(app["url"]) == app_id_for(url):
@@ -390,19 +402,22 @@ def cmd_add(args) -> None:
     entry = {"title": args.title or name.replace("-", " ").title(), "url": url}
     if args.isolated:
         entry["isolated"] = True
-    if not args.no_icon:
-        icon = install_icon(name, url, args.icon)
+    icon = None if args.no_icon else install_icon(name, url, args.icon)
+    with registry_lock():
+        existing = load_apps()  # it may have changed during the download
+        refuse_duplicate(existing)
         if icon:
             entry["icon"] = icon
-        else:
+        elif not args.no_icon:
             if name in existing and existing[name]["url"] != url:  # the old icon is for another site
                 for old in ICONS_DIR.glob(f"{name}.*"):
                     old.unlink()
             fallback = "keeping the current one" if any(ICONS_DIR.glob(f"{name}.*")) else "using generic 'web-browser'"
             warn(f"couldn't fetch an icon; {fallback} (retry with --icon PATH|URL)")
-    user[name] = entry
-    write_state(user)
-    write_desktop(name, load_apps()[name])
+        user = read_json(STATE_FILE).get("apps", {})
+        user[name] = entry
+        write_state(user)
+        write_desktop(name, load_apps()[name])
     print(f"added {name}: {url}")
     print(f"  desktop entry: {desktop_path(name)}")
     print(f"  niri app-id:   {app_id_for(url)}")
@@ -410,6 +425,11 @@ def cmd_add(args) -> None:
 
 
 def cmd_remove(args) -> None:
+    with registry_lock():
+        _remove(args)
+
+
+def _remove(args) -> None:
     name = args.name
     defaults = read_json(DEFAULTS_FILE).get("apps", {})
     user = read_json(STATE_FILE).get("apps", {})
@@ -515,13 +535,15 @@ def cmd_sync(args) -> None:
 
 def cmd_icon(args) -> None:
     app = get_app(args.name)
-    user = read_json(STATE_FILE).get("apps", {})
     icon = install_icon(args.name, app["url"], args.source)
     if not icon:
         die("couldn't fetch an icon; pass a file path or image URL")
-    user.setdefault(args.name, {})["icon"] = icon
-    write_state(user)
-    write_desktop(args.name, load_apps()[args.name])
+    with registry_lock():
+        get_app(args.name)  # it may have been removed during the download
+        user = read_json(STATE_FILE).get("apps", {})
+        user.setdefault(args.name, {})["icon"] = icon
+        write_state(user)
+        write_desktop(args.name, load_apps()[args.name])
     print(f"icon set: {icon}")
 
 

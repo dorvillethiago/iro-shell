@@ -128,6 +128,29 @@ i=0; while [ $i -lt 2304 ]; do printf "$px"; i=$((i+1)); done"""
                         REPO / "theme/wallpaper.py", "--set", new)
         self.assertEqual(self.saved()["wallpaper"], new)
 
+    def test_list_run_does_not_bring_back_the_old_active_wallpaper(self):
+        walls = self.home / "Wallpapers"
+        walls.mkdir()
+        old, new = walls / "old.png", walls / "new.png"
+        old.write_bytes(b"x")
+        new.write_bytes(b"x")
+        (walls / "slow.mp4").write_bytes(b"x")  # its thumbnail keeps --list busy
+        self.write_state(json.dumps({"wallpaper": str(old)}))
+        script = REPO / "theme/wallpaper.py"
+        listing = subprocess.Popen(["python3", str(script), "--list"], env=self.env, stdout=subprocess.PIPE, text=True)
+        marker = self.home / "ffmpeg-running"
+        for _ in range(100):
+            if marker.exists():
+                break
+            time.sleep(0.05)
+        self.assertTrue(marker.exists(), "--list never reached ffmpeg")
+        subprocess.run(["python3", str(script), "--set", str(new)], env=self.env, check=True,
+                       stdout=subprocess.DEVNULL, timeout=30)
+        out, _ = listing.communicate(timeout=30)
+        for data in (json.loads(out), json.loads((self.cache / "wallpapers.json").read_text())):
+            self.assertEqual(data["active"], str(new))
+            self.assertEqual([w["path"] for w in data["wallpapers"] if w["active"]], [str(new)])
+
     def test_auto_accent_follows_the_last_wallpaper(self):
         self.write_state(json.dumps({"auto_accent": True}))
         slow, blue = self.picture("slow-red.png"), self.picture("blue.png")

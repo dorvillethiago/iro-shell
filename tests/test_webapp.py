@@ -1,5 +1,6 @@
 """Tests for webapps/.local/bin/webapp (no network)."""
 import importlib.machinery
+import http.server
 import importlib.util
 import json
 import os
@@ -8,6 +9,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 from unittest import mock
@@ -202,6 +204,36 @@ esac""")):
         self.assertTrue(self.listed()["chat"]["running"])
         self.webapp("open", "chat")
         self.assertEqual(self.calls("focus-window").strip(), "niri msg action focus-window --id 42")
+
+    def test_commands_run_during_a_slow_add_are_kept(self):
+        asked, release = threading.Event(), threading.Event()
+
+        class SlowIcon(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                asked.set()
+                release.wait(20)
+                self.send_response(404)
+                self.end_headers()
+
+            def log_message(self, *args):
+                pass
+
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), SlowIcon)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        env = dict(self.env, no_proxy="*")
+        slow = subprocess.Popen(["python3", str(SCRIPT), "add", "slow", "a.example.com", "--icon",
+                                 f"http://127.0.0.1:{server.server_port}/i.png"],
+                                env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            self.assertTrue(asked.wait(10), "the slow add never fetched its icon")
+            self.webapp("add", "quick", "b.example.com", "--no-icon")  # must not wait for the fetch
+            self.webapp("remove", "chat")
+        finally:
+            release.set()
+            slow.wait(30)
+        self.assertEqual(sorted(self.listed()), ["quick", "slow"])
 
     def test_invalid_registry_is_reported_and_kept(self):
         self.data.mkdir(parents=True)

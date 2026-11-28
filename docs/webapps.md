@@ -76,7 +76,7 @@ Following [agent-rules.md](agent-rules.md#2-zero-runtime-git-pollution-git-worki
 | File | Tracked | Written by | Purpose |
 | :--- | :---: | :--- | :--- |
 | `~/.config/webapps/defaults.json` | ✅ | you, by hand | Apps that should exist on every machine |
-| `~/.local/share/webapps/apps.json` | ❌ | `webapp` | Apps added on demand, icon paths, removals |
+| `~/.local/share/webapps/apps.json` | ❌ | `webapp` | Apps added on demand, icon paths, removals. Changed under `apps.json.lock`, which is not held during icon downloads |
 
 The two are merged, user state wins. Removing a **default** app writes a tombstone (`{"removed": true}`) into the user state instead of editing the tracked file. `webapp add` with the same name clears it again.
 
