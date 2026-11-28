@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Effects
 import Quickshell
@@ -26,8 +28,10 @@ Item {
         Repeater {
             model: Mpris.players
             Item {
+                id: playerWatch
+                required property var modelData
                 Connections {
-                    target: modelData
+                    target: playerWatch.modelData
                     function onPlaybackStateChanged() { mediaRoot._mprisEpoch++; }
                     function onIsPlayingChanged() { mediaRoot._mprisEpoch++; }
                     function onTrackArtUrlChanged() { mediaRoot._mprisEpoch++; }

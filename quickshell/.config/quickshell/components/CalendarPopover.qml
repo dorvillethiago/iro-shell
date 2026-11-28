@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import Quickshell
 import "."
@@ -465,6 +467,8 @@ Item {
                     model: popoverCard.weekdayNames
 
                     Item {
+                        required property var modelData
+                        required property int index
                         width: Math.floor((cardCol.width - (6 * 2)) / 7)
                         height: 20
 
@@ -499,6 +503,7 @@ Item {
 
                         Rectangle {
                             id: dayCell
+                            required property var modelData
                             width: Math.floor((cardCol.width - (6 * 2)) / 7)
                             height: 30
                             radius: popoverCard.cornerRadius === 0 ? 0 : Math.min(6, Math.round(popoverCard.cornerRadius * 0.4))

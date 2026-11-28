@@ -256,8 +256,22 @@ color: Defaults.accentText                   // fixed
 ```
 The swatch lists in `appearance/AccentSection.qml` and `appearance/BaseSection.qml` are the exception: they are the choices offered to the user.
 
+### List delegates
+Every file with a delegate (`Repeater`, `delegate:`, `Variants`) starts with `pragma ComponentBehavior: Bound`; without it `qmllint` doesn't check references to outer ids inside the delegate. Under that pragma a delegate only gets list data it declares:
+```qml
+Repeater {
+    model: list.items
+    Text {
+        required property var modelData
+        required property int index
+        text: modelData.name
+    }
+}
+```
+A missing declaration passes lint and fails at run time with a `ReferenceError`. `tests/test_hygiene.sh` checks the pragma is there.
+
 ### Splitting a page into sections
-`DisplayPage.qml`, `WallpaperPage.qml`, `AudioPopover.qml`, `CreateWebAppDialog.qml` and `SettingsDialog.qml` keep the state and actions; each file in `components/display/`, `components/wallpaper/`, `components/audio/`, `components/webappdialog/` and `components/settings/` is the layout of one section and gets its owner as a typed property. Where the owner needs something inside a section, such as moving focus to an input, the section offers a function (`focusName()`). Refer to it as `section.page.…`: `qmllint` only checks member names on the qualified form, and not inside list delegates (a `Repeater` item) unless the file declares `pragma ComponentBehavior: Bound`.
+`DisplayPage.qml`, `WallpaperPage.qml`, `AudioPopover.qml`, `CreateWebAppDialog.qml` and `SettingsDialog.qml` keep the state and actions; each file in `components/display/`, `components/wallpaper/`, `components/audio/`, `components/webappdialog/` and `components/settings/` is the layout of one section and gets its owner as a typed property. Where the owner needs something inside a section, such as moving focus to an input, the section offers a function (`focusName()`). Refer to it as `section.page.…`: `qmllint` only checks member names on the qualified form.
 ```qml
 Column {
     id: section

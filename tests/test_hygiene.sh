@@ -22,4 +22,5 @@ check "zshrc ends cleanly without .zshrc.local" 'HOME=$(mktemp -d) zsh -f -c "so
 check "docs have no personal home paths" '! git grep -q "/home/dorville" -- README.md ":(glob)docs/*.md"'
 check "license files present"            '[ -s LICENSE ] && [ -s LICENSES/GPL-3.0-or-later.txt ]'
 check "tests leave no cache in stow packages" '[ -z "$(find niri webapps -name __pycache__)" ]'
+check "QML files with list delegates are Bound" '[ -z "$(grep -rlE "Repeater \{|delegate:|Variants \{" quickshell --include="*.qml" | xargs grep -L "^pragma ComponentBehavior: Bound")" ]'
 exit $fail
