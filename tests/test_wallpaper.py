@@ -79,5 +79,15 @@ class ApplyDefaultWallpaperTests(unittest.TestCase):
             self.assertNotIn("Tree.mp4", (SCRIPT.parent / f).read_text().replace("Tree.mp4.jpg for Tree.webp", ""))
 
 
+class AccentFallbackTests(unittest.TestCase):
+    def test_unreadable_siblings_end_in_default_color(self):
+        home = tempfile.mkdtemp(prefix="user name ")
+        mod = load(home)
+        d = pathlib.Path(home, "Wallpapers"); d.mkdir()
+        for name in ("foo.png", "foo-2.png", "foo-3.png"):
+            (d / name).write_bytes(b"junk")
+        self.assertEqual(mod.extract_accent_color(str(d / "foo.png")), "#90d5ff")
+
+
 if __name__ == "__main__":
     unittest.main()

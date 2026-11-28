@@ -31,6 +31,9 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+from fileio import atomic_write_bytes, atomic_write_text  # noqa: E402
+
 HOME = Path.home()
 XDG_CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", HOME / ".config"))
 XDG_DATA = Path(os.environ.get("XDG_DATA_HOME", HOME / ".local/share"))
@@ -76,9 +79,7 @@ def read_json(path: Path) -> dict:
 
 def write_state(apps: dict) -> None:
     STATE_DIR.mkdir(parents=True, exist_ok=True)
-    tmp = STATE_FILE.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps({"apps": apps}, indent=2, sort_keys=True) + "\n")
-    tmp.replace(STATE_FILE)
+    atomic_write_text(STATE_FILE, json.dumps({"apps": apps}, indent=2, sort_keys=True) + "\n")
 
 
 def find_browser() -> str:
@@ -258,19 +259,25 @@ def _icon_candidates(url: str) -> list[str]:
     ] + [f"https://www.google.com/s2/favicons?domain={urllib.parse.quote(d)}&sz=256" for d in domains]
 
 
-def install_icon(name: str, url: str, source: str | None = None) -> str | None:
-    """Fetch/copy an icon. Returns the stored path, or None."""
-    ICONS_DIR.mkdir(parents=True, exist_ok=True)
+def _store_icon(name: str, suffix: str, data: bytes) -> str:
+    """Writes the new icon, then drops the app's older ones."""
+    dest = ICONS_DIR / f"{name}{suffix}"
+    atomic_write_bytes(dest, data)
     for old in ICONS_DIR.glob(f"{name}.*"):
-        old.unlink()
+        if old != dest:
+            old.unlink()
+    return str(dest)
+
+
+def install_icon(name: str, url: str, source: str | None = None) -> str | None:
+    """Fetch/copy an icon. Returns the stored path, or None (keeping any current icon)."""
+    ICONS_DIR.mkdir(parents=True, exist_ok=True)
 
     if source and not re.match(r"^https?://", source):
         src = Path(source).expanduser()
         if not src.is_file():
             die(f"icon file not found: {src}")
-        dest = ICONS_DIR / f"{name}{src.suffix.lower() or '.png'}"
-        shutil.copyfile(src, dest)
-        return str(dest)
+        return _store_icon(name, src.suffix.lower() or ".png", src.read_bytes())
 
     for cand in ([source] if source else _icon_candidates(url)):
         try:
@@ -279,9 +286,7 @@ def install_icon(name: str, url: str, source: str | None = None) -> str | None:
             continue
         icon = _normalize_icon(ctype, data)
         if icon and len(icon[1]) > 100:
-            dest = ICONS_DIR / f"{name}.{icon[0]}"
-            dest.write_bytes(icon[1])
-            return str(dest)
+            return _store_icon(name, f".{icon[0]}", icon[1])
     return None
 
 
@@ -315,7 +320,7 @@ def write_desktop(name: str, app: dict) -> None:
         f"X-WebApp-Name={name}",
         "",
     ])
-    desktop_path(name).write_text(content)
+    atomic_write_text(desktop_path(name), content)
 
 
 def sync(fetch_missing_icons: bool = True) -> list[str]:
@@ -380,7 +385,11 @@ def cmd_add(args) -> None:
         if icon:
             entry["icon"] = icon
         else:
-            warn("couldn't fetch an icon; using generic 'web-browser' (retry with --icon PATH|URL)")
+            if name in existing and existing[name]["url"] != url:  # the old icon is for another site
+                for old in ICONS_DIR.glob(f"{name}.*"):
+                    old.unlink()
+            fallback = "keeping the current one" if any(ICONS_DIR.glob(f"{name}.*")) else "using generic 'web-browser'"
+            warn(f"couldn't fetch an icon; {fallback} (retry with --icon PATH|URL)")
     user[name] = entry
     write_state(user)
     write_desktop(name, load_apps()[name])

@@ -17,6 +17,9 @@ import sys
 import time
 from collections import defaultdict
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib"))
+from fileio import atomic_write_text, load_json_object  # noqa: E402
+
 WALLPAPER_DIR = os.path.expanduser("~/Wallpapers")
 CACHE_DIR = os.path.expanduser("~/.cache/theme")
 WALLPAPER_CACHE = os.path.join(CACHE_DIR, "wallpapers")
@@ -61,25 +64,15 @@ def ensure_dirs():
 def atomic_write_json(filepath: str, data: dict):
     """Atomically writes JSON to filepath using a temporary file in the same directory."""
     ensure_dirs()
-    tmp = f"{filepath}.tmp.{os.getpid()}"
-    with open(tmp, "w") as f:
-        json.dump(data, f, indent=2)
-        f.write("\n")
-    os.replace(tmp, filepath)
+    atomic_write_text(filepath, json.dumps(data, indent=2) + "\n")
 
 
 def get_active_wallpaper() -> str:
     """Returns the absolute path to the active wallpaper, or a sensible default."""
     ensure_dirs()
-    if os.path.exists(STATE_JSON):
-        try:
-            with open(STATE_JSON, "r") as f:
-                state = json.load(f)
-            wp = state.get("wallpaper")
-            if wp and os.path.isfile(wp):
-                return wp
-        except Exception:
-            pass
+    wp = load_json_object(STATE_JSON).get("wallpaper")
+    if isinstance(wp, str) and os.path.isfile(wp):
+        return wp
 
     # Check symlink
     if os.path.islink(SYMLINK_PATH):
@@ -172,17 +165,8 @@ def get_thumbnail(path: str) -> str:
     return path
 
 
-def extract_accent_color(path: str) -> str:
-    """Extracts a harmonious, vibrant UI accent color from a wallpaper or its thumbnail.
-
-    Uses ffmpeg to sample a 48x48 RGB matrix, clusters pixels by hue, and scores clusters
-    by saturation, population, and luminance suitability for dark-mode readability.
-    Returns a normalized hex string (e.g. '#64a0d9' or '#d38c69').
-    """
-    if not path or not os.path.exists(path):
-        return "#90d5ff"
-
-    path = os.path.abspath(os.path.expanduser(path))
+def _sample_pixels(path: str):
+    """Returns a 48x48 RGB sample of an image or video, or None if it can't be read."""
     filename = os.path.basename(path)
     base_name, ext = os.path.splitext(filename)
     ext = ext.lower()
@@ -236,15 +220,34 @@ def extract_accent_color(path: str) -> str:
         except Exception:
             raw = b""
 
+    return raw if len(raw) >= 48 * 48 * 3 else None
+
+
+def extract_accent_color(path: str) -> str:
+    """Extracts a harmonious, vibrant UI accent color from a wallpaper or its thumbnail.
+
+    Uses ffmpeg to sample a 48x48 RGB matrix, clusters pixels by hue, and scores clusters
+    by saturation, population, and luminance suitability for dark-mode readability.
+    Returns a normalized hex string (e.g. '#64a0d9' or '#d38c69').
+    """
+    if not path or not os.path.exists(path):
+        return "#90d5ff"
+
+    path = os.path.abspath(os.path.expanduser(path))
+    filename = os.path.basename(path)
+    raw = _sample_pixels(path)
+
     # Fallback 2: if format was unsupported (e.g. webp_anim), check for a sibling file with same prefix
-    if len(raw) < 48 * 48 * 3:
-        clean_prefix = base_name.split("-")[0].lower()
-        if os.path.isdir(WALLPAPER_DIR):
-            for sib in os.listdir(WALLPAPER_DIR):
-                if sib != filename and sib.lower().startswith(clean_prefix) and not sib.endswith(".webp"):
-                    sib_path = os.path.join(WALLPAPER_DIR, sib)
-                    if os.path.isfile(sib_path):
-                        return extract_accent_color(sib_path)
+    if raw is None and os.path.isdir(WALLPAPER_DIR):
+        clean_prefix = os.path.splitext(filename)[0].split("-")[0].lower()
+        for sib in sorted(os.listdir(WALLPAPER_DIR)):
+            if sib != filename and sib.lower().startswith(clean_prefix) and not sib.endswith(".webp"):
+                sib_path = os.path.join(WALLPAPER_DIR, sib)
+                if os.path.isfile(sib_path):
+                    raw = _sample_pixels(sib_path)
+                    if raw is not None:
+                        break
+    if raw is None:
         return "#90d5ff"
 
     import colorsys
@@ -470,15 +473,10 @@ def switch_wallpaper(path: str, transition_type: str = None) -> bool:
 
     # Read transition preference from state.json if not specified
     trans_type = transition_type
-    if not trans_type and os.path.exists(STATE_JSON):
-        try:
-            with open(STATE_JSON, "r") as f:
-                st = json.load(f)
-            trans_type = st.get("wallpaper_transition")
-        except Exception:
-            pass
+    if not trans_type:
+        trans_type = load_json_object(STATE_JSON).get("wallpaper_transition")
 
-    if not trans_type or trans_type not in VALID_TRANSITIONS:
+    if not isinstance(trans_type, str) or trans_type not in VALID_TRANSITIONS:
         trans_type = "wipe"
 
     cmd = [
@@ -505,8 +503,11 @@ def switch_wallpaper(path: str, transition_type: str = None) -> bool:
         return False
 
 
-def set_wallpaper(path: str, transition_type: str = None) -> bool:
-    """Sets the active wallpaper, saves state, and updates the live display."""
+def set_wallpaper(path: str, transition_type: str = None, retheme: bool = True) -> bool:
+    """Sets the active wallpaper, saves state, and updates the live display.
+
+    retheme=False skips the auto-accent run, for callers that write the theme themselves.
+    """
     ensure_dirs()
     path = os.path.abspath(os.path.expanduser(path))
     if not os.path.isfile(path):
@@ -515,20 +516,14 @@ def set_wallpaper(path: str, transition_type: str = None) -> bool:
 
     # 1. Update symlink ~/.cache/theme/active-wallpaper
     try:
-        if os.path.islink(SYMLINK_PATH) or os.path.exists(SYMLINK_PATH):
-            os.remove(SYMLINK_PATH)
-        os.symlink(path, SYMLINK_PATH)
+        tmp_link = f"{SYMLINK_PATH}.tmp.{os.getpid()}"
+        os.symlink(path, tmp_link)
+        os.replace(tmp_link, SYMLINK_PATH)
     except Exception as e:
         print(f"Warning updating symlink: {e}", file=sys.stderr)
 
     # 2. Update ~/.cache/theme/state.json atomically
-    state = {}
-    if os.path.exists(STATE_JSON):
-        try:
-            with open(STATE_JSON, "r") as f:
-                state = json.load(f)
-        except Exception:
-            state = {}
+    state = load_json_object(STATE_JSON)
     state["wallpaper"] = path
     if transition_type and transition_type in VALID_TRANSITIONS:
         state["wallpaper_transition"] = transition_type
@@ -556,7 +551,7 @@ def set_wallpaper(path: str, transition_type: str = None) -> bool:
     generate_blurred_backdrop(path)
 
     # 6. If auto_accent is active in state.json, extract accent and re-theme automatically
-    if state.get("auto_accent", False):
+    if retheme and state.get("auto_accent", False):
         try:
             accent_hex = extract_accent_color(path)
             apply_py = os.path.join(os.path.dirname(__file__), "apply.py")

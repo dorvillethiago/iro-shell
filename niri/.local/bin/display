@@ -10,6 +10,9 @@ import re
 import json
 import subprocess
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "..", "lib"))
+from fileio import atomic_write_text  # noqa: E402
+
 LOCAL_CONFIG_PATH = os.path.expanduser("~/.config/niri/local.kdl")
 
 def ensure_local_config() -> str:
@@ -20,8 +23,7 @@ def ensure_local_config() -> str:
     """
     os.makedirs(os.path.dirname(LOCAL_CONFIG_PATH), exist_ok=True)
     if not os.path.exists(LOCAL_CONFIG_PATH):
-        with open(LOCAL_CONFIG_PATH, "w", encoding="utf-8") as f:
-            f.write("// Machine-local niri settings (not tracked by git). Written by the Display settings page.\n")
+        atomic_write_text(LOCAL_CONFIG_PATH, "// Machine-local niri settings (not tracked by git). Written by the Display settings page.\n")
     return LOCAL_CONFIG_PATH
 
 def run_niri_cmd(args: list[str]) -> str:
@@ -54,19 +56,20 @@ def list_outputs() -> list[dict]:
 
     displays = []
     for name, info in outs.items():
-        modes = info.get("modes", [])
-        cur_idx = info.get("current_mode", 0)
-        mode = modes[cur_idx] if modes and cur_idx < len(modes) else {}
-        logical = info.get("logical", {})
-        phys = info.get("physical_size", [0, 0])
+        # A disabled output reports null for current_mode and logical.
+        modes = info.get("modes") or []
+        cur_idx = info.get("current_mode")
+        mode = modes[cur_idx] if isinstance(cur_idx, int) and 0 <= cur_idx < len(modes) else {}
+        logical = info.get("logical") or {}
+        phys = info.get("physical_size") or [0, 0]
 
         w = mode.get("width", 0)
         h = mode.get("height", 0)
         hz = round(mode.get("refresh_rate", 0) / 1000.0, 1)
         scale = round(float(logical.get("scale", 1.0)), 2)
 
-        make = info.get("make", "").strip()
-        model = info.get("model", "").strip()
+        make = (info.get("make") or "").strip()
+        model = (info.get("model") or "").strip()
         friendly_name = f"{make} {model}".strip() or name
 
         rec_scales = [1.0, 1.25, 1.5, 1.75, 2.0]
@@ -98,19 +101,119 @@ def list_outputs() -> list[dict]:
     displays.sort(key=lambda d: (not d["is_focused"], d["name"]))
     return displays
 
+_KDL_TOKEN = re.compile(
+    r"""//[^\n]*              # line comment
+      | /\*                   # block comment (may nest)
+      | r?(\#+)"(.*?)"\1      # raw string with hashes
+      | (?<![\w-])r"(.*?)"    # raw string without hashes
+      | "((?:\\.|[^"\\])*)"   # string
+    """, re.DOTALL | re.VERBOSE)
+
+
+def mask_kdl(content: str) -> str:
+    """Returns a same-length copy with comments, slashdashed (/-) nodes and string
+    contents blanked, so positions found in it are live config in `content`."""
+    out = list(content)
+
+    def blank(start: int, end: int) -> None:
+        for i in range(start, end):
+            if out[i] != "\n":
+                out[i] = " "
+
+    pos = 0
+    while m := _KDL_TOKEN.search(content, pos):
+        pos = m.end()
+        if m.group() == "/*":
+            depth = 1
+            for edge in re.compile(r"/\*|\*/").finditer(content, m.end()):
+                depth += 1 if edge.group() == "/*" else -1
+                pos = edge.end()
+                if depth == 0:
+                    break
+            else:
+                pos = len(content)
+            blank(m.start(), pos)
+        elif m.group().startswith("//"):
+            blank(m.start(), pos)
+        else:
+            group = next(g for g in (2, 3, 4) if m.group(g) is not None)
+            blank(m.start(group), m.end(group))
+
+    masked = "".join(out)
+    pos = masked.find("/-")
+    while pos != -1:
+        end = pos + 2
+        while end < len(masked) and masked[end].isspace():
+            end += 1
+        depth = 0
+        while end < len(masked):
+            char = masked[end]
+            if char == "{":
+                depth += 1
+            elif char == "}":
+                if depth == 0:
+                    break
+                depth -= 1
+                if depth == 0:
+                    end += 1
+                    break
+            elif char in "\n;" and depth == 0:
+                break
+            end += 1
+        blank(pos, end)
+        pos = masked.find("/-", end)
+    return "".join(out)
+
+
+def _depth(text: str) -> int:
+    return text.count("{") - text.count("}")
+
+
+def _output_blocks(content: str, masked: str, name: str) -> list[tuple[int, int]]:
+    """(start, end) of the body of each live top-level `output "name"` block."""
+    blocks = []
+    for m in re.finditer(r'(?<![\w-])output\s+"([^"\n]*)"\s*\{', masked):
+        if content[m.start(1):m.end(1)] != name or _depth(masked[:m.start()]) != 0:
+            continue
+        depth = 1
+        for brace in re.compile(r"[{}]").finditer(masked, m.end()):
+            depth += 1 if brace.group() == "{" else -1
+            if depth == 0:
+                blocks.append((m.end(), brace.start()))
+                break
+    return blocks
+
+
+def set_output_node(content: str, name: str, node: str, line: str) -> str:
+    """Sets the `node` child of the output block for `name` to `line`, adding either if missing."""
+    masked = mask_kdl(content)
+    blocks = _output_blocks(content, masked, name)
+    if not blocks:
+        return content + f'\noutput "{name}" {{\n    {line}\n}}\n'
+
+    for start, end in reversed(blocks):
+        body = masked[start:end]
+        spans = []
+        for m in re.finditer(rf"(?<![\w-]){node}(?=[ \t])[^\n;{{}}]*", body):
+            before = body[:m.start()]
+            starts_node = before.rstrip(" \t")[-1:] in ("", "\n", ";")
+            if starts_node and _depth(before) == 0:
+                spans.append((start + m.start(), start + m.start() + len(m.group().rstrip())))
+        if spans:
+            for a, b in reversed(spans):
+                content = content[:a] + line + content[b:]
+        else:
+            # Nodes need their own line: break before anything that followed "{",
+            # including the closing brace of an empty block.
+            rest = content[start:].split("\n")[0].strip()
+            tail = "" if not rest else "\n" if rest.startswith("}") else "\n   "
+            content = content[:start] + f"\n    {line}{tail}" + content[start:]
+    return content
+
+
 def update_kdl_output_scale(content: str, name: str, scale: float) -> str:
     formatted_scale = f"{scale:.2f}" if scale % 1 != 0 else f"{scale:.1f}"
-
-    pattern_with_scale = rf'(output\s+"{re.escape(name)}"\s*\{{[^}}]*?scale\s+)[0-9.]+'
-    if re.search(pattern_with_scale, content, re.DOTALL):
-        content = re.sub(pattern_with_scale, rf"\g<1>{formatted_scale}", content, flags=re.DOTALL)
-    else:
-        pattern_no_scale = rf'(output\s+"{re.escape(name)}"\s*\{{)'
-        if re.search(pattern_no_scale, content):
-            content = re.sub(pattern_no_scale, rf"\g<1>\n    scale {formatted_scale}", content)
-        else:
-            content += f'\noutput "{name}" {{\n    scale {formatted_scale}\n}}\n'
-    return content
+    return set_output_node(content, name, "scale", f"scale {formatted_scale}")
 
 def restack_below(displays: list[dict], name: str, new_scale: float) -> list[tuple[str, int, int]]:
     """Keeps outputs that sit flush below `name` attached after its scale changes.
@@ -135,16 +238,7 @@ def restack_below(displays: list[dict], name: str, new_scale: float) -> list[tup
     return moves
 
 def update_kdl_output_position(content: str, name: str, x: int, y: int) -> str:
-    pattern_with_pos = rf'(output\s+"{re.escape(name)}"\s*\{{[^}}]*?position\s+x=)[-0-9]+(\s+y=)[-0-9]+'
-    if re.search(pattern_with_pos, content, re.DOTALL):
-        content = re.sub(pattern_with_pos, rf"\g<1>{x}\g<2>{y}", content, flags=re.DOTALL)
-    else:
-        pattern_no_pos = rf'(output\s+"{re.escape(name)}"\s*\{{)'
-        if re.search(pattern_no_pos, content):
-            content = re.sub(pattern_no_pos, rf"\g<1>\n    position x={x} y={y}", content)
-        else:
-            content += f'\noutput "{name}" {{\n    position x={x} y={y}\n}}\n'
-    return content
+    return set_output_node(content, name, "position", f"position x={x} y={y}")
 
 def apply_config(scales: list[dict] = None, positions: list[dict] = None) -> dict:
     displays = list_outputs()
@@ -191,33 +285,27 @@ def apply_config(scales: list[dict] = None, positions: list[dict] = None) -> dic
                 explicit.add(other)
 
     # 2. Persist in the machine-local config (never the tracked config.kdl)
-    try:
-        config_file = ensure_local_config()
-        if os.path.exists(config_file):
-            with open(config_file, "r", encoding="utf-8") as f:
-                content = f.read()
-            for name, scale in applied_scales:
-                content = update_kdl_output_scale(content, name, scale)
-            for name, x, y in applied_positions:
-                content = update_kdl_output_position(content, name, x, y)
-            with open(config_file, "w", encoding="utf-8") as f:
-                f.write(content)
-
-            # 3. Trigger reload so niri stays in sync
-            run_niri_cmd(["action", "load-config-file"])
-    except Exception as e:
-        return {
-            "success": True,
-            "scales": applied_scales,
-            "positions": applied_positions,
-            "warning": f"Applied live, but failed to persist: {e}"
-        }
-
-    return {
+    result = {
         "success": True,
         "scales": [{"name": n, "scale": s} for n, s in applied_scales],
         "positions": [{"name": n, "x": x, "y": y} for n, x, y in applied_positions]
     }
+    try:
+        config_file = ensure_local_config()
+        with open(config_file, "r", encoding="utf-8") as f:
+            content = f.read()
+        for name, scale in applied_scales:
+            content = update_kdl_output_scale(content, name, scale)
+        for name, x, y in applied_positions:
+            content = update_kdl_output_position(content, name, x, y)
+        atomic_write_text(config_file, content)
+
+        # 3. Trigger reload so niri stays in sync
+        run_niri_cmd(["action", "load-config-file"])
+    except Exception as e:
+        result["warning"] = f"Applied live, but failed to persist: {e}"
+
+    return result
 
 def set_scales(pairs: list[tuple[str, float]]) -> dict:
     scales = [{"name": name, "scale": val} for name, val in pairs]
@@ -226,13 +314,15 @@ def set_scales(pairs: list[tuple[str, float]]) -> dict:
 def set_scale(name: str, scale_val: float) -> dict:
     res = set_scales([(name, scale_val)])
     if res.get("success") and "scales" in res and len(res["scales"]) > 0:
-        return {"success": True, "name": res["scales"][0]["name"], "scale": res["scales"][0]["scale"]}
+        warning = {"warning": res["warning"]} if "warning" in res else {}
+        return {"success": True, **res["scales"][0], **warning}
     return res
 
 def set_position(name: str, x: int, y: int) -> dict:
     res = apply_config(positions=[{"name": name, "x": x, "y": y}])
     if res.get("success") and "positions" in res and len(res["positions"]) > 0:
-        return {"success": True, "name": res["positions"][0]["name"], "x": res["positions"][0]["x"], "y": res["positions"][0]["y"]}
+        warning = {"warning": res["warning"]} if "warning" in res else {}
+        return {"success": True, **res["positions"][0], **warning}
     return res
 
 def main():

@@ -18,4 +18,5 @@ check "manual install quotes \$HOME"     '! grep -q -- "--target=\$HOME" <<<"$ma
 check "no OWNER placeholder in bootstrap/README" '! grep -n "OWNER" bootstrap.sh README.md'
 check "non-interactive login zsh has ~/.local/bin" '[[ ":$(env -i HOME=/tmp/h ZDOTDIR="$PWD/zsh" PATH=/usr/bin:/bin zsh -lc "print \$PATH"):" == *":/tmp/h/.local/bin:"* ]]'
 check "PATH has no duplicate ~/.local/bin in interactive zsh" '[ "$(env -i HOME=/tmp/h ZDOTDIR="$PWD/zsh" PATH=/usr/bin:/bin TERM=dumb zsh -ic "print -l \$path" 2>/dev/null | grep -c "^/tmp/h/.local/bin$")" = 1 ]'
+check "zshrc ends cleanly without .zshrc.local" 'HOME=$(mktemp -d) zsh -f -c "source zsh/.zshrc >/dev/null 2>&1"'
 exit $fail

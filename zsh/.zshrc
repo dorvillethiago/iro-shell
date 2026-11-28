@@ -67,4 +67,5 @@ if command -v starship >/dev/null 2>&1; then
     eval "$(starship init zsh)"
 fi
 
-[[ -f ~/.zshrc.local ]] && source ~/.zshrc.local
+# Machine-local settings. An `if` keeps the exit status 0 when the file is absent.
+if [[ -f ~/.zshrc.local ]]; then source ~/.zshrc.local; fi

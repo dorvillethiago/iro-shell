@@ -46,7 +46,7 @@ Managed with **GNU Stow**:
 │   └── .config/alacritty/alacritty.toml
 ├── bootstrap.sh               # curl | bash entry point: clones to ~/dotfiles, runs install.sh
 ├── install.sh                 # guided installer (see docs/installer.md)
-├── lib/                       # installer UI, shared logic and one file per install step
+├── lib/                       # installer UI, steps, and fileio.py (safe writes for the Python scripts)
 ├── packages/fedora.txt        # dnf packages the installer installs
 ├── iros/                      # the `iros` command (update / doctor / uninstall)
 ├── tests/                     # installer test suite (tests/run.sh) + Fedora container test

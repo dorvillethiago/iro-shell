@@ -7,12 +7,16 @@ Generates runtime configurations into ~/.cache/theme/ without polluting git dotf
 
 import argparse
 import json
+import math
 import os
 import re
 import shutil
 import subprocess
 import sys
 import time
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib"))
+from fileio import atomic_write_text, load_json_object  # noqa: E402
 
 THEME_JSON = os.path.expanduser("~/dotfiles/theme/colors.json")
 CACHE_DIR = os.path.expanduser("~/.cache/theme")
@@ -48,6 +52,62 @@ def normalize_hex(val: str) -> str:
         else:
             raise ValueError(f"Invalid hex color: {val}")
     return val.lower()
+
+
+def _one_of(val, allowed):
+    if val not in allowed:
+        raise ValueError(val)
+    return val
+
+
+def _pixels(val) -> int:
+    if isinstance(val, bool) or not isinstance(val, (int, float)) or val < 0 or val != int(val):
+        raise ValueError(val)
+    return int(val)
+
+
+def _speed(val) -> float:
+    num = float(val)
+    if not math.isfinite(num) or num < 0:
+        raise ValueError(val)
+    return num
+
+
+def _opacity(val) -> float:
+    num = float(val)
+    if not 0.0 <= num <= 1.0:
+        raise ValueError(val)
+    return num
+
+
+def _text(val) -> str:
+    if not isinstance(val, str):
+        raise ValueError(val)
+    return val
+
+
+def valid_state(saved: dict, bases: dict) -> dict:
+    """Returns the usable saved overrides. Each bad value is skipped on its own."""
+    checks = {
+        "base": lambda v: _one_of(v, bases),
+        "accent": normalize_hex,
+        "auto_accent": bool,
+        "border_radius": _pixels,
+        "internal_padding": _pixels,
+        "radius_mode": lambda v: _one_of(v, ("shared", "concentric")),
+        "chassis_opacity": _opacity,
+        "anim_speed": _speed,
+        "wallpaper": _text,
+    }
+    good = {}
+    for key, check in checks.items():
+        if key not in saved:
+            continue
+        try:
+            good[key] = check(saved[key])
+        except (AttributeError, TypeError, ValueError, OverflowError):
+            print(f"Warning: ignoring invalid {key} in state.json: {saved[key]!r}", file=sys.stderr)
+    return good
 
 
 def main():
@@ -142,35 +202,20 @@ def main():
     geometry = dict(data.get("geometry", {}))
 
     # 2. Layer user's runtime overrides from ~/.cache/theme/state.json (keeps git dotfiles clean!)
-    if os.path.exists(STATE_JSON) and not args.reset:
-        try:
-            with open(STATE_JSON, "r") as f:
-                saved_state = json.load(f)
-            if "base" in saved_state and saved_state["base"] in bases:
-                active["base"] = saved_state["base"]
-            if "accent" in saved_state:
-                active["accent"] = saved_state["accent"]
-            if "border_radius" in saved_state:
-                geometry["border_radius"] = saved_state["border_radius"]
-            if "internal_padding" in saved_state:
-                geometry["internal_padding"] = saved_state["internal_padding"]
-            if "radius_mode" in saved_state:
-                geometry["radius_mode"] = saved_state["radius_mode"]
-            if "chassis_opacity" in saved_state:
-                geometry["chassis_opacity"] = saved_state["chassis_opacity"]
-            if "auto_accent" in saved_state:
-                active["auto_accent"] = bool(saved_state["auto_accent"])
-            if "anim_speed" in saved_state:
-                active["anim_speed"] = float(saved_state["anim_speed"])
-            if "wallpaper" in saved_state and os.path.exists(saved_state["wallpaper"]):
-                active["wallpaper"] = saved_state["wallpaper"]
-        except Exception:
-            pass
-
     if args.reset:
         if os.path.exists(STATE_JSON):
             os.remove(STATE_JSON)
         print("Reset runtime theme overrides to colors.json defaults.")
+    else:
+        saved = valid_state(load_json_object(STATE_JSON), bases)
+        for key in ("base", "accent", "auto_accent", "anim_speed"):
+            if key in saved:
+                active[key] = saved[key]
+        for key in ("border_radius", "internal_padding", "radius_mode", "chassis_opacity"):
+            if key in saved:
+                geometry[key] = saved[key]
+        if "wallpaper" in saved and os.path.exists(saved["wallpaper"]):
+            active["wallpaper"] = saved["wallpaper"]
 
     if args.list:
         print("=== Theme Engine Status ===")
@@ -244,8 +289,8 @@ def main():
         geometry["chassis_opacity"] = args.opacity
 
     if args.anim_speed is not None:
-        if args.anim_speed < 0:
-            print("Error: Animation speed multiplier must be non-negative.", file=sys.stderr)
+        if not math.isfinite(args.anim_speed) or args.anim_speed < 0:
+            print("Error: Animation speed multiplier must be a non-negative number.", file=sys.stderr)
             sys.exit(1)
         active["anim_speed"] = round(float(args.anim_speed), 2)
 
@@ -253,14 +298,20 @@ def main():
         import wallpaper as wp_engine
         wp_path = os.path.abspath(os.path.expanduser(args.wallpaper))
         if os.path.exists(wp_path):
-            wp_engine.set_wallpaper(wp_path)
+            # Theme files are written below, so the accent is picked here rather than
+            # by a nested apply.py run whose result this one would overwrite.
+            wp_engine.set_wallpaper(wp_path, retheme=False)
             active["wallpaper"] = wp_path
+            if active.get("auto_accent") and not args.accent and args.extract_accent is None:
+                active["accent"] = wp_engine.extract_accent_color(wp_path)
         else:
             print(f"Error: Wallpaper file not found: {args.wallpaper}", file=sys.stderr)
             sys.exit(1)
 
     # 4. Save active runtime state into ~/.cache/theme/state.json (NEVER touches git-tracked colors.json)
-    state = {
+    # Start from the file so keys owned by wallpaper.py (e.g. the transition) survive.
+    state = load_json_object(STATE_JSON)
+    state.update({
         "base": active.get("base", "minimal"),
         "accent": active.get("accent", "#e0e0e0"),
         "auto_accent": active.get("auto_accent", False),
@@ -270,10 +321,8 @@ def main():
         "chassis_opacity": geometry.get("chassis_opacity", 0.92),
         "anim_speed": active.get("anim_speed", 1.0),
         "wallpaper": active.get("wallpaper", DEFAULT_WALLPAPER),
-    }
-    state_str = json.dumps(state, indent=2) + "\n"
-    with open(STATE_JSON, "w") as f:
-        f.write(state_str)
+    })
+    atomic_write_text(STATE_JSON, json.dumps(state, indent=2) + "\n")
 
     current_base_key = active.get("base", "minimal")
     base = bases.get(current_base_key, bases.get("minimal"))
@@ -338,8 +387,7 @@ magenta = "{ansi_bright['magenta']}"
 cyan = "{accent}"
 white = "{ansi_bright['white']}"
 """
-    with open(os.path.join(CACHE_DIR, "alacritty.toml"), "w") as f:
-        f.write(alacritty_toml)
+    atomic_write_text(os.path.join(CACHE_DIR, "alacritty.toml"), alacritty_toml)
 
     # 2. Niri (KDL)
     anim_speed = active.get("anim_speed", 1.0)
@@ -400,8 +448,7 @@ window-rule {{
 
 {anim_kdl_block}
 """
-    with open(os.path.join(CACHE_DIR, "niri.kdl"), "w") as f:
-        f.write(niri_kdl)
+    atomic_write_text(os.path.join(CACHE_DIR, "niri.kdl"), niri_kdl)
 
     # 4. Starship Prompt (TOML)
     starship_toml = f"""# Generated by dotfiles theme engine - DO NOT EDIT MANUALLY
@@ -431,8 +478,7 @@ format = "[$symbol$branch]($style) "
 style = "bold {ansi_norm['yellow']}"
 format = "[$all_status$ahead_behind]($style)"
 """
-    with open(os.path.join(CACHE_DIR, "starship.toml"), "w") as f:
-        f.write(starship_toml)
+    atomic_write_text(os.path.join(CACHE_DIR, "starship.toml"), starship_toml)
 
     # 5. QuickShell / Universal Theme (JSON)
     theme_json_data = {
@@ -460,8 +506,7 @@ format = "[$all_status$ahead_behind]($style)"
         "gaps": gaps,
     }
     theme_json_str = json.dumps(theme_json_data, indent=2) + "\n"
-    with open(os.path.join(CACHE_DIR, "theme.json"), "w") as f:
-        f.write(theme_json_str)
+    atomic_write_text(os.path.join(CACHE_DIR, "theme.json"), theme_json_str)
 
     # 6. Fastfetch (JSONC)
     fastfetch_data = {
@@ -549,10 +594,8 @@ format = "[$all_status$ahead_behind]($style)"
         ]
     }
     fastfetch_cache_file = os.path.join(CACHE_DIR, "fastfetch.jsonc")
-    with open(fastfetch_cache_file, "w") as f:
-        f.write(f"// Generated by dotfiles theme engine - DO NOT EDIT MANUALLY\n// Base: {base.get('name')} | Accent: {accent}\n\n")
-        json.dump(fastfetch_data, f, indent=2)
-        f.write("\n")
+    fastfetch_header = f"// Generated by dotfiles theme engine - DO NOT EDIT MANUALLY\n// Base: {base.get('name')} | Accent: {accent}\n\n"
+    atomic_write_text(fastfetch_cache_file, fastfetch_header + json.dumps(fastfetch_data, indent=2) + "\n")
 
     print(f"Applied theme: Base='{current_base_key}' ({base.get('name')}), Accent='{accent}', Radius={window_radius}px (container={container_radius}px) -> {CACHE_DIR}")
 

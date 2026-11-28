@@ -85,5 +85,51 @@ class DisplayTests(unittest.TestCase):
         self.assertNotIn("scale 2.0", out)
 
 
+    def test_scale_skips_commented_blocks(self):
+        for dead in ('// output "X" {\n//     scale 1.0\n// }\n',
+                     '/* output "X" {\n    scale 1.0\n} */\n',
+                     '/-output "X" {\n    scale 1.0\n}\n'):
+            out = self.mod.update_kdl_output_scale(dead, "X", 1.5)
+            self.assertEqual(out, dead + '\noutput "X" {\n    scale 1.50\n}\n')
+
+    def test_position_added_to_live_block_only(self):
+        dead = '// output "X" {\n//     scale 1.0\n// }\n'
+        live = 'output "X" {\n    scale 1.0\n}\n'
+        out = self.mod.update_kdl_output_position(dead + live, "X", 10, 20)
+        self.assertEqual(out, dead + 'output "X" {\n    position x=10 y=20\n    scale 1.0\n}\n')
+
+    def test_replaces_live_node_and_keeps_comments(self):
+        cfg = ('output "X" {\n    // scale 3.0 {\n    /-scale 2.5\n    mode "1x1@1.0" // }\n'
+               '    scale 2.0 // mine\n    position y=5 x=1\n}\n')
+        out = self.mod.update_kdl_output_scale(cfg, "X", 1.5)
+        out = self.mod.update_kdl_output_position(out, "X", 7, 8)
+        self.assertEqual(out, cfg.replace("scale 2.0 //", "scale 1.50 //")
+                                 .replace("position y=5 x=1", "position x=7 y=8"))
+
+    def test_adds_node_to_one_line_block(self):
+        out = self.mod.update_kdl_output_scale('output "X" { mode "1x1@1.0"; }\n', "X", 1.5)
+        self.assertEqual(out, 'output "X" {\n    scale 1.50\n    mode "1x1@1.0"; }\n')
+
+    def test_adds_nodes_to_empty_block(self):
+        out = self.mod.update_kdl_output_scale('output "X" {}\n', "X", 1.5)
+        self.assertEqual(out, 'output "X" {\n    scale 1.50\n}\n')
+
+    def test_list_handles_disabled_output(self):
+        raw = ('{"B":{"make":"m","model":"x","modes":[{"width":1,"height":1,"refresh_rate":1}],'
+               '"current_mode":null,"logical":null}}')
+        with mock.patch.object(self.mod, "run_niri_cmd", side_effect=lambda a: raw if "outputs" in a else ""):
+            (out,) = self.mod.list_outputs()
+        self.assertEqual((out["name"], out["width"], out["scale"]), ("B", 0, 1.0))
+
+    def test_persist_failure_returns_warning(self):
+        os.makedirs(os.path.join(self.home, ".config/niri/local.kdl"))  # unwritable as a file
+        with mock.patch.object(self.mod, "run_niri_cmd", return_value=""), \
+             mock.patch.object(self.mod, "list_outputs", return_value=[dict(A)]):
+            res = self.mod.set_position("A", 1, 2)
+            self.assertEqual((res["name"], res["x"], res["y"]), ("A", 1, 2))
+            self.assertIn("failed to persist", res["warning"])
+            self.assertIn("warning", self.mod.set_scale("A", 1.5))
+
+
 if __name__ == "__main__":
     unittest.main()
