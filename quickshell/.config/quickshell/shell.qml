@@ -314,6 +314,8 @@ ShellRoot {
         fontFamily: nerdFont.name
     }
 
+    // Variants supplies modelData; qmllint now and then fails to see that.
+    // qmllint disable required
     // 0. Transparent Spacers: Reserve layer-shell exclusive zones so tiled windows respect the container
     Variants {
         model: Quickshell.screens
@@ -333,6 +335,7 @@ ShellRoot {
             screenTarget: modelData
         }
     }
+    // qmllint enable required
 
     // Visual Desktop Frame & Left Sidebar
     Variants {
