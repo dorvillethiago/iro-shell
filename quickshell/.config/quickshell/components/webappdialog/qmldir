@@ -1,0 +1,6 @@
+DialogHeader 1.0 DialogHeader.qml
+IdentityFields 1.0 IdentityFields.qml
+UrlField 1.0 UrlField.qml
+ProfileModeSelector 1.0 ProfileModeSelector.qml
+ErrorStrip 1.0 ErrorStrip.qml
+DialogButtons 1.0 DialogButtons.qml

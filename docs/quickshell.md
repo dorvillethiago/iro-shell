@@ -219,6 +219,8 @@ quickshell/.config/quickshell/
 │   ├── ChassisCutout.qml   # OddEvenFill shape cutting the desktop viewport
 │   ├── KanjiLauncher.qml   # Top Kanji launcher button
 │   ├── Workspaces.qml      # Dynamic Niri workspace pills with morph animation
+│   ├── CreateWebAppDialog.qml # "New web app" dialog: form state, validation, `webapp add`
+│   ├── webappdialog/       # Its sections: header, inputs, profile mode, error, buttons
 │   ├── AudioPopover.qml    # Audio popover: Pipewire state and wpctl calls
 │   ├── audio/              # Its panels: volume, output devices, microphone
 │   ├── FocusedApp.qml      # Focused-app controller: data + focus-pull transition
@@ -254,7 +256,7 @@ color: Defaults.accentText                   // fixed
 The swatch lists in `appearance/AccentSection.qml` and `appearance/BaseSection.qml` are the exception: they are the choices offered to the user.
 
 ### Splitting a page into sections
-`DisplayPage.qml`, `WallpaperPage.qml` and `AudioPopover.qml` keep the state and actions; each file in `components/display/`, `components/wallpaper/` and `components/audio/` is the layout of one section and gets its owner as a typed property. Refer to it as `section.page.…`: `qmllint` only checks member names on the qualified form.
+`DisplayPage.qml`, `WallpaperPage.qml`, `AudioPopover.qml` and `CreateWebAppDialog.qml` keep the state and actions; each file in `components/display/`, `components/wallpaper/`, `components/audio/` and `components/webappdialog/` is the layout of one section and gets its owner as a typed property. Where the owner needs something inside a section, such as moving focus to an input, the section offers a function (`focusName()`). Refer to it as `section.page.…`: `qmllint` only checks member names on the qualified form.
 ```qml
 Column {
     id: section
