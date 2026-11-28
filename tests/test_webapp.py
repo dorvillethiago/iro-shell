@@ -4,13 +4,17 @@ import importlib.util
 import json
 import os
 import pathlib
+import re
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
 from unittest import mock
 
 SCRIPT = pathlib.Path(__file__).resolve().parent.parent / "webapps/.local/bin/webapp"
+# Loading the script must not leave __pycache__ inside a stow package.
+sys.dont_write_bytecode = True
 
 
 def load(home):
@@ -53,6 +57,31 @@ class IconTests(unittest.TestCase):
     def test_reinstalling_from_the_stored_icon(self):
         self.mod.install_icon("demo", "https://a.example", str(self.old))
         self.assertEqual(self.old.read_bytes(), PNG)
+
+
+def decode_exec(value):
+    """Splits an Exec= value as the Desktop Entry spec describes."""
+    value = value.replace("\\\\", "\\")  # string-value escape, applied first
+    args = []
+    for quoted, bare in re.findall(r'"((?:\\.|[^"\\])*)"|([^\s"]+)', value):
+        arg = re.sub(r'\\(["`$\\])', r"\1", quoted) if quoted else bare
+        args.append(arg.replace("%%", "%"))
+    return args
+
+
+class ExecLineTests(unittest.TestCase):
+    def test_awkward_script_paths_survive_the_exec_line(self):
+        for folder in ("plain", "with space", "it's", 'dq"uote', "dollar$x", "per%cent", "back\\slash", "a&b;(c)`d"):
+            path = f"/home/{folder}/.local/bin/webapp"
+            mod = load(tempfile.mkdtemp())
+            with mock.patch.object(mod, "self_path", return_value=path):
+                mod.write_desktop("chat", {"url": "https://chat.example.com"})
+            (line,) = [x for x in mod.desktop_path("chat").read_text().splitlines() if x.startswith("Exec=")]
+            self.assertEqual(decode_exec(line.removeprefix("Exec=")), [path, "open", "chat"], line)
+
+    def test_ordinary_path_is_left_bare(self):
+        mod = load(tempfile.mkdtemp())
+        self.assertEqual(mod.exec_arg("/home/me/.local/bin/webapp"), "/home/me/.local/bin/webapp")
 
 
 class CommandTests(unittest.TestCase):

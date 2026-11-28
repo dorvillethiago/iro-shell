@@ -211,9 +211,9 @@ webapp list --json
     "name": "whatsapp",
     "title": "WhatsApp",
     "url": "https://web.whatsapp.com",
-    "icon": "/home/dorville/.local/share/webapps/icons/whatsapp.svg",
+    "icon": "/home/<user>/.local/share/webapps/icons/whatsapp.svg",
     "app_id": "chrome-web.whatsapp.com__-Default",
-    "desktop": "/home/dorville/.local/share/applications/webapp-whatsapp.desktop",
+    "desktop": "/home/<user>/.local/share/applications/webapp-whatsapp.desktop",
     "source": "default+user",
     "running": true,
     "window_id": 20

@@ -5,11 +5,14 @@ import json
 import os
 import pathlib
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest import mock
 
 SCRIPT = pathlib.Path(__file__).resolve().parent.parent / "niri/.local/bin/display"
+# Loading the script must not leave __pycache__ inside a stow package.
+sys.dont_write_bytecode = True
 
 
 def load(home):

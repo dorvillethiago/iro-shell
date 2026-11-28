@@ -72,7 +72,7 @@ AI agents operating in sandbox environments lack a Wayland display server (`$WAY
 1. **QML Syntax & Brace Balance:**
    ```bash
    python3 -c "
-   s = open('/home/dorville/dotfiles/quickshell/.config/quickshell/shell.qml').read()
+   s = open(os.path.expanduser('~/dotfiles/quickshell/.config/quickshell/shell.qml')).read()
    o, c = s.count('{'), s.count('}')
    print(f'Open: {o}, Close: {c}, Balanced: {o == c}')
    assert o == c

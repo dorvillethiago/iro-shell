@@ -53,6 +53,8 @@ USER_AGENT = (
     "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 )
 NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+# Characters the Desktop Entry spec only allows inside a quoted Exec= argument.
+EXEC_RESERVED = set(" \t\n\"'\\><~|&;$*?#()`")
 
 
 # --------------------------------------------------------------------------- helpers
@@ -303,6 +305,14 @@ def icon_for(name: str, app: dict) -> str:
     return str(existing[0]) if existing else "web-browser"
 
 
+def exec_arg(arg: str) -> str:
+    """Escapes one argument for an Exec= line, per the Desktop Entry spec."""
+    if EXEC_RESERVED & set(arg):
+        arg = '"' + re.sub(r'(["`$\\])', r"\\\1", arg) + '"'
+    # Backslash is also an escape in any string value, and "%" starts a field code.
+    return arg.replace("\\", "\\\\").replace("%", "%%")
+
+
 def write_desktop(name: str, app: dict) -> None:
     DESKTOP_DIR.mkdir(parents=True, exist_ok=True)
     title = app.get("title") or name.capitalize()
@@ -312,7 +322,7 @@ def write_desktop(name: str, app: dict) -> None:
         f"Name={title}",
         "GenericName=Web App",
         f"Comment={app['url']}",
-        f"Exec={self_path()} open {name}",
+        f"Exec={exec_arg(self_path())} open {exec_arg(name)}",
         f"Icon={icon_for(name, app)}",
         f"StartupWMClass={app_id_for(app['url'])}",
         "Categories=Network;WebApp;",

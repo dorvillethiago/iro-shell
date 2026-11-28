@@ -91,7 +91,7 @@ Each application hooks into `~/.cache/theme/` through its native extension or in
 | Application | Config Location | How Theme is Injected | Live Reload Mechanism |
 | :--- | :--- | :--- | :--- |
 | **QuickShell** | `quickshell/.config/quickshell/shell.qml` | `FileView { path: ".../theme.json"; onFileChanged: Quickshell.reload() }` | Reactive hot reload on file touch |
-| **Niri** | `niri/.config/niri/config.kdl` | `include "/home/dorville/.cache/theme/niri.kdl"` | Automatic Niri config reload |
+| **Niri** | `niri/.config/niri/config.kdl` | `include "~/.cache/theme/niri.kdl"` | Automatic Niri config reload |
 | **Alacritty** | `alacritty/.config/alacritty/alacritty.toml` | `import = ["~/.cache/theme/alacritty.toml"]` | Inotify touch & IPC (`alacritty msg config -r`) |
 | **Starship** | `zsh/.zshrc` | `export STARSHIP_CONFIG="$HOME/.cache/theme/starship.toml"` | Next shell prompt / new terminal |
 | **Fastfetch** | `~/.local/bin/fastfetch` | Wrapper script forces `-c ~/.cache/theme/fastfetch.jsonc` | Real-time ANSI palette re-indexing (instant GPU morphing) |

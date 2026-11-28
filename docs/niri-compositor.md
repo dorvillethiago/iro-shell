@@ -52,7 +52,7 @@ output "HDMI-A-1" {
 Niri does not require restarting when changing colors or border radius. It sources dynamic tokens from `~/.cache/theme/niri.kdl`:
 
 ```kdl
-include "/home/dorville/.cache/theme/niri.kdl"
+include "~/.cache/theme/niri.kdl"
 ```
 
 The generated file dynamically supplies:
