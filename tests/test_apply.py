@@ -4,6 +4,7 @@ import os
 import pathlib
 import subprocess
 import tempfile
+import time
 import unittest
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
@@ -16,9 +17,12 @@ class ApplyStateTests(unittest.TestCase):
         os.symlink(REPO, self.home / "dotfiles")
         stubs = self.home / "stubs"
         stubs.mkdir()
-        # ffmpeg answers with a solid red 48x48 frame
+        # ffmpeg answers with a solid 48x48 frame, blue for a "blue" input and red otherwise.
+        # For a "slow" input it first creates a marker file, then takes a second.
         scripts = {n: "exit 0" for n in ("qs", "niri", "alacritty", "awww", "awww-daemon", "pkill")}
-        scripts["ffmpeg"] = "i=0; while [ $i -lt 2304 ]; do printf '\\310\\036\\036'; i=$((i+1)); done"
+        scripts["ffmpeg"] = """case "$*" in *slow*) : >"$HOME/ffmpeg-running"; sleep 1 ;; esac
+case "$*" in *blue*) px='\\036\\036\\310' ;; *) px='\\310\\036\\036' ;; esac
+i=0; while [ $i -lt 2304 ]; do printf "$px"; i=$((i+1)); done"""
         for name, body in scripts.items():
             f = stubs / name
             f.write_text(f"#!/bin/sh\n{body}\n")
@@ -87,6 +91,56 @@ class ApplyStateTests(unittest.TestCase):
         self.assertTrue(red > green and red > blue, state["accent"])
         theme = json.loads((self.cache / "theme.json").read_text())
         self.assertEqual(theme["accent"], state["accent"])
+
+    def picture(self, name):
+        f = self.home / name
+        f.write_bytes(b"x")
+        return str(f)
+
+    def while_slow(self, slow_args, other_script, *other_args):
+        """Runs apply.py with `slow_args` and, while its ffmpeg is busy, a second command."""
+        slow = subprocess.Popen(["python3", str(APPLY), *slow_args], env=self.env,
+                                stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+        marker = self.home / "ffmpeg-running"
+        for _ in range(100):
+            if marker.exists():
+                break
+            time.sleep(0.05)
+        self.assertTrue(marker.exists(), "the slow run never reached ffmpeg")
+        other = subprocess.run(["python3", str(other_script), *other_args], env=self.env,
+                               capture_output=True, text=True, timeout=30)
+        self.assertEqual(other.returncode, 0, other.stderr)
+        _, err = slow.communicate(timeout=30)
+        self.assertEqual(slow.returncode, 0, err)
+
+    def test_concurrent_theme_changes_are_both_kept(self):
+        self.apply()
+        self.while_slow(["--extract-accent", self.picture("slow.png"), "--radius", "8"],
+                        APPLY, "--base", "oled")
+        self.assertEqual((self.saved()["border_radius"], self.saved()["base"]), (8, "oled"))
+        theme = json.loads((self.cache / "theme.json").read_text())
+        self.assertEqual((theme["border_radius"], theme["base"]), (8, "oled"))
+
+    def test_wallpaper_picked_during_a_theme_change_is_kept(self):
+        self.apply()
+        new = self.picture("new.png")
+        self.while_slow(["--extract-accent", self.picture("slow.png")],
+                        REPO / "theme/wallpaper.py", "--set", new)
+        self.assertEqual(self.saved()["wallpaper"], new)
+
+    def test_auto_accent_follows_the_last_wallpaper(self):
+        self.write_state(json.dumps({"auto_accent": True}))
+        slow, blue = self.picture("slow-red.png"), self.picture("blue.png")
+        self.while_slow(["--wallpaper", slow], REPO / "theme/wallpaper.py", "--set", blue)
+        state = self.saved()
+        self.assertEqual(state["wallpaper"], blue)
+        red, _, blue_channel = (int(state["accent"][i:i + 2], 16) for i in (1, 3, 5))
+        self.assertGreater(blue_channel, red, state["accent"])
+
+    def test_extracted_accent_does_not_override_a_manual_one(self):
+        self.write_state(json.dumps({"auto_accent": False, "accent": "#00ff00"}))
+        self.apply("--extract-accent", "--keep-auto-accent")
+        self.assertEqual(self.saved()["accent"], "#00ff00")
 
     def test_non_finite_speed_is_rejected(self):
         for value in ("nan", "inf"):

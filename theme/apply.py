@@ -15,7 +15,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib"))
-from fileio import atomic_write_text, load_json_object  # noqa: E402
+from fileio import atomic_write_text, load_json_object, locked  # noqa: E402
 
 THEME_JSON = os.path.expanduser("~/dotfiles/theme/colors.json")
 CACHE_DIR = os.path.expanduser("~/.cache/theme")
@@ -190,6 +190,18 @@ def main():
 
     os.makedirs(CACHE_DIR, exist_ok=True)
 
+    # One writer at a time, so state.json and the files generated from it stay consistent.
+    with locked(STATE_JSON):
+        anim_speed = write_theme(args)
+    if anim_speed is not None:
+        reload_apps(anim_speed)
+
+
+def write_theme(args):
+    """Applies `args` to the saved state and writes the theme files.
+
+    Returns the animation speed to announce, or None if nothing was written (--list).
+    """
     with open(THEME_JSON, "r") as f:
         data = json.load(f)
 
@@ -261,7 +273,8 @@ def main():
                 wp = active.get("wallpaper") or wp_engine.get_active_wallpaper()
                 active["accent"] = wp_engine.extract_accent_color(wp)
 
-    if args.extract_accent is not None:
+    # With --keep-auto-accent (an automatic run), a manually chosen accent is left alone.
+    if args.extract_accent is not None and (active.get("auto_accent") or not args.keep_auto_accent):
         import wallpaper as wp_engine
         wp = args.extract_accent if args.extract_accent else (active.get("wallpaper") or wp_engine.get_active_wallpaper())
         active["accent"] = wp_engine.extract_accent_color(wp)
@@ -597,7 +610,10 @@ format = "[$all_status$ahead_behind]($style)"
     atomic_write_text(fastfetch_cache_file, fastfetch_header + json.dumps(fastfetch_data, indent=2) + "\n")
 
     print(f"Applied theme: Base='{current_base_key}' ({base.get('name')}), Accent='{accent}', Radius={window_radius}px (container={container_radius}px) -> {CACHE_DIR}")
+    return anim_speed
 
+
+def reload_apps(anim_speed):
     # 7. Graceful IPC reload for QuickShell and Niri
     try:
         subprocess.run(

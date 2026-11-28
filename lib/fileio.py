@@ -1,5 +1,7 @@
 """Safe file I/O shared by the Python scripts in this repo."""
 
+import contextlib
+import fcntl
 import json
 import os
 import sys
@@ -35,6 +37,29 @@ def atomic_write_bytes(path, data: bytes) -> None:
 
 def atomic_write_text(path, text: str) -> None:
     atomic_write_bytes(path, text.encode("utf-8"))
+
+
+_held_locks = set()
+
+
+@contextlib.contextmanager
+def locked(path):
+    """Makes other processes wait while `path` is read, changed and written back.
+
+    Uses `<path>.lock`, released when the block ends or the process dies. Nesting
+    in one process is fine; threads are not supported.
+    """
+    key = os.path.realpath(path)
+    if key in _held_locks:
+        yield
+        return
+    with open(f"{key}.lock", "a") as f:  # not inherited by child processes
+        fcntl.flock(f, fcntl.LOCK_EX)
+        _held_locks.add(key)
+        try:
+            yield
+        finally:
+            _held_locks.discard(key)
 
 
 def load_json_object(path) -> dict:

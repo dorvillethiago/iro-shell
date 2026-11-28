@@ -18,7 +18,7 @@ import time
 from collections import defaultdict
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib"))
-from fileio import atomic_write_bytes, atomic_write_text, load_json_object  # noqa: E402
+from fileio import atomic_write_bytes, atomic_write_text, load_json_object, locked  # noqa: E402
 
 WALLPAPER_DIR = os.path.expanduser("~/Wallpapers")
 CACHE_DIR = os.path.expanduser("~/.cache/theme")
@@ -401,7 +401,7 @@ def ensure_daemon_running() -> bool:
     # Spawn swww-daemon attached to the compositor session (--no-cache prevents harsh snap of stale frame)
     spawned = False
     try:
-        niri_res = subprocess.run(["niri", "msg", "action", "spawn", "--", WALL_DAEMON, "--no-cache"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        niri_res = subprocess.run(["niri", "msg", "action", "spawn", "--", WALL_DAEMON, "--no-cache"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5)
         if niri_res.returncode == 0:
             spawned = True
     except Exception:
@@ -479,6 +479,31 @@ def set_wallpaper(path: str, transition_type: str = None, retheme: bool = True) 
         print(f"Error: Wallpaper file not found: {path}", file=sys.stderr)
         return False
 
+    # The saved state and what's on screen change together, one command at a time.
+    with locked(STATE_JSON):
+        success, auto_accent = _show_wallpaper(path, transition_type)
+
+    # 6. If auto_accent is active in state.json, extract accent and re-theme automatically.
+    # apply.py reads the current wallpaper under the lock, so a newer pick wins.
+    if retheme and auto_accent:
+        try:
+            apply_py = os.path.join(os.path.dirname(__file__), "apply.py")
+            if os.path.isfile(apply_py):
+                subprocess.run(
+                    ["python3", apply_py, "--extract-accent", "--keep-auto-accent"],
+                    check=False,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                )
+        except Exception as e:
+            print(f"Warning during auto-accent re-theming: {e}", file=sys.stderr)
+
+    print(f"Wallpaper set to: {path} (swww switch: {success})")
+    return success
+
+
+def _show_wallpaper(path: str, transition_type: str):
+    """Saves and displays `path`. Returns (switched, auto_accent). Call while locked."""
     # 1. Update symlink ~/.cache/theme/active-wallpaper
     try:
         tmp_link = f"{SYMLINK_PATH}.tmp.{os.getpid()}"
@@ -515,32 +540,18 @@ def set_wallpaper(path: str, transition_type: str = None, retheme: bool = True) 
     # 5. Generate blurred overview backdrop for Niri Mod+O and workspace transitions
     generate_blurred_backdrop(path)
 
-    # 6. If auto_accent is active in state.json, extract accent and re-theme automatically
-    if retheme and state.get("auto_accent", False):
-        try:
-            accent_hex = extract_accent_color(path)
-            apply_py = os.path.join(os.path.dirname(__file__), "apply.py")
-            if os.path.isfile(apply_py):
-                subprocess.run(
-                    ["python3", apply_py, "--accent", accent_hex, "--keep-auto-accent"],
-                    check=False,
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
-                )
-        except Exception as e:
-            print(f"Warning during auto-accent re-theming: {e}", file=sys.stderr)
-
-    print(f"Wallpaper set to: {path} (swww switch: {success})")
-    return success
+    return success, bool(state.get("auto_accent", False))
 
 
 def start_daemon(transition_type: str = None):
     """Starts swww-daemon and initializes the active wallpaper with transition animation."""
-    ensure_daemon_running()
-    active = get_active_wallpaper()
-    switch_wallpaper(active, transition_type=transition_type)
-    if not os.path.isfile(BLUR_WALLPAPER):
-        generate_blurred_backdrop(active)
+    ensure_dirs()
+    with locked(STATE_JSON):
+        ensure_daemon_running()
+        active = get_active_wallpaper()
+        switch_wallpaper(active, transition_type=transition_type)
+        if not os.path.isfile(BLUR_WALLPAPER):
+            generate_blurred_backdrop(active)
 
 
 def main():
