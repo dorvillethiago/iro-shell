@@ -79,62 +79,18 @@ Item {
             }
         }
 
-        if (!ready && !readyTimer.running)
+        if (!ready && !readyTimer.running && myWs.length > 0)
             readyTimer.start();
     }
 
-    // Connect to Niri event-stream for dynamic workspace tracking
-    Process {
-        id: wsStream
-        command: ["niri", "msg", "--json", "event-stream"]
-        running: true
-        stdout: SplitParser {
-            onRead: data => {
-                try {
-                    let evt = JSON.parse(data);
-                    if (evt.WorkspacesChanged) {
-                        let myWs = evt.WorkspacesChanged.workspaces.filter(w => w.output === wsRoot.screenName);
-                        myWs.sort((a, b) => a.idx - b.idx);
-                        wsRoot.syncModel(myWs);
-                    } else if (evt.WorkspaceActivated) {
-                        let actId = evt.WorkspaceActivated.id;
-                        let isMine = false;
-                        for (let i = 0; i < wsModel.count; i++) {
-                            if (wsModel.get(i).wsId === actId) {
-                                isMine = true;
-                                break;
-                            }
-                        }
-                        if (isMine) {
-                            for (let i = 0; i < wsModel.count; i++) {
-                                let active = (wsModel.get(i).wsId === actId);
-                                wsModel.setProperty(i, "isActive", active);
-                            }
-                        }
-                    } else if (evt.WorkspaceUrgencyChanged) {
-                        let urgId = evt.WorkspaceUrgencyChanged.id;
-                        let urgent = evt.WorkspaceUrgencyChanged.urgent;
-                        for (let i = 0; i < wsModel.count; i++) {
-                            if (wsModel.get(i).wsId === urgId) {
-                                wsModel.setProperty(i, "isUrgent", urgent);
-                                break;
-                            }
-                        }
-                    }
-                } catch (e) {
-                    console.warn("Workspaces: bad event:", e);
-                }
-            }
-        }
-        // If niri restarts or the stream dies, reconnect; niri replays its state.
-        onExited: wsRestartTimer.start()
-    }
+    // This screen's workspaces, in order, from the shared niri state. Niri reassigns
+    // `workspaces` on every change, so this re-evaluates and the model is diffed.
+    readonly property var screenWorkspaces: Object.values(Niri.workspaces)
+        .filter(w => w.output === wsRoot.screenName)
+        .sort((a, b) => a.idx - b.idx)
 
-    Timer {
-        id: wsRestartTimer
-        interval: 1000
-        onTriggered: wsStream.running = true
-    }
+    onScreenWorkspacesChanged: syncModel(screenWorkspaces)
+    Component.onCompleted: syncModel(screenWorkspaces)
 
     Process {
         id: wsSwitcher

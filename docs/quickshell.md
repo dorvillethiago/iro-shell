@@ -192,26 +192,17 @@ onClicked: {
 }
 ```
 
-### 5.4 Dynamic Niri Workspace Event Stream
-QuickShell tracks active and urgent workspaces via Niri's JSON event stream:
+### 5.4 Niri Workspace State
+Components don't open their own event stream. `components/Niri.qml` is a singleton that reads `niri msg --json event-stream` once for the whole shell (see §7.2), and `Workspaces.qml` derives its screen's list from it:
 ```qml
-Process {
-    id: wsStream
-    command: ["niri", "msg", "--json", "event-stream"]
-    running: true
-    stdout: SplitParser {
-        onRead: data => {
-            let evt = JSON.parse(data);
-            if (evt.WorkspacesChanged) {
-                // Filter workspaces matching this monitor
-                let myWs = evt.WorkspacesChanged.workspaces.filter(w => w.output === win.screen.name);
-                // Update wsModel...
-            }
-        }
-    }
-}
+readonly property var screenWorkspaces: Object.values(Niri.workspaces)
+    .filter(w => w.output === wsRoot.screenName)
+    .sort((a, b) => a.idx - b.idx)
+
+onScreenWorkspacesChanged: syncModel(screenWorkspaces)
+Component.onCompleted: syncModel(screenWorkspaces)
 ```
-This ensures workspaces on the 4K TV and Ultrawide monitor are rendered exclusively on their respective physical screens.
+`Component.onCompleted` matters when a screen is plugged in later: the singleton already holds the state, so no event is needed.
 
 ---
 
@@ -351,7 +342,7 @@ N o t i o n  (rotated 90°)       clamped between workspaces and the bottom clus
 ### 7.2 Data sources
 
 1. **`components/Niri.qml` (singleton)** runs one `niri msg --json event-stream` for the whole shell and mirrors `windows` / `workspaces` by id. It derives `activeWindowByOutput` (output name → window). Objects are always *reassigned*, never mutated in place, so QML bindings re-evaluate. If the stream exits, it reconnects after 1s; niri replays full state on connect.
-   Handled events: `WorkspacesChanged`, `WorkspaceActivated`, `WorkspaceActiveWindowChanged`, `WindowsChanged`, `WindowOpenedOrChanged`, `WindowClosed`, `WindowFocusChanged`, `WindowUrgencyChanged`.
+   Handled events: `WorkspacesChanged`, `WorkspaceActivated`, `WorkspaceActiveWindowChanged`, `WorkspaceUrgencyChanged`, `WindowsChanged`, `WindowOpenedOrChanged`, `WindowClosed`, `WindowFocusChanged`, `WindowUrgencyChanged`.
 2. **Name & icon:** `DesktopEntries.heuristicLookup(app_id)` matches desktop ids *and* `StartupWMClass`, so `webapp` launchers resolve too (e.g. `chrome-www.notion.so__-Default` → Notion). `Quickshell.iconPath(icon, true)` returns `""` for unknown theme icons, which triggers the letter fallback.
 
 > [!NOTE]
@@ -359,9 +350,6 @@ N o t i o n  (rotated 90°)       clamped between workspaces and the bottom clus
 
 > [!NOTE]
 > Why not `ToplevelManager.activeToplevel`? It works on niri, but it's a single global value. When focus lands on an empty workspace it can't tell *which* screen went empty. The niri stream's per-workspace `active_window_id` can.
-
-`Workspaces.qml` still runs its own event stream per screen. Migrating it onto the `Niri` singleton would leave one stream for the whole shell.
-
 
 ### 7.3 App Icon Rendering & Rounded Mask
 

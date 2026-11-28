@@ -59,6 +59,12 @@ Singleton {
             const ws = Object.assign({}, workspaces);
             ws[e.workspace_id] = Object.assign({}, ws[e.workspace_id], { active_window_id: e.active_window_id });
             workspaces = ws;
+        } else if (evt.WorkspaceUrgencyChanged) {
+            const e = evt.WorkspaceUrgencyChanged;
+            if (!workspaces[e.id]) return;
+            const ws = Object.assign({}, workspaces);
+            ws[e.id] = Object.assign({}, ws[e.id], { is_urgent: e.urgent });
+            workspaces = ws;
         } else if (evt.WindowsChanged) {
             const w = {};
             for (const win of evt.WindowsChanged.windows) w[win.id] = win;
