@@ -154,10 +154,12 @@ Item {
     }
 
     function toggleSinkMute(): void {
+        // One toggle only: doing both would flip it back.
         if (sink && sink.audio) {
             sink.audio.muted = !sink.audio.muted;
+        } else {
+            setMuteProc.running = true;
         }
-        setMuteProc.running = true;
     }
 
     function setSourceVolume(val): void {
@@ -173,10 +175,12 @@ Item {
     }
 
     function toggleSourceMute(): void {
+        // One toggle only: doing both would flip it back.
         if (source && source.audio) {
             source.audio.muted = !source.audio.muted;
+        } else {
+            setSourceMuteProc.running = true;
         }
-        setSourceMuteProc.running = true;
     }
 
     function setDefaultSink(node): void {

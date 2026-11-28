@@ -36,23 +36,26 @@ Item {
     Process {
         id: volStepProc
         function step(isUp) {
-            command = ["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", isUp ? "5%+" : "5%-"];
+            command = ["wpctl", "set-volume", "-l", "1.0", "@DEFAULT_AUDIO_SINK@", isUp ? "5%+" : "5%-"];
             running = true;
         }
     }
 
+    // Each action changes the sink once: wpctl is only the fallback.
     function toggleMute(): void {
         if (sink && sink.audio) {
             sink.audio.muted = !sink.audio.muted;
+        } else {
+            muteToggleProc.running = true;
         }
-        muteToggleProc.running = true;
     }
 
     function adjustVolume(delta): void {
         if (sink && sink.audio) {
             sink.audio.volume = Math.max(0.0, Math.min(1.0, sink.audio.volume + delta));
+        } else {
+            volStepProc.step(delta > 0);
         }
-        volStepProc.step(delta > 0);
     }
 
     property string fontFamily: ""
