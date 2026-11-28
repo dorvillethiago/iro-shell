@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import "."
+import "settings"
 
 // Appearance & Settings Dialog with Two-Pane Sidebar Navigation
 PanelWindow {
@@ -193,6 +194,33 @@ PanelWindow {
         applyProc.running = true;
     }
 
+    // Line under the tab title: a description, or the current page's status or error.
+    readonly property string tabSubtitle: {
+        if (dialogRoot.currentTab === "appearance") {
+            if (dialogRoot.applyError !== "") return dialogRoot.applyError;
+            return "Theme variant, dynamic accent, geometry & motion";
+        } else if (dialogRoot.currentTab === "wallpaper") {
+            if (wallpaperPage && wallpaperPage.errorMessage !== "") return wallpaperPage.errorMessage;
+            let count = wallpaperPage ? wallpaperPage.wallpapersList.length : 0;
+            return count > 0 ? (count + " wallpapers available • Live swww wallpaper engine") : "Desktop wallpapers & dynamic palette extraction";
+        } else if (dialogRoot.currentTab === "webapps") {
+            if (webappsPage && webappsPage.statusMessage !== "") return webappsPage.statusMessage;
+            let total = webappsPage ? webappsPage.webappsList.length : 0;
+            let running = 0;
+            if (webappsPage && webappsPage.webappsList) {
+                for (let i = 0; i < total; i++) {
+                    if (webappsPage.webappsList[i].running) running++;
+                }
+            }
+            return total + " installed web apps" + (running > 0 ? (" • " + running + " running") : "") + " • Isolated profiles";
+        } else if (dialogRoot.currentTab === "display") {
+            if (displayPage && displayPage.statusMessage !== "") return displayPage.statusMessage;
+            let dCount = displayPage && displayPage.displays ? displayPage.displays.length : 0;
+            return dCount > 0 ? (dCount + (dCount === 1 ? " connected display" : " connected displays") + " • Niri Wayland compositor") : "Configure monitor scale factors and desktop layout";
+        }
+        return "";
+    }
+
     // Dismiss on Escape key
     Item {
         anchors.fill: parent
@@ -258,156 +286,12 @@ PanelWindow {
             // ---------------------------------------------------------
             // Left Pane: Navigation Sidebar (~180px)
             // ---------------------------------------------------------
-            Rectangle {
+            SettingsSidebar {
                 id: sidebarPane
+                page: dialogRoot // qmllint disable incompatible-type
+                cardRadius: card.radius
                 width: 200
                 height: parent.height
-                color: dialogRoot.themeData.background ?? Defaults.background
-                topLeftRadius: Math.max(0, (card.radius ?? 16) - 1)
-                bottomLeftRadius: Math.max(0, (card.radius ?? 16) - 1)
-                topRightRadius: 0
-                bottomRightRadius: 0
-
-                Behavior on color {
-                    ColorAnimation { duration: Motion.durFast }
-                }
-                Behavior on topLeftRadius {
-                    NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
-                }
-                Behavior on bottomLeftRadius {
-                    NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
-                }
-
-                Column {
-                    anchors.fill: parent
-                    anchors.margins: dialogRoot.internalPad + 2
-                    spacing: 12
-
-                    // Sidebar App Header
-                    Row {
-                        width: parent.width
-                        spacing: 10
-                        height: 28
-
-                        Text {
-                            text: dialogRoot.dialogIcon
-                            font.family: dialogRoot.fontFamily
-                            font.pixelSize: 17
-                            color: dialogRoot.themeData.accent ?? Defaults.accent
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-
-                        Text {
-                            text: dialogRoot.dialogTitle
-                            font.family: dialogRoot.fontFamily
-                            font.pixelSize: 14
-                            font.bold: true
-                            color: dialogRoot.themeData.foreground ?? Defaults.foreground
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-                    }
-
-                    // Separator
-                    Rectangle {
-                        width: parent.width
-                        height: 1
-                        color: dialogRoot.themeData.border ?? Defaults.border
-                    }
-
-                    // Navigation Category List
-                    Column {
-                        width: parent.width
-                        spacing: 4
-
-                        Repeater {
-                            model: dialogRoot.tabs
-
-                            Rectangle {
-                                id: tabItem
-                                required property var modelData
-                                width: parent.width
-                                height: 38
-                                radius: (dialogRoot.themeData.border_radius ?? 16) === 0 ? 0 : Math.min(10, Math.round((dialogRoot.themeData.border_radius ?? 16) * 0.5))
-
-                                Behavior on radius {
-                                    NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
-                                }
-
-                                readonly property bool isActive: dialogRoot.currentTab === modelData.id
-                                color: isActive ? (dialogRoot.themeData.surface_variant ?? Defaults.surfaceVariant) : (tabMouse.containsMouse ? (dialogRoot.themeData.surface ?? Defaults.surface) : "transparent")
-
-                                Behavior on color {
-                                    ColorAnimation { duration: Motion.durFast }
-                                }
-
-                                Row {
-                                    anchors.fill: parent
-                                    anchors.leftMargin: 10
-                                    anchors.rightMargin: 10
-                                    spacing: 10
-
-                                    // Active Strip
-                                    Rectangle {
-                                        width: 3
-                                        height: tabItem.isActive ? 18 : 6
-                                        radius: (dialogRoot.themeData.border_radius ?? 16) === 0 ? 0 : 1.5
-                                        color: dialogRoot.themeData.accent ?? Defaults.accent
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        opacity: tabItem.isActive ? 1.0 : 0.0
-
-                                        Behavior on opacity {
-                                            NumberAnimation { duration: Motion.durFast }
-                                        }
-                                        Behavior on height {
-                                            NumberAnimation {
-                                                duration: Motion.durNormal
-                                                easing.type: Motion.easeSpring
-                                                easing.overshoot: Motion.overshootBounce
-                                            }
-                                        }
-                                    }
-
-                                    // Tab Icon
-                                    Text {
-                                        text: tabItem.modelData.icon ?? "\uf013"
-                                        font.family: dialogRoot.fontFamily
-                                        font.pixelSize: 15
-                                        color: tabItem.isActive ? (dialogRoot.themeData.accent ?? Defaults.accent) : (tabMouse.containsMouse ? (dialogRoot.themeData.foreground ?? Defaults.foreground) : (dialogRoot.themeData.foreground_muted ?? Defaults.foregroundMuted))
-                                        anchors.verticalCenter: parent.verticalCenter
-
-                                        Behavior on color {
-                                            ColorAnimation { duration: Motion.durFast }
-                                        }
-                                    }
-
-                                    // Tab Name
-                                    Text {
-                                        text: tabItem.modelData.name
-                                        font.family: dialogRoot.fontFamily
-                                        font.pixelSize: 13
-                                        font.bold: tabItem.isActive
-                                        color: tabItem.isActive ? (dialogRoot.themeData.foreground ?? Defaults.foreground) : (tabMouse.containsMouse ? (dialogRoot.themeData.foreground ?? Defaults.foreground) : (dialogRoot.themeData.foreground_muted ?? Defaults.foregroundMuted))
-                                        anchors.verticalCenter: parent.verticalCenter
-
-                                        Behavior on color {
-                                            ColorAnimation { duration: Motion.durFast }
-                                        }
-                                    }
-                                }
-
-                                MouseArea {
-                                    id: tabMouse
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        dialogRoot.currentTab = tabItem.modelData.id;
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
             }
 
             // ---------------------------------------------------------
@@ -432,134 +316,13 @@ PanelWindow {
                 height: parent.height
 
                 // Top Header Bar with Integrated Title, Subtitle, and Contextual Actions
-                Item {
+                SettingsHeader {
                     id: contentHeader
+                    page: dialogRoot // qmllint disable incompatible-type
                     anchors.top: parent.top
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.margins: dialogRoot.internalPad + 4
-                    height: 38
-
-                    // Left: Tab Title & Contextual Subtitle
-                    Column {
-                        anchors.left: parent.left
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 2
-
-                        Text {
-                            id: activeTabTitle
-                            text: {
-                                for (let i = 0; i < dialogRoot.tabs.length; i++) {
-                                    if (dialogRoot.tabs[i].id === dialogRoot.currentTab)
-                                        return dialogRoot.tabs[i].name;
-                                }
-                                return "";
-                            }
-                            font.family: dialogRoot.fontFamily
-                            font.pixelSize: 15
-                            font.bold: true
-                            color: dialogRoot.themeData.foreground ?? Defaults.foreground
-
-                            Behavior on color {
-                                ColorAnimation { duration: Motion.durFast }
-                            }
-
-                            property string trackedTab: dialogRoot.currentTab
-                            onTrackedTabChanged: {
-                                titleFadeAnim.restart();
-                            }
-
-                            SequentialAnimation {
-                                id: titleFadeAnim
-                                NumberAnimation { target: activeTabTitle; property: "opacity"; from: 0.35; to: 1.0; duration: Motion.durNormal; easing.type: Motion.easeStandard }
-                            }
-                        }
-
-                        Text {
-                            id: activeTabSubtitle
-                            font.family: dialogRoot.fontFamily
-                            font.pixelSize: 11
-                            color: text.startsWith("Error") ? (dialogRoot.themeData.urgent ?? Defaults.urgent)
-                                                            : (dialogRoot.themeData.foreground_muted ?? Defaults.foregroundMuted)
-                            width: Math.min(implicitWidth, 440)
-                            elide: Text.ElideRight
-                            text: {
-                                if (dialogRoot.currentTab === "appearance") {
-                                    if (dialogRoot.applyError !== "") return dialogRoot.applyError;
-                                    return "Theme variant, dynamic accent, geometry & motion";
-                                } else if (dialogRoot.currentTab === "wallpaper") {
-                                    if (wallpaperPage && wallpaperPage.errorMessage !== "") return wallpaperPage.errorMessage;
-                                    let count = wallpaperPage ? wallpaperPage.wallpapersList.length : 0;
-                                    return count > 0 ? (count + " wallpapers available • Live swww wallpaper engine") : "Desktop wallpapers & dynamic palette extraction";
-                                } else if (dialogRoot.currentTab === "webapps") {
-                                    if (webappsPage && webappsPage.statusMessage !== "") return webappsPage.statusMessage;
-                                    let total = webappsPage ? webappsPage.webappsList.length : 0;
-                                    let running = 0;
-                                    if (webappsPage && webappsPage.webappsList) {
-                                        for (let i = 0; i < total; i++) {
-                                            if (webappsPage.webappsList[i].running) running++;
-                                        }
-                                    }
-                                    return total + " installed web apps" + (running > 0 ? (" • " + running + " running") : "") + " • Isolated profiles";
-                                } else if (dialogRoot.currentTab === "display") {
-                                    if (displayPage && displayPage.statusMessage !== "") return displayPage.statusMessage;
-                                    let dCount = displayPage && displayPage.displays ? displayPage.displays.length : 0;
-                                    return dCount > 0 ? (dCount + (dCount === 1 ? " connected display" : " connected displays") + " • Niri Wayland compositor") : "Configure monitor scale factors and desktop layout";
-                                }
-                                return "";
-                            }
-
-                            Behavior on color {
-                                ColorAnimation { duration: Motion.durFast }
-                            }
-                        }
-                    }
-
-                    // Right: Close Button ✕ (Clean Header - Actions belong in page content)
-                    Rectangle {
-                        id: closeBtn
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 28
-                        height: 28
-                        radius: (dialogRoot.themeData.border_radius ?? 16) === 0 ? 0 : 14
-                        color: closeMouse.containsMouse ? (dialogRoot.themeData.surface_variant ?? Defaults.surfaceVariant) : "transparent"
-
-                        Behavior on radius {
-                            NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
-                        }
-
-                        Behavior on color {
-                            ColorAnimation { duration: Motion.durFast }
-                        }
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: "✕"
-                            font.pixelSize: 12
-                            font.bold: true
-                            color: closeMouse.containsMouse ? (dialogRoot.themeData.foreground ?? Defaults.foreground) : (dialogRoot.themeData.foreground_muted ?? Defaults.foregroundMuted)
-
-                            rotation: closeMouse.containsMouse ? 90 : 0
-                            Behavior on rotation {
-                                NumberAnimation {
-                                    duration: Motion.durNormal
-                                    easing.type: Motion.easeStandard
-                                }
-                            }
-                            Behavior on color {
-                                ColorAnimation { duration: Motion.durFast }
-                            }
-                        }
-
-                        MouseArea {
-                            id: closeMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: dialogRoot.close()
-                        }
-                    }
                 }
 
                 // Header Divider

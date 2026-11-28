@@ -1,0 +1,108 @@
+import QtQuick
+import ".."
+
+// Tab title, status line and close button.
+// State and actions stay in SettingsDialog; this is its layout.
+Item {
+    id: contentHeader
+
+    required property SettingsDialog page
+    height: 38
+
+    // Left: Tab Title & Contextual Subtitle
+    Column {
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 2
+
+        Text {
+            id: activeTabTitle
+            text: {
+                for (let i = 0; i < contentHeader.page.tabs.length; i++) {
+                    if (contentHeader.page.tabs[i].id === contentHeader.page.currentTab)
+                        return contentHeader.page.tabs[i].name;
+                }
+                return "";
+            }
+            font.family: contentHeader.page.fontFamily
+            font.pixelSize: 15
+            font.bold: true
+            color: contentHeader.page.themeData.foreground ?? Defaults.foreground
+
+            Behavior on color {
+                ColorAnimation { duration: Motion.durFast }
+            }
+
+            property string trackedTab: contentHeader.page.currentTab
+            onTrackedTabChanged: {
+                titleFadeAnim.restart();
+            }
+
+            SequentialAnimation {
+                id: titleFadeAnim
+                NumberAnimation { target: activeTabTitle; property: "opacity"; from: 0.35; to: 1.0; duration: Motion.durNormal; easing.type: Motion.easeStandard }
+            }
+        }
+
+        Text {
+            id: activeTabSubtitle
+            font.family: contentHeader.page.fontFamily
+            font.pixelSize: 11
+            color: text.startsWith("Error") ? (contentHeader.page.themeData.urgent ?? Defaults.urgent)
+                                            : (contentHeader.page.themeData.foreground_muted ?? Defaults.foregroundMuted)
+            width: Math.min(implicitWidth, 440)
+            elide: Text.ElideRight
+            text: contentHeader.page.tabSubtitle
+
+            Behavior on color {
+                ColorAnimation { duration: Motion.durFast }
+            }
+        }
+    }
+
+    // Right: Close Button ✕ (Clean Header - Actions belong in page content)
+    Rectangle {
+        id: closeBtn
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        width: 28
+        height: 28
+        radius: (contentHeader.page.themeData.border_radius ?? 16) === 0 ? 0 : 14
+        color: closeMouse.containsMouse ? (contentHeader.page.themeData.surface_variant ?? Defaults.surfaceVariant) : "transparent"
+
+        Behavior on radius {
+            NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
+        }
+
+        Behavior on color {
+            ColorAnimation { duration: Motion.durFast }
+        }
+
+        Text {
+            anchors.centerIn: parent
+            text: "✕"
+            font.pixelSize: 12
+            font.bold: true
+            color: closeMouse.containsMouse ? (contentHeader.page.themeData.foreground ?? Defaults.foreground) : (contentHeader.page.themeData.foreground_muted ?? Defaults.foregroundMuted)
+
+            rotation: closeMouse.containsMouse ? 90 : 0
+            Behavior on rotation {
+                NumberAnimation {
+                    duration: Motion.durNormal
+                    easing.type: Motion.easeStandard
+                }
+            }
+            Behavior on color {
+                ColorAnimation { duration: Motion.durFast }
+            }
+        }
+
+        MouseArea {
+            id: closeMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: contentHeader.page.close()
+        }
+    }
+}

@@ -229,7 +229,8 @@ quickshell/.config/quickshell/
 │   ├── AudioVisualizer.qml # Live 4-band PipeWire audio spectrum visualizer
 │   ├── VerticalClock.qml   # HH over MM stacked vertical clock
 │   ├── ActionCluster.qml   # Notifications (Bell), Settings (Gear), and Power action buttons
-│   ├── SettingsDialog.qml  # Two-pane sidebar Settings modal dialog
+│   ├── SettingsDialog.qml  # Two-pane sidebar Settings modal dialog: tabs, pages, status line
+│   ├── settings/           # Its sidebar and header
 │   ├── AppearancePage.qml  # Modular Appearance settings page (base, accents, radii)
 │   ├── WallpaperPage.qml   # Wallpaper settings: state and calls to wallpaper.py, gallery grid
 │   ├── wallpaper/          # Its sections: active preview banner, gallery header, gallery card
@@ -256,7 +257,7 @@ color: Defaults.accentText                   // fixed
 The swatch lists in `appearance/AccentSection.qml` and `appearance/BaseSection.qml` are the exception: they are the choices offered to the user.
 
 ### Splitting a page into sections
-`DisplayPage.qml`, `WallpaperPage.qml`, `AudioPopover.qml` and `CreateWebAppDialog.qml` keep the state and actions; each file in `components/display/`, `components/wallpaper/`, `components/audio/` and `components/webappdialog/` is the layout of one section and gets its owner as a typed property. Where the owner needs something inside a section, such as moving focus to an input, the section offers a function (`focusName()`). Refer to it as `section.page.…`: `qmllint` only checks member names on the qualified form.
+`DisplayPage.qml`, `WallpaperPage.qml`, `AudioPopover.qml`, `CreateWebAppDialog.qml` and `SettingsDialog.qml` keep the state and actions; each file in `components/display/`, `components/wallpaper/`, `components/audio/`, `components/webappdialog/` and `components/settings/` is the layout of one section and gets its owner as a typed property. Where the owner needs something inside a section, such as moving focus to an input, the section offers a function (`focusName()`). Refer to it as `section.page.…`: `qmllint` only checks member names on the qualified form, and not inside list delegates (a `Repeater` item) unless the file declares `pragma ComponentBehavior: Bound`.
 ```qml
 Column {
     id: section
