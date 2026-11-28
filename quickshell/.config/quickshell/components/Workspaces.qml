@@ -126,6 +126,14 @@ Item {
                 }
             }
         }
+        // If niri restarts or the stream dies, reconnect; niri replays its state.
+        onExited: wsRestartTimer.start()
+    }
+
+    Timer {
+        id: wsRestartTimer
+        interval: 1000
+        onTriggered: wsStream.running = true
     }
 
     Process {

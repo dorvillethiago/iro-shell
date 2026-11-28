@@ -21,8 +21,8 @@ Singleton {
         imageSupported: true
         bodySupported: true
         bodyMarkupSupported: true
-        bodyHyperlinksSupported: true
-        bodyImagesSupported: true
+        bodyHyperlinksSupported: false
+        bodyImagesSupported: false
         persistenceSupported: true
 
         onNotification: (notif) => {
@@ -119,10 +119,25 @@ Singleton {
         return hh + ":" + mm;
     }
 
-    // Resolve application icon from icon name or path
+    // Notification text comes from any app (and, through browsers, any website), and rich
+    // text can fetch remote images. Only <b>, <i>, <u> and <br> stay markup.
+    function safeMarkup(text): string {
+        const escaped = part => part
+            .replace(/&(?!(?:amp|lt|gt|quot|apos|#[0-9]+|#x[0-9a-fA-F]+);)/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;");
+        return String(text ?? "")
+            .replace(/<\/?(?:a|img)(?=[\s\/>])[^>]*>/gi, "")
+            .split(/(<\/?[biu]>|<br\s*\/?>|\r?\n)/i)   // odd entries are the allowed breaks
+            .map((part, i) => i % 2 === 0 ? escaped(part) : (part.startsWith("<") ? part : "<br>"))
+            .join("");
+    }
+
+    // Resolve application icon from icon name or path. Web addresses are never loaded.
     function resolveIcon(iconName, imagePath): string {
         if (imagePath && imagePath.length > 0) {
-            return imagePath.startsWith("/") ? ("file://" + imagePath) : imagePath;
+            if (imagePath.startsWith("/")) return "file://" + imagePath;
+            if (/^(file|image):/i.test(imagePath)) return imagePath;
         }
         if (!iconName || iconName.length === 0) return "";
         if (iconName.startsWith("/")) return "file://" + iconName;

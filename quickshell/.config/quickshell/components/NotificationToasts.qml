@@ -248,6 +248,7 @@ PanelWindow {
 
                                 Text {
                                     text: toastWrapper.modelData.notif.appName || "Notification"
+                                    textFormat: Text.PlainText
                                     font.family: toastRoot.fontFamily
                                     font.pixelSize: 10
                                     font.bold: true
@@ -296,6 +297,7 @@ PanelWindow {
                         Text {
                             width: parent.width
                             text: toastWrapper.modelData.notif.summary || ""
+                            textFormat: Text.PlainText
                             font.family: toastRoot.fontFamily
                             font.pixelSize: 12
                             font.bold: true
@@ -309,7 +311,8 @@ PanelWindow {
                         Text {
                             visible: toastWrapper.modelData.notif.body && toastWrapper.modelData.notif.body.length > 0
                             width: parent.width
-                            text: toastWrapper.modelData.notif.body || ""
+                            textFormat: Text.StyledText
+                            text: Notifications.safeMarkup(toastWrapper.modelData.notif.body)
                             font.family: toastRoot.fontFamily
                             font.pixelSize: 11
                             color: toastRoot.colMuted
@@ -341,6 +344,7 @@ PanelWindow {
                                         id: actionLabel
                                         anchors.centerIn: parent
                                         text: parent.modelData.text
+                                        textFormat: Text.PlainText
                                         font.family: toastRoot.fontFamily
                                         font.pixelSize: 10
                                         font.bold: true

@@ -84,6 +84,7 @@ Item {
     }
 
     function submit(): void {
+        if (isExecuting) return;    // Enter again would kill the running add
         let name = appName.trim().toLowerCase().replace(/[^a-z0-9-]/g, "");
         let url = appUrl.trim();
 

@@ -64,8 +64,8 @@ Item {
 
     Process {
         id: actionProc
-        stdout: StdioCollector {
-            id: actionOut
+        stderr: StdioCollector {
+            id: actionErr
         }
         onExited: (code) => {
             webappsRoot.isExecuting = false;
@@ -73,9 +73,24 @@ Item {
             if (code === 0) {
                 webappsRoot.statusMessage = "Operation completed successfully";
             } else {
-                webappsRoot.statusMessage = "Operation finished with code " + code;
+                webappsRoot.statusMessage = "Error: " + (actionErr.text.trim().split("\n").pop() || "operation finished with code " + code);
             }
             statusClearTimer.restart();
+        }
+    }
+
+    // Separate from actionProc, so opening an app can't kill a running sync or removal.
+    Process {
+        id: openProc
+        stderr: StdioCollector {
+            id: openErr
+        }
+        onExited: (code) => {
+            if (code !== 0) {
+                webappsRoot.statusMessage = "Error: " + (openErr.text.trim().split("\n").pop() || "couldn't open the app (exit " + code + ")");
+                statusClearTimer.restart();
+            }
+            webappsRoot.refresh();
         }
     }
 
@@ -93,9 +108,8 @@ Item {
     }
 
     function openApp(name): void {
-        actionProc.command = [webappBin, "open", name];
-        actionProc.running = false;
-        actionProc.running = true;
+        openProc.command = [webappBin, "open", name];
+        openProc.running = true;
     }
 
     function syncAll(): void {

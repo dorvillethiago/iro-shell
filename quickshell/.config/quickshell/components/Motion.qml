@@ -17,15 +17,16 @@ Singleton {
         path: Quickshell.env("HOME") + "/.cache/theme/theme.json"
         watchChanges: true
         blockLoading: true
-        onFileChanged: {
-            themeFile.reload();
-            motion.reloadFromTheme();
-        }
+        onFileChanged: themeFile.reload()
+        onLoaded: motion.applyTheme()
     }
 
     function reloadFromTheme(): void {
+        themeFile.reload();
+    }
+
+    function applyTheme(): void {
         try {
-            themeFile.reload();
             const raw = themeFile.text();
             if (!raw) return;
             const data = JSON.parse(raw);
@@ -49,7 +50,7 @@ Singleton {
     }
 
     Component.onCompleted: {
-        reloadFromTheme();
+        applyTheme();
     }
 
     // -------------------------------------------------------------

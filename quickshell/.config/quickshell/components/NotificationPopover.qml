@@ -372,6 +372,7 @@ Item {
 
                                 Text {
                                     text: notifCard.modelData.appName || "System"
+                                    textFormat: Text.PlainText
                                     font.family: popoverCard.fontFamily
                                     font.pixelSize: 10
                                     font.bold: true
@@ -420,6 +421,7 @@ Item {
                         Text {
                             width: parent.width
                             text: notifCard.modelData.summary || ""
+                            textFormat: Text.PlainText
                             font.family: popoverCard.fontFamily
                             font.pixelSize: 12
                             font.bold: true
@@ -433,7 +435,8 @@ Item {
                         Text {
                             visible: notifCard.modelData.body && notifCard.modelData.body.length > 0
                             width: parent.width
-                            text: notifCard.modelData.body || ""
+                            textFormat: Text.StyledText
+                            text: Notifications.safeMarkup(notifCard.modelData.body)
                             font.family: popoverCard.fontFamily
                             font.pixelSize: 11
                             color: popoverCard.mutedColor
@@ -465,6 +468,7 @@ Item {
                                         id: actionLabel
                                         anchors.centerIn: parent
                                         text: parent.modelData.text
+                                        textFormat: Text.PlainText
                                         font.family: popoverCard.fontFamily
                                         font.pixelSize: 10
                                         font.bold: true

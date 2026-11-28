@@ -172,14 +172,22 @@ PanelWindow {
 
     signal themeReloadRequested()
 
+    property string applyError: ""
+
     Process {
         id: applyProc
-        onExited: {
+        stderr: StdioCollector {
+            id: applyErr
+        }
+        onExited: (code) => {
+            dialogRoot.applyError = code === 0 ? ""
+                : "Error: " + (applyErr.text.trim().split("\n").pop() || "theme update failed (exit " + code + ")");
             dialogRoot.themeReloadRequested();
         }
     }
 
     function runApply(args): void {
+        applyError = "";
         applyProc.command = ["python3", Quickshell.env("HOME") + "/dotfiles/theme/apply.py"].concat(args);
         applyProc.running = false;
         applyProc.running = true;
@@ -471,11 +479,16 @@ PanelWindow {
                             id: activeTabSubtitle
                             font.family: dialogRoot.fontFamily
                             font.pixelSize: 11
-                            color: dialogRoot.themeData.foreground_muted ?? "#888888"
+                            color: text.startsWith("Error") ? (dialogRoot.themeData.urgent ?? "#e06c75")
+                                                            : (dialogRoot.themeData.foreground_muted ?? "#888888")
+                            width: Math.min(implicitWidth, 440)
+                            elide: Text.ElideRight
                             text: {
                                 if (dialogRoot.currentTab === "appearance") {
+                                    if (dialogRoot.applyError !== "") return dialogRoot.applyError;
                                     return "Theme variant, dynamic accent, geometry & motion";
                                 } else if (dialogRoot.currentTab === "wallpaper") {
+                                    if (wallpaperPage && wallpaperPage.errorMessage !== "") return wallpaperPage.errorMessage;
                                     let count = wallpaperPage ? wallpaperPage.wallpapersList.length : 0;
                                     return count > 0 ? (count + " wallpapers available • Live swww wallpaper engine") : "Desktop wallpapers & dynamic palette extraction";
                                 } else if (dialogRoot.currentTab === "webapps") {

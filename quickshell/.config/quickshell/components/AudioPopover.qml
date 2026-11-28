@@ -537,6 +537,7 @@ Item {
                                         anchors.verticalCenter: parent.verticalCenter
                                         width: parent.width - 24
                                         text: sinkItem.modelData.description || sinkItem.modelData.name || "Output Device"
+                                        textFormat: Text.PlainText
                                         font.family: audioCard.fontFamily
                                         font.pixelSize: 11
                                         font.bold: sinkItem.isSelected
@@ -681,6 +682,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             width: parent.width - 24
                             text: audioCard.source?.description || "Microphone"
+                            textFormat: Text.PlainText
                             font.family: audioCard.fontFamily
                             font.pixelSize: 11
                             font.bold: true

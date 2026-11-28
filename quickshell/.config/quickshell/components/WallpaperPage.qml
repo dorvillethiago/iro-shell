@@ -35,6 +35,8 @@ Item {
     //   - No PersistentProperties → no stale data across modal re-openings.
     // -----------------------------------------------------------------------
     property string optimisticPath: ""
+    property string errorMessage: ""
+    property bool superseding: false
 
     readonly property string activePath: {
         if (optimisticPath !== "") return optimisticPath;
@@ -57,10 +59,8 @@ Item {
         path: Quickshell.env("HOME") + "/.cache/theme/wallpapers.json"
         watchChanges: true
         blockLoading: true
-        onFileChanged: {
-            wallpapersFile.reload();
-            wpPage.parseWallpapers();
-        }
+        onFileChanged: wallpapersFile.reload()
+        onLoaded: wpPage.parseWallpapers()
     }
 
     // Static FileView for live state (read on init / modal open)
@@ -100,6 +100,19 @@ Item {
     // Preserving the card delegates in place guarantees ZERO visual flickering and NO bouncing.
     Process {
         id: setProc
+        stderr: StdioCollector {
+            id: setErr
+        }
+        onExited: (code) => {
+            if (wpPage.superseding) {   // a newer pick killed this run
+                wpPage.superseding = false;
+                return;
+            }
+            if (code !== 0) {
+                wpPage.optimisticPath = "";
+                wpPage.errorMessage = "Error: " + (setErr.text.trim().split("\n").pop() || "couldn't switch wallpaper (exit " + code + ")");
+            }
+        }
     }
 
     // Subprocess execution for rescan / refresh
@@ -134,6 +147,8 @@ Item {
     function selectWallpaper(path): void {
         if (!path || path === wpPage.activePath) return;
         wpPage.optimisticPath = path;  // Instant optimistic UI update
+        wpPage.errorMessage = "";
+        wpPage.superseding = setProc.running;
         setProc.command = ["python3", Quickshell.env("HOME") + "/dotfiles/theme/wallpaper.py", "--set", path];
         setProc.running = false;
         setProc.running = true;

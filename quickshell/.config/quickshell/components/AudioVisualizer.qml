@@ -11,6 +11,7 @@ Item {
     property color barColor: root.themeData.accent ?? "#90d5ff"
     property var levels: [0.0, 0.0, 0.0, 0.0]
     property bool audioActive: false
+    property int restartDelay: 1000     // ms; doubles while the analyzer keeps failing
 
     // Completely hidden when nothing is playing
     opacity: audioActive ? 1.0 : 0.0
@@ -41,6 +42,7 @@ Item {
             onRead: line => {
                 let parts = line.trim().split(" ");
                 if (parts.length >= 4) {
+                    vizRoot.restartDelay = 1000;
                     let parsed = [];
                     let hasEnergy = false;
                     for (let i = 0; i < 4; i++) {
@@ -59,6 +61,20 @@ Item {
                 }
             }
         }
+        onExited: {
+            silenceTimer.stop();
+            vizRoot.audioActive = false;
+            vizRoot.levels = [0.0, 0.0, 0.0, 0.0];
+            spectrumRestartTimer.interval = vizRoot.restartDelay;
+            vizRoot.restartDelay = Math.min(vizRoot.restartDelay * 2, 30000);
+            spectrumRestartTimer.start();
+        }
+    }
+
+    // The analyzer exits if the audio server goes away, so start it again.
+    Timer {
+        id: spectrumRestartTimer
+        onTriggered: spectrumProc.running = true
     }
 
     Process {

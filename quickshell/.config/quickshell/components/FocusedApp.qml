@@ -190,6 +190,7 @@ Item {
                 anchors.centerIn: parent
                 width: Math.min(implicitWidth, 480)
                 text: appRoot.shownTitle
+                textFormat: Text.PlainText
                 color: appRoot.fgColor
                 font.family: appRoot.fontFamily
                 font.pixelSize: 12

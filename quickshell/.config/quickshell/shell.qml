@@ -17,6 +17,7 @@ ShellRoot {
             root.reloadTheme();
             root.reloadBackdrop();
         }
+        onLoaded: root.applyTheme()
     }
 
     // Reactive State Connection (watches ~/.cache/theme/state.json for wallpaper updates)
@@ -52,7 +53,7 @@ ShellRoot {
     IpcHandler {
         target: "motion"
 
-        function setSpeed(val): void {
+        function setSpeed(val: string): void {
             Motion.setSpeed(val);
         }
 
@@ -216,7 +217,7 @@ ShellRoot {
 
     Component.onCompleted: {
         Quickshell.watchFiles = true;
-        reloadTheme();
+        applyTheme();
         reloadBackdrop();
         // Touch Notifications singleton to initialize D-Bus server at startup
         let _ = Notifications.count;
@@ -257,9 +258,13 @@ ShellRoot {
         backdropEpoch = Date.now();
     }
 
+    // Reading is asynchronous: themeFile.onLoaded calls applyTheme() when it's done.
     function reloadTheme(): void {
+        themeFile.reload();
+    }
+
+    function applyTheme(): void {
         try {
-            themeFile.reload();
             const raw = themeFile.text();
             if (raw && raw.trim().length > 0) {
                 root.themeData = JSON.parse(raw);
