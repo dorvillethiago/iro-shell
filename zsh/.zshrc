@@ -66,3 +66,5 @@ export STARSHIP_CONFIG="${XDG_CACHE_HOME:-$HOME/.cache}/theme/starship.toml"
 if command -v starship >/dev/null 2>&1; then
     eval "$(starship init zsh)"
 fi
+
+[[ -f ~/.zshrc.local ]] && source ~/.zshrc.local
