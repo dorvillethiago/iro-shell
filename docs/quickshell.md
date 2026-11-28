@@ -219,6 +219,8 @@ quickshell/.config/quickshell/
 │   ├── ChassisCutout.qml   # OddEvenFill shape cutting the desktop viewport
 │   ├── KanjiLauncher.qml   # Top Kanji launcher button
 │   ├── Workspaces.qml      # Dynamic Niri workspace pills with morph animation
+│   ├── AudioPopover.qml    # Audio popover: Pipewire state and wpctl calls
+│   ├── audio/              # Its panels: volume, output devices, microphone
 │   ├── FocusedApp.qml      # Focused-app controller: data + focus-pull transition
 │   ├── AppTile.qml         # One icon + vertical name tile (icon normalization lives here)
 │   ├── Niri.qml            # Singleton: shared niri window/workspace state (one event stream)
@@ -252,7 +254,7 @@ color: Defaults.accentText                   // fixed
 The swatch lists in `appearance/AccentSection.qml` and `appearance/BaseSection.qml` are the exception: they are the choices offered to the user.
 
 ### Splitting a page into sections
-`DisplayPage.qml` and `WallpaperPage.qml` keep the state and actions; each file in `components/display/` and `components/wallpaper/` is the layout of one section and gets the page as a typed property. Refer to it as `section.page.…`: `qmllint` only checks member names on the qualified form.
+`DisplayPage.qml`, `WallpaperPage.qml` and `AudioPopover.qml` keep the state and actions; each file in `components/display/`, `components/wallpaper/` and `components/audio/` is the layout of one section and gets its owner as a typed property. Refer to it as `section.page.…`: `qmllint` only checks member names on the qualified form.
 ```qml
 Column {
     id: section
