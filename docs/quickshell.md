@@ -227,7 +227,8 @@ quickshell/.config/quickshell/
 │   ├── ActionCluster.qml   # Notifications (Bell), Settings (Gear), and Power action buttons
 │   ├── SettingsDialog.qml  # Two-pane sidebar Settings modal dialog
 │   ├── AppearancePage.qml  # Modular Appearance settings page (base, accents, radii)
-│   ├── WallpaperPage.qml   # Modular Wallpaper gallery & active preview page
+│   ├── WallpaperPage.qml   # Wallpaper settings: state and calls to wallpaper.py, gallery grid
+│   ├── wallpaper/          # Its sections: active preview banner, gallery header, gallery card
 │   ├── DisplayPage.qml     # Display settings: state, drafts and calls to the `display` command
 │   ├── display/            # Its sections: monitor cards, scale, layout offset, details
 │   ├── CalendarPopover.qml # Glassmorphic interactive calendar popover
@@ -251,7 +252,7 @@ color: Defaults.accentText                   // fixed
 The swatch lists in `appearance/AccentSection.qml` and `appearance/BaseSection.qml` are the exception: they are the choices offered to the user.
 
 ### Splitting a page into sections
-`DisplayPage.qml` keeps the state and actions; each file in `components/display/` is the layout of one section and gets the page as a typed property. Refer to it as `section.page.…`: `qmllint` only checks member names on the qualified form.
+`DisplayPage.qml` and `WallpaperPage.qml` keep the state and actions; each file in `components/display/` and `components/wallpaper/` is the layout of one section and gets the page as a typed property. Refer to it as `section.page.…`: `qmllint` only checks member names on the qualified form.
 ```qml
 Column {
     id: section
