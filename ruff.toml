@@ -1,0 +1,10 @@
+# Python lint (CI runs the version pinned in .github/workflows/ci.yml).
+# Rules aimed at real mistakes: pyflakes, the classic pycodestyle errors and bugbear.
+extend-include = [
+    "fastfetch/.local/bin/ff-banner",
+    "niri/.local/bin/display",
+    "webapps/.local/bin/webapp",
+]
+
+[lint]
+select = ["E4", "E7", "E9", "F", "B"]

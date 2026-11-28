@@ -31,7 +31,7 @@ Item {
     readonly property string appId: window?.app_id ?? ""
 
     // Touch DesktopEntries.applications so the lookup re-runs once entries finish loading.
-    readonly property var entry: (DesktopEntries.applications.values, appId ? DesktopEntries.heuristicLookup(appId) : null)
+    readonly property var entry: (DesktopEntries.applications.values, appId ? DesktopEntries.heuristicLookup(appId) : null) // qmllint disable comma
 
     property string shownTitle: ""
     property var shownId: null          // niri window id currently on screen

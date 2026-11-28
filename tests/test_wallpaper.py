@@ -1,5 +1,9 @@
 """Tests for theme/wallpaper.py default-wallpaper fallback."""
-import importlib.util, os, pathlib, tempfile, unittest
+import importlib.util
+import os
+import pathlib
+import tempfile
+import unittest
 from unittest import mock
 
 SCRIPT = pathlib.Path(__file__).resolve().parent.parent / "theme/wallpaper.py"
@@ -31,7 +35,8 @@ class WallpaperDefaultTests(unittest.TestCase):
         self.assertEqual(self.mod.get_active_wallpaper(), self.mod.DEFAULT_WALLPAPER)
 
     def test_user_wallpaper_preferred_over_default(self):
-        d = pathlib.Path(self.home, "Wallpapers"); d.mkdir()
+        d = pathlib.Path(self.home, "Wallpapers")
+        d.mkdir()
         (d / "mine.jpg").write_bytes(b"x")
         self.assertEqual(self.mod.get_active_wallpaper(), str(d / "mine.jpg"))
 
@@ -42,9 +47,12 @@ class WallpaperDefaultTests(unittest.TestCase):
 class WallpaperBinaryTests(unittest.TestCase):
     def _load_with_path(self, names):
         home = tempfile.mkdtemp(prefix="user name ")
-        bindir = pathlib.Path(home, "bin"); bindir.mkdir()
+        bindir = pathlib.Path(home, "bin")
+        bindir.mkdir()
         for n in names:
-            f = bindir / n; f.write_text("#!/bin/sh\n"); f.chmod(0o755)
+            f = bindir / n
+            f.write_text("#!/bin/sh\n")
+            f.chmod(0o755)
         with mock.patch.dict(os.environ, {"PATH": str(bindir)}):
             return load(home)
 
@@ -72,7 +80,8 @@ class AccentFallbackTests(unittest.TestCase):
     def test_unreadable_siblings_end_in_default_color(self):
         home = tempfile.mkdtemp(prefix="user name ")
         mod = load(home)
-        d = pathlib.Path(home, "Wallpapers"); d.mkdir()
+        d = pathlib.Path(home, "Wallpapers")
+        d.mkdir()
         for name in ("foo.png", "foo-2.png", "foo-3.png"):
             (d / name).write_bytes(b"junk")
         self.assertEqual(mod.extract_accent_color(str(d / "foo.png")), "#90d5ff")
@@ -88,7 +97,8 @@ class FfmpegOutputTests(unittest.TestCase):
 
     def run_with_ffmpeg(self, exit_code):
         """Calls get_thumbnail with an ffmpeg that writes its output file, then exits."""
-        bindir = pathlib.Path(self.home, "bin"); bindir.mkdir(exist_ok=True)
+        bindir = pathlib.Path(self.home, "bin")
+        bindir.mkdir(exist_ok=True)
         fake = bindir / "ffmpeg"
         fake.write_text(f'#!/bin/sh\nfor last; do :; done\nprintf data >"$last"\nexit {exit_code}\n')
         fake.chmod(0o755)

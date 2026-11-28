@@ -42,7 +42,6 @@ Item {
 
     // Hardware Audio Sinks list
     readonly property var availableSinks: {
-        let _ = Pipewire.nodes ? Pipewire.nodes.count : 0;
         let list = [];
         if (Pipewire.nodes && Pipewire.nodes.values) {
             for (let n of Pipewire.nodes.values) {

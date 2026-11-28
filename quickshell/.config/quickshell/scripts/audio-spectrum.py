@@ -6,7 +6,6 @@ Captures default monitor audio via PulseAudio emulation in PipeWire using GStrea
 Emits normalized 4-band frequency magnitudes [0.00 - 1.00] on stdout at ~25 FPS.
 """
 
-import os
 import signal
 import sys
 import time

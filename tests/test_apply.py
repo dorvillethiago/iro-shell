@@ -1,5 +1,10 @@
 """Tests for theme/apply.py state handling. Desktop commands are stubbed."""
-import json, os, pathlib, subprocess, tempfile, unittest
+import json
+import os
+import pathlib
+import subprocess
+import tempfile
+import unittest
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 APPLY = REPO / "theme/apply.py"

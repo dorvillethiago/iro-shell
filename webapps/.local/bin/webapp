@@ -310,7 +310,7 @@ def write_desktop(name: str, app: dict) -> None:
         "[Desktop Entry]",
         "Type=Application",
         f"Name={title}",
-        f"GenericName=Web App",
+        "GenericName=Web App",
         f"Comment={app['url']}",
         f"Exec={self_path()} open {name}",
         f"Icon={icon_for(name, app)}",
@@ -541,9 +541,9 @@ def main() -> None:
     o.add_argument("--new", action="store_true", help="always open a new window")
     o.set_defaults(func=cmd_open)
 
-    l = sub.add_parser("list", aliases=["ls"], help="list web apps")
-    l.add_argument("--json", action="store_true", help="machine-readable output (for QuickShell)")
-    l.set_defaults(func=cmd_list)
+    ls = sub.add_parser("list", aliases=["ls"], help="list web apps")
+    ls.add_argument("--json", action="store_true", help="machine-readable output (for QuickShell)")
+    ls.set_defaults(func=cmd_list)
 
     s = sub.add_parser("sync", help="regenerate launchers from the registry")
     s.add_argument("--no-icons", action="store_true", help="don't fetch missing icons")

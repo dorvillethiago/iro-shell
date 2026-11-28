@@ -1,5 +1,12 @@
 """Tests for niri/.local/bin/display (generic outputs, persists to local.kdl)."""
-import importlib.machinery, importlib.util, json, os, pathlib, subprocess, tempfile, unittest
+import importlib.machinery
+import importlib.util
+import json
+import os
+import pathlib
+import subprocess
+import tempfile
+import unittest
 from unittest import mock
 
 SCRIPT = pathlib.Path(__file__).resolve().parent.parent / "niri/.local/bin/display"
@@ -28,8 +35,10 @@ class DisplayTests(unittest.TestCase):
     def fake_niri(self):
         """Puts a stand-in `niri` first on PATH. It logs its arguments, reports outputs
         named GONE as missing, fails for BROKEN, and rejects configs containing INVALID."""
-        bindir = pathlib.Path(self.home, "bin"); bindir.mkdir(exist_ok=True)
-        self.calls = pathlib.Path(self.home, "niri.log"); self.calls.write_text("")
+        bindir = pathlib.Path(self.home, "bin")
+        bindir.mkdir(exist_ok=True)
+        self.calls = pathlib.Path(self.home, "niri.log")
+        self.calls.write_text("")
         fake = bindir / "niri"
         fake.write_text(f"""#!/bin/sh
 echo "$*" >>'{self.calls}'

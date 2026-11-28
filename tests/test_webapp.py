@@ -1,5 +1,13 @@
-"""Tests for webapps/.local/bin/webapp icon handling (no network)."""
-import importlib.machinery, importlib.util, os, pathlib, tempfile, unittest
+"""Tests for webapps/.local/bin/webapp (no network)."""
+import importlib.machinery
+import importlib.util
+import json
+import os
+import pathlib
+import subprocess
+import tempfile
+import time
+import unittest
 from unittest import mock
 
 SCRIPT = pathlib.Path(__file__).resolve().parent.parent / "webapps/.local/bin/webapp"
@@ -45,6 +53,133 @@ class IconTests(unittest.TestCase):
     def test_reinstalling_from_the_stored_icon(self):
         self.mod.install_icon("demo", "https://a.example", str(self.old))
         self.assertEqual(self.old.read_bytes(), PNG)
+
+
+class CommandTests(unittest.TestCase):
+    """Runs the real CLI in a temp HOME. The browser and niri are stand-ins; nothing is fetched."""
+
+    def setUp(self):
+        self.home = pathlib.Path(tempfile.mkdtemp(prefix="user name "))
+        self.data = self.home / ".local/share/webapps"
+        self.apps = self.home / ".local/share/applications"
+        self.defaults = self.home / ".config/webapps/defaults.json"
+        self.defaults.parent.mkdir(parents=True)
+        self.defaults.write_text(json.dumps({"apps": {"chat": {"title": "Chat", "url": "https://chat.example.com"}}}))
+        bindir = self.home / "bin"
+        bindir.mkdir()
+        self.log = self.home / "calls.log"
+        for name, body in (("browser", f"""echo "browser $*" >>'{self.log}'"""),
+                           ("niri", f"""case "$*" in
+  "msg --json windows") cat "$HOME/windows.json" 2>/dev/null || echo '[]' ;;
+  *) echo "niri $*" >>'{self.log}' ;;
+esac""")):
+            f = bindir / name
+            f.write_text(f"#!/bin/sh\n{body}\n")
+            f.chmod(0o755)
+        self.env = {"HOME": str(self.home), "PATH": f"{bindir}:/usr/bin:/bin", "NIRI_SOCKET": "fake",
+                    "WEBAPP_BROWSER": str(bindir / "browser"), "PYTHONDONTWRITEBYTECODE": "1"}
+
+    def webapp(self, *args, status=0):
+        res = subprocess.run(["python3", str(SCRIPT), *args], env=self.env, capture_output=True, text=True)
+        self.assertEqual(res.returncode, status, f"{args}: {res.stdout}{res.stderr}")
+        return res
+
+    def listed(self):
+        return {row["name"]: row for row in json.loads(self.webapp("list", "--json").stdout)}
+
+    def desktop(self, name):
+        return self.apps / f"webapp-{name}.desktop"
+
+    def calls(self, expect):
+        """The log, waiting briefly: `open` starts the browser without waiting for it."""
+        for _ in range(50):
+            text = self.log.read_text() if self.log.exists() else ""
+            if expect in text:
+                break
+            time.sleep(0.1)
+        return text
+
+    def test_add_creates_entry_and_registry(self):
+        self.webapp("add", "Mail", "mail.example.com/inbox", "--no-icon", "--title", "My Mail")
+        entry = self.desktop("mail").read_text()
+        self.assertIn("Name=My Mail\n", entry)
+        self.assertIn("Comment=https://mail.example.com/inbox\n", entry)
+        self.assertIn("StartupWMClass=chrome-mail.example.com__inbox-Default\n", entry)
+        self.assertIn(" open mail\n", entry)
+        self.assertEqual(self.listed()["mail"]["source"], "user")
+
+    def test_add_rejects_bad_input(self):
+        for name, url in (("bad name", "example.com"), ("ok", "ftp://example.com"), ("ok", "nodomain")):
+            self.webapp("add", name, url, "--no-icon", status=1)
+        self.assertEqual(list(self.listed()), ["chat"])
+
+    def test_replacing_needs_force(self):
+        self.webapp("add", "mail", "a.example.com", "--no-icon")
+        self.webapp("add", "mail", "b.example.com", "--no-icon", status=1)
+        self.assertEqual(self.listed()["mail"]["url"], "https://a.example.com")
+        self.webapp("add", "mail", "b.example.com", "--no-icon", "--force")
+        self.assertEqual(self.listed()["mail"]["url"], "https://b.example.com")
+
+    def test_remove_user_app(self):
+        self.webapp("add", "mail", "a.example.com", "--no-icon")
+        self.webapp("remove", "mail")
+        self.assertNotIn("mail", self.listed())
+        self.assertFalse(self.desktop("mail").exists())
+        self.webapp("remove", "mail", status=1)
+
+    def test_removing_a_default_leaves_tracked_file_alone(self):
+        before = self.defaults.read_text()
+        self.webapp("remove", "chat")
+        self.assertEqual(self.defaults.read_text(), before)
+        self.assertEqual(self.listed(), {})
+        self.webapp("sync", "--no-icons")  # must not bring it back
+        self.assertFalse(self.desktop("chat").exists())
+
+    def test_purge_deletes_isolated_profile(self):
+        self.webapp("add", "work", "a.example.com", "--no-icon", "--isolated")
+        profile = self.data / "profiles/work"
+        profile.mkdir(parents=True)
+        self.webapp("remove", "work", "--purge")
+        self.assertFalse(profile.exists())
+
+    def test_purge_keeps_shared_profile_while_in_use(self):
+        self.webapp("add", "mail", "a.example.com", "--no-icon")
+        shared = self.data / "profiles/shared"
+        shared.mkdir(parents=True)
+        self.webapp("remove", "mail", "--purge")
+        self.assertTrue(shared.exists())  # the default "chat" app still uses it
+        self.webapp("remove", "chat", "--purge")
+        self.assertFalse(shared.exists())
+
+    def test_sync_adds_defaults_and_drops_stale_entries(self):
+        self.apps.mkdir(parents=True)
+        self.desktop("gone").write_text("[Desktop Entry]\n")
+        other = self.apps / "unrelated.desktop"
+        other.write_text("[Desktop Entry]\n")
+        self.webapp("sync", "--no-icons")
+        self.assertTrue(self.desktop("chat").exists())
+        self.assertFalse(self.desktop("gone").exists())
+        self.assertTrue(other.exists())
+
+    def test_open_starts_browser_with_the_app(self):
+        self.webapp("open", "chat")
+        call = self.calls("browser ")
+        self.assertIn("--app=https://chat.example.com", call)
+        self.assertIn(f"--user-data-dir={self.data}/profiles/shared", call)
+        self.assertTrue(self.desktop("chat").exists())  # created if it was missing
+
+    def test_open_focuses_a_running_window(self):
+        (self.home / "windows.json").write_text(json.dumps([{"id": 42, "app_id": "chrome-chat.example.com__-Default"}]))
+        self.assertTrue(self.listed()["chat"]["running"])
+        self.webapp("open", "chat")
+        self.assertEqual(self.calls("focus-window").strip(), "niri msg action focus-window --id 42")
+
+    def test_invalid_registry_is_reported_and_kept(self):
+        self.data.mkdir(parents=True)
+        (self.data / "apps.json").write_text("{broken")
+        res = self.webapp("add", "mail", "a.example.com", "--no-icon", status=1)
+        self.assertIn("invalid JSON", res.stderr)
+        self.assertEqual((self.data / "apps.json").read_text(), "{broken")
 
 
 if __name__ == "__main__":

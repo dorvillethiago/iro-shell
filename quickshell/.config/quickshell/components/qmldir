@@ -23,8 +23,5 @@ AudioPopover 1.0 AudioPopover.qml
 NotificationToasts 1.0 NotificationToasts.qml
 singleton Notifications 1.0 Notifications.qml
 AppLauncher 1.0 launcher/AppLauncher.qml
-TrayContextMenu 1.0 TrayContextMenu.qml
-TrayList 1.0 TrayList.qml
-TrayPopover 1.0 TrayPopover.qml
 MediaPlayer 1.0 MediaPlayer.qml
 DisplayPage 1.0 DisplayPage.qml

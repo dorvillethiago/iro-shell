@@ -243,29 +243,25 @@ def extract_accent_color(path: str) -> str:
     if raw is None:
         return "#90d5ff"
 
-    import colorsys
-    from collections import defaultdict
-    import math
-
     clusters = defaultdict(list)
     for i in range(0, len(raw), 3):
         r, g, b = raw[i], raw[i + 1], raw[i + 2]
         rf, gf, bf = r / 255.0, g / 255.0, b / 255.0
-        h, l, s = colorsys.rgb_to_hls(rf, gf, bf)
+        h, lightness, s = colorsys.rgb_to_hls(rf, gf, bf)
         _, _, v = colorsys.rgb_to_hsv(rf, gf, bf)
 
         # Exclude extreme shadow noise (<0.12) and blown-out highlights (>0.95 with low saturation)
-        if v < 0.12 or (l > 0.95 and s < 0.12):
+        if v < 0.12 or (lightness > 0.95 and s < 0.12):
             continue
 
         h_bin = round(h * 36) % 36
-        clusters[h_bin].append((r, g, b, h, l, s))
+        clusters[h_bin].append((r, g, b, h, lightness, s))
 
     if not clusters:
         return "#90d5ff"
 
     scored = []
-    for h_bin, items in clusters.items():
+    for items in clusters.values():
         count = len(items)
         avg_r = sum(x[0] for x in items) / count
         avg_g = sum(x[1] for x in items) / count

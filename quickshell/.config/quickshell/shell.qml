@@ -405,7 +405,7 @@ ShellRoot {
                 anchors.fill: parent
                 opacity: 0.0
 
-                NumberAnimation on opacity {
+                NumberAnimation on opacity { // qmllint disable duplicate-property-binding
                     from: 0.0
                     to: 1.0
                     duration: Motion.durShellFade

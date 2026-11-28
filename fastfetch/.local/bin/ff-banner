@@ -4,7 +4,8 @@ ff-banner: Dynamically generates a 2-line micro-block ASCII banner from $USER.
 Used by fastfetch's 'command' module.
 Pass --line 1 or --line 2 to get the top or bottom row.
 """
-import os, sys
+import os
+import sys
 
 MICRO = {
     'A': ('▄▀█', '█▀█'), 'B': ('█▀▄', '█▄▀'), 'C': ('█▀▀', '█▄▄'),

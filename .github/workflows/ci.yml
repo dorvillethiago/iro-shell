@@ -7,24 +7,36 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: shellcheck
         run: |
           docker run --rm -v "$PWD:/mnt" -w /mnt koalaman/shellcheck:stable -x -S warning \
             bootstrap.sh install.sh lib/*.sh lib/steps/*.sh iros/.local/bin/iros tests/*.sh
+      - name: ruff
+        run: pipx run ruff==0.17.4 check
 
   unit:
     runs-on: ubuntu-latest
     container: registry.fedoraproject.org/fedora:latest
     steps:
       - run: dnf install -y -q git tar stow python3 zsh unzip
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: git config --system --add safe.directory '*'   # tests use temp HOMEs, so --global wouldn't be seen
       - run: bash tests/run.sh
+
+  qml:
+    runs-on: ubuntu-latest
+    container: registry.fedoraproject.org/fedora:latest
+    steps:
+      - run: dnf install -y -q dnf5-plugins findutils git tar qt6-qtdeclarative-devel
+      - run: dnf copr enable -y lionheartp/Hyprland && dnf install -y -q quickshell
+      - uses: actions/checkout@v7
+      - name: qmllint
+        run: bash tests/lint_qml.sh
 
   fedora:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: real install in a fresh Fedora container
         run: tests/container.sh

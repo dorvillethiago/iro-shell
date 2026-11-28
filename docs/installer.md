@@ -80,11 +80,13 @@ Files written at runtime inside stowed (folded) directories are gitignored, so `
 ```bash
 bash tests/run.sh          # all unit/integration tests (stubs, temp $HOME with a space in it)
 tests/container.sh         # real install in a fresh Fedora container (podman or docker)
+ruff check                 # Python lint (rules in ruff.toml)
+bash tests/lint_qml.sh     # QML lint; needs qt6-qtdeclarative-devel and quickshell
 ```
 
 `tests/stubs/` fakes `sudo dnf rpm fc-list fc-cache chsh curl getent`, logging calls to `$STUB_LOG`. Knobs: `STUB_RPM_INSTALLED` (file of installed package names), `STUB_COPR_ENABLED`, `STUB_DNF_EXIT`, `STUB_FONTS`, `STUB_CURL_FILE` / `STUB_CURL_EXIT`, `STUB_LOGIN_SHELL`. `lib/common.sh` also reads `DOTS_OS_RELEASE`, `DOTS_OSTREE_MARKER`, `DOTS_EUID` and `DOTS_TTY` so tests can fake the system.
 
-CI (`.github/workflows/ci.yml`): shellcheck (`-S warning`), the test suite in a Fedora container, and `tests/container.sh`.
+CI (`.github/workflows/ci.yml`): shellcheck (`-S warning`) and ruff, the test suite in a Fedora container, qmllint (zero warnings; the script lists the categories that are off), and `tests/container.sh`.
 
 ## Package sources
 

@@ -1,5 +1,9 @@
 """Tests for lib/fileio.py."""
-import os, pathlib, sys, tempfile, unittest
+import os
+import pathlib
+import sys
+import tempfile
+import unittest
 from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "lib"))
