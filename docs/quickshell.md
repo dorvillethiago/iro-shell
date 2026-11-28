@@ -228,6 +228,8 @@ quickshell/.config/quickshell/
 │   ├── SettingsDialog.qml  # Two-pane sidebar Settings modal dialog
 │   ├── AppearancePage.qml  # Modular Appearance settings page (base, accents, radii)
 │   ├── WallpaperPage.qml   # Modular Wallpaper gallery & active preview page
+│   ├── DisplayPage.qml     # Display settings: state, drafts and calls to the `display` command
+│   ├── display/            # Its sections: monitor cards, scale, layout offset, details
 │   ├── CalendarPopover.qml # Glassmorphic interactive calendar popover
 │   ├── PowerPopover.qml    # Session and power control popover
 │   ├── SidebarPopovers.qml # Popover manager with mutual exclusion and blur
@@ -247,6 +249,17 @@ color: themeData.accent ?? Defaults.accent   // themed
 color: Defaults.accentText                   // fixed
 ```
 The swatch lists in `appearance/AccentSection.qml` and `appearance/BaseSection.qml` are the exception: they are the choices offered to the user.
+
+### Splitting a page into sections
+`DisplayPage.qml` keeps the state and actions; each file in `components/display/` is the layout of one section and gets the page as a typed property. Refer to it as `section.page.…`: `qmllint` only checks member names on the qualified form.
+```qml
+Column {
+    id: section
+    required property DisplayPage page
+    Text { color: section.page.fgColor }
+}
+```
+The page instantiates it with `ScaleSection { page: displayRoot } // qmllint disable incompatible-type` (a `qmllint` false positive).
 
 ### 6.1 Audio Visualizer Architecture
 Rather than requiring heavyweight C++ plugins or unmaintained external packages, the audio visualizer utilizes GStreamer with PipeWire's default monitor audio sink:

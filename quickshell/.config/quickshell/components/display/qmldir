@@ -1,0 +1,4 @@
+MonitorSelector 1.0 MonitorSelector.qml
+ScaleSection 1.0 ScaleSection.qml
+OffsetSection 1.0 OffsetSection.qml
+DisplayInfoCard 1.0 DisplayInfoCard.qml
