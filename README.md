@@ -133,3 +133,9 @@ stow -D --target="$HOME" <package-name>
 | **`Super + Q`** | Close current window |
 | **`Super + O`** | Toggle Workspace Overview |
 | **`Super + Shift + /`** | Show Niri Hotkey Cheat Sheet |
+
+---
+
+## 📄 License
+
+[MIT](LICENSE), with one exception: [`niri/.config/niri/config.kdl`](niri/.config/niri/config.kdl) is adapted from [niri](https://github.com/niri-wm/niri)'s default configuration and stays under [GPL-3.0-or-later](LICENSES/GPL-3.0-or-later.txt).
