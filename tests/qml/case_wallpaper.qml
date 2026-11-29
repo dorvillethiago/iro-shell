@@ -19,7 +19,51 @@ ShellRoot {
     property var cases: ({
         "shows the gallery": function* () {
             yield () => page.wallpapersList.length === 4;
-            t.eq(page.activeItem.name, "red");
+            t.eq(page.activePath, root.dir + "red.png");
+        },
+        "only the active wallpaper is marked": function* () {
+            const marked = t.find(page, i => t.isType(i, "WallpaperCard") && i.isSelected).map(c => c.modelData.name);
+            t.eq(marked, ["red"]);
+        },
+        "videos say they are a still frame, images say nothing": function* () {
+            const said = t.find(page, i => t.isType(i, "WallpaperCard") && t.find(i, x => x.text === "Still frame").length > 0);
+            t.eq(said.map(c => c.modelData.name), []);
+            page.wallpapersList = page.wallpapersList.map(w => w.name === "blue" ? Object.assign({}, w, { type: "video" }) : w);
+            yield 60;
+            const now = t.find(page, i => t.isType(i, "WallpaperCard") && t.find(i, x => x.text === "Still frame").length > 0);
+            t.eq(now.map(c => c.modelData.name), ["blue"]);
+        },
+        "the header buttons open the folder and rescan": function* () {
+            t.clickText(page, "Open folder");
+            yield () => t.calls("nautilus").length === 1;
+            t.clickText(page, "Rescan");
+            yield () => t.calls("python3").some(c => c.endsWith("wallpaper.py --list"));
+        },
+        "the page opens scrolled to the active wallpaper": function* () {
+            const few = page.wallpapersList;
+            const many = Array.from({ length: 40 }, (_, i) => Object.assign({}, few[0], { name: "n" + i, filename: "n" + i + ".png", path: "/w/n" + i + ".png" }));
+            const view = t.find(page, i => t.isType(i, "QQuickFlickable"))[0];
+            for (const [n, what] of [[0, "first"], [21, "middle"], [39, "last"]]) {
+                page.wallpapersList = many;
+                page.optimisticPath = "/w/n" + n + ".png";
+                page.showActive();
+                yield 80;
+                const card = t.find(page, i => t.isType(i, "WallpaperCard") && i.isSelected)[0];
+                const y = card.mapToItem(view, 0, 0).y;
+                t.ok(y >= 0 && y + card.height <= view.height, what + " card is at " + y + " of " + view.height);
+            }
+            // Reopening reloads the list from disk, so a long one has to be there.
+            const save = list => t.run("sh", "-c", 'printf %s "$1" > $HOME/.cache/theme/w && mv $HOME/.cache/theme/w $HOME/.cache/theme/wallpapers.json', "sh", JSON.stringify({ wallpapers: list }));
+            save(many);
+            yield 300;
+            page.visible = false;
+            view.contentY = 0;
+            page.visible = true;
+            yield 200;
+            t.ok(view.contentY > 500, "reopened at " + view.contentY);
+            page.optimisticPath = "";
+            save(few);
+            yield () => page.wallpapersList.length === 4;
         },
         "clicking a card switches to it": function* () {
             t.clickText(page, "blue");
@@ -36,6 +80,17 @@ ShellRoot {
             page.selectWallpaper(page.activePath);
             yield 200;
             t.eq(t.calls("python3").length, after);
+        },
+        "picking a wallpaper doesn't move the gallery": function* () {
+            const view = t.find(page, i => t.isType(i, "QQuickFlickable"))[0];
+            page.height = 260;
+            yield 60;
+            view.contentY = 40;
+            t.ok(page.activePath !== root.dir + "blue.png");
+            page.selectWallpaper(root.dir + "blue.png");
+            yield 100;
+            t.eq(view.contentY, 40);
+            page.height = 560;
         },
         "a failed switch shows why and clears the selection": function* () {
             page.selectWallpaper(root.dir + "fail.png");

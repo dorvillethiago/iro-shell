@@ -233,7 +233,7 @@ quickshell/.config/quickshell/
 │   ├── settings/           # Its sidebar and header
 │   ├── AppearancePage.qml  # Modular Appearance settings page (base, accents, radii)
 │   ├── WallpaperPage.qml   # Wallpaper settings: state and calls to wallpaper.py, gallery grid
-│   ├── wallpaper/          # Its sections: active preview banner, gallery header, gallery card
+│   ├── wallpaper/          # Its gallery card
 │   ├── WebAppsPage.qml     # Web app settings: state and calls to `webapp`
 │   ├── webapps/            # Its card
 │   ├── DisplayPage.qml     # Display settings: state, drafts and calls to the `display` command
@@ -343,7 +343,7 @@ The wallpaper subsystem manages animated and image backgrounds on Wayland withou
 - **Frontend UI (`components/GeneralPage.qml` & `WallpaperPage.qml`):**
   - **Auto-Accent Toggle Card (`GeneralPage.qml`):** Dedicated toggle card with `󰸉` icon, title, description, and an iOS/macOS-style sliding toggle switch animated with `Motion.easeSpring`.
   - **Mode Indicator Badge:** Header displays `AUTO (WALLPAPER)` in the active accent color when enabled or `MANUAL` when disabled.
-  - **Hero Preview Banner (`WallpaperPage.qml`):** Widescreen preview card showing the active wallpaper with type indicators (`VIDEO • MP4`, `IMAGE • PNG`), live status badge, and a top-right `󰸉 AUTO ACCENT` status pill when auto-accent mode is active.
+  - **Gallery (`WallpaperPage.qml`):** Two columns of previews; the active one has an accent outline and a check, and the page opens scrolled to it. Videos are marked "Still frame", since the daemon only draws images.
   - **Responsive Gallery Grid:** Scrollable card grid with thumbnail previews, format badges, accent selection ring, and click-to-apply.
   - **Folder Integration:** One-click launcher to open `~/Wallpapers` in Nautilus.
 

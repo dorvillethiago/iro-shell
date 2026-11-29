@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Effects
 import ".."
+import "../settings"
 
 // One gallery thumbnail: selection badge, name and click to apply.
 // State and actions stay in WallpaperPage; this is its layout.
@@ -9,7 +10,6 @@ Item {
 
     required property WallpaperPage page
     required property var modelData
-    height: 90
 
     readonly property bool isSelected: {
         const cur = wpCard.page.activePath;
@@ -48,12 +48,12 @@ Item {
     Image {
         id: cardThumb
         anchors.fill: parent
-        source: modelData.thumb ? ("file://" + modelData.thumb) : ""
+        source: wpCard.modelData.thumb ? ("file://" + wpCard.modelData.thumb) : ""
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         smooth: true
-        sourceSize.width: 320
-        sourceSize.height: 180
+        sourceSize.width: 540
+        sourceSize.height: 304
 
         layer.enabled: true
         layer.effect: MultiEffect {
@@ -69,7 +69,7 @@ Item {
         anchors.bottom: parent.bottom
         anchors.left: parent.left
         anchors.right: parent.right
-        height: 38
+        height: 46
         bottomLeftRadius: wpCard.page.cardRadius
         bottomRightRadius: wpCard.page.cardRadius
         gradient: Gradient {
@@ -85,31 +85,18 @@ Item {
         }
     }
 
-    // Top-Right Format Badge
+    // The wallpaper daemon draws images only, so a video shows as one frame.
     Rectangle {
         anchors.top: parent.top
         anchors.right: parent.right
-        anchors.margins: 6
-        height: 16
-        width: cardBadgeText.implicitWidth + 8
-        radius: wpCard.page.badgeRadius
+        anchors.margins: 8
+        visible: wpCard.modelData.type === "video"
+        height: 18
+        width: stillText.implicitWidth + 12
+        radius: wpCard.page.themeRadius === 0 ? 0 : 5
         color: Qt.rgba(0, 0, 0, 0.65)
-        border.color: Qt.rgba(255, 255, 255, 0.15)
-        border.width: 1
 
-        Behavior on radius {
-            NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
-        }
-
-        Text {
-            id: cardBadgeText
-            anchors.centerIn: parent
-            text: (modelData.type === "video" ? "󰕧 " : "󰋩 ") + modelData.format
-            font.family: wpCard.page.fontFamily
-            font.pixelSize: 8
-            font.bold: true
-            color: Defaults.white
-        }
+        Label { id: stillText; theme: wpCard.page.themeData; role: "badge"; text: "Still frame"; color: Defaults.white; anchors.centerIn: parent }
     }
 
     // Top-Left Active Checkmark Badge with smooth spring animation
@@ -118,9 +105,9 @@ Item {
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.margins: 6
-        width: 18
-        height: 18
-        radius: wpCard.page.themeRadius === 0 ? 0 : 9
+        width: 20
+        height: 20
+        radius: wpCard.page.themeRadius === 0 ? 0 : 10
         color: wpCard.page.themeData.accent ?? Defaults.accent
         opacity: wpCard.isSelected ? 1.0 : 0.0
         scale: wpCard.isSelected ? 1.0 : 0.6
@@ -140,31 +127,27 @@ Item {
             }
         }
 
-        Text {
+        Label {
+            theme: wpCard.page.themeData
+            role: "badge"
             anchors.centerIn: parent
             text: "✓"
-            font.pixelSize: 10
-            font.bold: true
             color: Defaults.accentText
         }
     }
 
-    // Bottom Title
-    Text {
+    Label {
+        theme: wpCard.page.themeData
         anchors.bottom: parent.bottom
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.margins: 8
-        text: modelData.name
-        font.family: wpCard.page.fontFamily
-        font.pixelSize: 11
+        anchors.margins: 10
+        text: wpCard.modelData.name
+        textFormat: Text.PlainText
         font.bold: wpCard.isSelected
         color: wpCard.isSelected ? (wpCard.page.themeData.accent ?? Defaults.accent) : Defaults.white
-        elide: Text.ElideRight
 
-        Behavior on color {
-            ColorAnimation { duration: Motion.durFast }
-        }
+        Behavior on color { ColorAnimation { duration: Motion.durFast } }
     }
 
     // Dedicated Border Overlay (Rendered ON TOP of image and gradients)

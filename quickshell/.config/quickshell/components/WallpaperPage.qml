@@ -18,12 +18,8 @@ Item {
     // Dynamic Theme Geometry & Radius Tokens
     // -------------------------------------------------------------
     readonly property int themeRadius: wpPage.themeData.border_radius ?? 16
-    // Hero preview banner radius: smoothly scales with theme border_radius
-    readonly property int heroRadius: themeRadius === 0 ? 0 : Math.max(4, Math.round(themeRadius * 0.85))
     // Gallery card radius: smoothly scales with theme border_radius
     readonly property int cardRadius: themeRadius === 0 ? 0 : Math.max(4, Math.round(themeRadius * 0.70))
-    // Small pill / button radius
-    readonly property int badgeRadius: themeRadius === 0 ? 0 : Math.min(8, Math.round(themeRadius * 0.50))
 
     property var wallpapersList: []
 
@@ -67,17 +63,6 @@ Item {
         onLoaded: wpPage.parseWallpapers()
     }
 
-    // Static FileView for live state (read on init / modal open)
-    FileView {
-        id: stateFile
-        path: Quickshell.env("HOME") + "/.cache/theme/state.json"
-        watchChanges: true
-        blockLoading: true
-        onFileChanged: {
-            stateFile.reload();
-        }
-    }
-
     function parseWallpapers(): void {
         try {
             const data = JSON.parse(wallpapersFile.text());
@@ -85,17 +70,6 @@ Item {
                 wpPage.wallpapersList = data.wallpapers;
             }
         } catch (e) {}
-    }
-
-    // Currently active wallpaper item metadata
-    readonly property var activeItem: {
-        const cur = wpPage.activePath;
-        const curBase = cur.split("/").pop();
-        for (let i = 0; i < wallpapersList.length; i++) {
-            if (wallpapersList[i].path === cur) return wallpapersList[i];
-            if (wallpapersList[i].filename === curBase) return wallpapersList[i];
-        }
-        return wallpapersList.length > 0 ? wallpapersList[0] : null;
     }
 
     // Subprocess execution for live wallpaper switching
@@ -177,57 +151,50 @@ Item {
             if (wpPage.wallpapersList.length === 0) {
                 refresh();
             }
+            Qt.callLater(showActive);   // once the gallery is laid out
         }
     }
 
-    // -------------------------------------------------------------
-    // 1. Hero Preview Banner (Current Active Wallpaper)
-    // -------------------------------------------------------------
-    ActiveWallpaperBanner {
-        id: heroBanner
-        page: wpPage // qmllint disable incompatible-type
-        anchors.top: parent.top
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.leftMargin: 2
-        anchors.rightMargin: 2
+    // Brings the active wallpaper into view, in the middle where there's room.
+    function showActive(): void {
+        const file = activePath.split("/").pop();
+        const i = wallpapersList.findIndex(w => w.path === activePath || w.filename === file);
+        const row = galleryFlow.cardHeight + galleryFlow.spacing;
+        const top = Math.floor(Math.max(0, i) / galleryFlow.columns) * row;
+        const all = Math.ceil(wallpapersList.length / galleryFlow.columns) * row - galleryFlow.spacing;
+        galleryFlickable.contentY = Math.max(0, Math.min(top - (galleryFlickable.height - row) / 2, all - galleryFlickable.height));
     }
 
-    // -------------------------------------------------------------
-    // 2. Section Header: Standardized Section Label & In-Content Actions
-    // -------------------------------------------------------------
-    GalleryHeader {
-        id: sectionHeader
-        page: wpPage // qmllint disable incompatible-type
-        anchors.top: heroBanner.bottom
-        anchors.topMargin: 12
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.leftMargin: 2
-        anchors.rightMargin: 2
+    SettingsSection {
+        id: header
+        theme: wpPage.themeData
+        title: "Gallery"
+        description: "Images and videos from ~/Wallpapers"
+        action: Row {
+            spacing: 8
+            SettingsButton { theme: wpPage.themeData; icon: "󰉋"; text: "Open folder"; onClicked: wpPage.openFolder() }
+            SettingsButton { theme: wpPage.themeData; icon: "󰑐"; text: wpPage.isRefreshing ? "Scanning" : "Rescan"; onClicked: wpPage.refresh() }
+        }
     }
 
-    // -------------------------------------------------------------
-    // 3. Scrollable Wallpaper Gallery Grid (Dynamic Vertical Space)
-    // -------------------------------------------------------------
     Flickable {
         id: galleryFlickable
-        anchors.top: sectionHeader.bottom
+        anchors.top: header.bottom
         anchors.topMargin: 10
-        anchors.bottom: footerHint.top
-        anchors.bottomMargin: 10
+        anchors.bottom: parent.bottom
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.leftMargin: 2
-        anchors.rightMargin: 2
         flickableDirection: Flickable.VerticalFlick
         contentWidth: width
-        contentHeight: galleryFlow.implicitHeight + 10
+        contentHeight: galleryFlow.implicitHeight
         clip: true
         boundsBehavior: Flickable.StopAtBounds
 
         Flow {
             id: galleryFlow
+            readonly property int columns: 2
+            readonly property int cardWidth: Math.floor((width - spacing * (columns - 1)) / columns)
+            readonly property int cardHeight: Math.round(cardWidth * 9 / 16)
             width: parent.width
             spacing: 10
 
@@ -235,15 +202,14 @@ Item {
                 model: wpPage.wallpapersList
 
                 WallpaperCard {
-                    id: wpCard
                     page: wpPage // qmllint disable incompatible-type
-                    width: Math.max(100, Math.floor((galleryFlow.width - 20) / 3))
+                    width: galleryFlow.cardWidth
+                    height: galleryFlow.cardHeight
                 }
             }
-            }
         }
+    }
 
-    // Subtle Scroll Indicator Pill (Visible when wallpapers list overflows)
     ScrollPill {
         anchors.right: parent.right
         anchors.rightMargin: -12   // in the dialog's gutter
@@ -251,34 +217,12 @@ Item {
         theme: wpPage.themeData
     }
 
-    // -------------------------------------------------------------
-    // 4. Subtle Helpful Footer Hint
-    // -------------------------------------------------------------
-    Row {
-        id: footerHint
-        anchors.bottom: parent.bottom
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.leftMargin: 2
-        anchors.rightMargin: 2
-        height: 16
+    Column {
+        anchors.centerIn: parent
         spacing: 6
-        opacity: 0.65
+        visible: wpPage.wallpapersList.length === 0 && !wpPage.isRefreshing
 
-        Text {
-            text: "󰋼"
-            font.family: wpPage.fontFamily
-            font.pixelSize: 11
-            color: wpPage.themeData.foreground_muted ?? Defaults.foregroundMuted
-            anchors.verticalCenter: parent.verticalCenter
-        }
-
-        Text {
-            text: "Drop videos (.mp4, .webm) or images (.png, .webp, .jpg) into ~/Wallpapers"
-            font.family: wpPage.fontFamily
-            font.pixelSize: 10
-            color: wpPage.themeData.foreground_muted ?? Defaults.foregroundMuted
-            anchors.verticalCenter: parent.verticalCenter
-        }
+        Label { theme: wpPage.themeData; role: "heading"; text: "No wallpapers yet"; anchors.horizontalCenter: parent.horizontalCenter }
+        Label { theme: wpPage.themeData; role: "caption"; text: "Put images in ~/Wallpapers, then rescan"; anchors.horizontalCenter: parent.horizontalCenter }
     }
 }
