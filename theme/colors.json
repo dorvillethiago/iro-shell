@@ -22,7 +22,7 @@
       "surface": "#0a0a0a",
       "surface_variant": "#141414",
       "foreground": "#e0e0e0",
-      "foreground_muted": "#555555",
+      "foreground_muted": "#828282",
       "border": "#222222",
       "selection_bg": "#1c1c1c"
     },
@@ -32,7 +32,7 @@
       "surface": "#181818",
       "surface_variant": "#222222",
       "foreground": "#e0e0e0",
-      "foreground_muted": "#666666",
+      "foreground_muted": "#8c8c8c",
       "border": "#2a2a2a",
       "selection_bg": "#2a2a2a"
     },
@@ -42,7 +42,7 @@
       "surface": "#23252a",
       "surface_variant": "#2d3036",
       "foreground": "#e6e6e6",
-      "foreground_muted": "#737785",
+      "foreground_muted": "#9a9eab",
       "border": "#363942",
       "selection_bg": "#32353e"
     }

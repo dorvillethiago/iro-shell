@@ -165,6 +165,17 @@ i=0; while [ $i -lt 2304 ]; do printf "$px"; i=$((i+1)); done"""
         self.apply("--extract-accent", "--keep-auto-accent")
         self.assertEqual(self.saved()["accent"], "#00ff00")
 
+    def test_muted_text_is_readable_on_every_base(self):
+        def luminance(color):
+            parts = (int(color[i:i + 2], 16) / 255 for i in (1, 3, 5))
+            r, g, b = (c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in parts)
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+        for name, base in json.loads((REPO / "theme/colors.json").read_text())["bases"].items():
+            for under in ("background", "surface", "surface_variant"):
+                light, dark = luminance(base["foreground_muted"]) + 0.05, luminance(base[under]) + 0.05
+                self.assertGreaterEqual(light / dark, 4.5, f"{name}: muted text on {under}")
+
     def test_non_finite_speed_is_rejected(self):
         for value in ("nan", "inf"):
             res = self.apply("--anim-speed", value, ok=False)
