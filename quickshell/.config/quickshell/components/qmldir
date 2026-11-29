@@ -32,3 +32,6 @@ singleton MicMonitor 1.0 MicMonitor.qml
 singleton UserSettings 1.0 UserSettings.qml
 InputPage 1.0 InputPage.qml
 WindowsPage 1.0 WindowsPage.qml
+Service 1.0 Service.qml
+singleton SystemServices 1.0 SystemServices.qml
+GeneralPage 1.0 GeneralPage.qml

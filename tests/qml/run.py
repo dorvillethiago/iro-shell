@@ -56,6 +56,12 @@ esac""",
     "display": r"""log
 if [ "$1" = list ]; then cat "$HOME/displays.json"; else cat "$HOME/display.reply"; exit "$(cat "$HOME/display.code")"; fi""",
     "setpriv": r"""log
+case "$3" in swayidle|wlsunset)
+  [ -e "$HOME/$3.code" ] && exit "$(cat "$HOME/$3.code")"
+  trap 'echo "ended $args" >>"$HOME/calls.log"; exit 0' TERM
+  while [ ! -e "$HOME/stop-$3" ]; do sleep 0.05; done
+  exit 1 ;;
+esac
 [ -e "$HOME/loopback.code" ] && exit "$(cat "$HOME/loopback.code")"
 while [ ! -e "$HOME/stop-loopback" ]; do sleep 0.05; done""",
     "busctl": r"""for v in br pc105 "" ""; do echo "{\"type\":\"s\",\"data\":\"$v\"}"; done""",

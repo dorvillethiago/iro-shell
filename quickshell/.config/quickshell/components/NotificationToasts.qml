@@ -61,13 +61,13 @@ PanelWindow {
         if (!notif) return;
 
         // Determine display duration in ms
-        let dur = 5000;
+        let dur = 1000 * (UserSettings.values.toast_seconds ?? 5);
         if (notif.expireTimeout > 0) {
             dur = notif.expireTimeout;
         } else if (notif.urgency === 2) {
             dur = 0; // Critical: persistent until explicitly dismissed
         } else if (notif.urgency === 0) {
-            dur = 3500; // Low urgency
+            dur = Math.round(dur * 0.7); // Low urgency
         }
 
         const isCrit = (notif.urgency === 2);

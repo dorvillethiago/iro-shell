@@ -19,6 +19,7 @@ Item {
 
     property string hh: "00"
     property string mm: "00"
+    property string half: ""    // AM or PM with a 12-hour clock
     property string weekday: "MON"
     property string day: "01"
 
@@ -27,18 +28,25 @@ Item {
     width: implicitWidth
     height: implicitHeight
 
+    Connections {
+        target: UserSettings
+        function onClock24Changed(): void { clockRoot.show(new Date()); }
+    }
     Timer {
         interval: 1000
         running: true
         repeat: true
         triggeredOnStart: true
-        onTriggered: {
-            let d = new Date();
-            clockRoot.hh = Qt.formatDateTime(d, "hh");
-            clockRoot.mm = Qt.formatDateTime(d, "mm");
-            clockRoot.weekday = Qt.formatDateTime(d, "ddd").toUpperCase();
-            clockRoot.day = Qt.formatDateTime(d, "dd");
-        }
+        onTriggered: clockRoot.show(new Date())
+    }
+
+    function show(d): void {
+        const h = d.getHours();
+        clockRoot.hh = String(UserSettings.clock24 ? h : h % 12 || 12).padStart(2, "0");
+        clockRoot.half = UserSettings.clock24 ? "" : h < 12 ? "AM" : "PM";
+        clockRoot.mm = Qt.formatDateTime(d, "mm");
+        clockRoot.weekday = Qt.formatDateTime(d, "ddd").toUpperCase();
+        clockRoot.day = Qt.formatDateTime(d, "dd");
     }
 
     Rectangle {
@@ -102,6 +110,16 @@ Item {
                     Behavior on color {
                         ColorAnimation { duration: Motion.durFast }
                     }
+                }
+
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    visible: text !== ""
+                    text: clockRoot.half
+                    color: clockRoot.mutedColor
+                    font.pixelSize: 9
+                    font.bold: true
+                    font.family: Type.mono
                 }
             }
 

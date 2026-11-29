@@ -18,7 +18,8 @@ PanelWindow {
         { id: "webapps", about: "Websites that run as apps", name: "Web Apps", icon: "󰖟" },
         { id: "display", about: "Monitor scale and arrangement", name: "Display", icon: "󰍹" },
         { id: "input", about: "Mouse, keyboard and touchpad", name: "Input", icon: "󰍽" },
-        { id: "windows", about: "Spacing, size and focus", name: "Windows", icon: "󰖲" }
+        { id: "windows", about: "Spacing, size and focus", name: "Windows", icon: "󰖲" },
+        { id: "general", about: "Locking, night light, clock and more", name: "General", icon: "󰒓" }
     ]
     property string currentTab: "appearance"
     readonly property int internalPad: themeData.internal_padding ?? 12
@@ -156,6 +157,7 @@ PanelWindow {
         appearancePage.resetDraft();
         inputPage.refresh();
         windowsPage.refresh();
+        generalPage.refresh();
         if (Motion.speedFactor === 0) {
             backdrop.opacity = 1.0;
             card.opacity = 1.0;
@@ -207,7 +209,8 @@ PanelWindow {
         webapps: webappsPage.statusMessage,
         display: displayPage.statusMessage,
         input: inputPage.statusMessage,
-        windows: windowsPage.statusMessage
+        windows: windowsPage.statusMessage,
+        general: generalPage.statusMessage
     })[dialogRoot.currentTab] ?? ""
     readonly property string tabSubtitle: tabStatus !== "" ? tabStatus
         : (dialogRoot.tabs.find(t => t.id === dialogRoot.currentTab)?.about ?? "")
@@ -548,6 +551,40 @@ PanelWindow {
 
                         WindowsPage {
                             id: windowsPage
+                            anchors.fill: parent
+                            themeData: dialogRoot.themeData
+                        }
+                    }
+
+                    // =========================================================
+                    // Tab 7: General Page Wrapper
+                    // =========================================================
+                    Item {
+                        id: generalPageWrapper
+                        anchors.fill: parent
+                        readonly property bool isCurrent: dialogRoot.currentTab === "general"
+                        visible: opacity > 0.001
+                        enabled: isCurrent
+                        opacity: isCurrent ? 1.0 : 0.0
+
+                        property real yShift: isCurrent ? 0 : 8
+                        transform: Translate { y: generalPageWrapper.yShift }
+
+                        Behavior on opacity {
+                            NumberAnimation {
+                                duration: generalPageWrapper.isCurrent ? Motion.durNormal : Motion.durFast
+                                easing.type: Motion.easeStandard
+                            }
+                        }
+                        Behavior on yShift {
+                            NumberAnimation {
+                                duration: Motion.durNormal
+                                easing.type: Motion.easeStandard
+                            }
+                        }
+
+                        GeneralPage {
+                            id: generalPage
                             anchors.fill: parent
                             themeData: dialogRoot.themeData
                         }

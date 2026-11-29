@@ -8,6 +8,8 @@ awww                    # COPR lionheartp/Hyprland (wallpaper daemon, formerly s
 xwayland-satellite
 alacritty
 swaylock
+swayidle                # locks the screen and turns it off when idle
+wlsunset                # night light
 nautilus
 
 # Shell

@@ -37,7 +37,9 @@ Item {
         "January", "February", "March", "April", "May", "June",
         "July", "August", "September", "October", "November", "December"
     ]
-    readonly property var weekdayNames: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
+    readonly property bool sundayFirst: UserSettings.values.week_start === "sunday"
+    readonly property var weekdayNames: sundayFirst ? ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"] : ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
+    onSundayFirstChanged: updateDaysModel()
     readonly property bool isCurrentMonth: (viewYear === now.getFullYear() && viewMonth === now.getMonth())
 
     Timer {
@@ -72,7 +74,7 @@ Item {
 
         let daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
         let firstDayOfWeek = new Date(viewYear, viewMonth, 1).getDay();
-        let offset = (firstDayOfWeek + 6) % 7; // Monday = 0, Sunday = 6
+        let offset = sundayFirst ? firstDayOfWeek : (firstDayOfWeek + 6) % 7;
         let daysInPrevMonth = new Date(viewYear, viewMonth, 0).getDate();
 
         let list = [];
@@ -477,7 +479,7 @@ Item {
                             font.family: Type.sans
                             font.pixelSize: Type.badge
                             font.weight: Type.strong
-                            color: (index >= 5) ? Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.85) : popoverCard.mutedColor
+                            color: modelData.startsWith("S") ? Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.85) : popoverCard.mutedColor
                         }
                     }
                 }

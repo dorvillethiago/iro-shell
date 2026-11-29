@@ -218,6 +218,7 @@ ShellRoot {
     }
 
     Component.onCompleted: {
+        SystemServices.begin();
         Quickshell.watchFiles = true;
         applyTheme();
         reloadBackdrop();

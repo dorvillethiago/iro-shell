@@ -114,9 +114,7 @@ Singleton {
         const diffHours = Math.floor(diffMin / 60);
         if (diffHours < 24) return diffHours + "h ago";
         const d = new Date(ts);
-        const hh = (d.getHours() < 10 ? "0" : "") + d.getHours();
-        const mm = (d.getMinutes() < 10 ? "0" : "") + d.getMinutes();
-        return hh + ":" + mm;
+        return UserSettings.formatTime(d.getHours() * 60 + d.getMinutes());
     }
 
     // Notification text comes from any app (and, through browsers, any website), and rich

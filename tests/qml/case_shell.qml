@@ -10,6 +10,11 @@
         "theme.json is applied on start": function () {
             t.wait(() => root.themeData.accent === "#000001");
         },
+        "the settings are read when the shell starts": function () {
+            t.wait(() => UserSettings.ready);
+            t.eq([UserSettings.values.lock_minutes, UserSettings.values.night_mode], [0, "off"]);
+            t.eq(t.calls("setpriv"), [], "nothing runs by default");
+        },
         "every theme change reaches the shell, including the last": function () {
             for (const [accent, speed] of [["#000002", 1.4], ["#000003", 0.6], ["#000004", 0]]) {
                 root.setTheme('{"accent":"' + accent + '","anim_speed":' + speed + '}');
@@ -59,7 +64,7 @@
             t.eq(["http://x/i.png", "HTTPS://x", "/p/i.png"].map(p => Notifications.resolveIcon("", p)), ["", "", "file:///p/i.png"]);
         },
         "each settings tab opens": function () {
-            for (const name of ["Wallpaper", "Web Apps", "Display", "Input", "Windows", "Appearance"]) {
+            for (const name of ["Wallpaper", "Web Apps", "Display", "Input", "Windows", "General", "Appearance"]) {
                 settingsDialog.open(Quickshell.screens[0]);
                 t.wait(150);
                 t.clickText(settingsDialog.contentItem, name);
@@ -67,7 +72,7 @@
             }
         },
         "scroll markers never cover page content": function () {
-            for (const [tab, type] of [["appearance", "AppearancePage"], ["wallpaper", "WallpaperPage"], ["webapps", "WebAppsPage"], ["display", "DisplayPage"], ["input", "InputPage"], ["windows", "WindowsPage"]]) {
+            for (const [tab, type] of [["appearance", "AppearancePage"], ["wallpaper", "WallpaperPage"], ["webapps", "WebAppsPage"], ["display", "DisplayPage"], ["input", "InputPage"], ["windows", "WindowsPage"], ["general", "GeneralPage"]]) {
                 settingsDialog.open(Quickshell.screens[0], tab);
                 t.wait(150);
                 const page = root.dialog(type);

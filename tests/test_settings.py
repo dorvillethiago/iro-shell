@@ -211,7 +211,7 @@ class SettingsTest(unittest.TestCase):
     def test_damaged_or_old_values_are_ignored(self):
         pathlib.Path(self.mod.STATE_DIR).mkdir(parents=True)
         pathlib.Path(self.mod.SETTINGS).write_text(json.dumps(
-            {"mouse_speed": 9, "caps": [], "layout": {}, "touchpad_speed": True, "gone": 1, "numlock": False}))
+            {"mouse_speed": 9, "caps": [], "layout": {}, "screenshot_dir": 3, "lock_minutes": 7, "touchpad_speed": True, "gone": 1, "numlock": False}))
         self.assertEqual(self.mod.read(), {**self.mod.DEFAULTS, "numlock": False})
 
     def test_reset(self):
@@ -253,6 +253,59 @@ class SettingsTest(unittest.TestCase):
         self.assertEqual(self.kdl, header + 'input {\n    focus-follows-mouse max-scroll-amount="0%"\n}\n')
         self.set("focus_follows=off", "pointer_follows=on")
         self.assertEqual(self.kdl, header + "input {\n    warp-mouse-to-focus\n}\n")
+
+    def test_general_values_that_niri_does_not_need(self):
+        header = self.mod.niri_config(self.mod.DEFAULTS)
+        self.set("lock_minutes=10", "screen_off_minutes=15", "night_mode=scheduled", "night_start=1080", "night_end=360",
+                 "night_temp=3500", "clock_24h=off", "week_start=sunday", "toast_seconds=8")
+        self.assertEqual(self.kdl, header)
+        self.assertEqual(self.saved, {"lock_minutes": 10, "screen_off_minutes": 15, "night_mode": "scheduled",
+                                      "night_start": 1080, "night_end": 360, "night_temp": 3500, "clock_24h": False,
+                                      "week_start": "sunday", "toast_seconds": 8})
+
+    def test_nothing_locks_or_changes_color_by_default(self):
+        d = self.mod.DEFAULTS
+        self.assertEqual((d["lock_minutes"], d["screen_off_minutes"], d["night_mode"]), (0, 0, "off"))
+
+    def test_bad_general_values(self):
+        for bad in ("lock_minutes=1", "lock_minutes=7", "lock_minutes=-5", "lock_minutes=60", "screen_off_minutes=3",
+                    "night_mode=on", "night_start=0", "night_start=1411", "night_end=239", "night_end=601",
+                    "night_temp=2499", "night_temp=6500", "week_start=friday", "toast_seconds=0", "toast_seconds=21"):
+            self.assertEqual(self.run_cmd("set", bad)[0], 1, bad)
+        self.assertIsNone(self.saved)
+
+    def test_screenshot_folder(self):
+        # ~ is this process's home while the script runs, so use this test's.
+        with mock.patch.dict(os.environ, {"HOME": str(self.home)}):
+            header = self.mod.niri_config(self.mod.DEFAULTS)
+            for typed, kept in (("~/Shots", "~/Shots"), (f"{self.home}/My Shots/a", "~/My Shots/a"),
+                                ("  ~/Shots/ ", "~/Shots"), ("~/a/../b", "~/b"), ("~", "~")):
+                self.set(f"screenshot_dir={typed}")
+                self.assertEqual(self.saved, {"screenshot_dir": kept}, typed)
+                self.assertEqual(self.kdl, header + f'screenshot-path "{kept}/Screenshot from %Y-%m-%d %H-%M-%S.png"\n')
+            for default in ("", "  ", "~/Pictures/Screenshots", f"{self.home}/Pictures/Screenshots/"):
+                self.set(f"screenshot_dir={default}")
+                self.assertEqual(self.saved, {}, default)
+                self.assertEqual(self.kdl, header)
+
+    def test_folders_that_cannot_be_used(self):
+        (self.home / "file").write_text("x")
+        (self.home / "file").chmod(0o755)
+        closed = self.home / "closed"
+        closed.mkdir(mode=0o500)
+        bad = ["Shots", "./Shots", "~nobody-here/Shots", '~/a"b', "~/a\\b", "~/100%", "~/a\nb", "~/a\x7fb",
+               f"{self.home}/file", f"{self.home}/file/x"]
+        if os.getuid() != 0:    # root can write anywhere
+            bad += [str(closed), f"{closed}/x"]
+        with mock.patch.dict(os.environ, {"HOME": str(self.home)}):
+            for typed in bad:
+                code, _, err = self.run_cmd("set", f"screenshot_dir={typed}")
+                self.assertEqual((code, err), (1, "Error: That folder can't be used\n"), typed)
+        self.assertIsNone(self.kdl)
+
+    def test_default_screenshot_folder_matches_config_kdl(self):
+        config = (REPO / "niri/.config/niri/config.kdl").read_text()
+        self.assertIn(f'\nscreenshot-path "{self.mod.SCREENSHOT_DIR}/Screenshot from %Y-%m-%d %H-%M-%S.png"\n', config)
 
     def test_input_and_windows_together(self):
         self.set("mouse_speed=0.4", "pointer_follows=on", "gaps=8")
@@ -305,7 +358,8 @@ class SettingsTest(unittest.TestCase):
                      ["touchpad_tap=off", "touchpad_natural=off"], ["layout=br:nodeadkeys", "caps=ctrl"],
                      ["repeat_delay=150", "repeat_rate=80", "numlock=off"],
                      ["gaps=0", "center=always", "column_width=third"], ["center=on-overflow", "column_width=full"],
-                     ["focus_follows=on", "pointer_follows=on", "mouse_speed=1", "gaps=48"]):
+                     ["focus_follows=on", "pointer_follows=on", "mouse_speed=1", "gaps=48"],
+                     ["screenshot_dir=/tmp/My Shots é"]):
             self.run_cmd("reset")
             self.set(*args)
             res = subprocess.run([REAL_NIRI, "validate", "-c", self.mod.NIRI_KDL], capture_output=True, text=True)

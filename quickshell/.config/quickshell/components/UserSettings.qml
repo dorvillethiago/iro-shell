@@ -14,6 +14,7 @@ Singleton {
     property var groups: ({})
     property bool hasTouchpad: false
     property string systemLayout: ""
+    property string defaultScreenshotDir: ""
     property var layouts: []
     property string error: ""
     readonly property bool ready: Object.keys(defaults).length > 0
@@ -63,6 +64,13 @@ Singleton {
         if (layouts.length === 0) layoutsProc.running = true;
     }
 
+    // 24-hour or 12-hour, as chosen in Settings. `minutes` after midnight.
+    readonly property bool clock24: values.clock_24h ?? true
+    function formatTime(minutes): string {
+        const h = Math.floor(minutes / 60) % 24, mm = String(minutes % 60).padStart(2, "0");
+        return clock24 ? String(h).padStart(2, "0") + ":" + mm : (h % 12 || 12) + ":" + mm + (h < 12 ? " AM" : " PM");
+    }
+
     function layoutName(id): string {
         return layouts.find(l => l.id === id)?.name ?? id;
     }
@@ -78,6 +86,7 @@ Singleton {
                 settings.values = data.values;
                 settings.defaults = data.defaults;
                 settings.groups = data.groups;
+                settings.defaultScreenshotDir = data.screenshot_dir;
                 settings.hasTouchpad = data.touchpad;
                 settings.systemLayout = data.system_layout;
             } catch (e) {
