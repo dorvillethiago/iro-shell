@@ -32,13 +32,13 @@ run_tests() {
     local t failed=0 total=0
     for t in $(declare -F | awk '{print $3}' | grep '^test_'); do
         total=$((total + 1))
-        if ( "$t" ) >/tmp/.dots_test_out.$$ 2>&1; then
+        if ( "$t" ) >"$DOTS_TEST_TMP/out" 2>&1; then
             echo "ok   $t"
         else
-            echo "FAIL $t"; sed 's/^/    /' /tmp/.dots_test_out.$$; failed=$((failed + 1))
+            echo "FAIL $t"; sed 's/^/    /' "$DOTS_TEST_TMP/out"; failed=$((failed + 1))
         fi
     done
-    rm -f /tmp/.dots_test_out.$$
+    rm -f "$DOTS_TEST_TMP/out"
     echo "# $(basename "$0"): $((total - failed))/$total passed"
     [ "$failed" = 0 ]
 }
