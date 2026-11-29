@@ -69,9 +69,10 @@ Item {
     property double _until: 0
     property int _waits: 0
 
+    // error is null when the case passed; a failure with an empty message is still a failure.
     function _finish(error): void {
         const name = _names.shift();
-        console.warn(error ? "@@FAIL " + name + " :: " + error : "@@PASS " + name);
+        console.warn(error === null ? "@@PASS " + name : "@@FAIL " + name + " :: " + (error || "check failed"));
         _gen = null;
         _cond = null;
     }
@@ -93,12 +94,12 @@ Item {
             }
             if (!_cond && Date.now() < _until) return;
             const step = _gen.next();
-            if (step.done) { _finish(""); return; }
+            if (step.done) { _finish(null); return; }
             _waits++;
             _cond = typeof step.value === "function" ? step.value : null;
             _until = Date.now() + (_cond ? 4000 : Number(step.value ?? 0));
         } catch (e) {
-            _finish(e.message ?? String(e));
+            _finish(String(e.message ?? e));
         }
     }
     Timer { id: ticker; interval: 20; repeat: true; onTriggered: harness._tick() }
