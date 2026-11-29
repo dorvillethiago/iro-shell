@@ -1,0 +1,206 @@
+#!/usr/bin/env python3
+"""Behaviour tests for the shell, run headless. See docs/installer.md ("Tests").
+
+Every case_*.qml runs in its own QuickShell process, on a copy of the shell, with a
+temporary HOME and stand-ins for the commands it calls. Usage: run.py [CONFIG_DIR [CASE...]]
+"""
+import http.server
+import json
+import os
+import pathlib
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import threading
+
+HERE = pathlib.Path(__file__).resolve().parent
+CONFIG = HERE.parent.parent / "quickshell/.config/quickshell"
+TIMEOUT = 90
+RUNTIME_ERROR = re.compile(r"ReferenceError|TypeError|is not defined|is not a type|Failed to load|Unable to assign|caused by")
+
+STUBS = {
+    "niri": r"""[ "$*" = "msg --json event-stream" ] || exit 0
+log
+title="First <img src='$HTTP/title.png'>"; [ -e "$HOME/stop-niri" ] && title=Second
+echo '{"WorkspacesChanged":{"workspaces":[{"id":1,"idx":1,"output":"","is_active":true,"is_focused":true,"is_urgent":false,"active_window_id":7},{"id":2,"idx":2,"output":"","is_active":false,"is_focused":false,"is_urgent":false,"active_window_id":null}]}}'
+echo '{"WindowsChanged":{"windows":[{"id":7,"app_id":"demo","title":"'"$title"'","workspace_id":1,"is_focused":true}]}}'
+sleep 0.3
+echo '{"WorkspaceUrgencyChanged":{"id":2,"urgent":true}}'
+if [ "$title" = Second ]; then exec sleep 100; fi
+while [ ! -e "$HOME/stop-niri" ]; do sleep 0.05; done""",
+    "python3": r"""log
+case "$*" in
+  *audio-spectrum*) exit 1 ;;
+  *--fail*) printf 'Traceback\nValueError: bad theme\n' >&2; exit 1 ;;
+  *fail.png) echo "daemon unreachable" >&2; exit 1 ;;
+  *slow.png) trap 'exit 143' TERM; i=0; while [ $i -lt 30 ]; do sleep 0.1; i=$((i+1)); done ;;
+esac""",
+    "webapp": r"""log
+case "$1 $2" in
+  "list "*) echo '[]' ;;
+  "add fail") echo "webapp: 'fail' already exists" >&2; exit 1 ;;
+  "add slow") sleep 0.6; echo "webapp-finished slow" >>"$HOME/calls.log" ;;
+  "sync "*) sleep 0.6; echo "webapp-finished sync" >>"$HOME/calls.log" ;;
+  "remove missing") echo "webapp: unknown web app 'missing'" >&2; exit 1 ;;
+esac""",
+    "display": r"""log
+if [ "$1" = list ]; then cat "$HOME/displays.json"; else cat "$HOME/display.reply"; exit "$(cat "$HOME/display.code")"; fi""",
+    **{name: "log" for name in ("wpctl", "systemctl", "nautilus", "awww", "playerctl")},
+}
+
+
+def windows_to_plain(root):
+    """Layer-shell windows need a compositor; ordinary windows don't. Test copies only."""
+    for p in root.rglob("*.qml"):
+        s = p.read_text()
+        if "PanelWindow" not in s and "WlrLayershell" not in s:
+            continue
+        out, stack, skip = [], [], 0
+        for line in re.sub(r"\bPanelWindow\b(?=\s*\{)", "FloatingWindow", s).split("\n"):
+            t = line.strip()
+            if skip > 0:
+                skip += line.count("{") - line.count("}")
+                continue
+            in_window = bool(stack) and stack[-1]
+            if (re.match(r"(WlrLayershell\.|exclusiveZone\b|exclusionMode\b|focusable\b|aboveWindows\b|BackgroundEffect\.)", t)
+                    or (in_window and re.match(r"(anchors|margins)\s*[.{:]", t))):
+                skip = line.count("{") - line.count("}")
+                continue
+            code = re.sub(r'"(\\.|[^"\\])*"|//.*', "", line)
+            sized = "component" not in code and re.search(r"\bFloatingWindow \{", code)
+            for ch in code:
+                if ch == "{":
+                    stack.append(bool(re.search(r"\b(FloatingWindow|Spacer)\b", code.split("{")[0])))
+                elif ch == "}" and stack:
+                    stack.pop()
+            out.append(line)
+            if sized:
+                out.append("implicitWidth: 1100; implicitHeight: 800")
+        p.write_text("\n".join(out))
+
+
+def replace_once(path, pattern, new):
+    text, n = re.subn(pattern, lambda m: new, path.read_text(), flags=re.M | re.S)
+    if n != 1:
+        sys.exit(f"tests/qml/run.py: expected one match for {pattern!r} in {path.name}, found {n}")
+    path.write_text(text)
+
+
+def settable_audio(root):
+    """Lets a test hand in fake audio devices instead of Pipewire's. Test copies only."""
+    for name in ("AudioPopover", "ActionCluster"):
+        p = root / f"components/{name}.qml"
+        replace_once(p, r"^    readonly property PwNode sink: [^\n]*$", "    property var sink: null")
+        replace_once(p, r"^    PwObjectTracker \{.*?^    \}\n", "")
+    p = root / "components/AudioPopover.qml"
+    replace_once(p, r"^    readonly property PwNode source: [^\n]*$", "    property var source: null")
+    replace_once(p, r"^    readonly property var availableSinks: \{.*?^    \}\n", "    property var availableSinks: []\n")
+
+
+def make_home(home, url):
+    for d in (".cache/theme", ".local/bin", ".local/share/applications", "Wallpapers", "bin", "run"):
+        (home / d).mkdir(parents=True)
+    (home / "run").chmod(0o700)
+    for name, body in STUBS.items():
+        f = home / (".local/bin" if name in ("webapp", "display") else "bin") / name
+        f.write_text(f"#!/bin/sh\nlog() {{ echo \"{name} $args\" >>\"$HOME/calls.log\"; }}\nargs=\"$*\"\n{body}\n")
+        f.chmod(0o755)
+    (home / ".cache/theme/theme.json").write_text('{"accent":"#000001","anim_speed":0}')
+    (home / ".cache/theme/state.json").write_text("{}")
+    walls = [{"name": n, "filename": f"{n}.png", "path": f"{home}/Wallpapers/{n}.png", "type": "image", "format": "PNG",
+              "thumb": "", "active": n == "red"} for n in ("red", "blue", "fail", "slow")]
+    (home / ".cache/theme/wallpapers.json").write_text(json.dumps({"active": walls[0]["path"], "wallpapers": walls}))
+    screen = {"width": 1920, "height": 1080, "refresh_rate": 60.0, "logical_width": 1280, "logical_height": 720, "x": 0,
+              "physical_width_mm": 600, "physical_height_mm": 340, "available_scales": [1.0, 1.25, 1.5, 1.75, 2.0]}
+    (home / "displays.json").write_text(json.dumps([
+        {**screen, "name": "A", "friendly_name": "Main", "is_focused": True, "scale": 1.5, "y": 0},
+        {**screen, "name": "B", "friendly_name": "Other", "is_focused": False, "scale": 1.0, "y": 720}]))
+    for name in ("Files", "Terminal", "Editor"):
+        (home / f".local/share/applications/{name}.desktop").write_text(f"[Desktop Entry]\nType=Application\nName={name}\nExec=true\n")
+    for f in ("calls.log", "http.log"):
+        (home / f).touch()
+    return {"HOME": str(home), "PATH": f"{home}/bin:/usr/bin:/bin", "HTTP": url, "XDG_RUNTIME_DIR": f"{home}/run",
+            "XDG_DATA_HOME": f"{home}/.local/share", "XDG_DATA_DIRS": f"{home}/.local/share", "LANG": "C.UTF-8",
+            "QT_QPA_PLATFORM": "offscreen", "QT_QUICK_BACKEND": "software", "QML_XHR_ALLOW_FILE_READ": "1"}
+
+
+def run_case(case, config):
+    with tempfile.TemporaryDirectory(prefix="qml", ignore_cleanup_errors=True) as tmp:
+        home, root = pathlib.Path(tmp, "h"), pathlib.Path(tmp, "c")
+
+        class Log(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                with open(home / "http.log", "a") as f:
+                    f.write(self.path + "\n")
+                self.send_error(404)
+
+            def log_message(self, *args):
+                pass
+
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Log)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        env = make_home(home, f"http://127.0.0.1:{server.server_port}")
+        shutil.copytree(config, root)
+        windows_to_plain(root)
+        shutil.copy(HERE / "Harness.qml", root)
+        entry = root / "shell.qml"
+        if case.stem == "case_shell":
+            s = entry.read_text()
+            end = s.rindex("}")
+            entry.write_text(s[:end] + case.read_text() + s[end:])
+        else:
+            entry = root / case.name
+            shutil.copy(case, entry)
+        if case.stem == "case_audio":
+            settable_audio(root)
+        proc = subprocess.Popen(["dbus-run-session", "--", "qs", "-p", str(entry)], env=env, stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT, text=True, errors="replace", start_new_session=True)
+        timer = threading.Timer(TIMEOUT, lambda: os.killpg(proc.pid, signal.SIGKILL))
+        timer.start()
+        passed, problems, done, log = 0, [], False, []
+        for raw in proc.stdout:
+            line = re.sub(r"\x1b\[[0-9;]*m", "", raw).rstrip()
+            log.append(line)
+            if m := re.search(r"@@(PASS|FAIL) (.*)", line):
+                print(f"{'ok  ' if m[1] == 'PASS' else 'FAIL'} {m[2]}", flush=True)
+                passed += m[1] == "PASS"
+                if m[1] == "FAIL":
+                    problems.append(m[2])
+            elif "@@DONE" in line:
+                done = True
+                break
+            elif RUNTIME_ERROR.search(line):
+                problems.append(line)
+                print(f"FAIL runtime error: {line}")
+        timer.cancel()
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        proc.wait()
+        server.shutdown()
+        server.server_close()
+        if not done:
+            problems.append("did not finish")
+            print("FAIL did not finish; last output:\n    " + "\n    ".join(log[-15:]))
+        print(f"# {case.name}: {passed} passed, {len(problems)} problems", flush=True)
+        return not problems
+
+
+def main():
+    config = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else CONFIG
+    for tool in ("qs", "dbus-run-session", "gdbus"):
+        if not shutil.which(tool):
+            sys.exit(f"{tool} not found (needs quickshell, dbus-daemon and glib2)")
+    wanted = sys.argv[2:]
+    cases = [c for c in sorted(HERE.glob("case_*.qml")) if not wanted or c.stem in wanted]
+    results = [run_case(c, config) for c in cases]
+    print(f"== QML suites passed: {sum(results)}, failed: {len(results) - sum(results)}")
+    sys.exit(0 if results and all(results) else 1)
+
+
+if __name__ == "__main__":
+    main()

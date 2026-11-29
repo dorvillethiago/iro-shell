@@ -82,11 +82,14 @@ bash tests/run.sh          # all unit/integration tests (stubs, temp $HOME with 
 tests/container.sh         # real install in a fresh Fedora container (podman or docker)
 ruff check                 # Python lint (rules in ruff.toml)
 bash tests/lint_qml.sh     # QML lint; needs qt6-qtdeclarative-devel and quickshell
+python3 tests/qml/run.py   # QML behaviour tests, headless; needs quickshell, dbus-daemon, glib2
 ```
 
 `tests/stubs/` fakes `sudo dnf rpm fc-list fc-cache chsh curl getent`, logging calls to `$STUB_LOG`. Knobs: `STUB_RPM_INSTALLED` (file of installed package names), `STUB_COPR_ENABLED`, `STUB_DNF_EXIT`, `STUB_FONTS`, `STUB_CURL_FILE` / `STUB_CURL_EXIT`, `STUB_LOGIN_SHELL`. `lib/common.sh` also reads `DOTS_OS_RELEASE`, `DOTS_OSTREE_MARKER`, `DOTS_EUID` and `DOTS_TTY` so tests can fake the system.
 
-CI (`.github/workflows/ci.yml`): shellcheck (`-S warning`) and ruff, the test suite in a Fedora container, qmllint (zero warnings; the script lists the categories that are off), and `tests/container.sh`.
+`tests/qml/run.py` runs each `case_*.qml` in its own QuickShell process, on a temporary copy of the shell with a temporary HOME, a private D-Bus and stand-ins for `niri`, `wpctl`, `webapp`, `display` and `python3` that log how they were called. `Harness.qml` sends real clicks and keys and checks the result; a QML runtime error fails the suite too. `case_shell.qml` is inserted into a copy of `shell.qml`, so it tests the whole shell. Layer-shell windows become ordinary ones and audio devices are fakes, so blur, window placement, real Wayland focus and real PipeWire aren't covered. State what is *right* in a test, and break the code once to see it fail. One suite: `python3 tests/qml/run.py quickshell/.config/quickshell case_audio`.
+
+CI (`.github/workflows/ci.yml`): shellcheck (`-S warning`) and ruff, the test suite in a Fedora container, qmllint (zero warnings; the script lists the categories that are off) and the QML behaviour tests, and `tests/container.sh`.
 
 ## Pinned downloads
 

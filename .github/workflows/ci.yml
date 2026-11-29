@@ -28,11 +28,13 @@ jobs:
     runs-on: ubuntu-latest
     container: registry.fedoraproject.org/fedora:latest
     steps:
-      - run: dnf install -y -q dnf5-plugins findutils git tar qt6-qtdeclarative-devel
+      - run: dnf install -y -q dnf5-plugins dbus-daemon findutils git glib2 python3 tar qt6-qtdeclarative-devel
       - run: dnf copr enable -y lionheartp/Hyprland && dnf install -y -q quickshell
       - uses: actions/checkout@v7
       - name: qmllint
         run: bash tests/lint_qml.sh
+      - name: QML behaviour tests
+        run: python3 tests/qml/run.py
 
   fedora:
     runs-on: ubuntu-latest

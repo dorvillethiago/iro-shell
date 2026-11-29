@@ -1,0 +1,70 @@
+import QtQuick
+import Quickshell
+import "components"
+
+ShellRoot {
+    id: root
+    property var themeData: ({})
+    FloatingWindow {
+        implicitWidth: 720
+        implicitHeight: 1200
+        Item {
+            id: stage
+            anchors.fill: parent
+            DisplayPage { id: page; width: 700; height: 1150 }
+            Harness { id: t; cases: root.cases }
+        }
+    }
+    function* saveWith(reply, code) {
+        t.run("sh", "-c", "printf %s '" + reply + "' > $HOME/display.reply; echo " + code + " > $HOME/display.code");
+        yield 150;
+        page.statusMessage = "";
+        page.setDraftScale(1.75);
+        page.saveChanges();
+        yield () => page.statusMessage !== "";
+    }
+    property var cases: ({
+        "lists the monitors": function* () {
+            yield () => page.displays.length === 2;
+            t.eq(page.activeScale, 1.5);
+            t.eq(page.hasChanges, false);
+        },
+        "a scale preset makes a draft, discard drops it": function* () {
+            t.clickText(page, "200%");
+            t.eq(page.activeScale, 2);
+            t.eq(page.hasChanges, true);
+            page.resetDraft();
+            t.eq(page.hasChanges, false);
+        },
+        "selecting the other monitor shows its settings": function* () {
+            t.clickText(page, "Other");
+            t.eq(page.currentDisplay.name, "B");
+            t.clickText(page, "Main");
+            t.eq(page.currentDisplay.name, "A");
+        },
+        "typing a negative offset is accepted": function* () {
+            const field = t.inputs(page)[0];
+            t.type(field, "-42");
+            t.input.keyClick(Qt.Key_Return);
+            t.eq(page.activeX, -42);
+            page.resetDraft();
+        },
+        "saving sends only what changed": function* () {
+            yield* root.saveWith('{"success":true}', 0);
+            t.eq(t.calls("display apply"), ['display apply {"scales":[{"name":"A","scale":1.75}],"positions":[]}']);
+            t.ok(!page.statusMessage.startsWith("Error"), page.statusMessage);
+        },
+        "a refused change is an error": function* () {
+            yield* root.saveWith('{"success":false,"error":"A: refused"}', 1);
+            t.eq(page.statusMessage, "Error: A: refused");
+        },
+        "applied but not saved is an error": function* () {
+            yield* root.saveWith('{"success":true,"warning":"not saved"}', 0);
+            t.eq(page.statusMessage, "Error: not saved");
+        },
+        "an unreadable result is an error": function* () {
+            yield* root.saveWith('garbage', 0);
+            t.ok(page.statusMessage.startsWith("Error"), page.statusMessage);
+        }
+    })
+}

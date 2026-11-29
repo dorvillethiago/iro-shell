@@ -1,0 +1,115 @@
+    // Inserted into a copy of shell.qml, so it sees the real shell's ids.
+    Harness { id: t; parent: settingsDialog.contentItem; cases: root.testCases }
+    function setTheme(json: string): void {
+        t.run("sh", "-c", "printf %s '" + json + "' > $HOME/.cache/theme/t && mv $HOME/.cache/theme/t $HOME/.cache/theme/theme.json");
+    }
+    function pressEscape(): void { t.input.keyClick(Qt.Key_Escape); }
+    function dialog(type: string): var { return t.find(settingsDialog.contentItem, i => t.isType(i, type))[0]; }
+    function focusedTitle(): string { return Niri.activeWindowByOutput[""]?.title ?? ""; }
+    property var testCases: ({
+        "theme.json is applied on start": function* () {
+            yield () => root.themeData.accent === "#000001";
+        },
+        "every theme change reaches the shell, including the last": function* () {
+            for (const [accent, speed] of [["#000002", 1.4], ["#000003", 0.6], ["#000004", 0]]) {
+                root.setTheme('{"accent":"' + accent + '","anim_speed":' + speed + '}');
+                yield () => root.themeData.accent === accent && Motion.speedFactor === speed;
+            }
+        },
+        "a damaged theme file keeps the current theme": function* () {
+            root.setTheme('{"accent":');
+            yield 400;
+            t.eq(root.themeData.accent, "#000004");
+        },
+        "niri state is mirrored": function* () {
+            yield () => root.focusedTitle().startsWith("First");
+            t.eq(Object.values(Niri.workspaces).map(w => w.idx), [1, 2]);
+        },
+        "urgent workspaces are tracked": function* () {
+            yield () => Niri.workspaces[2]?.is_urgent === true;
+        },
+        "the shell reconnects when niri's event stream ends": function* () {
+            t.run("sh", "-c", "touch $HOME/stop-niri");
+            yield () => root.focusedTitle() === "Second";
+            t.eq(t.calls("niri msg --json event-stream").length, 2, "one stream per shell, restarted once");
+        },
+        "the audio analyzer is restarted when it dies": function* () {
+            yield () => t.calls("python3").filter(c => c.includes("audio-spectrum")).length >= 2;
+        },
+        "notifications and window titles never load remote images": function* () {
+            const u = Quickshell.env("HTTP");
+            const img = n => "x <img src='" + u + "/" + n + ".png'>";
+            t.run("gdbus", "call", "--session", "--dest", "org.freedesktop.Notifications", "--object-path", "/org/freedesktop/Notifications",
+                  "--method", "org.freedesktop.Notifications.Notify", img("app"), "0", u + "/icon.png", img("summary"), "<b>bold</b> " + img("body"),
+                  "['a', \"" + img("action") + "\"]", "{'image-path': <'" + u + "/hint.png'>}", "0");
+            yield () => Notifications.count === 1;
+            yield 500;
+            sidebarPopovers.openNotifications(Quickshell.screens[0]);
+            yield 700;
+            sidebarPopovers.close();
+            t.eq(t.read("http.log"), "");
+        },
+        "notification markup keeps only the safe tags": function* () {
+            t.eq(Notifications.safeMarkup("<b>a</b> <i>b</i><br>c\nd"), "<b>a</b> <i>b</i><br>c<br>d");
+            t.eq(Notifications.safeMarkup("1 < 2 & 3 &amp; 4"), "1 &lt; 2 &amp; 3 &amp; 4");
+            for (const bad of ["<img src=x>", "<IMG SRC=x>", "<img\nsrc=x>", "<<img>img src=x>", "<a href=x>t</a>", "<table><img/src=x>"])
+                t.ok(!/<(?!\/?[biu]>|br>)/i.test(Notifications.safeMarkup(bad)), bad + " -> " + Notifications.safeMarkup(bad));
+        },
+        "notification icons are never web addresses": function* () {
+            t.eq(["http://x/i.png", "HTTPS://x", "/p/i.png"].map(p => Notifications.resolveIcon("", p)), ["", "", "file:///p/i.png"]);
+        },
+        "each settings tab opens": function* () {
+            for (const name of ["Wallpaper", "Web Apps", "Display", "Appearance"]) {
+                settingsDialog.open(Quickshell.screens[0]);
+                yield 150;
+                t.clickText(settingsDialog.contentItem, name);
+                t.eq(settingsDialog.tabs.find(x => x.id === settingsDialog.currentTab).name, name);
+            }
+        },
+        "a failed theme change shows the reason": function* () {
+            settingsDialog.runApply(["--fail"]);
+            yield () => settingsDialog.applyError === "Error: ValueError: bad theme";
+            t.textItem(settingsDialog.contentItem, "Error: ValueError: bad theme");
+        },
+        "Escape closes settings": function* () {
+            root.pressEscape();
+            yield () => !settingsDialog.visible;
+        },
+        "Escape closes the web app dialog, then settings": function* () {
+            settingsDialog.openCreateWebApp(Quickshell.screens[0]);
+            yield () => root.dialog("CreateWebAppDialog")?.isOpen;
+            yield 200;
+            root.pressEscape();
+            yield () => !root.dialog("CreateWebAppDialog")?.isOpen;
+            t.eq(settingsDialog.visible, true);
+            root.pressEscape();
+            yield () => !settingsDialog.visible;
+        },
+        "Escape still works after the web app dialog is cancelled": function* () {
+            settingsDialog.openCreateWebApp(Quickshell.screens[0]);
+            yield 300;
+            t.clickText(root.dialog("CreateWebAppDialog"), "Cancel");
+            yield 100;
+            root.pressEscape();
+            yield () => !settingsDialog.visible;
+        },
+        "the launcher lists and walks through apps": function* () {
+            appLauncher.open(Quickshell.screens[0]);
+            yield () => appLauncher.filteredApps.length === 3;
+            const first = appLauncher.selectedIndex;
+            appLauncher.navigateDown();
+            t.eq(appLauncher.selectedIndex, (first + 1) % 3);
+            appLauncher.navigateUp();
+            t.eq(appLauncher.selectedIndex, first);
+            appLauncher.close();
+        },
+        "only one popover is open at a time": function* () {
+            sidebarPopovers.openCalendar(Quickshell.screens[0], 100);
+            yield 100;
+            t.eq(sidebarPopovers.activePopup, "calendar");
+            sidebarPopovers.openPower(Quickshell.screens[0]);
+            yield 100;
+            t.eq(sidebarPopovers.activePopup, "power");
+            sidebarPopovers.close();
+        }
+    })
