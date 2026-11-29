@@ -33,7 +33,7 @@ ShellRoot {
     function pick(title, label): void { t.clickText(section(title), label); idle(); }
     function put(field, text): void { field.forceActiveFocus(); field.text = text; }   // keyClick can not type every character
     function area(item): var { return t.find(item, i => t.isType(i, "QQuickMouseArea"))[0]; }
-    readonly property string lock: "pgrep -x swaylock >/dev/null || swaylock -f -c 111111"
+    readonly property string lock: "$HOME/dotfiles/quickshell/.config/quickshell/scripts/lock.sh"
     property var cases: ({
         "nothing runs and nothing is saved by default": function () {
             SystemServices.begin();

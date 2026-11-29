@@ -8,6 +8,7 @@ check() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fail=1; fi; }
 
 check "no absolute home paths"       '[ "$(grep -c /home/ "$cfg")" = 0 ]'
 check "no output blocks"             '[ "$(grep -cE "^output " "$cfg")" = 0 ]'
+check "lock shortcut uses lock.sh"   'grep -q "Super+Alt+L.*scripts/lock.sh" "$cfg" && [ -x quickshell/.config/quickshell/scripts/lock.sh ]'
 check "includes local.kdl"           'grep -q "^include \"local.kdl\"" "$cfg"'
 check "includes theme via ~"         'grep -q "^include \"~/.cache/theme/niri.kdl\"" "$cfg"'
 

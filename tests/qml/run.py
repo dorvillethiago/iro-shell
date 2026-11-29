@@ -120,6 +120,30 @@ def settable_audio(root):
     replace_once(p, r"^    readonly property var availableSinks: \{.*?^    \}\n", "    property var availableSinks: []\n")
 
 
+def fake_pam(root):
+    """Replaces PAM, which would check this user's real password. Test copies only."""
+    p = root / "components/lock/LockAuth.qml"
+    replace_once(p, r"^import Quickshell\.Services\.Pam\n", "")
+    replace_once(p, r"^    PamContext \{", """    property alias pam: pam
+    enum Result { Success, Failed, MaxTries }
+    component PamContext: QtObject {
+        property string config
+        property string message
+        property bool responseRequired
+        property bool starts: true
+        property var answers: []
+        property int started: 0
+        signal pamMessage()
+        signal completed(int result)
+        signal error()
+        function start(): bool { started++; return starts; }
+        function respond(text): void { answers.push(text); }
+        function say(text, ask): void { message = text; responseRequired = ask; pamMessage(); }
+    }
+    PamContext {""")
+    p.write_text(p.read_text().replace("PamResult.", "LockAuth."))
+
+
 def make_home(home, url):
     for d in (".cache/theme", ".local/bin", ".local/share/applications", "Wallpapers", "bin", "run"):
         (home / d).mkdir(parents=True)
@@ -182,6 +206,8 @@ def run_case(case, config):
             shutil.copy(case, entry)
         if case.stem == "case_audio":
             settable_audio(root)
+        if case.stem == "case_lock":
+            fake_pam(root)
         proc = subprocess.Popen(["dbus-run-session", "--", "qs", "-p", str(entry)], env=env, stdout=subprocess.PIPE,
                                 stderr=subprocess.STDOUT, text=True, errors="replace", start_new_session=True)
         timer = threading.Timer(TIMEOUT, lambda: os.killpg(proc.pid, signal.SIGKILL))

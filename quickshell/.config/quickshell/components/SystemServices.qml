@@ -14,9 +14,9 @@ Singleton {
     readonly property string nightMode: values.night_mode ?? "off"
     readonly property string error: idle.error || night.error
 
-    // swaylock -f returns once the screen is locked and stays when swayidle ends; -w waits for
-    // it, so the computer doesn't sleep before that. One lock at a time: a second one fails.
-    readonly property string lockCommand: "pgrep -x swaylock >/dev/null || swaylock -f -c 111111"
+    // Returns once the screen is locked, and -w waits for it, so the computer doesn't sleep
+    // before that. The lock outlives swayidle and the shell.
+    readonly property string lockCommand: "$HOME/dotfiles/quickshell/.config/quickshell/scripts/lock.sh"
 
     function begin(): void {
         UserSettings.load();

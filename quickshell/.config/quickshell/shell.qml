@@ -42,6 +42,15 @@ ShellRoot {
         }
     }
 
+    // For the lock screen, which is another process: who sent notifications, never their text.
+    IpcHandler {
+        target: "lock"
+
+        function notices(): string {
+            return Notifications.summary();
+        }
+    }
+
     // Direct IPC endpoint for external scripts (e.g. apply.py)
     IpcHandler {
         target: "theme"

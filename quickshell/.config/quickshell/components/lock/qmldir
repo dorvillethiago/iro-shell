@@ -1,0 +1,9 @@
+LockAuth 1.0 LockAuth.qml
+LockScreen 1.0 LockScreen.qml
+KanjiMark 1.0 KanjiMark.qml
+PasswordField 1.0 PasswordField.qml
+LockInfo 1.0 LockInfo.qml
+LockRail 1.0 LockRail.qml
+LockMedia 1.0 LockMedia.qml
+LockNotices 1.0 LockNotices.qml
+RailButton 1.0 RailButton.qml

@@ -231,6 +231,7 @@ quickshell/.config/quickshell/
 │   ├── GeneralPage.qml      # Settings page: locking, night light, clock and more
 │   ├── general/            # Its night light and screenshot folder sections
 │   ├── SystemServices.qml  # Singleton: swayidle and wlsunset, run by Service.qml
+│   ├── lock/               # The lock screen's parts (lock.qml, run by scripts/lock.sh)
 │   ├── MicMonitor.qml      # Singleton: plays the microphone on the current output
 │   ├── FocusedApp.qml      # Focused-app controller: data + focus-pull transition
 │   ├── AppTile.qml         # One icon + vertical name tile (icon normalization lives here)
@@ -282,7 +283,16 @@ Text in Settings uses the roles in the `Type` singleton (`title`, `heading`, `bo
 
 The defaults in the script repeat what `config.kdl` sets; `tests/test_settings.py` fails if they differ.
 
-General also turns on two programs, which `SystemServices.qml` runs while they are wanted: `swayidle` locks the screen with swaylock and turns it off, `wlsunset` is the night light. Both are off by default. `Service.qml` starts a program again when its arguments change or when it ends by itself, and `setpriv --pdeathsig` ends it with the shell. swaylock isn't ended that way: a shell that crashes must not unlock the screen.
+General also turns on two programs, which `SystemServices.qml` runs while they are wanted: `swayidle` locks the screen and turns it off, `wlsunset` is the night light. Both are off by default. `Service.qml` starts a program again when its arguments change or when it ends by itself, and `setpriv --pdeathsig` ends it with the shell. The lock isn't ended that way: a shell that crashes must not unlock the screen.
+
+### Lock screen
+`scripts/lock.sh` (Super+Alt+L and auto-lock) locks the screen and returns once it is locked. It runs `lock.qml` as a process of its own, which uses the compositor's session lock and checks the password with PAM through swaylock's PAM file. Rules to keep:
+- Only a correct password may make it end with status 42. After any other ending, `lock.sh` starts swaylock; the compositor shows nothing of the desktop in between.
+- Anyone can see and click it: notifications show as app names and counts, nothing is fetched from the network, and there are no power actions: a failed suspend can leave the graphics card slow until a reboot.
+- It doesn't reload while locked, and doesn't depend on the running shell.
+- Try every change against a real compositor with a real password, killing each process on the way, before using it: a mistake locks the user out.
+
+If it ever hangs, `pkill -9 -f lock.qml` from a text console (Ctrl+Alt+F3) hands over to swaylock.
 
 ### List delegates
 Every file with a delegate (`Repeater`, `delegate:`, `Variants`) starts with `pragma ComponentBehavior: Bound`; without it `qmllint` doesn't check references to outer ids inside the delegate. Under that pragma a delegate only gets list data it declares:

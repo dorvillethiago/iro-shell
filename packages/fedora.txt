@@ -7,7 +7,7 @@ quickshell              # COPR lionheartp/Hyprland
 awww                    # COPR lionheartp/Hyprland (wallpaper daemon, formerly swww)
 xwayland-satellite
 alacritty
-swaylock
+swaylock                # takes over if the lock screen fails, and its PAM file
 swayidle                # locks the screen and turns it off when idle
 wlsunset                # night light
 nautilus

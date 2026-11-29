@@ -77,6 +77,19 @@ Singleton {
         }
     }
 
+    // Apps with notifications and how many each has, newest first, as JSON.
+    function summarize(list): string {
+        const counts = new Map();
+        for (const n of list) {
+            const app = n.appName || "Unknown app";
+            counts.set(app, (counts.get(app) ?? 0) + 1);
+        }
+        return JSON.stringify(Array.from(counts, ([app, count]) => ({ app, count })));
+    }
+    function summary(): string {
+        return summarize(notificationList);
+    }
+
     function dismiss(notif): void {
         if (!notif) return;
         try {
