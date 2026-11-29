@@ -16,6 +16,16 @@ ShellRoot {
         }
     }
     readonly property string dir: Quickshell.env("HOME") + "/Wallpapers/"
+    function cards(): var { return t.find(page, i => t.isType(i, "WallpaperCard")); }
+    function card(name): var { return cards().find(c => c.modelData.name === name); }
+    function clickCard(name): void { t.click(t.find(card(name), i => t.isType(i, "QQuickMouseArea"))[0]); }
+    function scans(): int { return t.calls("python3").filter(c => c.includes("wallpaper.py --list")).length; }
+    function sh(script, ...args): void { t.run("sh", "-c", script, "sh", ...args); }
+    function listing(items, extra): void {
+        sh('printf %s "$1" >$HOME/l && mv $HOME/l $HOME/list.json', JSON.stringify(Object.assign({ wallpapers: items }, extra)) + "\n");
+        t.wait(() => t.read("list.json").includes(JSON.stringify(items)));
+    }
+    function idle(): void { t.wait(() => !page.isRefreshing); t.wait(60); t.wait(() => !page.isRefreshing); }
     property var cases: ({
         "shows the gallery": function () {
             t.wait(() => page.wallpapersList.length === 4);
@@ -37,7 +47,112 @@ ShellRoot {
             t.clickText(page, "Open folder");
             t.wait(() => t.calls("nautilus").length === 1);
             t.clickText(page, "Rescan");
-            t.wait(() => t.calls("python3").some(c => c.endsWith("wallpaper.py --list")));
+            t.wait(() => t.calls("python3").some(c => c.endsWith("wallpaper.py --list --wait")));
+        },
+        "names show only while hovered": function () {
+            const names = () => t.find(page, i => ["red", "blue", "fail", "slow"].includes(i.text)).map(i => i.text);
+            t.input.mouseMove(page, 5, 5);
+            t.wait(60);
+            t.eq(names(), []);
+            t.ok(cards().every(c => c.nameOpacity === 0), "nor the shade under them");
+            const c = card("blue");
+            t.input.mouseMove(c, c.width / 2, c.height / 2);
+            t.wait(() => c.nameOpacity === 1);
+            t.eq(names(), ["blue"]);
+            t.input.mouseMove(page, 5, 5);
+            t.wait(() => c.nameOpacity === 0);
+            t.eq(names(), []);
+        },
+        "only what moves has a play badge": function () {
+            const played = () => cards().filter(c => t.find(c, i => i.text === "󰐊").length > 0).map(c => c.modelData.name);
+            t.eq(played(), []);
+            const before = page.wallpapersList;
+            page.wallpapersList = before.map(w => w.name === "blue" ? Object.assign({}, w, { animated: true }) : w);
+            t.wait(60);
+            t.eq(played(), ["blue"]);
+            page.wallpapersList = before;
+            t.textItem(page, "Images and GIFs from ~/Wallpapers");
+        },
+        "files that come, go or are renamed start a scan": function () {
+            t.wait(() => page.folderSeen);
+            idle();
+            for (const command of ["touch $HOME/Wallpapers/new.png", "mv $HOME/Wallpapers/new.png $HOME/Wallpapers/other.png", "rm $HOME/Wallpapers/other.png"]) {
+                const n = scans();
+                sh(command);
+                t.wait(() => scans() > n);
+                idle();
+            }
+        },
+        "a dropped file appears, and the other cards stay": function () {
+            const old = page.wallpapersList, kept = card("red");
+            const added = Object.assign({}, old[0], { name: "added", filename: "added.png", path: root.dir + "added.png", active: false });
+            listing([added].concat(old));
+            sh("touch $HOME/Wallpapers/added.png");
+            t.wait(() => cards().length === 5);
+            t.eq(cards().map(c => c.modelData.name).includes("added"), true);
+            t.ok(card("red") === kept, "red's card was kept");
+            idle();
+            listing(old);
+            sh("rm $HOME/Wallpapers/added.png");
+            t.wait(() => cards().length === 4);
+            t.ok(card("red") === kept);
+            idle();
+        },
+        "a changed wallpaper updates its card": function () {
+            const old = page.wallpapersList, kept = card("blue");
+            listing(old.map(w => w.name === "blue" ? Object.assign({}, w, { animated: true }) : w));
+            t.clickText(page, "Rescan");
+            t.wait(() => card("blue").modelData.animated === true);
+            idle();
+            listing(old);
+            t.clickText(page, "Rescan");
+            t.wait(() => !card("blue").modelData.animated);
+            t.ok(card("blue") === kept, "in place, without rebuilding it");
+            idle();
+        },
+        "a change during a scan is scanned afterwards": function () {
+            const n = scans();
+            page.scan();
+            page.scan();
+            page.scan();
+            t.eq(page.isRefreshing, true);
+            idle();
+            t.wait(() => scans() === n + 2);
+            idle();
+            t.eq(scans(), n + 2);
+        },
+        "a scan that gave up waiting is repeated": function () {
+            const old = page.wallpapersList, n = scans();
+            listing(old, { settled: false });
+            page.scan();
+            t.wait(() => scans() >= n + 2);
+            listing(old, { settled: true });
+            idle();
+            t.wait(400);
+            const m = scans();
+            t.wait(400);
+            t.eq(scans(), m, "stops once settled");
+        },
+        "opening the page scans": function () {
+            const n = scans();
+            page.visible = false;
+            page.visible = true;
+            t.wait(() => scans() > n);
+            idle();
+        },
+        "with no wallpapers left, the gallery is empty": function () {
+            const old = page.wallpapersList;
+            listing([]);
+            page.scan();
+            t.wait(() => cards().length === 0);
+            t.textItem(page, "No wallpapers yet");
+            idle();
+            listing(old);
+            page.scan();
+            t.wait(() => cards().length === 4);
+            idle();
+            sh("rm -f $HOME/list.json");
+            t.wait(100);
         },
         "the page opens scrolled to the active wallpaper": function () {
             const few = page.wallpapersList;
@@ -66,14 +181,14 @@ ShellRoot {
             t.wait(() => page.wallpapersList.length === 4);
         },
         "clicking a card switches to it": function () {
-            t.clickText(page, "blue");
+            root.clickCard("blue");
             t.eq(page.activePath, root.dir + "blue.png");
             t.wait(() => t.calls("python3").some(c => c.endsWith("wallpaper.py --set " + root.dir + "blue.png")));
         },
         "clicking the active card does nothing": function () {
             t.wait(200);
             const n = t.calls("python3").length;
-            t.clickText(page, "red");
+            root.clickCard("red");
             t.wait(200);
             const after = t.calls("python3").length;
             t.eq(after, n + 1);

@@ -352,7 +352,7 @@ Modeled after modern GNOME Settings while adopting the dorville rice chassis aes
 ### 6.4 Wallpaper Layer Architecture (`theme/wallpaper.py` & `WallpaperPage.qml`)
 The wallpaper subsystem manages animated and image backgrounds on Wayland without hardcoded paths or git pollution:
 - **Backend Orchestrator (`theme/wallpaper.py`):**
-  - **Dynamic Media Discovery:** Discovers videos (`.mp4`, `.webm`, `.mkv`) and static images (`.png`, `.jpg`, `.webp`) in `~/Wallpapers`.
+  - **Dynamic Media Discovery:** Finds images (`.png`, `.jpg`, `.webp`) and GIFs in `~/Wallpapers`. GIFs and animated WebPs play and are listed with `animated: true`. Videos (`.mp4`, `.webm`, `.mkv`) are listed too, but awww can't play them, so one frame is shown. `--list --wait` first waits until files being copied have stopped changing.
   - **Smooth Transition Animations:** Drives the high-performance `swww-daemon`, rendering transitions (`wipe`, `fade`, `grow`, `wave`, etc.) at 60fps with custom cubic-bezier easing curves.
   - **Smart Format Resolution:** Transparently maps video/heavy animated files to high-fidelity static counterparts or thumbnails for instant, flicker-free transitions.
   - **Smart Thumbnail Caching:** Auto-generates video frame thumbnails via `ffmpeg` into `~/.cache/theme/wallpapers/`.
@@ -362,6 +362,7 @@ The wallpaper subsystem manages animated and image backgrounds on Wayland withou
 - **Frontend UI (`components/GeneralPage.qml` & `WallpaperPage.qml`):**
   - **Auto-Accent Toggle Card (`GeneralPage.qml`):** Dedicated toggle card with `󰸉` icon, title, description, and an iOS/macOS-style sliding toggle switch animated with `Motion.easeSpring`.
   - **Mode Indicator Badge:** Header displays `AUTO (WALLPAPER)` in the active accent color when enabled or `MANUAL` when disabled.
+  - **Automatic rescan:** `WallpaperPage.qml` watches the folder with a `FolderListModel` and scans after every change and whenever the page opens; Rescan is a fallback. `ScriptModel` keeps the cards that are still there.
   - **Gallery (`WallpaperPage.qml`):** Two columns of previews; the active one has an accent outline and a check, and the page opens scrolled to it. Videos are marked "Still frame", since the daemon only draws images.
   - **Responsive Gallery Grid:** Scrollable card grid with thumbnail previews, format badges, accent selection ring, and click-to-apply.
   - **Folder Integration:** One-click launcher to open `~/Wallpapers` in Nautilus.

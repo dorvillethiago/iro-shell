@@ -123,6 +123,79 @@ def _ffmpeg_to_file(args: list, dest: str, timeout: float) -> bool:
     return False
 
 
+def _gif_frames(f):
+    """Yields once per frame of an open GIF, reading no further than it has to."""
+    header = f.read(13)
+    if header[:6] not in (b"GIF87a", b"GIF89a") or len(header) < 13:
+        return
+    if header[10] & 0x80:
+        f.seek(3 << ((header[10] & 7) + 1), os.SEEK_CUR)   # global palette
+    while block := f.read(1):
+        if block == b"\x21":        # extension
+            f.read(1)
+        elif block == b"\x2c":      # frame
+            descriptor = f.read(9)
+            if len(descriptor) < 9:
+                return
+            if descriptor[8] & 0x80:
+                f.seek(3 << ((descriptor[8] & 7) + 1), os.SEEK_CUR)
+            f.read(1)
+            yield True
+        else:
+            return
+        while (size := f.read(1)) and size != b"\0":
+            f.seek(size[0], os.SEEK_CUR)
+
+
+def is_animated(path: str) -> bool:
+    """Whether the wallpaper daemon plays this file: a GIF with several frames or an animated WebP."""
+    try:
+        if resolve_displayable_image(path) != os.path.abspath(path):
+            return False    # a still is shown in its place
+        with open(path, "rb") as f:
+            ext = os.path.splitext(path)[1].lower()
+            if ext == ".gif":
+                frames = _gif_frames(f)
+                return next(frames, False) and next(frames, False)
+            if ext == ".webp":
+                head = f.read(21)
+                return head[:4] == b"RIFF" and head[8:16] == b"WEBPVP8X" and bool(head[20:] and head[20] & 0x02)
+    except OSError:
+        pass
+    return False
+
+
+def wait_until_settled(limit: float = 60.0, pause: float = 0.7) -> bool:
+    """Waits while files are still being copied or downloaded into ~/Wallpapers."""
+    def snapshot():
+        found = {}
+        for path in list_available_files():
+            try:
+                st = os.stat(path)
+                found[path] = (st.st_size, st.st_mtime_ns)
+            except OSError:
+                continue
+        return found
+
+    before, end = snapshot(), time.monotonic() + limit
+    while time.monotonic() < end:
+        time.sleep(pause)
+        now = snapshot()
+        if now == before:
+            return True
+        before = now
+    return False
+
+
+def _is_fresh(thumb: str, path: str) -> bool:
+    """A usable thumbnail that isn't older than what it shows."""
+    try:
+        t = os.stat(thumb)
+        return t.st_size > 0 and t.st_mtime >= os.stat(path).st_mtime
+    except OSError:
+        return False
+
+
 def get_thumbnail(path: str) -> str:
     """Returns a thumbnail path for a wallpaper (generating via ffmpeg for videos if needed)."""
     ensure_dirs()
@@ -134,12 +207,12 @@ def get_thumbnail(path: str) -> str:
         return path
 
     thumb_file = os.path.join(WALLPAPER_CACHE, f"{filename}.jpg")
-    if os.path.isfile(thumb_file) and os.path.getsize(thumb_file) > 0:
+    if _is_fresh(thumb_file, path):
         return thumb_file
 
     # Check for a sibling thumbnail in cache (e.g. Tree.mp4.jpg for Tree.webp)
     sibling_thumb = os.path.join(WALLPAPER_CACHE, f"{base_name}.mp4.jpg")
-    if os.path.isfile(sibling_thumb) and os.path.getsize(sibling_thumb) > 0:
+    if _is_fresh(sibling_thumb, path):
         try:
             with open(sibling_thumb, "rb") as f:
                 atomic_write_bytes(thumb_file, f.read())
@@ -153,9 +226,12 @@ def get_thumbnail(path: str) -> str:
         if os.path.isfile(sibling_img):
             return sibling_img
 
-    # Extract 1st frame with ffmpeg
-    args = ["-ss", "00:00:01", "-i", path, "-vframes", "1", "-update", "1", "-vf", "scale=480:-1"]
-    return thumb_file if _ffmpeg_to_file(args, thumb_file, timeout=5) else path
+    # A frame one second in, or the first if it ends before that (stills and short GIFs)
+    for seek in (["-ss", "00:00:01"], []):
+        args = [*seek, "-i", path, "-vframes", "1", "-update", "1", "-vf", "scale=480:-1"]
+        if _ffmpeg_to_file(args, thumb_file, timeout=5):
+            return thumb_file
+    return path
 
 
 def _sample_pixels(path: str):
@@ -325,6 +401,7 @@ def list_wallpapers_data() -> dict:
             "filename": filename,
             "path": path,
             "type": "video" if is_video else "image",
+            "animated": is_animated(path),
             "format": ext.lstrip(".").upper(),
             "thumb": thumb,
         })
@@ -584,6 +661,7 @@ def start_daemon(transition_type: str = None):
 def main():
     parser = argparse.ArgumentParser(description="Wallpaper manager for Iro Shell (powered by awww)")
     parser.add_argument("--list", action="store_true", help="Output JSON list of available wallpapers")
+    parser.add_argument("--wait", action="store_true", help="With --list: wait for files still being copied")
     parser.add_argument("--set", type=str, help="Set active wallpaper to the specified file path")
     parser.add_argument("--transition", type=str, choices=sorted(VALID_TRANSITIONS), help="Transition animation style (e.g. wipe, fade, wave, grow)")
     parser.add_argument("--active", action="store_true", help="Print the active wallpaper path")
@@ -593,7 +671,8 @@ def main():
     args = parser.parse_args()
 
     if args.list:
-        data = list_wallpapers_data()
+        settled = wait_until_settled() if args.wait else True
+        data = {**list_wallpapers_data(), "settled": settled}
         print(json.dumps(data))
         return
 

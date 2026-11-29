@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import Qt.labs.folderlistmodel
 import Quickshell
 import Quickshell.Io
 import "."
@@ -65,9 +66,7 @@ Item {
     function parseWallpapers(): void {
         try {
             const data = JSON.parse(wallpapersFile.text());
-            if (data && data.wallpapers && data.wallpapers.length > 0) {
-                wpPage.wallpapersList = data.wallpapers;
-            }
+            if (data && data.wallpapers) wpPage.show(data.wallpapers);
         } catch (e) {}
     }
 
@@ -92,20 +91,48 @@ Item {
         }
     }
 
-    // Subprocess execution for rescan / refresh
+    function show(list): void {
+        // A new list rebuilds the gallery, so only when something is different.
+        if (JSON.stringify(list) !== JSON.stringify(wallpapersList)) wallpapersList = list;
+    }
+
+    // Scans the folder. `--wait` holds on while files are still being copied into it.
     Process {
         id: refreshProc
-        command: ["python3", Quickshell.env("HOME") + "/dotfiles/theme/wallpaper.py", "--list"]
         stdout: SplitParser {
             onRead: (line) => {
                 try {
                     const res = JSON.parse(line.trim());
-                    if (res && res.wallpapers && res.wallpapers.length > 0) {
-                        wpPage.wallpapersList = res.wallpapers;
-                    }
+                    if (res && res.wallpapers) wpPage.show(res.wallpapers);
+                    if (res && res.settled === false) wpPage.scanAgain = true;
                 } catch (e) {}
             }
         }
+        onExited: {
+            wpPage.isRefreshing = false;
+            if (wpPage.scanAgain) Qt.callLater(wpPage.scan);
+        }
+    }
+
+    // Anything added to, removed from or renamed in the folder starts a scan.
+    FolderListModel {
+        id: folder
+        folder: "file://" + Quickshell.env("HOME") + "/Wallpapers"
+        showDirs: false
+        // It loads again after every change, renames included.
+        onStatusChanged: if (status === FolderListModel.Ready) wpPage.folderChanged()
+    }
+    property string folderNames: ""
+    property bool folderSeen: false
+
+    function folderChanged(): void {
+        if (folder.status !== FolderListModel.Ready) return;
+        const names = Array.from({ length: folder.count }, (_, i) => folder.get(i, "fileName")).join("/");
+        if (folderSeen && names === folderNames) return;
+        const first = !folderSeen;
+        folderSeen = true;
+        folderNames = names;
+        if (!first) scan();
     }
 
     // Subprocess to open ~/Wallpapers folder in Nautilus
@@ -114,7 +141,8 @@ Item {
         command: ["nautilus", Quickshell.env("HOME") + "/Wallpapers"]
     }
 
-    readonly property bool isRefreshing: refreshProc.running
+    property bool isRefreshing: false   // Process.running turns true too late to tell
+    property bool scanAgain: false      // the folder changed during a scan
 
     function openFolder(): void {
         openFolderProc.running = false;
@@ -132,7 +160,17 @@ Item {
     }
 
     function refresh(): void {
-        refreshProc.running = false;
+        scan();
+    }
+
+    function scan(): void {
+        if (isRefreshing) {
+            scanAgain = true;
+            return;
+        }
+        scanAgain = false;
+        isRefreshing = true;
+        refreshProc.command = ["python3", Quickshell.env("HOME") + "/dotfiles/theme/wallpaper.py", "--list", "--wait"];
         refreshProc.running = true;
     }
 
@@ -147,9 +185,7 @@ Item {
         if (visible) {
             wallpapersFile.reload();
             parseWallpapers();
-            if (wpPage.wallpapersList.length === 0) {
-                refresh();
-            }
+            scan();   // a file can be replaced without the folder changing
             Qt.callLater(showActive);   // once the gallery is laid out
         }
     }
@@ -168,7 +204,7 @@ Item {
         id: header
         theme: wpPage.themeData
         title: "Gallery"
-        description: "Images and videos from ~/Wallpapers"
+        description: "Images and GIFs from ~/Wallpapers"
         action: Row {
             spacing: 8
             SettingsButton { theme: wpPage.themeData; icon: "󰉋"; text: "Open folder"; onClicked: wpPage.openFolder() }
@@ -196,9 +232,19 @@ Item {
             readonly property int cardHeight: Math.round(cardWidth * 9 / 16)
             width: parent.width
             spacing: 10
+            add: Transition {
+                NumberAnimation { properties: "opacity"; from: 0; to: 1; duration: Motion.durNormal }
+                NumberAnimation { properties: "scale"; from: 0.94; to: 1; duration: Motion.durNormal; easing.type: Motion.easeEmphasized }
+            }
+            move: Transition {
+                NumberAnimation { properties: "x,y"; duration: Motion.durNormal; easing.type: Motion.easeEmphasized }
+            }
 
             Repeater {
-                model: wpPage.wallpapersList
+                model: ScriptModel {
+                    values: wpPage.wallpapersList
+                    objectProp: "path"   // keeps the cards that are still there
+                }
 
                 WallpaperCard {
                     page: wpPage // qmllint disable incompatible-type
@@ -222,6 +268,6 @@ Item {
         visible: wpPage.wallpapersList.length === 0 && !wpPage.isRefreshing
 
         Label { theme: wpPage.themeData; role: "heading"; text: "No wallpapers yet"; anchors.horizontalCenter: parent.horizontalCenter }
-        Label { theme: wpPage.themeData; role: "caption"; text: "Put images in ~/Wallpapers, then rescan"; anchors.horizontalCenter: parent.horizontalCenter }
+        Label { theme: wpPage.themeData; role: "caption"; text: "Put images or GIFs in ~/Wallpapers"; anchors.horizontalCenter: parent.horizontalCenter }
     }
 }

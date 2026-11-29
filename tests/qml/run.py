@@ -34,6 +34,7 @@ while [ ! -e "$HOME/stop-niri" ]; do sleep 0.05; done""",
     "python3": r"""log
 case "$*" in
   *audio-spectrum*) exit 1 ;;
+  *"wallpaper.py --list"*) sleep 0.1; [ -e "$HOME/list.json" ] && cat "$HOME/list.json" ;;
   */settings.py*)  # the real one, with the stand-in niri
     case "$2" in set|reset)
       sleep 0.2

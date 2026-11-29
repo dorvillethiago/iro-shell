@@ -3,13 +3,17 @@ import QtQuick.Effects
 import ".."
 import "../settings"
 
-// One gallery thumbnail: selection badge, name and click to apply.
+// One gallery thumbnail: badges, its name while hovered, and click to apply.
 // State and actions stay in WallpaperPage; this is its layout.
 Item {
     id: wpCard
 
     required property WallpaperPage page
     required property var modelData
+
+    // The name and the shade under it come together, on hover only.
+    property real nameOpacity: cardMouse.containsMouse ? 1 : 0
+    Behavior on nameOpacity { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
 
     readonly property bool isSelected: {
         const cur = wpCard.page.activePath;
@@ -66,6 +70,7 @@ Item {
 
     // Bottom Gradient for Label Readability
     Rectangle {
+        opacity: wpCard.nameOpacity
         anchors.bottom: parent.bottom
         anchors.left: parent.left
         anchors.right: parent.right
@@ -97,6 +102,20 @@ Item {
         color: Qt.rgba(0, 0, 0, 0.65)
 
         Label { id: stillText; theme: wpCard.page.themeData; role: "badge"; text: "Still frame"; color: Defaults.white; anchors.centerIn: parent }
+    }
+
+    // Something that moves: a GIF or an animated WebP
+    Rectangle {
+        anchors.top: parent.top
+        anchors.right: parent.right
+        anchors.margins: 6
+        visible: wpCard.modelData.animated ?? false
+        width: 20
+        height: 20
+        radius: wpCard.page.themeRadius === 0 ? 0 : 10
+        color: Qt.rgba(0, 0, 0, 0.65)
+
+        Label { theme: wpCard.page.themeData; role: "body"; face: "glyphs"; text: "󰐊"; color: Defaults.white; anchors.centerIn: parent }
     }
 
     // Top-Left Active Checkmark Badge with smooth spring animation
@@ -144,6 +163,8 @@ Item {
         anchors.right: parent.right
         anchors.margins: 10
         text: wpCard.modelData.name
+        opacity: wpCard.nameOpacity
+        visible: opacity > 0.001
         textFormat: Text.PlainText
         font.weight: wpCard.isSelected ? Type.strong : Font.Normal
         color: wpCard.isSelected ? (wpCard.page.themeData.accent ?? Defaults.accent) : Defaults.white
