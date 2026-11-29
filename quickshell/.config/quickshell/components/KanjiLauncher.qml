@@ -12,7 +12,7 @@ Item {
     Text {
         id: kanjiText
         anchors.centerIn: parent
-        text: "道"
+        text: "色"
         color: kanjiMouse.containsMouse ? kanjiRoot.fgColor : kanjiRoot.accentColor
         font.family: kanjiRoot.fontFamily
         font.pixelSize: 22

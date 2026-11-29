@@ -556,7 +556,7 @@ format = "[$all_status$ahead_behind]($style)"
             },
             {
                 "type": "custom",
-                "format": "╭── {#keys}道{#separator} ──────────────────────────────────────╮"
+                "format": "╭── {#keys}色{#separator} ──────────────────────────────────────╮"
             },
             {
                 "type": "os",

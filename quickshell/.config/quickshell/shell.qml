@@ -451,7 +451,7 @@ ShellRoot {
                     width: win.cutoutX
                     height: win.height
 
-                // Top: Kanji 道 (michi — The Way / Path, Launcher Trigger)
+                // Top: Kanji 色 (iro, "color"; opens the launcher)
                 KanjiLauncher {
                     id: topSection
                     width: parent.width
