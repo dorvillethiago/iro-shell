@@ -126,23 +126,25 @@ When `auto_accent` is active, changing wallpapers triggers automatic palette ext
 1. **Dependency-Free Raw Pixel Sampling**:
    Instead of pulling heavy Python dependencies (`numpy`, `PIL`, `cv2`), `wallpaper.py` samples a $48 \times 48$ RGB frame directly from video or still wallpapers via `ffmpeg`:
    ```bash
-   ffmpeg -ss 00:00:01 -i <file> -vframes 1 -vf scale=48:48 -f rawvideo -pix_fmt rgb24 pipe:1
+   ffmpeg -y -i <file> -vframes 1 -vf scale=48:48 -f rawvideo -pix_fmt rgb24 pipe:1
    ```
+   Cached thumbnails are used when there are any; only a video without one is sampled at one second (`-ss 00:00:01`).
+
    This takes $<50\text{ms}$ and works identically on `.mp4`, `.webm`, `.png`, and `.webp`.
 
    Images with almost no color stop here and get the neutral accent `#e0e0e0`: grey has no hue, so the steps below would invent one. An image counts as colorless when the 99th percentile of its pixels' color strength (highest minus lowest RGB channel) is below 24.
 
 2. **Perceptual Hue Clustering & Scoring**:
    - Each pixel is converted from RGB to HSL.
-   - Low-chroma backgrounds ($S < 0.16$) and extreme luminances ($L < 0.08$ or $L > 0.92$) are discarded to prevent murky darks or washed-out whites from dominating.
+   - Near-black pixels (HSV value below $0.12$) and washed-out whites ($L > 0.95$ with $S < 0.12$) are discarded.
    - Pixels are grouped into 36 hue bins ($10^\circ$ slices).
-   - Candidate bins are scored by balancing saturation and log-frequency with a luminance suitability curve centered at $L = 0.50$:
-     $$\text{Score} = (S_{\text{avg}}^{1.3}) \times \ln(N + 1) \times (1.0 - 0.7 \times |L_{\text{avg}} - 0.50|)$$
+   - Candidate bins are scored by balancing saturation and log-frequency with a luminance suitability curve that peaks at $L = 0.65$:
+     $$\text{Score} = (S_{\text{avg}}^{1.3}) \times \ln(N + 1) \times \max(0.1,\ 1.0 - 1.4 \times |L_{\text{avg}} - 0.65|)$$
 
 3. **Dark-Theme Accent Calibration**:
    Raw dominant colors are often too dark to serve as interactive UI accents on `#111111` or `#1a1b1e` chassis backgrounds. The extracted color is adjusted:
-   - Lightness is mapped to the optimal dark-theme UI range: $L \in [0.62, 0.78]$.
-   - Saturation is boosted to ensure punchiness: $S = \max(0.55, S_{\text{avg}})$.
+   - Lightness is mapped to the optimal dark-theme UI range: $0.38$ is added when $L_{\text{avg}} < 0.50$, then the result is limited to $[0.62, 0.78]$.
+   - Saturation is boosted to ensure punchiness: $0.35$ is added when $S_{\text{avg}} < 0.30$, then the result is limited to $[0.55, 0.95]$.
    - The calibrated HSL is converted back to hex and applied system-wide.
 
 ---

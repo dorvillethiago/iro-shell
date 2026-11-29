@@ -338,7 +338,7 @@ The wallpaper subsystem manages animated and image backgrounds on Wayland withou
   - **Smart Format Resolution:** Transparently maps video/heavy animated files to high-fidelity static counterparts or thumbnails for instant, flicker-free transitions.
   - **Smart Thumbnail Caching:** Auto-generates video frame thumbnails via `ffmpeg` into `~/.cache/theme/wallpapers/`.
   - **Dominant Accent Color Extraction:** `extract_accent_color(path)` extracts the dominant vibrant hue via lightweight `ffmpeg` RGB sampling and perceptual hue clustering.
-  - **Auto-Retheming Integration:** When `auto_accent` is active in `state.json`, `set_wallpaper(path)` immediately triggers desktop-wide re-theming (`apply.py --accent <hex> --keep-auto-accent`).
+  - **Auto-Retheming Integration:** When `auto_accent` is active in `state.json`, `set_wallpaper(path)` triggers desktop-wide re-theming (`apply.py --extract-accent --keep-auto-accent`) once the wallpaper is shown. If it can't be shown, nothing is saved or re-themed.
   - **Zero Git Pollution:** Runtime state stored in `~/.cache/theme/state.json` with symlink `~/.cache/theme/active-wallpaper`.
 - **Frontend UI (`components/GeneralPage.qml` & `WallpaperPage.qml`):**
   - **Auto-Accent Toggle Card (`GeneralPage.qml`):** Dedicated toggle card with `󰸉` icon, title, description, and an iOS/macOS-style sliding toggle switch animated with `Motion.easeSpring`.
