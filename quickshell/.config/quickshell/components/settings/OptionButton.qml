@@ -21,6 +21,6 @@ Rectangle {
     border.color: selected ? accent : (theme.border ?? Defaults.border)
     Behavior on color { ColorAnimation { duration: Motion.durFast } }
     Behavior on border.color { ColorAnimation { duration: Motion.durFast } }
-    Label { theme: option.theme; anchors.centerIn: parent; face: option.face; text: option.text; font.bold: option.selected; muted: !option.selected && !mouse.containsMouse }
+    Label { theme: option.theme; anchors.centerIn: parent; face: option.face; text: option.text; font.weight: option.selected ? Type.strong : Font.Normal; muted: !option.selected && !mouse.containsMouse }
     MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: option.clicked() }
 }

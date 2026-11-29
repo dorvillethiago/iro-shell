@@ -12,8 +12,6 @@ PanelWindow {
     property var themeData: ({})
     property var targetScreen: null
 
-    property string dialogTitle: "Settings"
-    property string dialogIcon: "󰒓"
     property var tabs: [
         { id: "appearance", about: "Colors, corners and motion", name: "Appearance", icon: "󰏘" },
         { id: "wallpaper", about: "Pick the desktop background", name: "Wallpaper", icon: "󰸉" },

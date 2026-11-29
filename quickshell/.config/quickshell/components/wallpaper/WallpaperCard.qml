@@ -145,7 +145,7 @@ Item {
         anchors.margins: 10
         text: wpCard.modelData.name
         textFormat: Text.PlainText
-        font.bold: wpCard.isSelected
+        font.weight: wpCard.isSelected ? Type.strong : Font.Normal
         color: wpCard.isSelected ? (wpCard.page.themeData.accent ?? Defaults.accent) : Defaults.white
 
         Behavior on color { ColorAnimation { duration: Motion.durFast } }

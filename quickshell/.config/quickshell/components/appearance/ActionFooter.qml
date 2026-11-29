@@ -37,7 +37,7 @@ Item {
 
         Text {
             text: root.isApplying ? "Saving changes..." : "Unsaved changes"
-            font.family: Type.sans
+            font.family: Type.settingsSans
             font.pixelSize: Type.caption
             color: root.themeData.foreground_muted ?? Defaults.foregroundMuted
             anchors.verticalCenter: parent.verticalCenter
@@ -89,9 +89,9 @@ Item {
 
                 Text {
                     text: root.isApplying ? "Applying..." : (root.hasChanges ? "Save Changes" : "Saved")
-                    font.family: Type.sans
+                    font.family: Type.settingsSans
                     font.pixelSize: Type.caption
-                    font.bold: true
+                    font.weight: Type.strong
                     color: saveBtn.canSave ? Defaults.accentText : (root.themeData.foreground_muted ?? Defaults.foregroundMuted)
                     anchors.verticalCenter: parent.verticalCenter
                 }

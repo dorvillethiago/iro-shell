@@ -34,7 +34,7 @@ SettingsSection {
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.margins: 14
                     spacing: 5
-                    Label { theme: section.page.themeData; text: card.modelData.friendly_name || card.modelData.name; font.bold: card.selected; width: parent.width }
+                    Label { theme: section.page.themeData; text: card.modelData.friendly_name || card.modelData.name; font.weight: card.selected ? Type.strong : Font.Normal; width: parent.width }
                     Label { theme: section.page.themeData; role: "caption"; face: "mono"; text: card.modelData.width + " × " + card.modelData.height + ", " + card.modelData.refresh_rate + " Hz"; width: parent.width }
                 }
                 Badge {

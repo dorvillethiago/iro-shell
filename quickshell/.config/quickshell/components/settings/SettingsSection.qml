@@ -9,6 +9,7 @@ Column {
     property string title: ""
     property string description: ""
     property string value: ""
+    property string valueFace: "mono"
     property alias action: actionSlot.data
     default property alias content: body.data
 
@@ -34,7 +35,7 @@ Column {
             anchors.verticalCenter: section.description === "" ? parent.verticalCenter : undefined
             anchors.top: section.description === "" ? undefined : parent.top
             spacing: 8
-            Label { theme: section.theme; face: "mono"; text: section.value; visible: text !== ""; anchors.verticalCenter: parent.verticalCenter }
+            Label { theme: section.theme; face: section.valueFace; text: section.value; visible: text !== ""; anchors.verticalCenter: parent.verticalCenter }
             Item { id: actionSlot; width: childrenRect.width; height: childrenRect.height }
         }
     }

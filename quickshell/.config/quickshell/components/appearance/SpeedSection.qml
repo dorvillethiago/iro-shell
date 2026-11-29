@@ -7,6 +7,7 @@ ChoiceSection {
     id: section
     title: "Animation speed"
     value: current === 0 ? "Instant" : Math.round(240 * current) + " ms"
+    valueFace: current === 0 ? "sans" : "mono"   // "Instant" is a word
     choices: [{ label: "Off", value: 0 }, { label: "Fast", value: 0.6 }, { label: "Normal", value: 1 }, { label: "Smooth", value: 1.4 }]
     // This runs before the page updates `current`, so the preview uses the clicked value.
     onChosen: v => {

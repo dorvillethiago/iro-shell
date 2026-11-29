@@ -27,7 +27,7 @@ Rectangle {
         anchors.centerIn: parent
         spacing: 6
         Label { theme: button.theme; face: "glyphs"; text: button.icon; visible: text !== ""; color: button.ink }
-        Label { theme: button.theme; face: button.face; text: button.text; visible: text !== ""; color: button.ink; font.bold: button.kind !== "normal" }
+        Label { theme: button.theme; face: button.face; text: button.text; visible: text !== ""; color: button.ink; font.weight: button.kind !== "normal" ? Type.strong : Font.Normal }
     }
     MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: button.clicked() }
 }

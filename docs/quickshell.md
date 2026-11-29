@@ -260,7 +260,7 @@ color: Defaults.accentText                   // fixed
 The swatches in `appearance/AccentSection.qml` and the bases in `AppearancePage.qml` are the exception: they are the choices offered to the user.
 
 ### Fonts
-`Type` names three families: `sans` for words (titles, labels, names, messages), `mono` for values, keys, counts, the clock and technical text, and `glyphs` for icons, which has to be a Nerd Font. They are all JetBrainsMono Nerd Font for now; changing one there changes it everywhere. Text uses `font.family: Type.sans` and so on; Settings parts take `face: "mono"` instead. Never mix an icon and words in one `Text`. Only the 道 has its own font.
+`Type` names three families: `sans` for words (titles, labels, names, messages), `mono` for values, keys, counts, the clock and technical text, and `glyphs` for icons, which has to be a Nerd Font. They are all JetBrainsMono Nerd Font for now; changing one there changes it everywhere. Settings already shows words in `settingsSans` (Geist, from the variable-font package; the static one renders too heavy), until the rest of the shell follows. Emphasis there is `font.weight: Type.strong`, not `font.bold`, which is too heavy in Geist. Text uses `font.family: Type.sans` and so on; Settings parts take `face: "mono"` instead. Never mix an icon and words in one `Text`. Only the 道 has its own font.
 
 ### Settings pages
 Text in Settings uses the roles in the `Type` singleton (`title`, `heading`, `body`, `caption`, `badge`) through `settings/Label.qml`. Build pages from `SettingsSection` (title, optional description, value or action on the right), `OptionButton` (a choice: outlined, selected has an accent outline), `SettingsButton` (an action: filled, no border; `kind: "primary"` for a page's one main action, `"danger"` for a confirmed destructive one) `ChoiceSection` (a section with one row of options), `Toggle`, `Field` (a labeled input) and `Badge`. `tests/test_hygiene.sh` rejects raw font sizes and families in settings files. Only things such as a monitor or an app get a card; sections are separated by space. Pages leave a 12px gutter on the right; `ScrollPill` goes there, never over content. A destructive action asks first, in place, with Cancel where the pointer already is. Each tab's `about` text is the line under the title, replaced by the page's status or error.
@@ -328,11 +328,11 @@ To prevent duplicated animation magic numbers and ensure consistent physics acro
 
 ### 6.3 Two-Pane Sidebar Dialog Framework (`SettingsDialog.qml`)
 Modeled after modern GNOME Settings while adopting the dorville rice chassis aesthetic, `SettingsDialog.qml` implements a two-pane sidebar modal window:
-- **Left Navigation Pane (~200px):** Category tabs with icons, labels, active accent indicator strip, and hover transitions. Driven by a `tabs` model (`[ { id: "appearance", name: "Appearance", icon: "󰏘" }, { id: "wallpaper", name: "Wallpaper", icon: "󰸉" } ]`).
+- **Left Navigation Pane (~200px):** Category tabs with icons, labels and hover transitions. No heading: the page title is the only one, and the selected tab has a fill, strong text and an accent-colored icon. Driven by a `tabs` model (`[ { id: "appearance", name: "Appearance", icon: "󰏘" }, { id: "wallpaper", name: "Wallpaper", icon: "󰸉" } ]`).
 - **Center Divider (1px):** Vertical border token separation.
 - **Right Content Area:** Header with active tab title and animated `✕` close button, with page views routed by `currentTab`.
 - **Extensible:** Modular child pages (`AppearancePage.qml` and `WallpaperPage.qml`) routed with smooth cross-fade and gentle vertical lift transitions ($\Delta y = 8\text{px} \to 0\text{px}$, `Motion.durNormal`) inside a clipped container.
-- **Dynamic Header & Tab Strips:** Header title softly fades upon tab changes while the sidebar active indicator pill spring-expands (`18px`) and bounces smoothly into place.
+- **Dynamic Header:** Header title softly fades upon tab changes.
 
 ### 6.4 Wallpaper Layer Architecture (`theme/wallpaper.py` & `WallpaperPage.qml`)
 The wallpaper subsystem manages animated and image backgrounds on Wayland without hardcoded paths or git pollution:

@@ -32,7 +32,7 @@ Column {
             anchors.leftMargin: 10
             anchors.rightMargin: 10
             verticalAlignment: TextInput.AlignVCenter
-            font.family: Type[field.face]
+            font.family: Type.family(field.face)
             font.pixelSize: Type.body
             color: field.theme.foreground ?? Defaults.foreground
             selectByMouse: true

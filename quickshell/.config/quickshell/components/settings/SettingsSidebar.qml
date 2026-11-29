@@ -28,39 +28,8 @@ Rectangle {
 
     Column {
         anchors.fill: parent
-        anchors.margins: sidebarPane.page.internalPad + 2
+        anchors.margins: sidebarPane.page.internalPad
         spacing: 12
-
-        // Sidebar App Header
-        Row {
-            width: parent.width
-            spacing: 10
-            height: 28
-
-            Text {
-                text: sidebarPane.page.dialogIcon
-                font.family: Type.glyphs
-                font.pixelSize: Type.icon
-                color: sidebarPane.page.themeData.accent ?? Defaults.accent
-                anchors.verticalCenter: parent.verticalCenter
-            }
-
-            Text {
-                text: sidebarPane.page.dialogTitle
-                font.family: Type.sans
-                font.pixelSize: Type.heading
-                font.bold: true
-                color: sidebarPane.page.themeData.foreground ?? Defaults.foreground
-                anchors.verticalCenter: parent.verticalCenter
-            }
-        }
-
-        // Separator
-        Rectangle {
-            width: parent.width
-            height: 1
-            color: sidebarPane.page.themeData.border ?? Defaults.border
-        }
 
         // Navigation Category List
         Column {
@@ -90,33 +59,14 @@ Rectangle {
 
                     Row {
                         anchors.fill: parent
-                        anchors.leftMargin: 10
+                        anchors.leftMargin: 12
                         anchors.rightMargin: 10
                         spacing: 10
 
-                        // Active Strip
-                        Rectangle {
-                            width: 3
-                            height: tabItem.isActive ? 18 : 6
-                            radius: (sidebarPane.page.themeData.border_radius ?? 16) === 0 ? 0 : 1.5
-                            color: sidebarPane.page.themeData.accent ?? Defaults.accent
-                            anchors.verticalCenter: parent.verticalCenter
-                            opacity: tabItem.isActive ? 1.0 : 0.0
-
-                            Behavior on opacity {
-                                NumberAnimation { duration: Motion.durFast }
-                            }
-                            Behavior on height {
-                                NumberAnimation {
-                                    duration: Motion.durNormal
-                                    easing.type: Motion.easeSpring
-                                    easing.overshoot: Motion.overshootBounce
-                                }
-                            }
-                        }
-
                         // Tab Icon
                         Text {
+                            width: 18
+                            horizontalAlignment: Text.AlignHCenter
                             text: tabItem.modelData.icon ?? "\uf013"
                             font.family: Type.glyphs
                             font.pixelSize: Type.icon
@@ -131,9 +81,9 @@ Rectangle {
                         // Tab Name
                         Text {
                             text: tabItem.modelData.name
-                            font.family: Type.sans
+                            font.family: Type.settingsSans
                             font.pixelSize: Type.heading
-                            font.bold: tabItem.isActive
+                            font.weight: tabItem.isActive ? Type.strong : Font.Normal
                             color: tabItem.isActive ? (sidebarPane.page.themeData.foreground ?? Defaults.foreground) : (tabMouse.containsMouse ? (sidebarPane.page.themeData.foreground ?? Defaults.foreground) : (sidebarPane.page.themeData.foreground_muted ?? Defaults.foregroundMuted))
                             anchors.verticalCenter: parent.verticalCenter
 
