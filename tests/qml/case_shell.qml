@@ -59,7 +59,7 @@
             t.eq(["http://x/i.png", "HTTPS://x", "/p/i.png"].map(p => Notifications.resolveIcon("", p)), ["", "", "file:///p/i.png"]);
         },
         "each settings tab opens": function () {
-            for (const name of ["Wallpaper", "Web Apps", "Display", "Appearance"]) {
+            for (const name of ["Wallpaper", "Web Apps", "Display", "Input", "Appearance"]) {
                 settingsDialog.open(Quickshell.screens[0]);
                 t.wait(150);
                 t.clickText(settingsDialog.contentItem, name);
@@ -67,7 +67,7 @@
             }
         },
         "scroll markers never cover page content": function () {
-            for (const [tab, type] of [["appearance", "AppearancePage"], ["wallpaper", "WallpaperPage"], ["webapps", "WebAppsPage"], ["display", "DisplayPage"]]) {
+            for (const [tab, type] of [["appearance", "AppearancePage"], ["wallpaper", "WallpaperPage"], ["webapps", "WebAppsPage"], ["display", "DisplayPage"], ["input", "InputPage"]]) {
                 settingsDialog.open(Quickshell.screens[0], tab);
                 t.wait(150);
                 const page = root.dialog(type);
@@ -80,6 +80,30 @@
                 t.ok(left - right(content) >= 8, tab + ": marker is " + (left - right(content)) + "px from the content");
                 t.ok(right(pill) <= right(page.parent.parent), tab + ": marker is clipped");
             }
+        },
+        "the header shows the tab's icon and title": function () {
+            for (const tab of settingsDialog.tabs) {
+                settingsDialog.open(Quickshell.screens[0], tab.id);
+                t.wait(150);
+                const header = t.find(settingsDialog.contentItem, i => t.isType(i, "SettingsHeader"))[0];
+                const icon = t.textItem(header, tab.icon), title = t.textItem(header, tab.name);
+                t.ok(icon.mapToItem(header, icon.width, 0).x <= title.mapToItem(header, 0, 0).x, "the icon is left of the title");
+            }
+        },
+        "Escape closes an open layout list before it closes Settings": function () {
+            settingsDialog.open(Quickshell.screens[0], "input");
+            t.wait(() => UserSettings.ready);
+            t.wait(400);
+            const content = settingsDialog.contentItem;
+            const pickers = () => t.find(content, i => t.isType(i, "LayoutPicker"));
+            t.find(content, i => t.isType(i, "LayoutSection"))[0].show();
+            t.wait(100);
+            t.eq(pickers().length, 1);
+            t.input.keyClick(Qt.Key_Escape);
+            t.wait(100);
+            t.eq([pickers().length, settingsDialog.visible], [0, true]);
+            t.input.keyClick(Qt.Key_Escape);
+            t.wait(() => !settingsDialog.visible);
         },
         "clicking outside the settings card closes it, inside doesn't": function () {
             settingsDialog.open(Quickshell.screens[0], "appearance");

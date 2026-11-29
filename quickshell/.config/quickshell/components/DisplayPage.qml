@@ -107,7 +107,6 @@ Item {
     property bool isRefreshing: false
     property bool isApplying: false
     property string statusMessage: ""
-    property bool isDraggingSlider: false
 
     readonly property string displayBin: Quickshell.env("HOME") + "/.local/bin/display"
 

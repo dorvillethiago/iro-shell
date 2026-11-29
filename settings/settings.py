@@ -1,0 +1,282 @@
+#!/usr/bin/env python3
+"""
+Saves the user's input settings and turns them into niri configuration.
+
+  settings.py get                     every value, the defaults and what this machine has (JSON)
+  settings.py set KEY=VALUE ...       change some settings
+  settings.py reset                   back to the defaults
+  settings.py layouts                 the keyboard layouts that can be chosen (JSON)
+
+Choices are kept in ~/.config/dotfiles/settings.json. ~/.config/dotfiles/niri.kdl is generated
+from it and included by niri's config.kdl, whose own values are the defaults here.
+"""
+
+import json
+import os
+import pathlib
+import re
+import subprocess
+import sys
+import tempfile
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib"))
+from fileio import atomic_write_text, load_json_object, locked  # noqa: E402
+
+STATE_DIR = os.path.expanduser("~/.config/dotfiles")
+SETTINGS = os.path.join(STATE_DIR, "settings.json")
+NIRI_KDL = os.path.join(STATE_DIR, "niri.kdl")
+XKB_RULES = "/usr/share/X11/xkb/rules/evdev.lst"
+UDEV_DATA = "/run/udev/data"
+
+CAPS_OPTIONS = {"default": "", "escape": "caps:escape", "ctrl": "ctrl:nocaps"}
+
+
+class Problem(Exception):
+    """Something to tell the user. Nothing was saved."""
+
+
+def number(low, high, digits=0):
+    def check(value):
+        if isinstance(value, bool):
+            raise ValueError
+        value = round(float(value), digits)
+        if not low <= value <= high:   # also false for NaN
+            raise ValueError
+        return value if digits else int(value)
+    return check
+
+
+def switch(value):
+    if value in (True, "true", "on"):
+        return True
+    if value in (False, "false", "off"):
+        return False
+    raise ValueError
+
+
+def one_of(*choices):
+    def check(value):
+        if value not in choices:
+            raise ValueError
+        return value
+    return check
+
+
+def layout(value):
+    """"" (the system's layout), "br" or "br:nodeadkeys"."""
+    if value != "" and value not in {entry["id"] for entry in layouts()}:
+        raise ValueError
+    return value
+
+
+# key: (default, check). The defaults are what config.kdl and niri do on their own.
+KEYS = {
+    "mouse_speed": (0.2, number(-1, 1, 2)),
+    "mouse_accel": (True, switch),
+    "mouse_natural": (False, switch),
+    "touchpad_speed": (0.0, number(-1, 1, 2)),
+    "touchpad_tap": (True, switch),
+    "touchpad_natural": (True, switch),
+    "touchpad_dwt": (False, switch),
+    "layout": ("", layout),
+    "caps": ("default", one_of(*CAPS_OPTIONS)),
+    "repeat_delay": (600, number(150, 1000)),
+    "repeat_rate": (25, number(5, 80)),
+    "numlock": (True, switch),
+}
+DEFAULTS = {key: default for key, (default, _) in KEYS.items()}
+
+
+def layouts():
+    """Every layout and variant xkb knows: [{"id": "br:nodeadkeys", "name": "Portuguese (...)"}]."""
+    found, section = [], ""
+    try:
+        lines = pathlib.Path(XKB_RULES).read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return []
+    for line in lines:
+        if line.startswith("!"):
+            section = line[1:].strip()
+        elif section == "layout" and (m := re.match(r"\s+([\w-]+)\s+(.+)", line)):
+            if m[1] != "custom":
+                found.append({"id": m[1], "name": m[2]})
+        elif section == "variant" and (m := re.match(r"\s+([\w-]+)\s+([\w-]+): (.+)", line)):
+            found.append({"id": f"{m[2]}:{m[1]}", "name": m[3]})
+    return found
+
+
+def system_keyboard():
+    """The keyboard systemd-localed is set to, which niri uses while its xkb section is empty."""
+    names = ("X11Layout", "X11Model", "X11Variant", "X11Options")
+    try:
+        out = subprocess.run(
+            ["busctl", "--json=short", "get-property", "org.freedesktop.locale1",
+             "/org/freedesktop/locale1", "org.freedesktop.locale1", *names],
+            capture_output=True, text=True, timeout=5, check=True).stdout
+        values = [json.loads(line)["data"] for line in out.splitlines() if line.strip()]
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError):
+        return None
+    if len(values) != len(names) or not all(isinstance(v, str) and re.fullmatch(r"[\w:,+.()-]*", v) for v in values):
+        return None
+    return dict(zip(("layout", "model", "variant", "options"), values, strict=True))
+
+
+def has_touchpad():
+    for entry in pathlib.Path(UDEV_DATA).glob("c13:*"):
+        try:
+            if "ID_INPUT_TOUCHPAD=1" in entry.read_text(encoding="utf-8", errors="replace"):
+                return True
+        except OSError:
+            continue
+    return False
+
+
+def read():
+    """The saved settings. A value that is no longer valid counts as not set."""
+    values = dict(DEFAULTS)
+    for key, value in load_json_object(SETTINGS).items():
+        if key in KEYS:
+            try:
+                values[key] = KEYS[key][1](value)
+            except (ValueError, TypeError, OverflowError):
+                pass
+    return values
+
+
+def changed(values, prefix):
+    return any(values[k] != DEFAULTS[k] for k in KEYS if k.startswith(prefix))
+
+
+def xkb_section(values):
+    """niri takes the system's layout only while this section is empty, so as soon as anything
+    is in it, the layout has to be there too: otherwise the keyboard turns into a US one."""
+    if not changed(values, "layout") and not changed(values, "caps"):
+        return []
+    system = system_keyboard()
+    if system is None or not (values["layout"] or system["layout"]):
+        if not values["layout"]:
+            raise Problem("Couldn't read the system's keyboard layout. Choose a layout first")
+        system = {"layout": "", "model": "", "variant": "", "options": ""}
+    name, variant = system["layout"], system["variant"]
+    if values["layout"]:
+        name, _, variant = values["layout"].partition(":")
+    options = [o for o in system["options"].split(",") if o]
+    if values["caps"] != "default":
+        options = [o for o in options if not o.startswith("caps:") and o != "ctrl:nocaps"]
+        options.append(CAPS_OPTIONS[values["caps"]])
+    parts = {"layout": name, "model": system["model"], "variant": variant, "options": ",".join(options)}
+    return ["xkb {", *(f'    {k} "{v}"' for k, v in parts.items() if v), "}"]
+
+
+def keyboard_section(values):
+    lines = xkb_section(values)
+    if values["repeat_delay"] != DEFAULTS["repeat_delay"]:
+        lines.append(f"repeat-delay {values['repeat_delay']}")
+    if values["repeat_rate"] != DEFAULTS["repeat_rate"]:
+        lines.append(f"repeat-rate {values['repeat_rate']}")
+    if not values["numlock"]:
+        lines.append("numlock false")
+    return lines
+
+
+# niri replaces a whole pointing-device section instead of merging it, so these are all or nothing.
+def mouse_section(values):
+    if not changed(values, "mouse_"):
+        return []
+    lines = [f'accel-profile "{"adaptive" if values["mouse_accel"] else "flat"}"',
+             f"accel-speed {values['mouse_speed']:.2f}"]
+    return lines + (["natural-scroll"] if values["mouse_natural"] else [])
+
+
+def touchpad_section(values):
+    if not changed(values, "touchpad_"):
+        return []
+    flags = (("tap", "touchpad_tap"), ("natural-scroll", "touchpad_natural"), ("dwt", "touchpad_dwt"))
+    return [flag for flag, key in flags if values[key]] + [f"accel-speed {values['touchpad_speed']:.2f}"]
+
+
+def niri_config(values):
+    blocks = []
+    for name, section in (("keyboard", keyboard_section), ("touchpad", touchpad_section), ("mouse", mouse_section)):
+        if lines := section(values):
+            blocks += [f"    {name} {{", *(f"        {line}" for line in lines), "    }"]
+    text = "// Generated by Settings. Edit local.kdl instead: it is read after this file.\n"
+    return text + ("\n".join(["input {", *blocks, "}", ""]) if blocks else "")
+
+
+def check_with_niri(text):
+    """niri refuses its whole configuration if one part is wrong, so ask it first."""
+    fd, candidate = tempfile.mkstemp(dir=STATE_DIR, prefix=".candidate.", suffix=".kdl")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(text)
+        res = subprocess.run(["niri", "validate", "-c", candidate], capture_output=True, text=True, timeout=5)
+    except (OSError, subprocess.SubprocessError) as e:
+        raise Problem(f"Couldn't check the new configuration: {e}") from e
+    finally:
+        os.remove(candidate)
+    if res.returncode != 0:
+        sys.stderr.write(res.stderr)
+        raise Problem("niri rejects the new configuration, so nothing was changed")
+
+
+def save(values):
+    text = niri_config(values)
+    check_with_niri(text)
+    old = pathlib.Path(NIRI_KDL).read_text(encoding="utf-8") if os.path.exists(NIRI_KDL) else None
+    atomic_write_text(NIRI_KDL, text)
+    try:
+        chosen = {k: v for k, v in values.items() if v != DEFAULTS[k]}
+        atomic_write_text(SETTINGS, json.dumps(chosen, indent=2) + "\n")
+    except OSError:
+        # Keep the two files telling the same story.
+        atomic_write_text(NIRI_KDL, old if old is not None else niri_config(DEFAULTS))
+        raise
+
+
+def update(assignments):
+    with locked(SETTINGS):
+        values = read()
+        for assignment in assignments:
+            key, _, value = assignment.partition("=")
+            if key not in KEYS:
+                raise Problem(f"There is no setting called {key}")
+            try:
+                values[key] = KEYS[key][1](value)
+            except (ValueError, OverflowError):
+                raise Problem(f"{value or 'Nothing'} isn't a valid value for {key}") from None
+        save(values)
+        return values
+
+
+def reset():
+    with locked(SETTINGS):
+        save(dict(DEFAULTS))
+        return dict(DEFAULTS)
+
+
+def main(args):
+    try:
+        os.makedirs(STATE_DIR, exist_ok=True)
+        if args == ["get"]:
+            system = system_keyboard()
+            result = {"values": read(), "defaults": DEFAULTS, "touchpad": has_touchpad(),
+                      "system_layout": system["layout"] if system else ""}
+        elif args == ["layouts"]:
+            result = layouts()
+        elif args == ["reset"]:
+            result = {"values": reset()}
+        elif len(args) > 1 and args[0] == "set":
+            result = {"values": update(args[1:])}
+        else:
+            print(__doc__.strip(), file=sys.stderr)
+            return 2
+    except (Problem, OSError) as e:
+        print(f"Error: {e}", file=sys.stderr)
+        return 1
+    print(json.dumps(result))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -9,21 +9,32 @@ Item {
     required property SettingsDialog page
     height: 38
 
-    // Left: Tab Title & Contextual Subtitle
-    Column {
+    readonly property var tab: page.tabs.find(t => t.id === page.currentTab) ?? null
+
+    // Left: the tab's icon, its title and a line under it
+    Text {
+        id: tabIcon
         anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        width: 26
+        horizontalAlignment: Text.AlignHCenter
+        text: contentHeader.tab?.icon ?? ""
+        font.family: Type.glyphs
+        font.pixelSize: Type.pageIcon
+        color: contentHeader.page.themeData.accent ?? Defaults.accent
+        opacity: activeTabTitle.opacity   // fades with the title when the tab changes
+        Behavior on color { ColorAnimation { duration: Motion.durFast } }
+    }
+
+    Column {
+        anchors.left: tabIcon.right
+        anchors.leftMargin: 12
         anchors.verticalCenter: parent.verticalCenter
         spacing: 2
 
         Text {
             id: activeTabTitle
-            text: {
-                for (let i = 0; i < contentHeader.page.tabs.length; i++) {
-                    if (contentHeader.page.tabs[i].id === contentHeader.page.currentTab)
-                        return contentHeader.page.tabs[i].name;
-                }
-                return "";
-            }
+            text: contentHeader.tab?.name ?? ""
             font.family: Type.sans
             font.pixelSize: Type.title
             font.weight: Type.strong

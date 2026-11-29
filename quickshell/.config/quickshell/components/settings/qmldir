@@ -9,3 +9,8 @@ ScrollPill 1.0 ScrollPill.qml
 ChoiceSection 1.0 ChoiceSection.qml
 Toggle 1.0 Toggle.qml
 Field 1.0 Field.qml
+Slider 1.0 Slider.qml
+SliderSection 1.0 SliderSection.qml
+ToggleSection 1.0 ToggleSection.qml
+Unfold 1.0 Unfold.qml
+ResetFooter 1.0 ResetFooter.qml

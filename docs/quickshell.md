@@ -223,6 +223,9 @@ quickshell/.config/quickshell/
 │   ├── webappdialog/       # Its error strip
 │   ├── AudioPopover.qml    # Audio popover: Pipewire state and wpctl calls
 │   ├── audio/              # Its panels: volume, output devices, microphone
+│   ├── UserSettings.qml    # Singleton: choices kept by settings/settings.py
+│   ├── InputPage.qml       # Settings page: mouse, keyboard, touchpad
+│   ├── input/              # Its keyboard layout selector and list
 │   ├── MicMonitor.qml      # Singleton: plays the microphone on the current output
 │   ├── FocusedApp.qml      # Focused-app controller: data + focus-pull transition
 │   ├── AppTile.qml         # One icon + vertical name tile (icon normalization lives here)
@@ -264,7 +267,15 @@ The swatches in `appearance/AccentSection.qml` and the bases in `AppearancePage.
 `Type` names three families: `sans` for words (titles, labels, names, messages), `mono` for values, keys, counts, the clock and technical text, and `glyphs` for icons, which has to be a Nerd Font. `sans` is Geist (from the variable-font package; the static one renders too heavy), the others JetBrainsMono Nerd Font; changing one there changes it everywhere. Emphasis in `sans` text is `font.weight: Type.strong`, not `font.bold`, which is too heavy in Geist. A running `qs` doesn't see a newly installed font, so restart it after installing one. Text uses `font.family: Type.sans` and so on; Settings parts take `face: "mono"` instead. Never mix an icon and words in one `Text`. Only the 色 has its own font. `tests/qml_fonts.py`, run by `tests/test_hygiene.sh`, rejects any other family, a text without one, and full bold in `sans` text.
 
 ### Settings pages
-Text in Settings uses the roles in the `Type` singleton (`title`, `heading`, `body`, `caption`, `badge`) through `settings/Label.qml`. Build pages from `SettingsSection` (title, optional description, value or action on the right), `OptionButton` (a choice: outlined, selected has an accent outline), `SettingsButton` (an action: filled, no border; `kind: "primary"` for a page's one main action, `"danger"` for a confirmed destructive one) `ChoiceSection` (a section with one row of options), `Toggle`, `Field` (a labeled input) and `Badge`. `tests/test_hygiene.sh` rejects raw font sizes in settings files. Only things such as a monitor or an app get a card; sections are separated by space. Pages leave a 12px gutter on the right; `ScrollPill` goes there, never over content. A destructive action asks first, in place, with Cancel where the pointer already is. Each tab's `about` text is the line under the title, replaced by the page's status or error.
+Text in Settings uses the roles in the `Type` singleton (`title`, `heading`, `body`, `caption`, `badge`) through `settings/Label.qml`. Build pages from `SettingsSection` (title, optional description, value or action on the right), `OptionButton` (a choice: outlined, selected has an accent outline), `SettingsButton` (an action: filled, no border; `kind: "primary"` for a page's one main action, `"danger"` for a confirmed destructive one) `ChoiceSection` (a section with one row of options), `Toggle`, `Field` (a labeled input), `Slider`, `Unfold` (an item that unfolds under what opens it), `ResetFooter` and `Badge`. `tests/test_hygiene.sh` rejects raw font sizes in settings files. Only things such as a monitor or an app get a card; sections are separated by space. Pages leave a 12px gutter on the right; `ScrollPill` goes there, never over content. A destructive action asks first, in place, with Cancel where the pointer already is. Each tab's `about` text is the line under the title, replaced by the page's status or error.
+
+### Input settings
+`InputPage.qml` applies every change at once through `UserSettings`, which runs `settings/settings.py`. The script keeps the choices that differ from the defaults in `~/.config/dotfiles/settings.json` and generates `~/.config/dotfiles/niri.kdl` from them, which `config.kdl` includes just before `local.kdl`, so anything written by hand in `local.kdl` wins. Nothing is saved unless `niri validate` accepts it. Three things to know before changing it:
+- niri replaces `mouse` and `touchpad` sections instead of merging them, so each is written whole or not at all.
+- niri uses the system's keyboard layout only while its `xkb` section is empty. Anything written there has to come with the layout, or the keyboard becomes a US one.
+- `niri validate` accepts layouts that don't exist, so the script checks them against xkb's own list.
+
+The defaults in the script repeat what `config.kdl` sets; `tests/test_settings.py` fails if they differ.
 
 ### List delegates
 Every file with a delegate (`Repeater`, `delegate:`, `Variants`) starts with `pragma ComponentBehavior: Bound`; without it `qmllint` doesn't check references to outer ids inside the delegate. Under that pragma a delegate only gets list data it declares:

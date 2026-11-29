@@ -60,6 +60,18 @@ ShellRoot {
             t.eq(page.activeX, 0);
             page.resetDraft();
         },
+        "dragging the scale slider makes a draft as it moves": function () {
+            const slider = t.find(page, i => i.moved !== undefined && i.snap !== undefined)[0];
+            const area = t.find(slider, i => t.isType(i, "QQuickMouseArea"))[0], before = page.activeScale;
+            t.input.mousePress(area, 8 + (area.width - 16) * 0.2, 14);
+            t.input.mouseMove(area, 8 + (area.width - 16) * 0.4, 14);
+            t.eq(page.activeScale, 1.5);
+            t.input.mouseMove(area, area.width + 50, 14);
+            t.eq(page.activeScale, 2.25);
+            t.input.mouseRelease(area, area.width + 50, 14);
+            t.eq(page.activeScale, 2.25);
+            page.setDraftScale(before);
+        },
         "the slider buttons step by 5%": function () {
             const plus = t.find(page, i => i.text === "󰐕")[0];
             for (let i = plus; i; i = i.parent) {

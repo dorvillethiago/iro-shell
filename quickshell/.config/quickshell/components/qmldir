@@ -29,3 +29,5 @@ DisplayPage 1.0 DisplayPage.qml
 singleton Type 1.0 Type.qml
 Scrim 1.0 Scrim.qml
 singleton MicMonitor 1.0 MicMonitor.qml
+singleton UserSettings 1.0 UserSettings.qml
+InputPage 1.0 InputPage.qml

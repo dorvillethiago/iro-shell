@@ -1,0 +1,268 @@
+"""Tests for settings/settings.py: what it saves, and the niri configuration it writes."""
+import contextlib
+import importlib.util
+import io
+import json
+import os
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+REPO = pathlib.Path(__file__).resolve().parent.parent
+sys.dont_write_bytecode = True
+REAL_NIRI = shutil.which("niri")
+
+RULES = """! model
+  pc105           Generic 105-key PC
+! layout
+  us              English (US)
+  br              Portuguese (Brazil)
+  custom          A user-defined custom Layout
+! variant
+  nodeadkeys      br: Portuguese (Brazil, no dead keys)
+  dvorak          us: English (Dvorak)
+! option
+  caps:escape     Make Caps Lock an additional Esc
+"""
+
+
+class SettingsTest(unittest.TestCase):
+    def setUp(self):
+        self.home = pathlib.Path(tempfile.mkdtemp(prefix="user name "))
+        self.addCleanup(shutil.rmtree, self.home, ignore_errors=True)
+        with mock.patch.dict(os.environ, {"HOME": str(self.home)}):
+            spec = importlib.util.spec_from_file_location("settings_mod", REPO / "settings/settings.py")
+            self.mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(self.mod)
+        rules = self.home / "evdev.lst"
+        rules.write_text(RULES)
+        self.udev = self.home / "udev"
+        self.udev.mkdir()
+        self.mod.XKB_RULES, self.mod.UDEV_DATA = str(rules), str(self.udev)
+        bindir = self.home / "bin"
+        bindir.mkdir()
+        (bindir / "niri").write_text(
+            f"#!/bin/sh\ncp \"$3\" '{self.home}/checked.kdl'\n[ -e '{self.home}/reject' ] && exit 1\nexit 0\n")
+        (bindir / "busctl").write_text(f"#!/bin/sh\ncat '{self.home}/localed'\n")
+        for f in bindir.iterdir():
+            f.chmod(0o755)
+        self.system("br", "pc105", "", "")
+        patch = mock.patch.dict(os.environ, {"PATH": f"{bindir}:/usr/bin:/bin"})
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def system(self, *values):
+        (self.home / "localed").write_text("".join(json.dumps({"type": "s", "data": v}) + "\n" for v in values))
+
+    def run_cmd(self, *args):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = self.mod.main(list(args))
+        return code, out.getvalue(), err.getvalue()
+
+    def set(self, *args):
+        code, out, err = self.run_cmd("set", *args)
+        self.assertEqual(code, 0, err)
+        return json.loads(out)["values"]
+
+    @property
+    def kdl(self):
+        p = pathlib.Path(self.mod.NIRI_KDL)
+        return p.read_text() if p.exists() else None
+
+    @property
+    def saved(self):
+        p = pathlib.Path(self.mod.SETTINGS)
+        return json.loads(p.read_text()) if p.exists() else None
+
+    def block(self, name):
+        m = re.search(rf"^    {name} \{{\n(.*?)^    \}}", self.kdl, re.M | re.S)
+        return [line.strip() for line in m[1].splitlines()] if m else None
+
+    def test_nothing_is_written_until_something_changes(self):
+        code, out, _ = self.run_cmd("get")
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out)["values"], self.mod.DEFAULTS)
+        self.assertIsNone(self.kdl)
+        self.assertIsNone(self.saved)
+
+    def test_a_mouse_change_writes_the_whole_section(self):
+        self.set("mouse_speed=-0.5")
+        self.assertEqual(self.block("mouse"), ['accel-profile "adaptive"', "accel-speed -0.50"])
+        self.set("mouse_accel=off", "mouse_natural=on")
+        self.assertEqual(self.block("mouse"), ['accel-profile "flat"', "accel-speed -0.50", "natural-scroll"])
+        self.assertIsNone(self.block("keyboard"))
+        self.assertIsNone(self.block("touchpad"))
+
+    def test_a_touchpad_change_keeps_the_other_flags(self):
+        self.set("touchpad_dwt=on")
+        self.assertEqual(self.block("touchpad"), ["tap", "natural-scroll", "dwt", "accel-speed 0.00"])
+        self.set("touchpad_dwt=off", "touchpad_speed=0.3")
+        self.assertEqual(self.block("touchpad"), ["tap", "natural-scroll", "accel-speed 0.30"])
+        self.set("touchpad_tap=off", "touchpad_natural=off", "touchpad_speed=0")
+        self.assertEqual(self.block("touchpad"), ["accel-speed 0.00"])
+
+    def test_caps_lock_never_drops_the_system_layout(self):
+        self.system("br", "pc105", "nodeadkeys", "compose:ralt")
+        self.set("caps=escape")
+        self.assertEqual(self.block("keyboard")[:-1], [
+            "xkb {", 'layout "br"', 'model "pc105"', 'variant "nodeadkeys"', 'options "compose:ralt,caps:escape"'])
+
+    def test_caps_lock_replaces_the_system_caps_option(self):
+        self.system("br", "", "", "caps:none,compose:ralt")
+        self.set("caps=ctrl")
+        self.assertIn('options "compose:ralt,ctrl:nocaps"', self.kdl)
+
+    def test_caps_lock_is_refused_if_the_layout_is_unknown(self):
+        for text in ("", "nonsense", '{"data": 3}\n' * 4, '{"data": ""}\n' * 4, '{"data": "a\\"b"}\n' * 4):
+            (self.home / "localed").write_text(text)
+            code, _, err = self.run_cmd("set", "caps=escape")
+            self.assertEqual(code, 1, text)
+            self.assertIn("Choose a layout first", err)
+            self.assertIsNone(self.kdl)
+        self.set("layout=us", "caps=escape")
+        self.assertIn('layout "us"', self.kdl)
+
+    def test_layout_and_variant(self):
+        self.system("us", "pc105", "dvorak", "")
+        self.set("layout=br")
+        self.assertIn('layout "br"', self.kdl)
+        self.assertNotIn("variant", self.kdl)   # not the system layout's
+        self.set("layout=br:nodeadkeys")
+        self.assertIn('variant "nodeadkeys"', self.kdl)
+        self.set("layout=")
+        self.assertNotIn("xkb", self.kdl)
+
+    def test_only_known_layouts(self):
+        # niri accepts any name here, and then types in a different layout.
+        for bad in ("zz", "br:dvorak", "br:", "custom", 'br" }', "pc105", "caps:escape"):
+            code, _, err = self.run_cmd("set", f"layout={bad}")
+            self.assertEqual(code, 1, bad)
+            self.assertIn("isn't a valid value", err)
+        self.assertIsNone(self.kdl)
+
+    def test_layouts_lists_layouts_and_variants(self):
+        code, out, _ = self.run_cmd("layouts")
+        self.assertEqual(code, 0)
+        self.assertEqual([e["id"] for e in json.loads(out)], ["us", "br", "br:nodeadkeys", "us:dvorak"])
+
+    def test_repeat_and_num_lock(self):
+        self.set("repeat_delay=300", "repeat_rate=40", "numlock=off")
+        self.assertEqual(self.block("keyboard"), ["repeat-delay 300", "repeat-rate 40", "numlock false"])
+
+    def test_bad_values_change_nothing(self):
+        self.set("mouse_speed=0.4")
+        before = (self.kdl, self.saved)
+        for bad in ("mouse_speed=1.01", "mouse_speed=-2", "mouse_speed=nan", "mouse_speed=inf", "mouse_speed=fast",
+                    "mouse_speed=", "mouse_accel=maybe", "caps=shift", "repeat_rate=0", "repeat_delay=1e400",
+                    "repeat_delay=inf", "nope=1", "mouse_speed"):
+            code, _, err = self.run_cmd("set", "numlock=off", bad)
+            self.assertEqual(code, 1, bad)
+            self.assertTrue(err.startswith("Error: "), err)
+        self.assertEqual((self.kdl, self.saved), before)
+
+    def test_a_config_niri_rejects_is_not_saved(self):
+        self.set("mouse_speed=0.4")
+        before = (self.kdl, self.saved)
+        (self.home / "reject").touch()
+        code, _, err = self.run_cmd("set", "mouse_speed=0.6")
+        self.assertEqual(code, 1)
+        self.assertIn("niri rejects", err)
+        self.assertEqual((self.kdl, self.saved), before)
+        self.assertEqual([p.name for p in pathlib.Path(self.mod.STATE_DIR).glob(".candidate*")], [])
+
+    def test_niri_checks_exactly_what_is_saved(self):
+        self.set("mouse_speed=0.4", "caps=escape")
+        self.assertEqual((self.home / "checked.kdl").read_text(), self.kdl)
+
+    def test_without_niri_nothing_is_saved(self):
+        with mock.patch.dict(os.environ, {"PATH": str(self.home)}):
+            code, _, err = self.run_cmd("set", "mouse_speed=0.6")
+        self.assertEqual(code, 1)
+        self.assertIn("Couldn't check", err)
+        self.assertIsNone(self.kdl)
+
+    def test_if_the_choices_cannot_be_saved_niri_is_put_back(self):
+        self.set("mouse_speed=0.4")
+        before = self.kdl
+        real = self.mod.atomic_write_text
+
+        def fail_on_settings(path, text):
+            if path == self.mod.SETTINGS:
+                raise OSError("disk full")
+            real(path, text)
+        with mock.patch.object(self.mod, "atomic_write_text", fail_on_settings):
+            code, _, err = self.run_cmd("set", "mouse_speed=0.6")
+        self.assertEqual(code, 1)
+        self.assertIn("disk full", err)
+        self.assertEqual(self.kdl, before)
+
+    def test_only_differences_are_saved(self):
+        self.set("mouse_speed=0.4", "numlock=off")
+        self.assertEqual(self.saved, {"mouse_speed": 0.4, "numlock": False})
+        self.set("mouse_speed=0.2")
+        self.assertEqual(self.saved, {"numlock": False})
+
+    def test_damaged_or_old_values_are_ignored(self):
+        pathlib.Path(self.mod.STATE_DIR).mkdir(parents=True)
+        pathlib.Path(self.mod.SETTINGS).write_text(json.dumps(
+            {"mouse_speed": 9, "caps": [], "layout": {}, "touchpad_speed": True, "gone": 1, "numlock": False}))
+        self.assertEqual(self.mod.read(), {**self.mod.DEFAULTS, "numlock": False})
+
+    def test_reset(self):
+        self.set("mouse_speed=0.4", "caps=escape", "touchpad_tap=off")
+        code, out, _ = self.run_cmd("reset")
+        self.assertEqual((code, json.loads(out)["values"]), (0, self.mod.DEFAULTS))
+        self.assertEqual(self.saved, {})
+        self.assertNotIn("input", self.kdl.split("\n", 1)[1])
+
+    def test_touchpad_detection(self):
+        self.assertFalse(self.mod.has_touchpad())
+        (self.udev / "c13:64").write_text("E:ID_INPUT_MOUSE=1\n")
+        self.assertFalse(self.mod.has_touchpad())
+        (self.udev / "c13:65").write_text("E:ID_INPUT_TOUCHPAD=1\n")
+        self.assertTrue(self.mod.has_touchpad())
+
+    def test_unknown_commands(self):
+        for args in ((), ("set",), ("what",), ("get", "x")):
+            self.assertEqual(self.run_cmd(*args)[0], 2, args)
+
+    def test_defaults_match_config_kdl(self):
+        config = (REPO / "niri/.config/niri/config.kdl").read_text()
+        live = "\n".join(line for line in config.splitlines() if not line.strip().startswith("//"))
+
+        def section(name):
+            return re.search(rf"^    {name} \{{\n(.*?)^    \}}", live, re.M | re.S)[1].split("\n")
+        mouse = [line.strip() for line in section("mouse") if line.strip()]
+        touchpad = [line.strip() for line in section("touchpad") if line.strip()]
+        d = self.mod.DEFAULTS
+        self.assertEqual(mouse, ['accel-profile "adaptive"', f"accel-speed {d['mouse_speed']}"])
+        self.assertEqual(touchpad, ["tap", "natural-scroll"])
+        self.assertEqual((d["touchpad_tap"], d["touchpad_natural"], d["touchpad_dwt"], d["mouse_natural"]),
+                         (True, True, False, False))
+        self.assertIn("numlock", [line.strip() for line in section("keyboard")])
+
+    def test_config_includes_it_before_local_kdl(self):
+        config = (REPO / "niri/.config/niri/config.kdl").read_text()
+        ours = config.index('\ninclude optional=true "~/.config/dotfiles/niri.kdl"\n')
+        self.assertLess(config.rindex("\ninput {"), ours)
+        self.assertLess(ours, config.index('\ninclude "local.kdl"'))
+
+    @unittest.skipUnless(REAL_NIRI, "niri not installed")
+    def test_real_niri_accepts_every_choice(self):
+        for args in (["mouse_speed=-1", "mouse_accel=off", "mouse_natural=on"], ["touchpad_speed=1", "touchpad_dwt=on"],
+                     ["touchpad_tap=off", "touchpad_natural=off"], ["layout=br:nodeadkeys", "caps=ctrl"],
+                     ["repeat_delay=150", "repeat_rate=80", "numlock=off"]):
+            self.run_cmd("reset")
+            self.set(*args)
+            res = subprocess.run([REAL_NIRI, "validate", "-c", self.mod.NIRI_KDL], capture_output=True, text=True)
+            self.assertEqual(res.returncode, 0, f"{args}\n{self.kdl}\n{res.stderr}")
+
+
+if __name__ == "__main__":
+    unittest.main()

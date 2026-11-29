@@ -562,5 +562,8 @@ binds {
     Mod+Shift+P { power-off-monitors; }
 }
 
+// Choices made in Settings (generated; see settings/settings.py).
+include optional=true "~/.config/dotfiles/niri.kdl"
+
 // Machine-local overrides (monitors etc.). Must stay last so it wins.
 include "local.kdl"

@@ -34,6 +34,12 @@ while [ ! -e "$HOME/stop-niri" ]; do sleep 0.05; done""",
     "python3": r"""log
 case "$*" in
   *audio-spectrum*) exit 1 ;;
+  */settings.py*)  # the real one, with the stand-in niri
+    case "$2" in set|reset)
+      sleep 0.2
+      [ -e "$HOME/settings.fail" ] && { echo "Error: niri rejects the new configuration" >&2; exit 1; } ;;
+    esac
+    shift; exec /usr/bin/python3 -B "$SETTINGS_PY" "$@" ;;
   *--fail*) printf 'Traceback\nValueError: bad theme\n' >&2; exit 1 ;;
   *fail.png) echo "daemon unreachable" >&2; exit 1 ;;
   *slow.png) trap 'exit 143' TERM; i=0; while [ $i -lt 30 ]; do sleep 0.1; i=$((i+1)); done ;;
@@ -51,6 +57,7 @@ if [ "$1" = list ]; then cat "$HOME/displays.json"; else cat "$HOME/display.repl
     "setpriv": r"""log
 [ -e "$HOME/loopback.code" ] && exit "$(cat "$HOME/loopback.code")"
 while [ ! -e "$HOME/stop-loopback" ]; do sleep 0.05; done""",
+    "busctl": r"""for v in br pc105 "" ""; do echo "{\"type\":\"s\",\"data\":\"$v\"}"; done""",
     **{name: "log" for name in ("wpctl", "systemctl", "nautilus", "awww", "playerctl")},
 }
 
@@ -133,7 +140,7 @@ def make_home(home, url):
         (home / f".local/share/applications/{name}.desktop").write_text(f"[Desktop Entry]\nType=Application\nName={name}\nExec=true\n")
     for f in ("calls.log", "http.log"):
         (home / f).touch()
-    return {"HOME": str(home), "PATH": f"{home}/bin:/usr/bin:/bin", "HTTP": url, "XDG_RUNTIME_DIR": f"{home}/run",
+    return {"HOME": str(home), "PATH": f"{home}/bin:/usr/bin:/bin", "HTTP": url, "SETTINGS_PY": str(HERE.parent.parent / "settings/settings.py"), "XDG_RUNTIME_DIR": f"{home}/run",
             "XDG_DATA_HOME": f"{home}/.local/share", "XDG_DATA_DIRS": f"{home}/.local/share", "LANG": "C.UTF-8",
             "QT_QPA_PLATFORM": "offscreen", "QT_QUICK_BACKEND": "software", "QML_XHR_ALLOW_FILE_READ": "1",
             "QS_DISABLE_CRASH_HANDLER": "1"}  # its reporter outlives a crash and keeps the output open
