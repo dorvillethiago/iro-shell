@@ -312,7 +312,8 @@ def write_theme(args):
         if os.path.exists(wp_path):
             # Theme files are written below, so the accent is picked here rather than
             # by a nested apply.py run whose result this one would overwrite.
-            wp_engine.set_wallpaper(wp_path, retheme=False)
+            if not wp_engine.set_wallpaper(wp_path, retheme=False):
+                sys.exit(1)
             active["wallpaper"] = wp_path
             if active.get("auto_accent") and not args.accent and args.extract_accent is None:
                 active["accent"] = wp_engine.extract_accent_color(wp_path)

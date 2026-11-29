@@ -504,6 +504,9 @@ def set_wallpaper(path: str, transition_type: str = None, retheme: bool = True) 
     # The saved state and what's on screen change together, one command at a time.
     with locked(STATE_JSON):
         success, auto_accent = _show_wallpaper(path, transition_type)
+    if not success:
+        print(f"couldn't show {os.path.basename(path)}, so nothing was changed", file=sys.stderr)
+        return False
 
     # 6. If auto_accent is active in state.json, extract accent and re-theme automatically.
     # apply.py reads the current wallpaper under the lock, so a newer pick wins.
@@ -520,13 +523,18 @@ def set_wallpaper(path: str, transition_type: str = None, retheme: bool = True) 
         except Exception as e:
             print(f"Warning during auto-accent re-theming: {e}", file=sys.stderr)
 
-    print(f"Wallpaper set to: {path} (swww switch: {success})")
-    return success
+    print(f"Wallpaper set to: {path}")
+    return True
 
 
 def _show_wallpaper(path: str, transition_type: str):
-    """Saves and displays `path`. Returns (switched, auto_accent). Call while locked."""
-    # 1. Update symlink ~/.cache/theme/active-wallpaper
+    """Displays `path` and saves it once it's shown. Returns (switched, auto_accent). Call while locked."""
+    # 1. Live switch via swww with transition animations. If it fails nothing is saved,
+    # so the theme keeps matching what's on screen.
+    if not switch_wallpaper(path, transition_type):
+        return False, False
+
+    # 2. Update symlink ~/.cache/theme/active-wallpaper
     try:
         tmp_link = f"{SYMLINK_PATH}.tmp.{os.getpid()}"
         os.symlink(path, tmp_link)
@@ -534,7 +542,7 @@ def _show_wallpaper(path: str, transition_type: str):
     except Exception as e:
         print(f"Warning updating symlink: {e}", file=sys.stderr)
 
-    # 2. Update ~/.cache/theme/state.json atomically
+    # 3. Update ~/.cache/theme/state.json atomically
     state = load_json_object(STATE_JSON)
     state["wallpaper"] = path
     if transition_type and transition_type in VALID_TRANSITIONS:
@@ -543,9 +551,6 @@ def _show_wallpaper(path: str, transition_type: str):
         atomic_write_json(STATE_JSON, state)
     except Exception as e:
         print(f"Warning writing state.json: {e}", file=sys.stderr)
-
-    # 3. Live switch via swww with transition animations
-    success = switch_wallpaper(path, transition_type)
 
     # 4. Fast in-memory update for wallpapers.json without re-running ffmpeg
     try:
@@ -562,7 +567,7 @@ def _show_wallpaper(path: str, transition_type: str):
     # 5. Generate blurred overview backdrop for Niri Mod+O and workspace transitions
     generate_blurred_backdrop(path)
 
-    return success, bool(state.get("auto_accent", False))
+    return True, bool(state.get("auto_accent", False))
 
 
 def start_daemon(transition_type: str = None):

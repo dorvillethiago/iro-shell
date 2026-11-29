@@ -92,6 +92,29 @@ i=0; while [ $i -lt 2304 ]; do printf "$px"; i=$((i+1)); done"""
         theme = json.loads((self.cache / "theme.json").read_text())
         self.assertEqual(theme["accent"], state["accent"])
 
+    def assert_failed_switch_changes_nothing(self, script, *args):
+        old, new = self.picture("old.png"), self.picture("blue.png")
+        self.write_state(json.dumps({"auto_accent": True, "wallpaper": old}))
+        self.apply("--wallpaper", old)
+        (self.cache / "wallpapers.json").write_text(json.dumps({"active": old, "wallpapers": []}))
+        (self.home / "stubs/awww").write_text('#!/bin/sh\n[ "$1" != img ]\n')
+
+        def snapshot():
+            files = {f.name: f.read_bytes() for f in self.cache.iterdir() if f.is_file() and f.suffix != ".lock"}
+            return files, os.readlink(self.cache / "active-wallpaper")
+
+        before = snapshot()
+        res = subprocess.run(["python3", str(script), *args, new], env=self.env, capture_output=True, text=True)
+        self.assertEqual(res.returncode, 1, res.stderr)
+        self.assertIn("couldn't show blue.png", res.stderr)
+        self.assertEqual(snapshot(), before)
+
+    def test_failed_switch_changes_nothing(self):
+        self.assert_failed_switch_changes_nothing(REPO / "theme/wallpaper.py", "--set")
+
+    def test_apply_with_a_failed_switch_changes_nothing(self):
+        self.assert_failed_switch_changes_nothing(APPLY, "--base", "oled", "--wallpaper")
+
     def picture(self, name):
         f = self.home / name
         f.write_bytes(b"x")
