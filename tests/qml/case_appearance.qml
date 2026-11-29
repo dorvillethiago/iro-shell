@@ -36,6 +36,24 @@ ShellRoot {
             t.eq(page.hasChanges, true);
             t.eq(root.applied, []);
         },
+        "the speed preview moves at the speed just clicked": function* () {
+            const block = t.find(page, i => i.movedRight !== undefined)[0];
+            const right = () => block.parent.width - block.width - 3;
+            const runs = {};
+            page.draftSpeed = 1;
+            yield 60;
+            for (const [label, ms] of [["Off", 0], ["Smooth", 336], ["Fast", 144], ["Normal", 240], ["Normal", 240]]) {
+                const toRight = !block.movedRight;
+                const start = Date.now();
+                t.clickText(page, label);
+                t.eq(block.x === (toRight ? right() : 3), ms === 0, label + " jumps only when off");
+                yield () => block.x === (toRight ? right() : 3);
+                const took = Date.now() - start;
+                t.ok(took >= ms - 40, label + " took " + took + " ms, expected " + ms);   // no upper limit: CI can be slow
+                t.eq(Math.round(240 * block.speed), ms);
+            }
+            page.draftSpeed = 0.6;
+        },
         "Reset goes back to the saved theme": function* () {
             yield 60;
             t.clickText(page, "Reset");

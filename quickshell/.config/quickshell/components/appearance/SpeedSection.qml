@@ -8,7 +8,11 @@ ChoiceSection {
     title: "Animation speed"
     value: current === 0 ? "Instant" : Math.round(240 * current) + " ms"
     choices: [{ label: "Off", value: 0 }, { label: "Fast", value: 0.6 }, { label: "Normal", value: 1 }, { label: "Smooth", value: 1.4 }]
-    onChosen: block.movedRight = !block.movedRight
+    // This runs before the page updates `current`, so the preview uses the clicked value.
+    onChosen: v => {
+        block.speed = v;
+        block.movedRight = !block.movedRight;
+    }
 
     Rectangle {
         width: parent.width
@@ -19,13 +23,14 @@ ChoiceSection {
         Rectangle {
             id: block
             property bool movedRight: false
+            property real speed: 1
             width: 28
             height: 12
             radius: (section.theme.border_radius ?? 16) === 0 ? 0 : 6
             anchors.verticalCenter: parent.verticalCenter
             color: section.theme.accent ?? Defaults.accent
             x: movedRight ? parent.width - width - 3 : 3
-            Behavior on x { NumberAnimation { duration: Math.round(240 * section.current); easing.type: Motion.easeStandard } }
+            Behavior on x { NumberAnimation { duration: Math.round(240 * block.speed); easing.type: Motion.easeStandard } }
         }
     }
 }
