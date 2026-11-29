@@ -1,2 +1,8 @@
 SettingsSidebar 1.0 SettingsSidebar.qml
 SettingsHeader 1.0 SettingsHeader.qml
+Label 1.0 Label.qml
+SettingsSection 1.0 SettingsSection.qml
+OptionButton 1.0 OptionButton.qml
+SettingsButton 1.0 SettingsButton.qml
+Badge 1.0 Badge.qml
+ScrollPill 1.0 ScrollPill.qml

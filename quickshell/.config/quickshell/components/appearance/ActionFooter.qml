@@ -1,5 +1,6 @@
 import QtQuick
 import ".."
+import "../settings"
 
 // Section 5: Save & Discard Action Footer
 Item {
@@ -37,8 +38,8 @@ Item {
 
         Text {
             text: root.isApplying ? "Saving changes..." : "Unsaved changes"
-            font.family: root.fontFamily
-            font.pixelSize: 11
+            font.family: Type.family
+            font.pixelSize: Type.caption
             color: root.themeData.foreground_muted ?? Defaults.foregroundMuted
             anchors.verticalCenter: parent.verticalCenter
         }
@@ -49,37 +50,15 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         spacing: 8
 
-        // Discard / Reset Draft
-        Rectangle {
-            width: discardText.implicitWidth + 20
+        SettingsButton {
+            theme: root.themeData
             height: 32
-            radius: (root.themeData.border_radius ?? 16) === 0 ? 0 : Math.min(8, Math.round((root.themeData.border_radius ?? 16) * 0.5))
-            color: discardMouse.containsMouse ? (root.themeData.surface_variant ?? Defaults.surfaceVariant) : "transparent"
-            border.color: root.themeData.border ?? Defaults.border
-            border.width: 1
+            text: "Reset"
             opacity: (root.hasChanges && !root.isApplying) ? 1.0 : 0.0
             visible: opacity > 0.01
+            onClicked: root.resetRequested()
 
             Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
-            Behavior on color { ColorAnimation { duration: Motion.durFast } }
-
-            Text {
-                id: discardText
-                anchors.centerIn: parent
-                text: "Reset"
-                font.family: root.fontFamily
-                font.pixelSize: 11
-                font.bold: true
-                color: root.themeData.foreground_muted ?? Defaults.foregroundMuted
-            }
-
-            MouseArea {
-                id: discardMouse
-                anchors.fill: parent
-                hoverEnabled: root.hasChanges && !root.isApplying
-                cursorShape: (root.hasChanges && !root.isApplying) ? Qt.PointingHandCursor : Qt.ArrowCursor
-                onClicked: root.resetRequested()
-            }
         }
 
         // Save & Apply Button
@@ -102,8 +81,8 @@ Item {
 
                 Text {
                     text: root.isApplying ? "󰑐" : (root.hasChanges ? "󰄬" : "✓")
-                    font.family: root.fontFamily
-                    font.pixelSize: 12
+                    font.family: Type.family
+                    font.pixelSize: Type.body
                     font.bold: true
                     color: saveBtn.canSave ? Defaults.accentText : (root.themeData.foreground_muted ?? Defaults.foregroundMuted)
                     anchors.verticalCenter: parent.verticalCenter
@@ -111,8 +90,8 @@ Item {
 
                 Text {
                     text: root.isApplying ? "Applying..." : (root.hasChanges ? "Save Changes" : "Saved")
-                    font.family: root.fontFamily
-                    font.pixelSize: 11
+                    font.family: Type.family
+                    font.pixelSize: Type.caption
                     font.bold: true
                     color: saveBtn.canSave ? Defaults.accentText : (root.themeData.foreground_muted ?? Defaults.foregroundMuted)
                     anchors.verticalCenter: parent.verticalCenter

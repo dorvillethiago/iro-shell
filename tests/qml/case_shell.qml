@@ -66,7 +66,23 @@
                 t.eq(settingsDialog.tabs.find(x => x.id === settingsDialog.currentTab).name, name);
             }
         },
+        "scroll markers never cover page content": function* () {
+            for (const [tab, type] of [["wallpaper", "WallpaperPage"], ["display", "DisplayPage"]]) {
+                settingsDialog.open(Quickshell.screens[0], tab);
+                yield 150;
+                const page = root.dialog(type);
+                // opacity hides the marker when nothing scrolls, so look through all children
+                const pill = Array.from(page.children).find(c => t.isType(c, "ScrollPill"));
+                t.ok(pill, tab + " has no scroll marker");
+                const right = i => i.mapToItem(settingsDialog.contentItem, i.width, 0).x;
+                const left = pill.mapToItem(settingsDialog.contentItem, 0, 0).x;
+                const content = Array.from(pill.view.contentItem.children)[0];
+                t.ok(left - right(content) >= 8, tab + ": marker is " + (left - right(content)) + "px from the content");
+                t.ok(right(pill) <= right(page.parent.parent), tab + ": marker is clipped");
+            }
+        },
         "a failed theme change shows the reason": function* () {
+            settingsDialog.open(Quickshell.screens[0], "appearance");
             settingsDialog.runApply(["--fail"]);
             yield () => settingsDialog.applyError === "Error: ValueError: bad theme";
             t.textItem(settingsDialog.contentItem, "Error: ValueError: bad theme");

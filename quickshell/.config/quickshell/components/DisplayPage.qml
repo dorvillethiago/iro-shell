@@ -5,6 +5,7 @@ import Quickshell.Io
 import "."
 import "appearance"
 import "display"
+import "settings"
 
 // Display & Scaling Configuration Page for Settings Dialog
 // Integrates with Niri Wayland Compositor engine (~/.local/bin/display)
@@ -298,8 +299,8 @@ Item {
 
         Column {
             id: contentCol
-            width: parent.width
-            spacing: 16
+            width: parent.width - 12
+            spacing: 24
 
             MonitorSelector { page: displayRoot } // qmllint disable incompatible-type
 
@@ -312,21 +313,10 @@ Item {
     }
 
     // Subtle Scroll Indicator Pill (Visible when content overflows)
-    Rectangle {
-        id: scrollIndicator
+    ScrollPill {
         anchors.right: parent.right
-        anchors.rightMargin: 2
-        y: flick.y + (flick.visibleArea.yPosition * flick.height)
-        width: 3
-        height: Math.max(16, flick.visibleArea.heightRatio * flick.height)
-        radius: 1.5
-        color: displayRoot.accentColor
-        opacity: (flick.moving || flick.dragging) ? 0.7 : (flick.visibleArea.heightRatio < 1.0 ? 0.35 : 0.0)
-        visible: opacity > 0.001
-
-        Behavior on opacity {
-            NumberAnimation { duration: Motion.durFast }
-        }
+        view: flick
+        theme: displayRoot.themeData
     }
 
     // Bottom Action Footer (Save & Discard - matches Appearance tab)
@@ -335,6 +325,7 @@ Item {
         anchors.bottom: parent.bottom
         anchors.left: parent.left
         anchors.right: parent.right
+        anchors.rightMargin: 12
         themeData: displayRoot.themeData
         fontFamily: displayRoot.fontFamily
         hasChanges: displayRoot.hasChanges
@@ -369,20 +360,17 @@ Item {
             anchors.centerIn: parent
             spacing: 8
 
-            Text {
-                text: displayRoot.statusMessage.indexOf("Error") !== -1 ? "󰅚" : "󰄬"
-                font.family: displayRoot.fontFamily
-                font.pixelSize: 14
-                color: displayRoot.statusMessage.indexOf("Error") !== -1 ? displayRoot.urgentColor : displayRoot.successColor
+            Label {
+                theme: displayRoot.themeData
+                text: displayRoot.statusMessage.startsWith("Error") ? "󰅚" : "󰄬"
+                color: displayRoot.statusMessage.startsWith("Error") ? displayRoot.urgentColor : displayRoot.successColor
                 anchors.verticalCenter: parent.verticalCenter
             }
 
-            Text {
+            Label {
+                theme: displayRoot.themeData
                 text: displayRoot.statusMessage
                 width: Math.min(implicitWidth, statusFooter.width - 48)
-                elide: Text.ElideRight
-                font.pixelSize: 12
-                color: displayRoot.fgColor
                 anchors.verticalCenter: parent.verticalCenter
             }
         }

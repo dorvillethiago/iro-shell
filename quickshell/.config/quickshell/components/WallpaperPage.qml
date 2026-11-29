@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "."
+import "settings"
 import "wallpaper"
 
 // Wallpaper Page: Live Gallery, Hero Preview, and IPC Controller for Appearance Dialog
@@ -243,21 +244,11 @@ Item {
         }
 
     // Subtle Scroll Indicator Pill (Visible when wallpapers list overflows)
-    Rectangle {
-        id: scrollIndicator
+    ScrollPill {
         anchors.right: parent.right
-        anchors.rightMargin: 2
-        y: galleryFlickable.y + (galleryFlickable.visibleArea.yPosition * galleryFlickable.height)
-        width: 3
-        height: Math.max(16, galleryFlickable.visibleArea.heightRatio * galleryFlickable.height)
-        radius: 1.5
-        color: wpPage.themeData.accent ?? Defaults.accent
-        opacity: (galleryFlickable.moving || galleryFlickable.dragging) ? 0.7 : (galleryFlickable.visibleArea.heightRatio < 1.0 ? 0.25 : 0.0)
-        visible: opacity > 0.001
-
-        Behavior on opacity {
-            NumberAnimation { duration: Motion.durFast }
-        }
+        anchors.rightMargin: -12   // in the dialog's gutter
+        view: galleryFlickable
+        theme: wpPage.themeData
     }
 
     // -------------------------------------------------------------

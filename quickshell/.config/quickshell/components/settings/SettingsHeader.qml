@@ -25,7 +25,7 @@ Item {
                 return "";
             }
             font.family: contentHeader.page.fontFamily
-            font.pixelSize: 15
+            font.pixelSize: Type.title
             font.bold: true
             color: contentHeader.page.themeData.foreground ?? Defaults.foreground
 
@@ -47,7 +47,7 @@ Item {
         Text {
             id: activeTabSubtitle
             font.family: contentHeader.page.fontFamily
-            font.pixelSize: 11
+            font.pixelSize: Type.caption
             color: text.startsWith("Error") ? (contentHeader.page.themeData.urgent ?? Defaults.urgent)
                                             : (contentHeader.page.themeData.foreground_muted ?? Defaults.foregroundMuted)
             width: Math.min(implicitWidth, 440)

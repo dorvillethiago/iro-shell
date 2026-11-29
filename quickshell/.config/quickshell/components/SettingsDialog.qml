@@ -16,10 +16,10 @@ PanelWindow {
     property string dialogTitle: "Settings"
     property string dialogIcon: "󰒓"
     property var tabs: [
-        { id: "appearance", name: "Appearance", icon: "󰏘" },
-        { id: "wallpaper", name: "Wallpaper", icon: "󰸉" },
-        { id: "webapps", name: "Web Apps", icon: "󰖟" },
-        { id: "display", name: "Display", icon: "󰍹" }
+        { id: "appearance", about: "Colors, corners and motion", name: "Appearance", icon: "󰏘" },
+        { id: "wallpaper", about: "Pick the desktop background", name: "Wallpaper", icon: "󰸉" },
+        { id: "webapps", about: "Websites that run as apps", name: "Web Apps", icon: "󰖟" },
+        { id: "display", about: "Monitor scale and arrangement", name: "Display", icon: "󰍹" }
     ]
     property string currentTab: "appearance"
     readonly property int internalPad: themeData.internal_padding ?? 12
@@ -194,32 +194,15 @@ PanelWindow {
         applyProc.running = true;
     }
 
-    // Line under the tab title: a description, or the current page's status or error.
-    readonly property string tabSubtitle: {
-        if (dialogRoot.currentTab === "appearance") {
-            if (dialogRoot.applyError !== "") return dialogRoot.applyError;
-            return "Theme variant, dynamic accent, geometry & motion";
-        } else if (dialogRoot.currentTab === "wallpaper") {
-            if (wallpaperPage && wallpaperPage.errorMessage !== "") return wallpaperPage.errorMessage;
-            let count = wallpaperPage ? wallpaperPage.wallpapersList.length : 0;
-            return count > 0 ? (count + " wallpapers available • Live swww wallpaper engine") : "Desktop wallpapers & dynamic palette extraction";
-        } else if (dialogRoot.currentTab === "webapps") {
-            if (webappsPage && webappsPage.statusMessage !== "") return webappsPage.statusMessage;
-            let total = webappsPage ? webappsPage.webappsList.length : 0;
-            let running = 0;
-            if (webappsPage && webappsPage.webappsList) {
-                for (let i = 0; i < total; i++) {
-                    if (webappsPage.webappsList[i].running) running++;
-                }
-            }
-            return total + " installed web apps" + (running > 0 ? (" • " + running + " running") : "") + " • Isolated profiles";
-        } else if (dialogRoot.currentTab === "display") {
-            if (displayPage && displayPage.statusMessage !== "") return displayPage.statusMessage;
-            let dCount = displayPage && displayPage.displays ? displayPage.displays.length : 0;
-            return dCount > 0 ? (dCount + (dCount === 1 ? " connected display" : " connected displays") + " • Niri Wayland compositor") : "Configure monitor scale factors and desktop layout";
-        }
-        return "";
-    }
+    // Line under the tab title: the current page's status or error, else what the page is for.
+    readonly property string tabStatus: ({
+        appearance: dialogRoot.applyError,
+        wallpaper: wallpaperPage.errorMessage,
+        webapps: webappsPage.statusMessage,
+        display: displayPage.statusMessage
+    })[dialogRoot.currentTab] ?? ""
+    readonly property string tabSubtitle: tabStatus !== "" ? tabStatus
+        : (dialogRoot.tabs.find(t => t.id === dialogRoot.currentTab)?.about ?? "")
 
     // Dismiss on Escape key. A Shortcut works whatever has keyboard focus; a Keys
     // handler here never saw the key once a text input had been focused.
@@ -355,7 +338,8 @@ PanelWindow {
                     anchors.bottom: parent.bottom
                     anchors.left: parent.left
                     anchors.right: parent.right
-                    anchors.margins: dialogRoot.internalPad + 8
+                    anchors.margins: dialogRoot.internalPad + 4
+                    anchors.rightMargin: dialogRoot.internalPad - 8
                     clip: true
 
                     // =========================================================
@@ -388,6 +372,7 @@ PanelWindow {
                         AppearancePage {
                             id: appearancePage
                             anchors.fill: parent
+                            anchors.rightMargin: 12
                             themeData: dialogRoot.themeData
                             fontFamily: dialogRoot.fontFamily
                             isApplying: applyProc.running
@@ -425,6 +410,7 @@ PanelWindow {
                         WallpaperPage {
                             id: wallpaperPage
                             anchors.fill: parent
+                            anchors.rightMargin: 12
                             themeData: dialogRoot.themeData
                             fontFamily: dialogRoot.fontFamily
                         }
@@ -460,6 +446,7 @@ PanelWindow {
                         WebAppsPage {
                             id: webappsPage
                             anchors.fill: parent
+                            anchors.rightMargin: 12
                             themeData: dialogRoot.themeData
                             fontFamily: dialogRoot.fontFamily
                             onRequestCreate: createWebAppModal.open()

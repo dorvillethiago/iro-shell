@@ -49,6 +49,26 @@ ShellRoot {
             t.eq(page.activeX, -42);
             page.resetDraft();
         },
+        "position buttons step and align to the other monitor": function* () {
+            t.clickText(page, "+50");
+            t.eq(page.activeX, 50);
+            t.clickText(page, "Center");
+            t.eq(page.activeX, 320);
+            t.clickText(page, "Below");
+            t.eq(page.activeY, 1080);
+            t.clickText(page, "Origin");
+            t.eq(page.activeX, 0);
+            page.resetDraft();
+        },
+        "the slider buttons step by 5%": function* () {
+            const plus = t.find(page, i => i.text === "󰐕")[0];
+            for (let i = plus; i; i = i.parent) {
+                const area = Array.from(i.children).find(c => t.isType(c, "QQuickMouseArea"));
+                if (area) { t.click(area); break; }
+            }
+            t.eq(page.activeScale.toFixed(2), "1.55");
+            page.resetDraft();
+        },
         "saving sends only what changed": function* () {
             yield* root.saveWith('{"success":true}', 0);
             t.eq(t.calls("display apply"), ['display apply {"scales":[{"name":"A","scale":1.75}],"positions":[]}']);
