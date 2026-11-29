@@ -40,6 +40,9 @@ Item {
     readonly property PwNode sink: Pipewire.defaultAudioSink
     readonly property PwNode source: Pipewire.defaultAudioSource
 
+    // Without a microphone its panel is hidden, and with it the switch to turn this off.
+    onSourceChanged: if (!source) MicMonitor.turnOff()
+
     // Hardware Audio Sinks list
     readonly property var availableSinks: {
         let list = [];

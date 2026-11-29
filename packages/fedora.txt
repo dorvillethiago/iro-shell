@@ -21,6 +21,7 @@ wireplumber
 playerctl
 brightnessctl
 ffmpeg-free             # thumbnails, accent extraction, blurred backdrop
+pipewire-utils          # pw-loopback: listening to the microphone
 pipewire-pulseaudio     # audio visualizer captures playback through the pulse API
 python3-gobject-base    # audio visualizer (GStreamer from Python)
 gstreamer1-plugins-good # audio visualizer: pulsesrc + spectrum elements

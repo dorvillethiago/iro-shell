@@ -48,6 +48,9 @@ case "$1 $2" in
 esac""",
     "display": r"""log
 if [ "$1" = list ]; then cat "$HOME/displays.json"; else cat "$HOME/display.reply"; exit "$(cat "$HOME/display.code")"; fi""",
+    "setpriv": r"""log
+[ -e "$HOME/loopback.code" ] && exit "$(cat "$HOME/loopback.code")"
+while [ ! -e "$HOME/stop-loopback" ]; do sleep 0.05; done""",
     **{name: "log" for name in ("wpctl", "systemctl", "nautilus", "awww", "playerctl")},
 }
 
@@ -95,6 +98,9 @@ def settable_audio(root):
         p = root / f"components/{name}.qml"
         replace_once(p, r"^    readonly property PwNode sink: [^\n]*$", "    property var sink: null")
         replace_once(p, r"^    PwObjectTracker \{.*?^    \}\n", "")
+    p = root / "components/MicMonitor.qml"
+    replace_once(p, r"^    readonly property PwNode node: [^\n]*$", "    property var node: null")
+    replace_once(p, r"^    PwObjectTracker \{.*?^    \}\n", "")
     p = root / "components/AudioPopover.qml"
     replace_once(p, r"^    readonly property PwNode source: [^\n]*$", "    property var source: null")
     replace_once(p, r"^    readonly property var availableSinks: \{.*?^    \}\n", "    property var availableSinks: []\n")

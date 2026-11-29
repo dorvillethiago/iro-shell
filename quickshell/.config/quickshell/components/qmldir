@@ -28,3 +28,4 @@ MediaPlayer 1.0 MediaPlayer.qml
 DisplayPage 1.0 DisplayPage.qml
 singleton Type 1.0 Type.qml
 Scrim 1.0 Scrim.qml
+singleton MicMonitor 1.0 MicMonitor.qml

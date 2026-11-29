@@ -1,5 +1,6 @@
 import QtQuick
 import ".."
+import "../settings"
 
 // Microphone: active device, mute button and level slider.
 // State and actions stay in AudioPopover; this is its layout.
@@ -95,100 +96,63 @@ Rectangle {
             }
         }
 
-        // 3.3 Microphone Slider Track
-        Rectangle {
-            id: sourceSliderTrack
+        // 3.3 Microphone Level
+        LevelSlider {
+            page: inPanel.page
+            icon: inPanel.page.sourceMuted ? "󰍭" : "󰍬"
+            value: inPanel.page.sourceVolume
+            muted: inPanel.page.sourceMuted
+            onDraggingChanged: inPanel.page.isDraggingSource = dragging
+            onMoved: value => inPanel.page.setSourceVolume(value)
+            onStepped: delta => inPanel.page.stepSourceVolume(delta)
+        }
+
+        // 3.4 Listen to the microphone on the current output
+        Item {
             width: parent.width
             height: 24
-            radius: inPanel.page.cornerRadius === 0 ? 0 : Math.min(12, inPanel.page.cornerRadius)
-            color: Qt.rgba(255, 255, 255, 0.05)
-            border.color: sourceSliderMouse.containsMouse ? inPanel.page.accentColor : inPanel.page.borderColor
-            border.width: 1
-            clip: true
 
-            Behavior on radius {
-                NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
-            }
-
-            // Progress Fill Bar
-            Rectangle {
+            Text {
                 anchors.left: parent.left
-                anchors.top: parent.top
-                anchors.bottom: parent.bottom
-                width: Math.max(0, Math.min(parent.width, parent.width * inPanel.page.sourceVolume))
-                radius: inPanel.page.cornerRadius === 0 ? 0 : Math.min(12, inPanel.page.cornerRadius)
-                color: inPanel.page.sourceMuted ? inPanel.page.mutedColor : inPanel.page.accentColor
-                opacity: inPanel.page.sourceMuted ? 0.35 : 0.85
-
-                Behavior on radius {
-                    NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
-                }
-
-                Behavior on width {
-                    enabled: !inPanel.page.isDraggingSource
-                    NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard }
-                }
+                anchors.verticalCenter: parent.verticalCenter
+                text: "Listen to mic"
+                font.family: Type.sans
+                font.pixelSize: Type.caption
+                color: MicMonitor.on ? inPanel.page.fgColor : inPanel.page.mutedColor
             }
 
-            // Slider Text Overlay
-            Item {
-                anchors.fill: parent
-                anchors.leftMargin: 10
-                anchors.rightMargin: 10
-
-                Text {
-                    anchors.left: parent.left
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: inPanel.page.sourceMuted ? "󰍭" : "󰍬"
-                    font.family: Type.glyphs
-                    font.pixelSize: 11
-                    color: inPanel.page.sourceMuted ? inPanel.page.urgentColor :
-                           (inPanel.page.sourceVolume > 0.15 ? Defaults.accentText : inPanel.page.fgColor)
-                }
-
-                Text {
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: Math.round(inPanel.page.sourceVolume * 100) + "%"
-                    font.family: Type.mono
-                    font.pixelSize: Type.badge
-                    font.bold: true
-                    color: inPanel.page.sourceMuted ? inPanel.page.mutedColor :
-                           (inPanel.page.sourceVolume > 0.85 ? Defaults.accentText : inPanel.page.fgColor)
-                }
+            Toggle {
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                theme: ({
+                    accent: inPanel.page.accentColor,
+                    foreground: inPanel.page.fgColor,
+                    foreground_muted: inPanel.page.mutedColor,
+                    border_radius: inPanel.page.cornerRadius
+                })
+                on: MicMonitor.on
+                onClicked: MicMonitor.toggle()
             }
+        }
 
-            MouseArea {
-                id: sourceSliderMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
+        LevelSlider {
+            id: listenLevel
+            page: inPanel.page
+            visible: MicMonitor.on
+            icon: "󰋋"
+            value: MicMonitor.volume
+            onMoved: value => MicMonitor.setVolume(value)
+            onStepped: delta => MicMonitor.setVolume(MicMonitor.volume + delta)
+        }
 
-                function updateFromMouse(mouseX) {
-                    let ratio = Math.max(0.0, Math.min(1.0, mouseX / sourceSliderTrack.width));
-                    inPanel.page.setSourceVolume(ratio);
-                }
-
-                onPressed: mouse => {
-                    inPanel.page.isDraggingSource = true;
-                    updateFromMouse(mouse.x);
-                }
-                onPositionChanged: mouse => {
-                    if (pressed) {
-                        updateFromMouse(mouse.x);
-                    }
-                }
-                onReleased: {
-                    inPanel.page.isDraggingSource = false;
-                }
-                onWheel: wheel => {
-                    if (wheel.angleDelta.y > 0) {
-                        inPanel.page.stepSourceVolume(0.05);
-                    } else if (wheel.angleDelta.y < 0) {
-                        inPanel.page.stepSourceVolume(-0.05);
-                    }
-                }
-            }
+        Text {
+            width: parent.width
+            visible: text !== ""
+            text: MicMonitor.error
+            font.family: Type.sans
+            font.pixelSize: Type.caption
+            color: inPanel.page.urgentColor
+            wrapMode: Text.Wrap
         }
     }
 }

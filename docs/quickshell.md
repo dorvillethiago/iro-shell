@@ -223,6 +223,7 @@ quickshell/.config/quickshell/
 │   ├── webappdialog/       # Its error strip
 │   ├── AudioPopover.qml    # Audio popover: Pipewire state and wpctl calls
 │   ├── audio/              # Its panels: volume, output devices, microphone
+│   ├── MicMonitor.qml      # Singleton: plays the microphone on the current output
 │   ├── FocusedApp.qml      # Focused-app controller: data + focus-pull transition
 │   ├── AppTile.qml         # One icon + vertical name tile (icon normalization lives here)
 │   ├── Niri.qml            # Singleton: shared niri window/workspace state (one event stream)
@@ -289,6 +290,9 @@ Column {
 }
 ```
 The page instantiates it with `ScaleSection { page: displayRoot } // qmllint disable incompatible-type` (a `qmllint` false positive).
+
+### Listening to the microphone
+"Listen to mic" in the audio popover runs `pw-loopback`, with its own volume and a dot on the bar's volume icon while it is on. It is always off when the shell starts, and nothing about it is saved. `MicMonitor.qml` starts it under `setpriv --pdeathsig`, so a shell that crashes can't leave it running, and passes the first volume (30%) as a property of the stream: setting it afterwards lets a moment through at 100%. WirePlumber moves the stream when the output changes.
 
 ### 6.1 Audio Visualizer Architecture
 Rather than requiring heavyweight C++ plugins or unmaintained external packages, the audio visualizer utilizes GStreamer with PipeWire's default monitor audio sink:

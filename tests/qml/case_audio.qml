@@ -20,6 +20,7 @@ ShellRoot {
         }
     }
     FakeNode { id: speakers; description: "<img src='" + Quickshell.env("HTTP") + "/device.png'>" }
+    FakeNode { id: monitorNode; name: "iro-mic-monitor" }
     FakeNode { id: mic; description: "Mic <img src='" + Quickshell.env("HTTP") + "/mic.png'>" }
 
     FloatingWindow {
@@ -32,6 +33,11 @@ ShellRoot {
             ActionCluster { id: cluster; x: 400; sink: speakers }
             Harness { id: t; cases: root.cases }
         }
+    }
+    function sliders(): var { return t.find(pop.inCard, i => t.isType(i, "QQuickMouseArea") && i.height === 24 && i.width > 200); }
+    function marks(): int { return t.find(cluster, i => t.isType(i, "QQuickRectangle") && i.width === 7 && String(i.color) === String(cluster.urgentColor)).length; }
+    function clickListen(): void {
+        t.click(t.find(t.textItem(pop.inCard, "Listen to mic").parent, i => t.isType(i, "QQuickMouseArea"))[0]);
     }
     property var cases: ({
         "output mute toggles exactly once": function () {
@@ -78,6 +84,90 @@ ShellRoot {
             t.eq(pop.isDraggingSink, false);
             t.eq(speakers.audio.volume.toFixed(2), "0.75");
             t.wait(() => t.calls("wpctl set-volume").length > 0);
+        },
+        "listening to the mic is off until asked for": function () {
+            t.eq(MicMonitor.on, false);
+            t.eq(t.calls("setpriv"), []);
+            pop.open();
+            t.eq(root.sliders().length, 1, "only the mic level");
+            t.eq(root.marks(), 0, "mark on the bar");
+        },
+        "clicking the switch starts one loopback, quietly": function () {
+            root.clickListen();
+            t.wait(() => t.calls("setpriv").length === 1);
+            const cmd = t.calls("setpriv")[0];
+            t.ok(cmd.includes("--pdeathsig TERM pw-loopback"), "dies with the shell");
+            t.ok(cmd.includes("channelVolumes=[ 0.027000 0.027000 ]"), "starts at 30%");
+            t.ok(cmd.includes("state.restore-props=false"), "forgets the last volume");
+            t.eq(MicMonitor.on, true);
+            t.eq(MicMonitor.volume, 0.3);
+            t.eq(root.marks(), 1, "mark on the bar");
+        },
+        "its slider changes only the loopback": function () {
+            MicMonitor.node = monitorNode;
+            t.wait(50);
+            const before = [mic.audio.volumeChanges, speakers.audio.volumeChanges, t.calls("wpctl").length];
+            t.eq(root.sliders().length, 2);
+            const area = root.sliders()[1];
+            t.input.mousePress(area, area.width * 0.2, 10);
+            t.input.mouseMove(area, area.width * 0.6, 10);
+            t.input.mouseRelease(area, area.width * 0.6, 10);
+            t.eq(monitorNode.audio.volume.toFixed(1), "0.6");
+            MicMonitor.setVolume(7);
+            t.eq(monitorNode.audio.volume, 1, "capped");
+            t.wait(100);
+            t.eq([mic.audio.volumeChanges, speakers.audio.volumeChanges, t.calls("wpctl").length], before, "mic and master");
+        },
+        "closing the popover keeps it on": function () {
+            pop.closeInstant();
+            t.wait(100);
+            t.eq(MicMonitor.on, true);
+            pop.open();
+        },
+        "clicking again stops it without an error": function () {
+            root.clickListen();
+            t.eq(MicMonitor.on, false);
+            t.wait(() => !MicMonitor.stopping);
+            t.eq(MicMonitor.error, "");
+            t.eq(root.sliders().length, 1);
+            t.eq(root.marks(), 0);
+        },
+        "off and on at once never leaves two running": function () {
+            const n = t.calls("setpriv").length;
+            MicMonitor.turnOn();
+            t.wait(() => t.calls("setpriv").length === n + 1);
+            MicMonitor.toggle();
+            MicMonitor.toggle();
+            t.eq(MicMonitor.on, false, "ignored while the old one stops");
+            t.wait(() => !MicMonitor.stopping);
+            t.wait(100);
+            t.eq(t.calls("setpriv").length, n + 1);
+            t.eq(MicMonitor.error, "");
+        },
+        "if the loopback dies, the switch goes off and says so": function () {
+            MicMonitor.turnOn();
+            t.wait(200);
+            t.run("touch", t.home + "/stop-loopback");
+            t.wait(() => !MicMonitor.on);
+            t.textItem(pop.inCard, "Listening stopped: the audio server closed it");
+        },
+        "a missing pw-loopback names the package": function () {
+            t.run("sh", "-c", "echo 127 >$HOME/loopback.code; rm -f $HOME/stop-loopback");
+            t.wait(() => t.read("loopback.code") !== "");
+            root.clickListen();
+            t.wait(() => !MicMonitor.on);
+            t.textItem(pop.inCard, "pw-loopback is missing: install pipewire-utils");
+        },
+        "unplugging the mic turns it off": function () {
+            t.run("sh", "-c", "rm -f $HOME/loopback.code $HOME/stop-loopback");
+            t.wait(() => t.read("loopback.code") === "");
+            MicMonitor.turnOn();
+            t.eq(MicMonitor.error, "", "old error cleared");
+            t.wait(200);
+            pop.source = null;
+            t.eq(MicMonitor.on, false);
+            t.wait(() => !MicMonitor.stopping);
+            pop.source = mic;
         },
         "without a device, mute falls back to wpctl": function () {
             pop.sink = null;

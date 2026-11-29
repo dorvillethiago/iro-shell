@@ -213,6 +213,17 @@ Item {
                         }
                     }
 
+                    // The microphone is being played on the output
+                    Rectangle {
+                        visible: MicMonitor.on
+                        x: parent.width - 6
+                        y: -1
+                        width: 7
+                        height: 7
+                        radius: 3.5
+                        color: clusterRoot.urgentColor
+                    }
+
                     MouseArea {
                         id: audioMouse
                         anchors.fill: parent
