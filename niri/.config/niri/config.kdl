@@ -253,7 +253,7 @@ window-rule {
 
 // QuickShell desktop chassis, popovers, launcher & settings background blur
 layer-rule {
-    match namespace="^shell-(chassis|popovers|launcher|settings-dialog)$"
+    match namespace="^shell-(chassis|popovers|launcher|settings-dialog|power-dialog)$"
 
     background-effect {
         blur true

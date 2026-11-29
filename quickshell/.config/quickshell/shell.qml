@@ -167,20 +167,32 @@ ShellRoot {
         }
     }
 
-    // Direct IPC endpoint for Power popover
+    // Opens the power dialog, alone.
+    function openPower(screen): void {
+        sidebarPopovers.close();
+        settingsDialog.close();
+        appLauncher.close();
+        powerDialog.open(screen);
+    }
+    function togglePower(screen): void {
+        if (powerDialog.isOpen) powerDialog.close();
+        else openPower(screen);
+    }
+
+    // Direct IPC endpoint for the power dialog
     IpcHandler {
         target: "power"
 
         function toggle(): void {
-            sidebarPopovers.togglePower();
+            root.togglePower();
         }
 
         function open(): void {
-            sidebarPopovers.openPower();
+            root.openPower();
         }
 
         function close(): void {
-            sidebarPopovers.close();
+            powerDialog.close();
         }
     }
 
@@ -308,7 +320,12 @@ ShellRoot {
         themeData: root.themeData
     }
 
-    // Sidebar Popovers (Calendar & Power) Overlay
+    PowerDialog {
+        id: powerDialog
+        themeData: root.themeData
+    }
+
+    // Sidebar Popovers (Calendar, Notifications & Audio) Overlay
     SidebarPopovers {
         id: sidebarPopovers
         themeData: root.themeData
@@ -567,7 +584,7 @@ ShellRoot {
                         cornerRadius: root.themeData.container_radius ?? 16
                         capsuleWidth: Math.max(36, (root.themeData.sidebar_width ?? 50) - 8)
                         isAudioOpen: sidebarPopovers.activePopup === "audio"
-                        isPowerOpen: sidebarPopovers.activePopup === "power"
+                        isPowerOpen: powerDialog.isOpen
                         isNotificationsOpen: sidebarPopovers.activePopup === "notifications"
                         onAudioRequested: sidebarPopovers.toggleAudio(win.screen)
                         onNotificationsRequested: sidebarPopovers.toggleNotifications(win.screen)
@@ -575,7 +592,7 @@ ShellRoot {
                             sidebarPopovers.close();
                             settingsDialog.toggle(win.screen);
                         }
-                        onPowerRequested: sidebarPopovers.togglePower(win.screen)
+                        onPowerRequested: root.togglePower(win.screen)
                     }
                 }
             }

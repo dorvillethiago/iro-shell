@@ -3,7 +3,7 @@ import Quickshell
 import Quickshell.Wayland
 import "."
 
-// Unified Sidebar Popover Manager (Calendar, Power & System Dialogs)
+// Unified Sidebar Popover Manager (Calendar, Notifications & Audio)
 // Guarantees single-popup mutual exclusion, bounds checking, and graceful exit animations
 PanelWindow {
     id: overlayRoot
@@ -25,13 +25,13 @@ PanelWindow {
         right: true
     }
 
-    // Active popup state: "" | "calendar" | "power" | "notifications" | "audio"
+    // Active popup state: "" | "calendar" | "notifications" | "audio"
     property string activePopup: ""
 
     readonly property int screenHeight: screen ? screen.height : (overlayRoot.height > 0 ? overlayRoot.height : 1080)
     readonly property int screenWidth: screen ? screen.width : (overlayRoot.width > 0 ? overlayRoot.width : 1920)
 
-    readonly property bool isAnimating: calendarCard.animating || powerCard.animating || notificationsCard.animating || audioCard.animating
+    readonly property bool isAnimating: calendarCard.animating || notificationsCard.animating || audioCard.animating
     visible: activePopup !== "" || isAnimating
 
     // Theme Tokens
@@ -74,7 +74,6 @@ PanelWindow {
         Region {
             item: {
                 if (calendarCard.visible || calendarCard.animating) return calendarCard.cardItem;
-                if (powerCard.visible || powerCard.animating) return powerCard.cardItem;
                 if (notificationsCard.visible || notificationsCard.animating) return notificationsCard.cardItem;
                 return null;
             }
@@ -116,14 +115,6 @@ PanelWindow {
         }
     }
 
-    function togglePower(screen): void {
-        if (activePopup === "power") {
-            close();
-        } else {
-            openPower(screen);
-        }
-    }
-
     function toggleNotifications(screen): void {
         if (activePopup === "notifications") {
             close();
@@ -147,9 +138,7 @@ PanelWindow {
         } else {
             calendarTargetY = pad + (pad * 2) + 12;
         }
-        if (activePopup === "power") {
-            powerCard.closeInstant();
-        } else if (activePopup === "notifications") {
+        if (activePopup === "notifications") {
             notificationsCard.closeInstant();
         } else if (activePopup === "audio") {
             audioCard.closeInstant();
@@ -158,25 +147,10 @@ PanelWindow {
         calendarCard.open();
     }
 
-    function openPower(screen): void {
-        targetScreen = screen ?? targetScreen ?? (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null);
-        if (activePopup === "calendar") {
-            calendarCard.closeInstant();
-        } else if (activePopup === "notifications") {
-            notificationsCard.closeInstant();
-        } else if (activePopup === "audio") {
-            audioCard.closeInstant();
-        }
-        activePopup = "power";
-        powerCard.open();
-    }
-
     function openNotifications(screen): void {
         targetScreen = screen ?? targetScreen ?? (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null);
         if (activePopup === "calendar") {
             calendarCard.closeInstant();
-        } else if (activePopup === "power") {
-            powerCard.closeInstant();
         } else if (activePopup === "audio") {
             audioCard.closeInstant();
         }
@@ -188,8 +162,6 @@ PanelWindow {
         targetScreen = screen ?? targetScreen ?? (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null);
         if (activePopup === "calendar") {
             calendarCard.closeInstant();
-        } else if (activePopup === "power") {
-            powerCard.closeInstant();
         } else if (activePopup === "notifications") {
             notificationsCard.closeInstant();
         }
@@ -200,8 +172,6 @@ PanelWindow {
     function close(): void {
         if (activePopup === "calendar") {
             calendarCard.close();
-        } else if (activePopup === "power") {
-            powerCard.close();
         } else if (activePopup === "notifications") {
             notificationsCard.close();
         } else if (activePopup === "audio") {
@@ -237,25 +207,6 @@ PanelWindow {
         fgColor: overlayRoot.colFg
         mutedColor: overlayRoot.colMuted
         accentColor: overlayRoot.colAccent
-        cornerRadius: overlayRoot.cornerRadius
-        internalPadding: overlayRoot.internalPad
-    }
-
-    // Power Popover Card
-    PowerPopover {
-        id: powerCard
-        z: 1
-        visible: false
-        x: overlayRoot.popupX
-        y: overlayRoot.getPopoverY(height)
-
-        bgColor: overlayRoot.colBg
-        bgOpacity: overlayRoot.chassisOpacity
-        borderColor: overlayRoot.colBorder
-        fgColor: overlayRoot.colFg
-        mutedColor: overlayRoot.colMuted
-        accentColor: overlayRoot.colAccent
-        urgentColor: overlayRoot.colUrgent
         cornerRadius: overlayRoot.cornerRadius
         internalPadding: overlayRoot.internalPad
     }

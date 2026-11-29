@@ -170,9 +170,32 @@
             sidebarPopovers.openCalendar(Quickshell.screens[0], 100);
             t.wait(100);
             t.eq(sidebarPopovers.activePopup, "calendar");
-            sidebarPopovers.openPower(Quickshell.screens[0]);
+            sidebarPopovers.openNotifications(Quickshell.screens[0]);
             t.wait(100);
-            t.eq(sidebarPopovers.activePopup, "power");
+            t.eq(sidebarPopovers.activePopup, "notifications");
             sidebarPopovers.close();
+        },
+        "the power dialog opens alone": function () {
+            sidebarPopovers.openCalendar(Quickshell.screens[0], 100);
+            t.wait(50);
+            root.togglePower(Quickshell.screens[0]);
+            t.wait(100);
+            t.eq([powerDialog.isOpen, powerDialog.visible, sidebarPopovers.activePopup], [true, true, ""]);
+            root.togglePower(Quickshell.screens[0]);
+            t.wait(100);
+            t.eq([powerDialog.isOpen, powerDialog.visible], [false, false]);
+            settingsDialog.open(Quickshell.screens[0], "display");
+            t.wait(100);
+            root.openPower(Quickshell.screens[0]);
+            t.wait(400);
+            t.eq([powerDialog.isOpen, settingsDialog.visible], [true, false]);
+            powerDialog.close();
+            appLauncher.open(Quickshell.screens[0]);
+            t.wait(100);
+            root.openPower(Quickshell.screens[0]);
+            t.wait(400);
+            t.eq([powerDialog.isOpen, appLauncher.visible], [true, false]);
+            powerDialog.close();
+            t.eq(t.calls("systemctl").concat(t.calls("lock")), []);
         }
     })

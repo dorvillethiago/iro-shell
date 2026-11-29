@@ -249,7 +249,8 @@ quickshell/.config/quickshell/
 │   ├── DisplayPage.qml     # Display settings: state, drafts and calls to the `display` command
 │   ├── display/            # Its sections: monitor cards, scale, layout offset, details
 │   ├── CalendarPopover.qml # Glassmorphic interactive calendar popover
-│   ├── PowerPopover.qml    # Session and power control popover
+│   ├── PowerDialog.qml     # Lock, log out, restart, shut down; what can lose work asks first
+│   ├── power/              # Its tiles
 │   ├── SidebarPopovers.qml # Popover manager with mutual exclusion and blur
 │   ├── NotificationPopover.qml # Notification Center popover panel
 │   ├── NotificationToasts.qml  # Floating heads-up toast notifications overlay

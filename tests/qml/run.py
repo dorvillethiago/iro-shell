@@ -22,7 +22,7 @@ TIMEOUT = 90
 RUNTIME_ERROR = re.compile(r"ReferenceError|TypeError|is not defined|is not a type|Failed to load|Unable to assign|caused by")
 
 STUBS = {
-    "niri": r"""[ "$*" = "msg --json event-stream" ] || exit 0
+    "niri": r"""case "$*" in "msg --json event-stream") ;; "msg action quit"*) log; exit 0 ;; *) exit 0 ;; esac
 log
 title="First <img src='$HTTP/title.png'>"; [ -e "$HOME/stop-niri" ] && title=Second
 echo '{"WorkspacesChanged":{"workspaces":[{"id":1,"idx":1,"output":"","is_active":true,"is_focused":true,"is_urgent":false,"active_window_id":7},{"id":2,"idx":2,"output":"","is_active":false,"is_focused":false,"is_urgent":false,"active_window_id":null}]}}'
@@ -152,6 +152,10 @@ def make_home(home, url):
         f = home / (".local/bin" if name in ("webapp", "display") else "bin") / name
         f.write_text(f"#!/bin/sh\nlog() {{ echo \"{name} $args\" >>\"$HOME/calls.log\"; }}\nargs=\"$*\"\n{body}\n")
         f.chmod(0o755)
+    lock = home / "dotfiles/quickshell/.config/quickshell/scripts/lock.sh"
+    lock.parent.mkdir(parents=True)
+    lock.write_text('#!/bin/sh\necho "lock $*" >>"$HOME/calls.log"\n')
+    lock.chmod(0o755)
     (home / ".cache/theme/theme.json").write_text('{"accent":"#000001","anim_speed":0}')
     (home / ".cache/theme/state.json").write_text("{}")
     walls = [{"name": n, "filename": f"{n}.png", "path": f"{home}/Wallpapers/{n}.png", "type": "image", "format": "PNG",
