@@ -7,6 +7,7 @@ Rectangle {
     required property var theme
     property string icon: ""
     property string text: ""
+    property string face: "sans"     // of the text
     property string kind: "normal"   // normal, primary (a page's main action) or danger
     signal clicked()
     readonly property int themeRadius: theme.border_radius ?? 16
@@ -25,8 +26,8 @@ Rectangle {
         id: row
         anchors.centerIn: parent
         spacing: 6
-        Label { theme: button.theme; text: button.icon; visible: text !== ""; color: button.ink }
-        Label { theme: button.theme; text: button.text; visible: text !== ""; color: button.ink; font.bold: button.kind !== "normal" }
+        Label { theme: button.theme; face: "glyphs"; text: button.icon; visible: text !== ""; color: button.ink }
+        Label { theme: button.theme; face: button.face; text: button.text; visible: text !== ""; color: button.ink; font.bold: button.kind !== "normal" }
     }
     MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: button.clicked() }
 }

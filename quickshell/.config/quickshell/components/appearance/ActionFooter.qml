@@ -7,7 +7,6 @@ Item {
     id: root
 
     property var themeData: ({})
-    property string fontFamily: ""
     property bool hasChanges: false
     property bool isApplying: false
 
@@ -38,7 +37,7 @@ Item {
 
         Text {
             text: root.isApplying ? "Saving changes..." : "Unsaved changes"
-            font.family: Type.family
+            font.family: Type.sans
             font.pixelSize: Type.caption
             color: root.themeData.foreground_muted ?? Defaults.foregroundMuted
             anchors.verticalCenter: parent.verticalCenter
@@ -81,7 +80,7 @@ Item {
 
                 Text {
                     text: root.isApplying ? "󰑐" : (root.hasChanges ? "󰄬" : "✓")
-                    font.family: Type.family
+                    font.family: Type.glyphs
                     font.pixelSize: Type.body
                     font.bold: true
                     color: saveBtn.canSave ? Defaults.accentText : (root.themeData.foreground_muted ?? Defaults.foregroundMuted)
@@ -90,7 +89,7 @@ Item {
 
                 Text {
                     text: root.isApplying ? "Applying..." : (root.hasChanges ? "Save Changes" : "Saved")
-                    font.family: Type.family
+                    font.family: Type.sans
                     font.pixelSize: Type.caption
                     font.bold: true
                     color: saveBtn.canSave ? Defaults.accentText : (root.themeData.foreground_muted ?? Defaults.foregroundMuted)

@@ -27,6 +27,7 @@ SettingsSection {
                 theme: section.page.themeData
                 width: (section.width - 32) / 5
                 text: Math.round(modelData * 100) + "%"
+                face: "mono"
                 selected: Math.abs(section.page.activeScale - modelData) < 0.02
                 onClicked: section.page.setDraftScale(modelData)
             }

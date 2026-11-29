@@ -42,7 +42,7 @@ Rectangle {
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: "󰓃"
-                    font.family: outPanel.page.fontFamily
+                    font.family: Type.glyphs
                     font.pixelSize: 12
                     color: outPanel.page.accentColor
                 }
@@ -50,7 +50,7 @@ Rectangle {
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: "OUTPUT DEVICES"
-                    font.family: outPanel.page.fontFamily
+                    font.family: Type.sans
                     font.pixelSize: 10
                     font.bold: true
                     color: outPanel.page.mutedColor
@@ -61,7 +61,7 @@ Rectangle {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 text: outPanel.page.availableSinks.length.toString()
-                font.family: outPanel.page.fontFamily
+                font.family: Type.mono
                 font.pixelSize: 10
                 font.bold: true
                 color: outPanel.page.mutedColor
@@ -112,7 +112,7 @@ Rectangle {
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: outPanel.page.getDeviceIcon(sinkItem.modelData.description || sinkItem.modelData.name, true)
-                            font.family: outPanel.page.fontFamily
+                            font.family: Type.glyphs
                             font.pixelSize: 14
                             color: sinkItem.isSelected ? outPanel.page.accentColor : outPanel.page.mutedColor
                         }
@@ -122,7 +122,7 @@ Rectangle {
                             width: parent.width - 24
                             text: sinkItem.modelData.description || sinkItem.modelData.name || "Output Device"
                             textFormat: Text.PlainText
-                            font.family: outPanel.page.fontFamily
+                            font.family: Type.sans
                             font.pixelSize: 11
                             font.bold: sinkItem.isSelected
                             color: sinkItem.isSelected ? outPanel.page.fgColor : outPanel.page.mutedColor
@@ -139,7 +139,7 @@ Rectangle {
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
                         text: "󰄬"
-                        font.family: outPanel.page.fontFamily
+                        font.family: Type.glyphs
                         font.pixelSize: 13
                         font.bold: true
                         color: outPanel.page.accentColor

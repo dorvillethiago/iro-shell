@@ -9,7 +9,6 @@ PanelWindow {
     id: overlayRoot
 
     property var themeData: ({})
-    property string fontFamily: ""
     property var targetScreen: null
 
     screen: targetScreen ?? (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null)
@@ -232,7 +231,6 @@ PanelWindow {
         x: overlayRoot.popupX
         y: overlayRoot.calendarTargetY
 
-        fontFamily: overlayRoot.fontFamily
         bgColor: overlayRoot.colBg
         bgOpacity: overlayRoot.chassisOpacity
         borderColor: overlayRoot.colBorder
@@ -251,7 +249,6 @@ PanelWindow {
         x: overlayRoot.popupX
         y: overlayRoot.getPopoverY(height)
 
-        fontFamily: overlayRoot.fontFamily
         bgColor: overlayRoot.colBg
         bgOpacity: overlayRoot.chassisOpacity
         borderColor: overlayRoot.colBorder
@@ -271,7 +268,6 @@ PanelWindow {
         x: overlayRoot.popupX
         y: overlayRoot.getPopoverY(height)
 
-        fontFamily: overlayRoot.fontFamily
         bgColor: overlayRoot.colBg
         bgOpacity: overlayRoot.chassisOpacity
         borderColor: overlayRoot.colBorder
@@ -292,7 +288,6 @@ PanelWindow {
         x: overlayRoot.popupX
         y: overlayRoot.getPopoverY(height)
 
-        fontFamily: overlayRoot.fontFamily
         bgColor: overlayRoot.colBg
         bgOpacity: overlayRoot.chassisOpacity
         borderColor: overlayRoot.colBorder

@@ -13,7 +13,6 @@ Item {
     property string iconSource: ""
     property bool hovered: false
 
-    property string fontFamily: ""
     property color fgColor: Defaults.foreground
     property color mutedColor: Defaults.foregroundMuted
     property color accentColor: Defaults.accent

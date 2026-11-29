@@ -27,7 +27,7 @@ SettingsSection {
                 width: (section.width - 16) / 2
                 spacing: 2
                 Label { theme: section.page.themeData; role: "caption"; text: parent.modelData[0] }
-                Label { theme: section.page.themeData; text: parent.modelData[1]; width: parent.width }
+                Label { theme: section.page.themeData; face: parent.modelData[0] === "Model" ? "sans" : "mono"; text: parent.modelData[1]; width: parent.width }
             }
         }
     }

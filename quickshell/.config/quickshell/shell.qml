@@ -289,7 +289,6 @@ ShellRoot {
     SettingsDialog {
         id: settingsDialog
         themeData: root.themeData
-        fontFamily: nerdFont.name
         onThemeReloadRequested: root.reloadTheme()
     }
 
@@ -297,21 +296,18 @@ ShellRoot {
     AppLauncher {
         id: appLauncher
         themeData: root.themeData
-        fontFamily: nerdFont.name
     }
 
     // Sidebar Popovers (Calendar & Power) Overlay
     SidebarPopovers {
         id: sidebarPopovers
         themeData: root.themeData
-        fontFamily: nerdFont.name
     }
 
     // Floating Notification Toast Overlay (Top-Right Heads-Up Display)
     NotificationToasts {
         id: notificationToasts
         themeData: root.themeData
-        fontFamily: nerdFont.name
     }
 
     // Variants supplies modelData; qmllint now and then fails to see that.
@@ -486,7 +482,6 @@ ShellRoot {
                     borderColor: root.themeData.border ?? Defaults.border
                     cornerRadius: root.themeData.container_radius ?? 16
                     capsuleWidth: Math.max(36, (root.themeData.sidebar_width ?? 50) - 8)
-                    fontFamily: nerdFont.name
                     isOpen: sidebarPopovers.activePopup === "calendar"
                     onCalendarRequested: sidebarPopovers.toggleCalendar(win.screen, calendarSection.y)
                 }
@@ -534,7 +529,6 @@ ShellRoot {
                     accentColor: root.themeData.accent ?? Defaults.accent
                     fgColor: root.themeData.foreground ?? Defaults.foreground
                     mutedColor: root.themeData.foreground_muted ?? Defaults.foregroundMuted
-                    fontFamily: nerdFont.name
                 }
 
                 // Bottom: Visualizer & Action Icons Capsules
@@ -554,7 +548,6 @@ ShellRoot {
                     // Action Icons Cluster (Quick actions capsule + Power below)
                     ActionCluster {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        fontFamily: nerdFont.name
                         accentColor: root.themeData.accent ?? Defaults.accent
                         fgColor: root.themeData.foreground ?? Defaults.foreground
                         mutedColor: root.themeData.foreground_muted ?? Defaults.foregroundMuted

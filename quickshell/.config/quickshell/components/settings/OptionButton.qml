@@ -6,6 +6,7 @@ Rectangle {
     id: option
     required property var theme
     property string text: ""
+    property string face: "sans"
     property bool selected: false
     property int corner: -1              // shows this corner radius instead of the theme's
     property color fill: "transparent"   // a color to show behind the label
@@ -20,6 +21,6 @@ Rectangle {
     border.color: selected ? accent : (theme.border ?? Defaults.border)
     Behavior on color { ColorAnimation { duration: Motion.durFast } }
     Behavior on border.color { ColorAnimation { duration: Motion.durFast } }
-    Label { theme: option.theme; anchors.centerIn: parent; text: option.text; font.bold: option.selected; muted: !option.selected && !mouse.containsMouse }
+    Label { theme: option.theme; anchors.centerIn: parent; face: option.face; text: option.text; font.bold: option.selected; muted: !option.selected && !mouse.containsMouse }
     MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: option.clicked() }
 }

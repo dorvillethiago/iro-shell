@@ -58,7 +58,6 @@ Item {
         }
     }
 
-    property string fontFamily: ""
     property color accentColor: Defaults.accent
     property color fgColor: Defaults.foreground
     property color mutedColor: Defaults.foregroundMuted
@@ -117,7 +116,7 @@ Item {
                         text: "󰂯"
                         color: clusterRoot.isBluetoothOpen ? clusterRoot.accentColor :
                                (btMouse.containsMouse ? clusterRoot.fgColor : clusterRoot.mutedColor)
-                        font.family: clusterRoot.fontFamily
+                        font.family: Type.glyphs
                         font.pixelSize: 20
 
                         Behavior on color {
@@ -146,7 +145,7 @@ Item {
                         text: "󰖟"
                         color: clusterRoot.isNetworkOpen ? clusterRoot.accentColor :
                                (netMouse.containsMouse ? clusterRoot.fgColor : clusterRoot.mutedColor)
-                        font.family: clusterRoot.fontFamily
+                        font.family: Type.glyphs
                         font.pixelSize: 20
 
                         Behavior on color {
@@ -206,7 +205,7 @@ Item {
                         color: clusterRoot.isAudioOpen ? clusterRoot.accentColor :
                                (audioMouse.containsMouse ? clusterRoot.fgColor :
                                (clusterRoot.isMuted ? clusterRoot.urgentColor : clusterRoot.mutedColor))
-                        font.family: clusterRoot.fontFamily
+                        font.family: Type.glyphs
                         font.pixelSize: 20
 
                         Behavior on color {
@@ -250,7 +249,7 @@ Item {
                         color: clusterRoot.isNotificationsOpen ? clusterRoot.accentColor :
                                (bellMouse.containsMouse ? clusterRoot.fgColor :
                                (Notifications.count > 0 ? clusterRoot.fgColor : clusterRoot.mutedColor))
-                        font.family: clusterRoot.fontFamily
+                        font.family: Type.glyphs
                         font.pixelSize: 20
 
                         Behavior on color {
@@ -277,7 +276,7 @@ Item {
                             visible: Notifications.count > 9
                             anchors.centerIn: parent
                             text: Notifications.count > 99 ? "99+" : Notifications.count.toString()
-                            font.family: clusterRoot.fontFamily
+                            font.family: Type.mono
                             font.pixelSize: 8
                             font.bold: true
                             color: Defaults.accentText
@@ -306,7 +305,7 @@ Item {
                         anchors.centerIn: parent
                         text: "󰒓"
                         color: settingsMouse.containsMouse ? clusterRoot.accentColor : clusterRoot.mutedColor
-                        font.family: clusterRoot.fontFamily
+                        font.family: Type.glyphs
                         font.pixelSize: 20
 
                         rotation: settingsMouse.containsMouse ? 60 : 0
@@ -344,7 +343,7 @@ Item {
                 anchors.centerIn: parent
                 text: "⏻"
                 color: (powerMouse.containsMouse || clusterRoot.isPowerOpen) ? clusterRoot.urgentColor : clusterRoot.mutedColor
-                font.family: clusterRoot.fontFamily
+                font.family: Type.glyphs
                 font.pixelSize: 20
 
                 Behavior on color {

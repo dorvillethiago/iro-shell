@@ -10,7 +10,6 @@ Item {
     id: modalRoot
 
     property var themeData: ({})
-    property string fontFamily: ""
 
     readonly property color cardColor: themeData.surface ?? Defaults.surface
     readonly property color borderColor: themeData.border ?? Defaults.border
@@ -197,6 +196,7 @@ Item {
                     theme: modalRoot.themeData
                     width: (parent.width - 12) / 2
                     label: "Identifier"
+                    face: "mono"
                     placeholder: "figma"
                     text: modalRoot.appName
                     onTextChanged: modalRoot.appName = text
@@ -218,6 +218,7 @@ Item {
                 theme: modalRoot.themeData
                 width: parent.width
                 label: "Address"
+                face: "mono"
                 placeholder: "www.figma.com"
                 text: modalRoot.appUrl
                 onTextChanged: modalRoot.appUrl = text

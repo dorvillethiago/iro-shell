@@ -77,7 +77,7 @@ Rectangle {
         Row {
             spacing: 8
             Label { theme: card.theme; text: card.title; textFormat: Text.PlainText; font.bold: true; anchors.verticalCenter: parent.verticalCenter }
-            Label { theme: card.theme; role: "caption"; text: card.modelData.name; visible: card.showName && !card.asking; anchors.verticalCenter: parent.verticalCenter }
+            Label { theme: card.theme; role: "caption"; face: "mono"; text: card.modelData.name; visible: card.showName && !card.asking; anchors.verticalCenter: parent.verticalCenter }
             Badge { theme: card.theme; text: "Running"; highlighted: true; visible: card.modelData.running === true && !card.asking }
             Badge { theme: card.theme; text: "Isolated"; visible: card.modelData.isolated === true && !card.asking }
         }
@@ -86,6 +86,7 @@ Rectangle {
             role: "caption"
             width: parent.width
             textFormat: Text.PlainText
+            face: card.asking ? "sans" : "mono"
             text: card.asking ? "Remove this app? Its login data is kept." : card.modelData.url.replace(/^https?:\/\//, "")
         }
     }

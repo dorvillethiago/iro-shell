@@ -16,7 +16,6 @@ Item {
     property int cornerRadius: 16
     property int capsuleWidth: 42
     property int verticalPad: 10
-    property string fontFamily: ""
 
     property string hh: "00"
     property string mm: "00"
@@ -84,7 +83,7 @@ Item {
                     color: clockRoot.isOpen ? clockRoot.accentColor : clockRoot.fgColor
                     font.pixelSize: 13
                     font.bold: true
-                    font.family: clockRoot.fontFamily
+                    font.family: Type.mono
 
                     Behavior on color {
                         ColorAnimation { duration: Motion.durFast }
@@ -98,7 +97,7 @@ Item {
                     color: clockRoot.isOpen ? clockRoot.fgColor : clockRoot.mutedColor
                     font.pixelSize: 13
                     font.bold: true
-                    font.family: clockRoot.fontFamily
+                    font.family: Type.mono
 
                     Behavior on color {
                         ColorAnimation { duration: Motion.durFast }
@@ -128,7 +127,7 @@ Item {
                     color: clockRoot.mutedColor
                     font.pixelSize: 9
                     font.bold: true
-                    font.family: clockRoot.fontFamily
+                    font.family: Type.mono
 
                     Behavior on color {
                         ColorAnimation { duration: Motion.durFast }
@@ -142,7 +141,7 @@ Item {
                     color: clockRoot.isOpen ? clockRoot.accentColor : clockRoot.fgColor
                     font.pixelSize: 13
                     font.bold: true
-                    font.family: clockRoot.fontFamily
+                    font.family: Type.mono
 
                     Behavior on color {
                         ColorAnimation { duration: Motion.durFast }

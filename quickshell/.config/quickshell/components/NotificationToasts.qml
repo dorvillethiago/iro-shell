@@ -11,7 +11,6 @@ PanelWindow {
     id: toastRoot
 
     property var themeData: ({})
-    property string fontFamily: ""
     property var targetScreen: null
 
     screen: targetScreen ?? (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null)
@@ -242,7 +241,7 @@ PanelWindow {
                                         visible: parent.iconSrc === ""
                                         anchors.centerIn: parent
                                         text: "󰂚"
-                                        font.family: toastRoot.fontFamily
+                                        font.family: Type.glyphs
                                         font.pixelSize: 11
                                         color: toastRoot.colAccent
                                     }
@@ -251,7 +250,7 @@ PanelWindow {
                                 Text {
                                     text: toastWrapper.modelData.notif.appName || "Notification"
                                     textFormat: Text.PlainText
-                                    font.family: toastRoot.fontFamily
+                                    font.family: Type.sans
                                     font.pixelSize: 10
                                     font.bold: true
                                     color: toastRoot.colAccent
@@ -261,7 +260,7 @@ PanelWindow {
 
                                 Text {
                                     text: "• Just now"
-                                    font.family: toastRoot.fontFamily
+                                    font.family: Type.mono
                                     font.pixelSize: 9
                                     color: toastRoot.colMuted
                                     anchors.verticalCenter: parent.verticalCenter
@@ -300,7 +299,7 @@ PanelWindow {
                             width: parent.width
                             text: toastWrapper.modelData.notif.summary || ""
                             textFormat: Text.PlainText
-                            font.family: toastRoot.fontFamily
+                            font.family: Type.sans
                             font.pixelSize: 12
                             font.bold: true
                             color: toastRoot.colFg
@@ -315,7 +314,7 @@ PanelWindow {
                             width: parent.width
                             textFormat: Text.StyledText
                             text: Notifications.safeMarkup(toastWrapper.modelData.notif.body)
-                            font.family: toastRoot.fontFamily
+                            font.family: Type.sans
                             font.pixelSize: 11
                             color: toastRoot.colMuted
                             wrapMode: Text.Wrap
@@ -347,7 +346,7 @@ PanelWindow {
                                         anchors.centerIn: parent
                                         text: parent.modelData.text
                                         textFormat: Text.PlainText
-                                        font.family: toastRoot.fontFamily
+                                        font.family: Type.sans
                                         font.pixelSize: 10
                                         font.bold: true
                                         color: actMouse.containsMouse ? Defaults.accentText : toastRoot.colFg

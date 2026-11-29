@@ -8,7 +8,6 @@ Item {
 
     property var apps: []
     property int selectedIndex: 0
-    property string fontFamily: ""
     property color fgColor: Defaults.foreground
     property color mutedColor: Defaults.foregroundMuted
     property color accentColor: Defaults.accent
@@ -52,7 +51,6 @@ Item {
             appEntry: modelData
             appIndex: index
             width: listView.width
-            fontFamily: listRoot.fontFamily
             fgColor: listRoot.fgColor
             mutedColor: listRoot.mutedColor
             accentColor: listRoot.accentColor
@@ -82,7 +80,7 @@ Item {
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             text: "󰛵"
-            font.family: listRoot.fontFamily
+            font.family: Type.glyphs
             font.pixelSize: 32
             color: listRoot.mutedColor
             opacity: 0.6
@@ -91,7 +89,7 @@ Item {
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             text: "No applications found"
-            font.family: listRoot.fontFamily
+            font.family: Type.sans
             font.pixelSize: 14
             font.weight: Font.Medium
             color: listRoot.fgColor
@@ -100,7 +98,7 @@ Item {
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             text: "Try searching with a different name or category"
-            font.family: listRoot.fontFamily
+            font.family: Type.sans
             font.pixelSize: 12
             color: listRoot.mutedColor
         }

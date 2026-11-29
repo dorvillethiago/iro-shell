@@ -24,7 +24,7 @@ Item {
                 }
                 return "";
             }
-            font.family: Type.family
+            font.family: Type.sans
             font.pixelSize: Type.title
             font.bold: true
             color: contentHeader.page.themeData.foreground ?? Defaults.foreground
@@ -46,7 +46,7 @@ Item {
 
         Text {
             id: activeTabSubtitle
-            font.family: Type.family
+            font.family: Type.sans
             font.pixelSize: Type.caption
             color: text.startsWith("Error") ? (contentHeader.page.themeData.urgent ?? Defaults.urgent)
                                             : (contentHeader.page.themeData.foreground_muted ?? Defaults.foregroundMuted)

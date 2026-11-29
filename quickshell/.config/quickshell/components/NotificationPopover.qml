@@ -12,7 +12,6 @@ Item {
     signal requestClose()
     property alias cardItem: card
 
-    property string fontFamily: ""
     property color bgColor: Defaults.popoverBackground
     property real bgOpacity: 0.92
     property color borderColor: Defaults.border
@@ -132,7 +131,7 @@ Item {
 
                     Text {
                         text: Notifications.dnd ? "󰂛" : "󰂚"
-                        font.family: popoverCard.fontFamily
+                        font.family: Type.glyphs
                         font.pixelSize: 14
                         color: Notifications.dnd ? popoverCard.mutedColor : popoverCard.accentColor
                         anchors.verticalCenter: parent.verticalCenter
@@ -140,7 +139,7 @@ Item {
 
                     Text {
                         text: "Notifications"
-                        font.family: popoverCard.fontFamily
+                        font.family: Type.sans
                         font.pixelSize: 12
                         font.bold: true
                         font.letterSpacing: 0.8
@@ -161,7 +160,7 @@ Item {
                             id: badgeTxt
                             anchors.centerIn: parent
                             text: Notifications.count.toString()
-                            font.family: popoverCard.fontFamily
+                            font.family: Type.mono
                             font.pixelSize: 9
                             font.bold: true
                             color: Defaults.accentText
@@ -191,7 +190,7 @@ Item {
                         Text {
                             anchors.centerIn: parent
                             text: Notifications.dnd ? "󰂛" : "󰂚"
-                            font.family: popoverCard.fontFamily
+                            font.family: Type.glyphs
                             font.pixelSize: 12
                             color: Notifications.dnd ? Defaults.accentText : (dndMouse.containsMouse ? popoverCard.fgColor : popoverCard.mutedColor)
                         }
@@ -222,7 +221,7 @@ Item {
                         Text {
                             anchors.centerIn: parent
                             text: "󰆴"
-                            font.family: popoverCard.fontFamily
+                            font.family: Type.glyphs
                             font.pixelSize: 12
                             color: clearMouse.containsMouse ? popoverCard.urgentColor : popoverCard.mutedColor
                         }
@@ -258,7 +257,7 @@ Item {
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: "󰂚"
-                        font.family: popoverCard.fontFamily
+                        font.family: Type.glyphs
                         font.pixelSize: 32
                         color: popoverCard.mutedColor
                         opacity: 0.35
@@ -267,7 +266,7 @@ Item {
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: "Not much going on ;)"
-                        font.family: popoverCard.fontFamily
+                        font.family: Type.sans
                         font.pixelSize: 12
                         font.bold: true
                         color: popoverCard.mutedColor
@@ -276,7 +275,7 @@ Item {
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: Notifications.dnd ? "Do Not Disturb is turned ON" : "You're all caught up"
-                        font.family: popoverCard.fontFamily
+                        font.family: Type.sans
                         font.pixelSize: 10
                         color: popoverCard.mutedColor
                         opacity: 0.65
@@ -366,7 +365,7 @@ Item {
                                         visible: parent.iconSrc === ""
                                         anchors.centerIn: parent
                                         text: "󰂚"
-                                        font.family: popoverCard.fontFamily
+                                        font.family: Type.glyphs
                                         font.pixelSize: 11
                                         color: popoverCard.accentColor
                                     }
@@ -375,7 +374,7 @@ Item {
                                 Text {
                                     text: notifCard.modelData.appName || "System"
                                     textFormat: Text.PlainText
-                                    font.family: popoverCard.fontFamily
+                                    font.family: Type.sans
                                     font.pixelSize: 10
                                     font.bold: true
                                     color: popoverCard.accentColor
@@ -385,7 +384,7 @@ Item {
 
                                 Text {
                                     text: "• " + Notifications.formatRelativeTime(Notifications.timestamps[notifCard.modelData.id])
-                                    font.family: popoverCard.fontFamily
+                                    font.family: Type.mono
                                     font.pixelSize: 9
                                     color: popoverCard.mutedColor
                                     anchors.verticalCenter: parent.verticalCenter
@@ -424,7 +423,7 @@ Item {
                             width: parent.width
                             text: notifCard.modelData.summary || ""
                             textFormat: Text.PlainText
-                            font.family: popoverCard.fontFamily
+                            font.family: Type.sans
                             font.pixelSize: 12
                             font.bold: true
                             color: popoverCard.fgColor
@@ -439,7 +438,7 @@ Item {
                             width: parent.width
                             textFormat: Text.StyledText
                             text: Notifications.safeMarkup(notifCard.modelData.body)
-                            font.family: popoverCard.fontFamily
+                            font.family: Type.sans
                             font.pixelSize: 11
                             color: popoverCard.mutedColor
                             wrapMode: Text.Wrap
@@ -471,7 +470,7 @@ Item {
                                         anchors.centerIn: parent
                                         text: parent.modelData.text
                                         textFormat: Text.PlainText
-                                        font.family: popoverCard.fontFamily
+                                        font.family: Type.sans
                                         font.pixelSize: 10
                                         font.bold: true
                                         color: actMouse.containsMouse ? Defaults.accentText : popoverCard.fgColor

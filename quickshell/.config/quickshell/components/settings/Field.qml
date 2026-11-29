@@ -7,6 +7,7 @@ Column {
     required property var theme
     property string label: ""
     property string placeholder: ""
+    property string face: "sans"
     property alias text: input.text
     signal submitted()
     spacing: 6
@@ -31,7 +32,7 @@ Column {
             anchors.leftMargin: 10
             anchors.rightMargin: 10
             verticalAlignment: TextInput.AlignVCenter
-            font.family: Type.family
+            font.family: Type[field.face]
             font.pixelSize: Type.body
             color: field.theme.foreground ?? Defaults.foreground
             selectByMouse: true
@@ -39,7 +40,7 @@ Column {
             Keys.onReturnPressed: field.submitted()
             Keys.onEnterPressed: field.submitted()
 
-            Label { theme: field.theme; muted: true; text: field.placeholder; visible: input.text === ""; opacity: 0.7; anchors.fill: parent; verticalAlignment: Text.AlignVCenter }
+            Label { theme: field.theme; face: field.face; muted: true; text: field.placeholder; visible: input.text === ""; opacity: 0.7; anchors.fill: parent; verticalAlignment: Text.AlignVCenter }
         }
     }
 }

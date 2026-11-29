@@ -10,7 +10,6 @@ Item {
     signal requestClose()
     property alias cardItem: card
 
-    property string fontFamily: ""
     property color bgColor: Defaults.popoverBackground
     property real bgOpacity: 0.92
     property color borderColor: Defaults.border
@@ -317,7 +316,7 @@ Item {
                         id: monthTitleText
                         anchors.verticalCenter: parent.verticalCenter
                         text: popoverCard.monthNames[popoverCard.viewMonth] + " " + popoverCard.viewYear
-                        font.family: popoverCard.fontFamily
+                        font.family: Type.sans
                         font.pixelSize: 14
                         font.weight: Font.Bold
                         color: popoverCard.fgColor
@@ -339,7 +338,7 @@ Item {
                             id: weekText
                             anchors.centerIn: parent
                             text: "W" + popoverCard.getWeekNumber(popoverCard.now)
-                            font.family: popoverCard.fontFamily
+                            font.family: Type.mono
                             font.pixelSize: 10
                             font.weight: Font.DemiBold
                             color: popoverCard.mutedColor
@@ -377,7 +376,7 @@ Item {
                             id: todayText
                             anchors.centerIn: parent
                             text: "Today"
-                            font.family: popoverCard.fontFamily
+                            font.family: Type.sans
                             font.pixelSize: 10
                             font.weight: Font.DemiBold
                             color: popoverCard.accentColor
@@ -409,7 +408,7 @@ Item {
                         Text {
                             anchors.centerIn: parent
                             text: "‹"
-                            font.family: popoverCard.fontFamily
+                            font.family: Type.glyphs
                             font.pixelSize: 16
                             font.weight: Font.Bold
                             color: prevMouse.containsMouse ? popoverCard.fgColor : popoverCard.mutedColor
@@ -441,7 +440,7 @@ Item {
                         Text {
                             anchors.centerIn: parent
                             text: "›"
-                            font.family: popoverCard.fontFamily
+                            font.family: Type.glyphs
                             font.pixelSize: 16
                             font.weight: Font.Bold
                             color: nextMouse.containsMouse ? popoverCard.fgColor : popoverCard.mutedColor
@@ -475,7 +474,7 @@ Item {
                         Text {
                             anchors.centerIn: parent
                             text: modelData
-                            font.family: popoverCard.fontFamily
+                            font.family: Type.sans
                             font.pixelSize: 10
                             font.weight: Font.DemiBold
                             color: (index >= 5) ? Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.85) : popoverCard.mutedColor
@@ -525,7 +524,7 @@ Item {
                             Text {
                                 anchors.centerIn: parent
                                 text: modelData.day
-                                font.family: popoverCard.fontFamily
+                                font.family: Type.mono
                                 font.pixelSize: 12
                                 font.weight: dayCell.isToday ? Font.Bold : (dayCell.isCurrent ? Font.Medium : Font.Normal)
                                 color: dayCell.isToday

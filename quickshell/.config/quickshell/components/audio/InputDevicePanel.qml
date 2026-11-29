@@ -41,7 +41,7 @@ Rectangle {
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: "󰍬"
-                    font.family: inPanel.page.fontFamily
+                    font.family: Type.glyphs
                     font.pixelSize: 12
                     color: inPanel.page.accentColor
                 }
@@ -49,7 +49,7 @@ Rectangle {
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: "INPUT DEVICE"
-                    font.family: inPanel.page.fontFamily
+                    font.family: Type.sans
                     font.pixelSize: 10
                     font.bold: true
                     color: inPanel.page.mutedColor
@@ -76,7 +76,7 @@ Rectangle {
                 Text {
                     anchors.centerIn: parent
                     text: inPanel.page.sourceMuted ? "󰍭" : "󰍬"
-                    font.family: inPanel.page.fontFamily
+                    font.family: Type.glyphs
                     font.pixelSize: 11
                     color: inPanel.page.sourceMuted ? inPanel.page.urgentColor : inPanel.page.fgColor
                 }
@@ -99,7 +99,7 @@ Rectangle {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: inPanel.page.getDeviceIcon(inPanel.page.source?.description, false)
-                font.family: inPanel.page.fontFamily
+                font.family: Type.glyphs
                 font.pixelSize: 13
                 color: inPanel.page.mutedColor
             }
@@ -109,7 +109,7 @@ Rectangle {
                 width: parent.width - 24
                 text: inPanel.page.source?.description || "Microphone"
                 textFormat: Text.PlainText
-                font.family: inPanel.page.fontFamily
+                font.family: Type.sans
                 font.pixelSize: 11
                 font.bold: true
                 color: inPanel.page.fgColor
@@ -162,7 +162,7 @@ Rectangle {
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
                     text: inPanel.page.sourceMuted ? "󰍭" : "󰍬"
-                    font.family: inPanel.page.fontFamily
+                    font.family: Type.glyphs
                     font.pixelSize: 11
                     color: inPanel.page.sourceMuted ? inPanel.page.urgentColor :
                            (inPanel.page.sourceVolume > 0.15 ? Defaults.accentText : inPanel.page.fgColor)
@@ -172,7 +172,7 @@ Rectangle {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
                     text: Math.round(inPanel.page.sourceVolume * 100) + "%"
-                    font.family: inPanel.page.fontFamily
+                    font.family: Type.mono
                     font.pixelSize: 10
                     font.bold: true
                     color: inPanel.page.sourceMuted ? inPanel.page.mutedColor :

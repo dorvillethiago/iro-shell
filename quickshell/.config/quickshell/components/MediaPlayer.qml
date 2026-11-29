@@ -17,7 +17,6 @@ Item {
     property int cornerRadius: 16
     property int capsuleWidth: 42
     property int verticalPad: 8
-    property string fontFamily: ""
 
     // Epoch counter bumped whenever any MPRIS player or active player state changes
     property int _mprisEpoch: 0
@@ -166,7 +165,7 @@ Item {
                     color: prevMouse.containsMouse
                            ? mediaRoot.accentColor
                            : mediaRoot.fgColor
-                    font.family: mediaRoot.fontFamily
+                    font.family: Type.glyphs
                     font.pixelSize: 15
 
                     Behavior on color {
@@ -261,7 +260,7 @@ Item {
                             anchors.centerIn: parent
                             text: "󰝚"
                             color: mediaRoot.accentColor
-                            font.family: mediaRoot.fontFamily
+                            font.family: Type.glyphs
                             font.pixelSize: 14
                             opacity: (artMouse.containsMouse && mediaRoot.hasMedia) ? 0.0 : 1.0
                             scale: (artMouse.containsMouse && mediaRoot.hasMedia) ? 0.4 : 1.0
@@ -282,7 +281,7 @@ Item {
                             anchors.centerIn: parent
                             text: "󰐊"
                             color: mediaRoot.accentColor
-                            font.family: mediaRoot.fontFamily
+                            font.family: Type.glyphs
                             font.pixelSize: 13
                             opacity: (artMouse.containsMouse && mediaRoot.hasMedia && !mediaRoot.isPlaying) ? 1.0 : 0.0
                             scale: (artMouse.containsMouse && mediaRoot.hasMedia && !mediaRoot.isPlaying) ? 1.0 : 0.4
@@ -300,7 +299,7 @@ Item {
                             anchors.centerIn: parent
                             text: "󰏤"
                             color: mediaRoot.accentColor
-                            font.family: mediaRoot.fontFamily
+                            font.family: Type.glyphs
                             font.pixelSize: 13
                             opacity: (artMouse.containsMouse && mediaRoot.hasMedia && mediaRoot.isPlaying) ? 1.0 : 0.0
                             scale: (artMouse.containsMouse && mediaRoot.hasMedia && mediaRoot.isPlaying) ? 1.0 : 0.4
@@ -352,7 +351,7 @@ Item {
                             anchors.centerIn: parent
                             text: "󰐊"
                             color: mediaRoot.accentColor
-                            font.family: mediaRoot.fontFamily
+                            font.family: Type.glyphs
                             font.pixelSize: 11
                             opacity: mediaRoot.isPlaying ? 0.0 : 1.0
                             scale: mediaRoot.isPlaying ? 0.4 : 1.0
@@ -370,7 +369,7 @@ Item {
                             anchors.centerIn: parent
                             text: "󰏤"
                             color: mediaRoot.accentColor
-                            font.family: mediaRoot.fontFamily
+                            font.family: Type.glyphs
                             font.pixelSize: 11
                             opacity: mediaRoot.isPlaying ? 1.0 : 0.0
                             scale: mediaRoot.isPlaying ? 1.0 : 0.4
@@ -412,7 +411,7 @@ Item {
                     color: nextMouse.containsMouse
                            ? mediaRoot.accentColor
                            : mediaRoot.fgColor
-                    font.family: mediaRoot.fontFamily
+                    font.family: Type.glyphs
                     font.pixelSize: 15
 
                     Behavior on color {

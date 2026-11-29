@@ -6,7 +6,6 @@ Item {
 
     property alias text: input.text
     property string placeholderText: "Search applications..."
-    property string fontFamily: ""
     property color fgColor: Defaults.foreground
     property color mutedColor: Defaults.foregroundMuted
     property color accentColor: Defaults.accent
@@ -42,7 +41,7 @@ Item {
             id: searchIcon
             anchors.verticalCenter: parent.verticalCenter
             text: "󰍉"
-            font.family: headerRoot.fontFamily
+            font.family: Type.glyphs
             font.pixelSize: 20
             color: input.activeFocus ? headerRoot.accentColor : headerRoot.mutedColor
 
@@ -61,7 +60,7 @@ Item {
                 id: input
                 anchors.fill: parent
                 verticalAlignment: TextInput.AlignVCenter
-                font.family: headerRoot.fontFamily
+                font.family: Type.sans
                 font.pixelSize: 15
                 color: headerRoot.fgColor
                 selectedTextColor: headerRoot.fgColor
@@ -134,7 +133,7 @@ Item {
                 Text {
                     anchors.centerIn: parent
                     text: "󰅖"
-                    font.family: headerRoot.fontFamily
+                    font.family: Type.glyphs
                     font.pixelSize: 13
                     color: clearMouse.containsMouse ? headerRoot.fgColor : headerRoot.mutedColor
                 }
@@ -166,7 +165,7 @@ Item {
                     id: escText
                     anchors.centerIn: parent
                     text: "ESC"
-                    font.family: headerRoot.fontFamily
+                    font.family: Type.mono
                     font.pixelSize: 10
                     font.weight: Font.DemiBold
                     color: headerRoot.mutedColor

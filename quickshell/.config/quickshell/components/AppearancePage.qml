@@ -8,7 +8,6 @@ Item {
     id: appearanceRoot
 
     property var themeData: ({})
-    property string fontFamily: ""
 
     // Pure in-memory draft state: zero background subprocesses while clicking!
     property string draftBase: themeData.base ?? "minimal"
@@ -106,6 +105,7 @@ Item {
             ChoiceSection {
                 theme: appearanceRoot.themeData
                 title: "Corner radius"
+                face: "mono"
                 value: current + " px"
                 choices: [0, 8, 12, 16, 20, 24].map(n => ({ label: String(n), value: n, corner: n / 2 }))
                 current: appearanceRoot.draftRadius
@@ -115,6 +115,7 @@ Item {
             ChoiceSection {
                 theme: appearanceRoot.themeData
                 title: "Inner spacing"
+                face: "mono"
                 description: "Space inside popovers, dialogs and the launcher"
                 value: current + " px"
                 choices: [6, 8, 10, 12, 14, 16].map(n => ({ label: String(n), value: n }))

@@ -10,7 +10,6 @@ PanelWindow {
     id: dialogRoot
 
     property var themeData: ({})
-    property string fontFamily: ""
     property var targetScreen: null
 
     property string dialogTitle: "Settings"
@@ -372,7 +371,6 @@ PanelWindow {
                             id: appearancePage
                             anchors.fill: parent
                             themeData: dialogRoot.themeData
-                            fontFamily: dialogRoot.fontFamily
                             isApplying: applyProc.running
                             onApplyRequested: (args) => dialogRoot.runApply(args)
                         }
@@ -410,7 +408,6 @@ PanelWindow {
                             anchors.fill: parent
                             anchors.rightMargin: 12
                             themeData: dialogRoot.themeData
-                            fontFamily: dialogRoot.fontFamily
                         }
                     }
 
@@ -446,7 +443,6 @@ PanelWindow {
                             anchors.fill: parent
                             anchors.rightMargin: 12
                             themeData: dialogRoot.themeData
-                            fontFamily: dialogRoot.fontFamily
                             onRequestCreate: createWebAppModal.open()
                         }
                     }
@@ -482,7 +478,6 @@ PanelWindow {
                             id: displayPage
                             anchors.fill: parent
                             themeData: dialogRoot.themeData
-                            fontFamily: dialogRoot.fontFamily
                         }
                     }
                 }
@@ -495,7 +490,6 @@ PanelWindow {
         id: createWebAppModal
         anchors.fill: parent
         themeData: dialogRoot.themeData
-        fontFamily: dialogRoot.fontFamily
         onAppCreated: (name) => {
             if (webappsPage) {
                 webappsPage.refresh();

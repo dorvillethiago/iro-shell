@@ -35,7 +35,7 @@ SettingsSection {
                     anchors.margins: 14
                     spacing: 5
                     Label { theme: section.page.themeData; text: card.modelData.friendly_name || card.modelData.name; font.bold: card.selected; width: parent.width }
-                    Label { theme: section.page.themeData; role: "caption"; text: card.modelData.width + " × " + card.modelData.height + ", " + card.modelData.refresh_rate + " Hz"; width: parent.width }
+                    Label { theme: section.page.themeData; role: "caption"; face: "mono"; text: card.modelData.width + " × " + card.modelData.height + ", " + card.modelData.refresh_rate + " Hz"; width: parent.width }
                 }
                 Badge {
                     id: pill
@@ -44,6 +44,7 @@ SettingsSection {
                     anchors.verticalCenter: parent.verticalCenter
                     theme: section.page.themeData
                     text: Math.round(card.draft * 100) + "%"
+                    face: "mono"
                     highlighted: Math.abs(card.draft - card.modelData.scale) > 0.01
                 }
                 MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: section.page.selectedIndex = card.index }

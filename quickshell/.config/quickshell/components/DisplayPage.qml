@@ -13,7 +13,6 @@ Item {
     id: displayRoot
 
     property var themeData: ({})
-    property string fontFamily: ""
 
     readonly property color surfaceColor: themeData.surface_variant ?? Defaults.surfaceVariant
     readonly property color cardColor: themeData.surface ?? Defaults.surface
@@ -327,7 +326,6 @@ Item {
         anchors.right: parent.right
         anchors.rightMargin: 12
         themeData: displayRoot.themeData
-        fontFamily: displayRoot.fontFamily
         hasChanges: displayRoot.hasChanges
         isApplying: displayRoot.isApplying
         onResetRequested: displayRoot.resetDraft()
@@ -362,6 +360,7 @@ Item {
 
             Label {
                 theme: displayRoot.themeData
+                face: "glyphs"
                 text: displayRoot.statusMessage.startsWith("Error") ? "󰅚" : "󰄬"
                 color: displayRoot.statusMessage.startsWith("Error") ? displayRoot.urgentColor : displayRoot.successColor
                 anchors.verticalCenter: parent.verticalCenter

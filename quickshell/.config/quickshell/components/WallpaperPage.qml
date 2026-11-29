@@ -12,7 +12,6 @@ Item {
     id: wpPage
 
     property var themeData: ({})
-    property string fontFamily: ""
 
     // -------------------------------------------------------------
     // Dynamic Theme Geometry & Radius Tokens

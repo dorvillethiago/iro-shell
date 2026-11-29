@@ -13,7 +13,6 @@ Item {
     id: webappsRoot
 
     property var themeData: ({})
-    property string fontFamily: ""
 
     readonly property color surfaceColor: themeData.surface_variant ?? Defaults.surfaceVariant
     readonly property color borderColor: themeData.border ?? Defaults.border

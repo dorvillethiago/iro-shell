@@ -9,7 +9,6 @@ PanelWindow {
     id: launcherRoot
 
     property var themeData: ({})
-    property string fontFamily: ""
     property var targetScreen: null
 
     screen: targetScreen ?? (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null)
@@ -343,7 +342,6 @@ PanelWindow {
             SearchHeader {
                 id: searchHeader
                 width: parent.width
-                fontFamily: launcherRoot.fontFamily
                 fgColor: launcherRoot.colFg
                 mutedColor: launcherRoot.colMuted
                 accentColor: launcherRoot.colAccent
@@ -372,7 +370,6 @@ PanelWindow {
                 width: parent.width
                 apps: launcherRoot.filteredApps
                 selectedIndex: launcherRoot.selectedIndex
-                fontFamily: launcherRoot.fontFamily
                 fgColor: launcherRoot.colFg
                 mutedColor: launcherRoot.colMuted
                 accentColor: launcherRoot.colAccent
@@ -394,7 +391,6 @@ PanelWindow {
                 count: launcherRoot.filteredApps.length
                 totalCount: launcherRoot.allApps.length
                 hasQuery: searchHeader.text.trim().length > 0
-                fontFamily: launcherRoot.fontFamily
                 fgColor: launcherRoot.colFg
                 mutedColor: launcherRoot.colMuted
                 accentColor: launcherRoot.colAccent

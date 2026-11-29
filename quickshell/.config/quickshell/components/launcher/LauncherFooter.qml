@@ -7,7 +7,6 @@ Item {
     property int count: 0
     property int totalCount: 0
     property bool hasQuery: false
-    property string fontFamily: ""
     property color fgColor: Defaults.foreground
     property color mutedColor: Defaults.foregroundMuted
     property color accentColor: Defaults.accent
@@ -43,7 +42,7 @@ Item {
                 }
                 return footerRoot.count + (footerRoot.count === 1 ? " match" : " matches");
             }
-            font.family: footerRoot.fontFamily
+            font.family: Type.sans
             font.pixelSize: 11
             font.weight: Font.Medium
             color: footerRoot.mutedColor
@@ -74,7 +73,7 @@ Item {
                     id: navKeyText
                     anchors.centerIn: parent
                     text: "↑↓"
-                    font.family: footerRoot.fontFamily
+                    font.family: Type.mono
                     font.pixelSize: 10
                     font.weight: Font.DemiBold
                     color: footerRoot.mutedColor
@@ -84,7 +83,7 @@ Item {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "Navigate"
-                font.family: footerRoot.fontFamily
+                font.family: Type.sans
                 font.pixelSize: 11
                 color: footerRoot.mutedColor
             }
@@ -106,7 +105,7 @@ Item {
                 Text {
                     anchors.centerIn: parent
                     text: "↵"
-                    font.family: footerRoot.fontFamily
+                    font.family: Type.mono
                     font.pixelSize: 11
                     font.weight: Font.DemiBold
                     color: footerRoot.mutedColor
@@ -116,7 +115,7 @@ Item {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "Open"
-                font.family: footerRoot.fontFamily
+                font.family: Type.sans
                 font.pixelSize: 11
                 color: footerRoot.mutedColor
             }
@@ -139,7 +138,7 @@ Item {
                     id: escKeyText
                     anchors.centerIn: parent
                     text: "ESC"
-                    font.family: footerRoot.fontFamily
+                    font.family: Type.mono
                     font.pixelSize: 9
                     font.weight: Font.DemiBold
                     color: footerRoot.mutedColor
@@ -149,7 +148,7 @@ Item {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "Close"
-                font.family: footerRoot.fontFamily
+                font.family: Type.sans
                 font.pixelSize: 11
                 color: footerRoot.mutedColor
             }

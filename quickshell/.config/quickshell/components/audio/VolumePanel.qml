@@ -40,7 +40,7 @@ Rectangle {
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: "󰕾"
-                    font.family: volPanel.page.fontFamily
+                    font.family: Type.glyphs
                     font.pixelSize: 16
                     color: volPanel.page.accentColor
                 }
@@ -48,7 +48,7 @@ Rectangle {
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: "Volume"
-                    font.family: volPanel.page.fontFamily
+                    font.family: Type.sans
                     font.pixelSize: 13
                     font.bold: true
                     color: volPanel.page.fgColor
@@ -120,7 +120,7 @@ Rectangle {
                           (volPanel.page.sinkVolume < 0.01 ? "󰝟" :
                           (volPanel.page.sinkVolume < 0.33 ? "󰕿" :
                           (volPanel.page.sinkVolume < 0.66 ? "󰖀" : "󰕾")))
-                    font.family: volPanel.page.fontFamily
+                    font.family: Type.glyphs
                     font.pixelSize: 13
                     color: volPanel.page.sinkMuted ? volPanel.page.urgentColor :
                            (volPanel.page.sinkVolume > 0.15 ? Defaults.accentText : volPanel.page.fgColor)
@@ -130,7 +130,7 @@ Rectangle {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
                     text: Math.round(volPanel.page.sinkVolume * 100) + "%"
-                    font.family: volPanel.page.fontFamily
+                    font.family: Type.mono
                     font.pixelSize: 11
                     font.bold: true
                     color: volPanel.page.sinkMuted ? volPanel.page.mutedColor :

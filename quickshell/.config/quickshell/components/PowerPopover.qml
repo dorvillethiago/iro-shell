@@ -9,7 +9,6 @@ Item {
     signal requestClose()
     property alias cardItem: card
 
-    property string fontFamily: ""
     property color bgColor: Defaults.popoverBackground
     property real bgOpacity: 0.92
     property color borderColor: Defaults.border
@@ -152,7 +151,7 @@ Item {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "󰍃"
-                        font.family: powerCard.fontFamily
+                        font.family: Type.glyphs
                         font.pixelSize: 17
                         color: logoutMouse.containsMouse ? powerCard.accentColor : powerCard.mutedColor
 
@@ -167,7 +166,7 @@ Item {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "Log Out"
-                        font.family: powerCard.fontFamily
+                        font.family: Type.sans
                         font.pixelSize: 13
                         font.weight: Font.Medium
                         color: logoutMouse.containsMouse ? powerCard.fgColor : powerCard.mutedColor
@@ -217,7 +216,7 @@ Item {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "󰜉"
-                        font.family: powerCard.fontFamily
+                        font.family: Type.glyphs
                         font.pixelSize: 17
                         color: restartMouse.containsMouse ? powerCard.accentColor : powerCard.mutedColor
 
@@ -232,7 +231,7 @@ Item {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "Restart"
-                        font.family: powerCard.fontFamily
+                        font.family: Type.sans
                         font.pixelSize: 13
                         font.weight: Font.Medium
                         color: restartMouse.containsMouse ? powerCard.fgColor : powerCard.mutedColor
@@ -295,7 +294,7 @@ Item {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "⏻"
-                        font.family: powerCard.fontFamily
+                        font.family: Type.glyphs
                         font.pixelSize: 17
                         color: shutdownMouse.containsMouse ? powerCard.urgentColor : powerCard.mutedColor
 
@@ -310,7 +309,7 @@ Item {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "Shut Down"
-                        font.family: powerCard.fontFamily
+                        font.family: Type.sans
                         font.pixelSize: 13
                         font.weight: Font.Medium
                         color: shutdownMouse.containsMouse ? powerCard.urgentColor : powerCard.mutedColor

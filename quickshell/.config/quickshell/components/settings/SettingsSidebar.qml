@@ -39,7 +39,7 @@ Rectangle {
 
             Text {
                 text: sidebarPane.page.dialogIcon
-                font.family: Type.family
+                font.family: Type.glyphs
                 font.pixelSize: Type.icon
                 color: sidebarPane.page.themeData.accent ?? Defaults.accent
                 anchors.verticalCenter: parent.verticalCenter
@@ -47,7 +47,7 @@ Rectangle {
 
             Text {
                 text: sidebarPane.page.dialogTitle
-                font.family: Type.family
+                font.family: Type.sans
                 font.pixelSize: Type.heading
                 font.bold: true
                 color: sidebarPane.page.themeData.foreground ?? Defaults.foreground
@@ -118,7 +118,7 @@ Rectangle {
                         // Tab Icon
                         Text {
                             text: tabItem.modelData.icon ?? "\uf013"
-                            font.family: Type.family
+                            font.family: Type.glyphs
                             font.pixelSize: Type.icon
                             color: tabItem.isActive ? (sidebarPane.page.themeData.accent ?? Defaults.accent) : (tabMouse.containsMouse ? (sidebarPane.page.themeData.foreground ?? Defaults.foreground) : (sidebarPane.page.themeData.foreground_muted ?? Defaults.foregroundMuted))
                             anchors.verticalCenter: parent.verticalCenter
@@ -131,7 +131,7 @@ Rectangle {
                         // Tab Name
                         Text {
                             text: tabItem.modelData.name
-                            font.family: Type.family
+                            font.family: Type.sans
                             font.pixelSize: Type.heading
                             font.bold: tabItem.isActive
                             color: tabItem.isActive ? (sidebarPane.page.themeData.foreground ?? Defaults.foreground) : (tabMouse.containsMouse ? (sidebarPane.page.themeData.foreground ?? Defaults.foreground) : (sidebarPane.page.themeData.foreground_muted ?? Defaults.foregroundMuted))

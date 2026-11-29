@@ -8,7 +8,6 @@ Rectangle {
     property var appEntry: null
     property int appIndex: -1
     property bool isSelected: false
-    property string fontFamily: ""
     property color fgColor: Defaults.foreground
     property color mutedColor: Defaults.foregroundMuted
     property color accentColor: Defaults.accent
@@ -135,7 +134,7 @@ Rectangle {
                 Text {
                     anchors.centerIn: parent
                     text: (appEntry?.name && appEntry.name.length > 0) ? appEntry.name.charAt(0).toUpperCase() : "?"
-                    font.family: delegateRoot.fontFamily
+                    font.family: Type.sans
                     font.pixelSize: 13
                     font.weight: Font.Bold
                     color: delegateRoot.accentColor
@@ -156,7 +155,7 @@ Rectangle {
             Text {
                 width: parent.width
                 text: appEntry?.name ?? ""
-                font.family: delegateRoot.fontFamily
+                font.family: Type.sans
                 font.pixelSize: 13
                 font.weight: delegateRoot.isSelected ? Font.Bold : Font.DemiBold
                 color: delegateRoot.isSelected ? delegateRoot.fgColor : Qt.rgba(delegateRoot.fgColor.r, delegateRoot.fgColor.g, delegateRoot.fgColor.b, 0.90)
@@ -177,7 +176,7 @@ Rectangle {
                     if (appEntry.categories && appEntry.categories.length > 0) return appEntry.categories[0];
                     return appEntry.id ?? "";
                 }
-                font.family: delegateRoot.fontFamily
+                font.family: Type.sans
                 font.pixelSize: 11
                 color: delegateRoot.mutedColor
                 elide: Text.ElideRight
@@ -210,7 +209,7 @@ Rectangle {
 
                 Text {
                     text: "↵"
-                    font.family: delegateRoot.fontFamily
+                    font.family: Type.mono
                     font.pixelSize: 11
                     font.weight: Font.Bold
                     color: delegateRoot.accentColor
@@ -218,7 +217,7 @@ Rectangle {
 
                 Text {
                     text: "Open"
-                    font.family: delegateRoot.fontFamily
+                    font.family: Type.sans
                     font.pixelSize: 10
                     font.weight: Font.Medium
                     color: delegateRoot.accentColor

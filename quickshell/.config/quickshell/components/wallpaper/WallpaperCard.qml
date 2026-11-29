@@ -131,6 +131,7 @@ Item {
             theme: wpCard.page.themeData
             role: "badge"
             anchors.centerIn: parent
+            face: "glyphs"
             text: "✓"
             color: Defaults.accentText
         }

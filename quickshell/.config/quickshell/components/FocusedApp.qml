@@ -13,7 +13,6 @@ Item {
     id: appRoot
 
     required property string screenName
-    property string fontFamily: ""
     property color fgColor: root.themeData.foreground ?? Defaults.foreground
     property color mutedColor: root.themeData.foreground_muted ?? Defaults.foregroundMuted
     property color accentColor: root.themeData.accent ?? Defaults.accent
@@ -145,7 +144,6 @@ Item {
             }
         }
         hovered: hover.containsMouse
-        fontFamily: appRoot.fontFamily
         fgColor: appRoot.fgColor
         mutedColor: appRoot.mutedColor
         accentColor: appRoot.accentColor
@@ -195,7 +193,7 @@ Item {
                 text: appRoot.shownTitle
                 textFormat: Text.PlainText
                 color: appRoot.fgColor
-                font.family: appRoot.fontFamily
+                font.family: Type.sans
                 font.pixelSize: 12
                 elide: Text.ElideRight
             }

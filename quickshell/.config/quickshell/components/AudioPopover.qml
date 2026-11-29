@@ -16,7 +16,6 @@ Item {
     property alias outCard: outPanel
     property alias inCard: inPanel
 
-    property string fontFamily: ""
     property color bgColor: Defaults.popoverBackground
     property real bgOpacity: 0.92
     property color borderColor: Defaults.border

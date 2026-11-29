@@ -19,7 +19,7 @@ Column {
     Row {
         width: parent.width
         spacing: 6
-        SettingsButton { theme: axis.theme; text: "-50"; width: 40; onClicked: axis.moved(axis.value - 50) }
+        SettingsButton { theme: axis.theme; face: "mono"; text: "-50"; width: 40; onClicked: axis.moved(axis.value - 50) }
         SettingsButton { theme: axis.theme; icon: "󰍴"; onClicked: axis.moved(axis.value - 10) }
         Rectangle {
             width: parent.width - 2 * (40 + 28) - 24
@@ -35,7 +35,7 @@ Column {
                 verticalAlignment: TextInput.AlignVCenter
                 horizontalAlignment: TextInput.AlignHCenter
                 text: String(axis.value)
-                font.family: Type.family
+                font.family: Type.mono
                 font.pixelSize: Type.body
                 color: axis.theme.foreground ?? Defaults.foreground
                 selectByMouse: true
@@ -50,7 +50,7 @@ Column {
             }
         }
         SettingsButton { theme: axis.theme; icon: "󰐕"; onClicked: axis.moved(axis.value + 10) }
-        SettingsButton { theme: axis.theme; text: "+50"; width: 40; onClicked: axis.moved(axis.value + 50) }
+        SettingsButton { theme: axis.theme; face: "mono"; text: "+50"; width: 40; onClicked: axis.moved(axis.value + 50) }
     }
     Row {
         width: parent.width
