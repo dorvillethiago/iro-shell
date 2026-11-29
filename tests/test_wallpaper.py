@@ -87,6 +87,39 @@ class AccentFallbackTests(unittest.TestCase):
         self.assertEqual(mod.extract_accent_color(str(d / "foo.png")), "#90d5ff")
 
 
+class AccentColorTests(unittest.TestCase):
+    PIXELS = 48 * 48
+
+    def accent(self, pixels):
+        home = tempfile.mkdtemp(prefix="user name ")
+        mod = load(home)
+        image = pathlib.Path(home, "image.png")
+        image.write_bytes(b"x")
+        with mock.patch.object(mod, "_sample_pixels", return_value=bytes(c for p in pixels for c in p)):
+            return mod.extract_accent_color(str(image))
+
+    def greys(self, count):
+        return [(v, v, v) for v in (40 + i % 180 for i in range(count))]
+
+    def test_grey_image_gets_the_neutral_accent(self):
+        self.assertEqual(self.accent(self.greys(self.PIXELS)), "#e0e0e0")
+
+    def test_faint_tint_gets_the_neutral_accent(self):
+        self.assertEqual(self.accent([(100, 108, 123)] * self.PIXELS), "#e0e0e0")  # strength 23
+
+    def test_tint_at_the_cutoff_keeps_its_color(self):
+        self.assertNotEqual(self.accent([(100, 108, 124)] * self.PIXELS), "#e0e0e0")  # strength 24
+
+    def test_small_colorful_detail_sets_the_accent(self):
+        detail = self.PIXELS * 2 // 100
+        accent = self.accent(self.greys(self.PIXELS - detail) + [(40, 80, 200)] * detail)
+        r, g, b = (int(accent[i:i + 2], 16) for i in (1, 3, 5))
+        self.assertGreater(b - max(r, g), 40, accent)
+
+    def test_stray_colored_pixels_do_not(self):
+        self.assertEqual(self.accent(self.greys(self.PIXELS - 10) + [(255, 0, 0)] * 10), "#e0e0e0")
+
+
 class FfmpegOutputTests(unittest.TestCase):
     def setUp(self):
         self.home = tempfile.mkdtemp(prefix="user name ")

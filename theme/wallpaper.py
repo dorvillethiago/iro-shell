@@ -216,6 +216,20 @@ def _sample_pixels(path: str):
     return raw if len(raw) >= 48 * 48 * 3 else None
 
 
+# Accent for images with no real color, and the color strength below which an image counts as one.
+NEUTRAL_ACCENT = "#e0e0e0"
+MIN_COLOR_STRENGTH = 24
+
+
+def _color_strength(raw: bytes) -> int:
+    """How colorful an RGB image is, from 0 (grey) to 255 (pure color).
+
+    The 99th percentile of max-min channel: small colorful details count, stray pixels don't.
+    """
+    strengths = sorted(max(raw[i:i + 3]) - min(raw[i:i + 3]) for i in range(0, len(raw), 3))
+    return strengths[int(len(strengths) * 0.99)]
+
+
 def extract_accent_color(path: str) -> str:
     """Extracts a harmonious, vibrant UI accent color from a wallpaper or its thumbnail.
 
@@ -242,6 +256,10 @@ def extract_accent_color(path: str) -> str:
                         break
     if raw is None:
         return "#90d5ff"
+
+    # Grey has no hue (it converts to 0, red), so the boost below would invent a color.
+    if _color_strength(raw) < MIN_COLOR_STRENGTH:
+        return NEUTRAL_ACCENT
 
     clusters = defaultdict(list)
     for i in range(0, len(raw), 3):

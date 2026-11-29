@@ -130,6 +130,8 @@ When `auto_accent` is active, changing wallpapers triggers automatic palette ext
    ```
    This takes $<50\text{ms}$ and works identically on `.mp4`, `.webm`, `.png`, and `.webp`.
 
+   Images with almost no color stop here and get the neutral accent `#e0e0e0`: grey has no hue, so the steps below would invent one. An image counts as colorless when the 99th percentile of its pixels' color strength (highest minus lowest RGB channel) is below 24.
+
 2. **Perceptual Hue Clustering & Scoring**:
    - Each pixel is converted from RGB to HSL.
    - Low-chroma backgrounds ($S < 0.16$) and extreme luminances ($L < 0.08$ or $L > 0.92$) are discarded to prevent murky darks or washed-out whites from dominating.
