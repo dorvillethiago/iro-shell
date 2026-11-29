@@ -71,6 +71,7 @@ Item {
 
                 Text {
                     anchors.fill: parent
+                    leftPadding: 3   // or the cursor stands on the first letter
                     verticalAlignment: Text.AlignVCenter
                     text: headerRoot.placeholderText
                     font: input.font

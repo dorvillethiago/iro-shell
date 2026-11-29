@@ -146,8 +146,8 @@ Rectangle {
         Column {
             anchors.left: iconBox.right
             anchors.leftMargin: 12
-            anchors.right: actionBadge.left
-            anchors.rightMargin: 10
+            anchors.right: parent.right
+            anchors.rightMargin: 12
             anchors.verticalCenter: parent.verticalCenter
             spacing: 1
 
@@ -181,47 +181,6 @@ Rectangle {
                 color: delegateRoot.mutedColor
                 elide: Text.ElideRight
                 visible: text.length > 0
-            }
-        }
-
-        // Right-aligned "↵ Open" Badge (Visible on Active Selection)
-        Rectangle {
-            id: actionBadge
-            anchors.right: parent.right
-            anchors.rightMargin: 12
-            anchors.verticalCenter: parent.verticalCenter
-            height: 20
-            width: actionRow.implicitWidth + 10
-            radius: delegateRoot.itemRadius === 0 ? 0 : 4
-            color: Qt.rgba(delegateRoot.accentColor.r, delegateRoot.accentColor.g, delegateRoot.accentColor.b, 0.18)
-            border.width: 1
-            border.color: Qt.rgba(delegateRoot.accentColor.r, delegateRoot.accentColor.g, delegateRoot.accentColor.b, 0.35)
-            visible: delegateRoot.isSelected
-
-            Behavior on radius {
-                NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
-            }
-
-            Row {
-                id: actionRow
-                anchors.centerIn: parent
-                spacing: 3
-
-                Text {
-                    text: "↵"
-                    font.family: Type.mono
-                    font.pixelSize: Type.caption
-                    font.weight: Font.Bold
-                    color: delegateRoot.accentColor
-                }
-
-                Text {
-                    text: "Open"
-                    font.family: Type.sans
-                    font.pixelSize: Type.badge
-                    font.weight: Font.Medium
-                    color: delegateRoot.accentColor
-                }
             }
         }
     }

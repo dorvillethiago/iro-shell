@@ -166,6 +166,28 @@
             t.eq(appLauncher.selectedIndex, first);
             appLauncher.close();
         },
+        "the search cursor stands clear of the placeholder, typed text starts at it": function () {
+            appLauncher.open(Quickshell.screens[0]);
+            t.wait(150);
+            const input = t.inputs(appLauncher.contentItem)[0], hint = t.textItem(appLauncher.contentItem, "Search applications...");
+            const gap = hint.mapToItem(input, hint.leftPadding, 0).x - (input.cursorRectangle.x + input.cursorRectangle.width);
+            t.ok(gap >= 2 && gap <= 5, "gap " + gap);
+            input.text = "e";
+            t.wait(50);
+            t.eq([hint.visible, input.leftPadding], [false, 0]);
+            input.text = "";
+        },
+        "rows have no Open badge, and names use the space": function () {
+            t.wait(() => appLauncher.filteredApps.length === 3);
+            const rows = t.find(appLauncher.contentItem, i => i.appEntry !== undefined && i.isSelected !== undefined);
+            t.ok(rows.length > 0 && rows.some(r => r.isSelected), "a selected row");
+            for (const row of rows) {
+                t.eq(t.find(row, i => i.text === "Open" || i.text === "↵").length, 0);
+                const name = t.textItem(row, row.appEntry.name);
+                t.eq(Math.round(name.mapToItem(row, name.width, 0).x), Math.round(row.width - 12));
+            }
+            appLauncher.close();
+        },
         "only one popover is open at a time": function () {
             sidebarPopovers.openCalendar(Quickshell.screens[0], 100);
             t.wait(100);
