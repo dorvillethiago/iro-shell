@@ -59,7 +59,7 @@
             t.eq(["http://x/i.png", "HTTPS://x", "/p/i.png"].map(p => Notifications.resolveIcon("", p)), ["", "", "file:///p/i.png"]);
         },
         "each settings tab opens": function () {
-            for (const name of ["Wallpaper", "Web Apps", "Display", "Input", "Appearance"]) {
+            for (const name of ["Wallpaper", "Web Apps", "Display", "Input", "Windows", "Appearance"]) {
                 settingsDialog.open(Quickshell.screens[0]);
                 t.wait(150);
                 t.clickText(settingsDialog.contentItem, name);
@@ -67,7 +67,7 @@
             }
         },
         "scroll markers never cover page content": function () {
-            for (const [tab, type] of [["appearance", "AppearancePage"], ["wallpaper", "WallpaperPage"], ["webapps", "WebAppsPage"], ["display", "DisplayPage"], ["input", "InputPage"]]) {
+            for (const [tab, type] of [["appearance", "AppearancePage"], ["wallpaper", "WallpaperPage"], ["webapps", "WebAppsPage"], ["display", "DisplayPage"], ["input", "InputPage"], ["windows", "WindowsPage"]]) {
                 settingsDialog.open(Quickshell.screens[0], tab);
                 t.wait(150);
                 const page = root.dialog(type);

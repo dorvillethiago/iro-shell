@@ -31,3 +31,4 @@ Scrim 1.0 Scrim.qml
 singleton MicMonitor 1.0 MicMonitor.qml
 singleton UserSettings 1.0 UserSettings.qml
 InputPage 1.0 InputPage.qml
+WindowsPage 1.0 WindowsPage.qml

@@ -160,7 +160,7 @@ class SettingsTest(unittest.TestCase):
         before = (self.kdl, self.saved)
         for bad in ("mouse_speed=1.01", "mouse_speed=-2", "mouse_speed=nan", "mouse_speed=inf", "mouse_speed=fast",
                     "mouse_speed=", "mouse_accel=maybe", "caps=shift", "repeat_rate=0", "repeat_delay=1e400",
-                    "repeat_delay=inf", "nope=1", "mouse_speed"):
+                    "repeat_delay=inf", "gaps=-1", "gaps=49", "center=left", "column_width=0.5", "focus_follows=1", "nope=1", "mouse_speed"):
             code, _, err = self.run_cmd("set", "numlock=off", bad)
             self.assertEqual(code, 1, bad)
             self.assertTrue(err.startswith("Error: "), err)
@@ -221,6 +221,46 @@ class SettingsTest(unittest.TestCase):
         self.assertEqual(self.saved, {})
         self.assertNotIn("input", self.kdl.split("\n", 1)[1])
 
+    def test_reset_of_one_group_leaves_the_other(self):
+        self.set("mouse_speed=0.4", "gaps=4")
+        self.assertEqual(self.run_cmd("reset", "windows")[0], 0)
+        self.assertEqual(self.saved, {"mouse_speed": 0.4})
+        self.set("gaps=4")
+        self.assertEqual(self.run_cmd("reset", "input")[0], 0)
+        self.assertEqual(self.saved, {"gaps": 4})
+
+    def test_every_setting_is_in_one_group(self):
+        groups = json.loads(self.run_cmd("get")[1])["groups"]
+        self.assertEqual(sorted(k for keys in groups.values() for k in keys), sorted(self.mod.KEYS))
+
+    def test_windows(self):
+        header = self.mod.niri_config(self.mod.DEFAULTS)
+        self.set("gaps=0", "center=on-overflow", "column_width=two-thirds")
+        self.assertEqual(self.kdl, header + """layout {
+    gaps 0
+    center-focused-column "on-overflow"
+    default-column-width { proportion 0.66667; }
+}
+""")
+        self.run_cmd("reset")
+        for name, value in (("third", "0.33333"), ("full", "1.0")):
+            self.set(f"column_width={name}")
+            self.assertEqual(self.kdl, header + f"layout {{\n    default-column-width {{ proportion {value}; }}\n}}\n")
+
+    def test_focus_and_pointer(self):
+        header = self.mod.niri_config(self.mod.DEFAULTS)
+        self.set("focus_follows=on")
+        self.assertEqual(self.kdl, header + 'input {\n    focus-follows-mouse max-scroll-amount="0%"\n}\n')
+        self.set("focus_follows=off", "pointer_follows=on")
+        self.assertEqual(self.kdl, header + "input {\n    warp-mouse-to-focus\n}\n")
+
+    def test_input_and_windows_together(self):
+        self.set("mouse_speed=0.4", "pointer_follows=on", "gaps=8")
+        self.assertEqual(self.block("mouse"), ['accel-profile "adaptive"', "accel-speed 0.40"])
+        self.assertEqual([line for line in self.kdl.splitlines() if line and line[0] not in " /}"], ["input {", "layout {"])
+        for line in ("    warp-mouse-to-focus", "    gaps 8"):
+            self.assertIn(f"\n{line}\n", self.kdl)
+
     def test_touchpad_detection(self):
         self.assertFalse(self.mod.has_touchpad())
         (self.udev / "c13:64").write_text("E:ID_INPUT_MOUSE=1\n")
@@ -229,7 +269,7 @@ class SettingsTest(unittest.TestCase):
         self.assertTrue(self.mod.has_touchpad())
 
     def test_unknown_commands(self):
-        for args in ((), ("set",), ("what",), ("get", "x")):
+        for args in ((), ("set",), ("what",), ("get", "x"), ("reset", "nope"), ("reset", "input", "x")):
             self.assertEqual(self.run_cmd(*args)[0], 2, args)
 
     def test_defaults_match_config_kdl(self):
@@ -246,6 +286,12 @@ class SettingsTest(unittest.TestCase):
         self.assertEqual((d["touchpad_tap"], d["touchpad_natural"], d["touchpad_dwt"], d["mouse_natural"]),
                          (True, True, False, False))
         self.assertIn("numlock", [line.strip() for line in section("keyboard")])
+        lines = [line.strip() for line in live.splitlines()]
+        self.assertIn(f"gaps {d['gaps']}", lines)
+        self.assertIn(f'center-focused-column "{d["center"]}"', lines)
+        self.assertIn(f"default-column-width {{ proportion {self.mod.COLUMN_WIDTHS[d['column_width']]}; }}", lines)
+        for flag, key in (("focus-follows-mouse", "focus_follows"), ("warp-mouse-to-focus", "pointer_follows")):
+            self.assertEqual(any(line.startswith(flag) for line in lines), d[key])
 
     def test_config_includes_it_before_local_kdl(self):
         config = (REPO / "niri/.config/niri/config.kdl").read_text()
@@ -257,7 +303,9 @@ class SettingsTest(unittest.TestCase):
     def test_real_niri_accepts_every_choice(self):
         for args in (["mouse_speed=-1", "mouse_accel=off", "mouse_natural=on"], ["touchpad_speed=1", "touchpad_dwt=on"],
                      ["touchpad_tap=off", "touchpad_natural=off"], ["layout=br:nodeadkeys", "caps=ctrl"],
-                     ["repeat_delay=150", "repeat_rate=80", "numlock=off"]):
+                     ["repeat_delay=150", "repeat_rate=80", "numlock=off"],
+                     ["gaps=0", "center=always", "column_width=third"], ["center=on-overflow", "column_width=full"],
+                     ["focus_follows=on", "pointer_follows=on", "mouse_speed=1", "gaps=48"]):
             self.run_cmd("reset")
             self.set(*args)
             res = subprocess.run([REAL_NIRI, "validate", "-c", self.mod.NIRI_KDL], capture_output=True, text=True)

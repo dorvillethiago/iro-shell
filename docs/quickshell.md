@@ -226,6 +226,8 @@ quickshell/.config/quickshell/
 │   ├── UserSettings.qml    # Singleton: choices kept by settings/settings.py
 │   ├── InputPage.qml       # Settings page: mouse, keyboard, touchpad
 │   ├── input/              # Its keyboard layout selector and list
+│   ├── WindowsPage.qml      # Settings page: gaps, sizes and focus
+│   ├── windows/            # Its layout preview
 │   ├── MicMonitor.qml      # Singleton: plays the microphone on the current output
 │   ├── FocusedApp.qml      # Focused-app controller: data + focus-pull transition
 │   ├── AppTile.qml         # One icon + vertical name tile (icon normalization lives here)
@@ -269,8 +271,8 @@ The swatches in `appearance/AccentSection.qml` and the bases in `AppearancePage.
 ### Settings pages
 Text in Settings uses the roles in the `Type` singleton (`title`, `heading`, `body`, `caption`, `badge`) through `settings/Label.qml`. Build pages from `SettingsSection` (title, optional description, value or action on the right), `OptionButton` (a choice: outlined, selected has an accent outline), `SettingsButton` (an action: filled, no border; `kind: "primary"` for a page's one main action, `"danger"` for a confirmed destructive one) `ChoiceSection` (a section with one row of options), `Toggle`, `Field` (a labeled input), `Slider`, `Unfold` (an item that unfolds under what opens it), `ResetFooter` and `Badge`. `tests/test_hygiene.sh` rejects raw font sizes in settings files. Only things such as a monitor or an app get a card; sections are separated by space. Pages leave a 12px gutter on the right; `ScrollPill` goes there, never over content. A destructive action asks first, in place, with Cancel where the pointer already is. Each tab's `about` text is the line under the title, replaced by the page's status or error.
 
-### Input settings
-`InputPage.qml` applies every change at once through `UserSettings`, which runs `settings/settings.py`. The script keeps the choices that differ from the defaults in `~/.config/dotfiles/settings.json` and generates `~/.config/dotfiles/niri.kdl` from them, which `config.kdl` includes just before `local.kdl`, so anything written by hand in `local.kdl` wins. Nothing is saved unless `niri validate` accepts it. Three things to know before changing it:
+### Input and Windows settings
+`InputPage.qml` and `WindowsPage.qml` apply every change at once through `UserSettings`, which runs `settings/settings.py`. The script keeps the choices that differ from the defaults in `~/.config/dotfiles/settings.json` and generates `~/.config/dotfiles/niri.kdl` from them, which `config.kdl` includes just before `local.kdl`, so anything written by hand in `local.kdl` wins. Nothing is saved unless `niri validate` accepts it. Three things to know before changing it:
 - niri replaces `mouse` and `touchpad` sections instead of merging them, so each is written whole or not at all.
 - niri uses the system's keyboard layout only while its `xkb` section is empty. Anything written there has to come with the layout, or the keyboard becomes a US one.
 - `niri validate` accepts layouts that don't exist, so the script checks them against xkb's own list.

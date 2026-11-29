@@ -11,6 +11,7 @@ Singleton {
 
     property var values: ({})
     property var defaults: ({})
+    property var groups: ({})
     property bool hasTouchpad: false
     property string systemLayout: ""
     property var layouts: []
@@ -18,7 +19,6 @@ Singleton {
     readonly property bool ready: Object.keys(defaults).length > 0
     property bool busy: false   // a save is running; Process.running turns true too late to tell
     readonly property bool saving: busy || Object.keys(pending).length > 0
-    readonly property int changes: Object.keys(defaults).filter(k => values[k] !== defaults[k]).length
 
     property var pending: ({})   // changed while a save was running
 
@@ -32,11 +32,16 @@ Singleton {
         flush();
     }
 
-    function reset(): void {
+    // How many settings of a group differ from the defaults.
+    function changes(group): int {
+        return (groups[group] ?? []).filter(k => values[k] !== defaults[k]).length;
+    }
+
+    function reset(group): void {
         if (busy) return;
         error = "";
         pending = {};
-        run(["reset"]);
+        run(["reset", group]);
     }
 
     function flush(): void {
@@ -72,6 +77,7 @@ Singleton {
                 const data = JSON.parse(getOut.text);
                 settings.values = data.values;
                 settings.defaults = data.defaults;
+                settings.groups = data.groups;
                 settings.hasTouchpad = data.touchpad;
                 settings.systemLayout = data.system_layout;
             } catch (e) {

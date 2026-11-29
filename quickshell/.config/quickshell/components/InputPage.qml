@@ -161,9 +161,9 @@ Item {
         anchors.rightMargin: 12
         anchors.bottomMargin: -8
         theme: page.themeData
-        changes: UserSettings.changes
+        changes: UserSettings.changes("input")
         busy: UserSettings.saving
         question: "Restore every mouse, keyboard and touchpad setting?"
-        onRestored: UserSettings.reset()
+        onRestored: UserSettings.reset("input")
     }
 }

@@ -53,7 +53,7 @@ ShellRoot {
             t.eq(section("Natural scrolling").on, false);
             t.textItem(section("Keyboard layout"), "Portuguese (Brazil)");
             t.eq(section("Keyboard layout").code, "br");
-            t.eq(UserSettings.changes, 0);
+            t.eq(UserSettings.changes("input"), 0);
             t.eq(calls(), []);
             t.eq(saved(), null);
         },
@@ -404,15 +404,15 @@ ShellRoot {
             t.clickText(page, "Cancel");
             t.wait(100);
             t.eq(args(calls().length - 1).startsWith("set"), true);
-            t.eq(UserSettings.changes > 0, true);
+            t.eq(UserSettings.changes("input") > 0, true);
             t.clickText(page, "Restore defaults");
             page.refresh();
             t.eq(t.find(page, i => i.text === "Cancel").length, 0, "reopening drops the question");
             t.clickText(page, "Restore defaults");
             t.clickText(page, "Restore");
             idle();
-            t.eq(args(calls().length - 1), "reset");
-            t.eq(UserSettings.changes, 0);
+            t.eq(args(calls().length - 1), "reset input");
+            t.eq(UserSettings.changes("input"), 0);
             t.eq(saved(), {});
         }
     })
