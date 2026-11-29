@@ -26,35 +26,13 @@ Rectangle {
             top: parent.top
             margins: inPanel.page.internalPadding
         }
-        spacing: 8
+        spacing: 10
 
         // 3.1 Section Label & Mic Mute Toggle
-        Item {
-            width: parent.width
-            height: 20
-
-            Row {
-                anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 6
-
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "󰍬"
-                    font.family: Type.glyphs
-                    font.pixelSize: 12
-                    color: inPanel.page.accentColor
-                }
-
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "INPUT DEVICE"
-                    font.family: Type.sans
-                    font.pixelSize: Type.badge
-                    font.weight: Type.strong
-                    color: inPanel.page.mutedColor
-                }
-            }
+        PanelHeader {
+            page: inPanel.page
+            icon: "󰍬"
+            title: "Input device"
 
             // Mic Mute Button
             Rectangle {

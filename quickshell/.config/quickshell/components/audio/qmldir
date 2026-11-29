@@ -1,3 +1,4 @@
 VolumePanel 1.0 VolumePanel.qml
 OutputDevicesPanel 1.0 OutputDevicesPanel.qml
 InputDevicePanel 1.0 InputDevicePanel.qml
+PanelHeader 1.0 PanelHeader.qml

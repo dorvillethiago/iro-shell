@@ -28,32 +28,10 @@ Rectangle {
         spacing: 10
 
         // 1.1 Header: Icon, Title & Mute Badge
-        Item {
-            width: parent.width
-            height: 24
-
-            Row {
-                anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 8
-
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "󰕾"
-                    font.family: Type.glyphs
-                    font.pixelSize: 16
-                    color: volPanel.page.accentColor
-                }
-
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "Volume"
-                    font.family: Type.sans
-                    font.pixelSize: Type.heading
-                    font.weight: Type.strong
-                    color: volPanel.page.fgColor
-                }
-            }
+        PanelHeader {
+            page: volPanel.page
+            icon: "󰕾"
+            title: "Volume"
 
             MouseArea {
                 anchors.left: parent.left

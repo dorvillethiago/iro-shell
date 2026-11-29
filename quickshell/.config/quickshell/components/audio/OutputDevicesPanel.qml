@@ -27,35 +27,13 @@ Rectangle {
             top: parent.top
             margins: outPanel.page.internalPadding
         }
-        spacing: 8
+        spacing: 10
 
         // 2.1 Section Label & Count
-        Item {
-            width: parent.width
-            height: 16
-
-            Row {
-                anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 6
-
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "󰓃"
-                    font.family: Type.glyphs
-                    font.pixelSize: 12
-                    color: outPanel.page.accentColor
-                }
-
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "OUTPUT DEVICES"
-                    font.family: Type.sans
-                    font.pixelSize: Type.badge
-                    font.weight: Type.strong
-                    color: outPanel.page.mutedColor
-                }
-            }
+        PanelHeader {
+            page: outPanel.page
+            icon: "󰓃"
+            title: "Output devices"
 
             Text {
                 anchors.right: parent.right
