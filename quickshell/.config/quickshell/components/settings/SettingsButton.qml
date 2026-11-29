@@ -7,6 +7,7 @@ Rectangle {
     required property var theme
     property string icon: ""
     property string text: ""
+    property string kind: "normal"   // normal, primary (a page's main action) or danger
     signal clicked()
     readonly property int themeRadius: theme.border_radius ?? 16
 
@@ -14,14 +15,17 @@ Rectangle {
     width: text === "" ? height : row.implicitWidth + 20
     radius: themeRadius === 0 ? 0 : Math.min(8, Math.round(themeRadius * 0.5))
     readonly property color fg: theme.foreground ?? Defaults.foreground
-    color: Qt.alpha(fg, mouse.pressed ? 0.20 : mouse.containsMouse ? 0.14 : 0.07)
+    readonly property color fill: kind === "primary" ? (theme.accent ?? Defaults.accent) : (theme.urgent ?? Defaults.urgent)
+    readonly property color ink: kind === "normal" ? fg : Defaults.accentText
+    color: kind === "normal" ? Qt.alpha(fg, mouse.pressed ? 0.20 : mouse.containsMouse ? 0.14 : 0.07)
+                             : mouse.pressed ? Qt.darker(fill, 1.1) : mouse.containsMouse ? Qt.lighter(fill, 1.1) : fill
     Behavior on color { ColorAnimation { duration: Motion.durFast } }
     Row {
         id: row
         anchors.centerIn: parent
         spacing: 6
-        Label { theme: button.theme; text: button.icon; visible: text !== "" }
-        Label { theme: button.theme; text: button.text; visible: text !== "" }
+        Label { theme: button.theme; text: button.icon; visible: text !== ""; color: button.ink }
+        Label { theme: button.theme; text: button.text; visible: text !== ""; color: button.ink; font.bold: button.kind !== "normal" }
     }
     MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: button.clicked() }
 }

@@ -74,6 +74,70 @@ ShellRoot {
             yield () => t.calls("webapp-finished sync").length === 1;
             t.eq(t.calls("webapp open"), ["webapp open chat"]);
         },
+        "cards show only badges that say something": function* () {
+            yield () => page.webappsList.length === 10;
+            const card = n => t.find(page, i => t.isType(i, "WebAppCard") && i.modelData.name === n)[0];
+            const badges = n => t.find(card(n), i => t.isType(i, "Badge")).map(b => b.text);
+            t.eq(badges("chat"), ["Running"]);
+            t.eq(badges("notes"), ["Isolated"]);
+            t.eq(badges("app-0"), []);
+            t.ok(t.find(card("notes"), i => i.text === "notes").length === 1, "identifier shown when the title differs");
+            t.ok(t.find(card("chat"), i => i.text === "chat").length === 0, "identifier hidden when the title says it");
+        },
+        "clicking a card opens the app": function* () {
+            const n = t.calls("webapp open chat").length;
+            t.clickText(page, "Chat");
+            yield () => t.calls("webapp open chat").length === n + 1;
+        },
+        "one click on the trash icon removes nothing": function* () {
+            yield () => !page.isExecuting;
+            t.clickText(page, "󰆴");
+            yield 200;
+            t.eq(page.confirming, "chat");
+            t.eq(t.calls("webapp remove"), []);
+        },
+        "a double-click on the trash icon removes nothing": function* () {
+            page.confirming = "";
+            yield 60;
+            const icon = t.textItem(page, "󰆴");
+            const at = icon.mapToItem(stage, icon.width / 2, icon.height / 2);
+            t.input.mouseClick(stage, at.x, at.y);
+            yield 60;
+            t.eq(page.confirming, "chat");
+            t.input.mouseClick(stage, at.x, at.y);
+            yield 200;
+            t.eq(t.calls("webapp remove"), []);
+            t.clickText(page, "󰆴");
+            yield 60;
+        },
+        "cancel, another card or leaving the page drops the question": function* () {
+            t.clickText(page, "Cancel");
+            yield 60;
+            t.eq(page.confirming, "");
+            t.clickText(page, "󰆴");
+            yield 60;
+            const opened = t.calls("webapp open").length;
+            t.clickText(page, "App 0");
+            yield 60;
+            t.eq(page.confirming, "");
+            t.clickText(page, "󰆴");
+            yield 60;
+            page.visible = false;
+            page.visible = true;
+            yield 60;
+            t.eq(page.confirming, "");
+            yield 200;
+            t.eq(t.calls("webapp remove"), []);
+            t.eq(t.calls("webapp open").length, opened, "dismissing must not open the other app");
+        },
+        "confirming removes that app": function* () {
+            t.clickText(page, "󰆴");
+            yield 60;
+            t.clickText(page, "Remove");
+            yield () => t.calls("webapp remove").length === 1;
+            t.eq(t.calls("webapp remove"), ["webapp remove chat"]);
+            t.eq(page.confirming, "");
+        },
         "a failed removal shows the reason": function* () {
             yield () => !page.isExecuting;
             page.removeApp("missing");

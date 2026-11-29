@@ -40,7 +40,7 @@ case "$*" in
 esac""",
     "webapp": r"""log
 case "$1 $2" in
-  "list "*) echo '[]' ;;
+  "list "*) cat "$HOME/apps.json" ;;
   "add fail") echo "webapp: 'fail' already exists" >&2; exit 1 ;;
   "add slow") sleep 0.6; echo "webapp-finished slow" >>"$HOME/calls.log" ;;
   "sync "*) sleep 0.6; echo "webapp-finished sync" >>"$HOME/calls.log" ;;
@@ -118,6 +118,11 @@ def make_home(home, url):
     (home / "displays.json").write_text(json.dumps([
         {**screen, "name": "A", "friendly_name": "Main", "is_focused": True, "scale": 1.5, "y": 0},
         {**screen, "name": "B", "friendly_name": "Other", "is_focused": False, "scale": 1.0, "y": 720}]))
+    app = {"icon": "", "source": "user", "running": False, "isolated": False}
+    (home / "apps.json").write_text(json.dumps([
+        {**app, "name": "chat", "title": "Chat", "url": "https://chat.example.com", "running": True},
+        {**app, "name": "notes", "title": "My <b>Notes</b>", "url": "https://notes.example.com/a", "isolated": True},
+        *({**app, "name": f"app-{i}", "title": f"App {i}", "url": f"https://{i}.example.com"} for i in range(8))]))
     for name in ("Files", "Terminal", "Editor"):
         (home / f".local/share/applications/{name}.desktop").write_text(f"[Desktop Entry]\nType=Application\nName={name}\nExec=true\n")
     for f in ("calls.log", "http.log"):

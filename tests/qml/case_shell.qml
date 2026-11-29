@@ -67,7 +67,7 @@
             }
         },
         "scroll markers never cover page content": function* () {
-            for (const [tab, type] of [["wallpaper", "WallpaperPage"], ["display", "DisplayPage"]]) {
+            for (const [tab, type] of [["wallpaper", "WallpaperPage"], ["webapps", "WebAppsPage"], ["display", "DisplayPage"]]) {
                 settingsDialog.open(Quickshell.screens[0], tab);
                 yield 150;
                 const page = root.dialog(type);
@@ -76,7 +76,7 @@
                 t.ok(pill, tab + " has no scroll marker");
                 const right = i => i.mapToItem(settingsDialog.contentItem, i.width, 0).x;
                 const left = pill.mapToItem(settingsDialog.contentItem, 0, 0).x;
-                const content = Array.from(pill.view.contentItem.children)[0];
+                const content = Array.from(pill.view.contentItem.children).find(c => c.width > 100);
                 t.ok(left - right(content) >= 8, tab + ": marker is " + (left - right(content)) + "px from the content");
                 t.ok(right(pill) <= right(page.parent.parent), tab + ": marker is clipped");
             }
