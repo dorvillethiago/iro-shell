@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Wallpaper engine for these dotfiles.
+Wallpaper engine for Iro Shell.
 Handles live wallpaper transitions (swww daemon with smooth transition animations),
 dynamic discovery from ~/Wallpapers, thumbnail generation, and state persistence.
 Strictly respects the Zero Git Pollution rule: state lives in ~/.cache/theme/
@@ -559,7 +559,7 @@ def start_daemon(transition_type: str = None):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Wallpaper manager for these dotfiles (powered by swww)")
+    parser = argparse.ArgumentParser(description="Wallpaper manager for Iro Shell (powered by awww)")
     parser.add_argument("--list", action="store_true", help="Output JSON list of available wallpapers")
     parser.add_argument("--set", type=str, help="Set active wallpaper to the specified file path")
     parser.add_argument("--transition", type=str, choices=sorted(VALID_TRANSITIONS), help="Transition animation style (e.g. wipe, fade, wave, grow)")

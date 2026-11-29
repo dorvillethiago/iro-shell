@@ -22,7 +22,7 @@ normalize_url() {
 
 ensure_git() {
     command -v git >/dev/null 2>&1 && return 0
-    say "git is needed to download the dotfiles."
+    say "git is needed to download Iro Shell."
     if ! { : </dev/tty; } 2>/dev/null; then fail "Install git first (sudo dnf install git), then re-run."; fi
     printf '  ? Install git now with sudo dnf? [y/N] '
     local ans; read -r ans </dev/tty

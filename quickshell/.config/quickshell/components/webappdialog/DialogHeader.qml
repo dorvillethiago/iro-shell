@@ -47,7 +47,7 @@ Item {
             }
 
             Text {
-                text: "Standalone Chromium window managed by dotfiles"
+                text: "Standalone Chromium window managed by Iro Shell"
                 font.family: header.page.fontFamily
                 font.pixelSize: 11
                 color: header.page.mutedColor
