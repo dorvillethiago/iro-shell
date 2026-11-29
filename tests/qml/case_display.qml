@@ -15,41 +15,41 @@ ShellRoot {
             Harness { id: t; cases: root.cases }
         }
     }
-    function* saveWith(reply, code) {
+    function saveWith(reply, code) {
         t.run("sh", "-c", "printf %s '" + reply + "' > $HOME/display.reply; echo " + code + " > $HOME/display.code");
-        yield 150;
+        t.wait(150);
         page.statusMessage = "";
         page.setDraftScale(1.75);
         page.saveChanges();
-        yield () => page.statusMessage !== "";
+        t.wait(() => page.statusMessage !== "");
     }
     property var cases: ({
-        "lists the monitors": function* () {
-            yield () => page.displays.length === 2;
+        "lists the monitors": function () {
+            t.wait(() => page.displays.length === 2);
             t.eq(page.activeScale, 1.5);
             t.eq(page.hasChanges, false);
         },
-        "a scale preset makes a draft, discard drops it": function* () {
+        "a scale preset makes a draft, discard drops it": function () {
             t.clickText(page, "200%");
             t.eq(page.activeScale, 2);
             t.eq(page.hasChanges, true);
             page.resetDraft();
             t.eq(page.hasChanges, false);
         },
-        "selecting the other monitor shows its settings": function* () {
+        "selecting the other monitor shows its settings": function () {
             t.clickText(page, "Other");
             t.eq(page.currentDisplay.name, "B");
             t.clickText(page, "Main");
             t.eq(page.currentDisplay.name, "A");
         },
-        "typing a negative offset is accepted": function* () {
+        "typing a negative offset is accepted": function () {
             const field = t.inputs(page)[0];
             t.type(field, "-42");
             t.input.keyClick(Qt.Key_Return);
             t.eq(page.activeX, -42);
             page.resetDraft();
         },
-        "position buttons step and align to the other monitor": function* () {
+        "position buttons step and align to the other monitor": function () {
             t.clickText(page, "+50");
             t.eq(page.activeX, 50);
             t.clickText(page, "Center");
@@ -60,7 +60,7 @@ ShellRoot {
             t.eq(page.activeX, 0);
             page.resetDraft();
         },
-        "the slider buttons step by 5%": function* () {
+        "the slider buttons step by 5%": function () {
             const plus = t.find(page, i => i.text === "󰐕")[0];
             for (let i = plus; i; i = i.parent) {
                 const area = Array.from(i.children).find(c => t.isType(c, "QQuickMouseArea"));
@@ -69,21 +69,21 @@ ShellRoot {
             t.eq(page.activeScale.toFixed(2), "1.55");
             page.resetDraft();
         },
-        "saving sends only what changed": function* () {
-            yield* root.saveWith('{"success":true}', 0);
+        "saving sends only what changed": function () {
+            root.saveWith('{"success":true}', 0);
             t.eq(t.calls("display apply"), ['display apply {"scales":[{"name":"A","scale":1.75}],"positions":[]}']);
             t.ok(!page.statusMessage.startsWith("Error"), page.statusMessage);
         },
-        "a refused change is an error": function* () {
-            yield* root.saveWith('{"success":false,"error":"A: refused"}', 1);
+        "a refused change is an error": function () {
+            root.saveWith('{"success":false,"error":"A: refused"}', 1);
             t.eq(page.statusMessage, "Error: A: refused");
         },
-        "applied but not saved is an error": function* () {
-            yield* root.saveWith('{"success":true,"warning":"not saved"}', 0);
+        "applied but not saved is an error": function () {
+            root.saveWith('{"success":true,"warning":"not saved"}', 0);
             t.eq(page.statusMessage, "Error: not saved");
         },
-        "an unreadable result is an error": function* () {
-            yield* root.saveWith('garbage', 0);
+        "an unreadable result is an error": function () {
+            root.saveWith('garbage', 0);
             t.ok(page.statusMessage.startsWith("Error"), page.statusMessage);
         }
     })

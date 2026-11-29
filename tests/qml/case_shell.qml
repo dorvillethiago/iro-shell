@@ -7,69 +7,69 @@
     function dialog(type: string): var { return t.find(settingsDialog.contentItem, i => t.isType(i, type))[0]; }
     function focusedTitle(): string { return Niri.activeWindowByOutput[""]?.title ?? ""; }
     property var testCases: ({
-        "theme.json is applied on start": function* () {
-            yield () => root.themeData.accent === "#000001";
+        "theme.json is applied on start": function () {
+            t.wait(() => root.themeData.accent === "#000001");
         },
-        "every theme change reaches the shell, including the last": function* () {
+        "every theme change reaches the shell, including the last": function () {
             for (const [accent, speed] of [["#000002", 1.4], ["#000003", 0.6], ["#000004", 0]]) {
                 root.setTheme('{"accent":"' + accent + '","anim_speed":' + speed + '}');
-                yield () => root.themeData.accent === accent && Motion.speedFactor === speed;
+                t.wait(() => root.themeData.accent === accent && Motion.speedFactor === speed);
             }
         },
-        "a damaged theme file keeps the current theme": function* () {
+        "a damaged theme file keeps the current theme": function () {
             root.setTheme('{"accent":');
-            yield 400;
+            t.wait(400);
             t.eq(root.themeData.accent, "#000004");
         },
-        "niri state is mirrored": function* () {
-            yield () => root.focusedTitle().startsWith("First");
+        "niri state is mirrored": function () {
+            t.wait(() => root.focusedTitle().startsWith("First"));
             t.eq(Object.values(Niri.workspaces).map(w => w.idx), [1, 2]);
         },
-        "urgent workspaces are tracked": function* () {
-            yield () => Niri.workspaces[2]?.is_urgent === true;
+        "urgent workspaces are tracked": function () {
+            t.wait(() => Niri.workspaces[2]?.is_urgent === true);
         },
-        "the shell reconnects when niri's event stream ends": function* () {
+        "the shell reconnects when niri's event stream ends": function () {
             t.run("sh", "-c", "touch $HOME/stop-niri");
-            yield () => root.focusedTitle() === "Second";
+            t.wait(() => root.focusedTitle() === "Second");
             t.eq(t.calls("niri msg --json event-stream").length, 2, "one stream per shell, restarted once");
         },
-        "the audio analyzer is restarted when it dies": function* () {
-            yield () => t.calls("python3").filter(c => c.includes("audio-spectrum")).length >= 2;
+        "the audio analyzer is restarted when it dies": function () {
+            t.wait(() => t.calls("python3").filter(c => c.includes("audio-spectrum")).length >= 2);
         },
-        "notifications and window titles never load remote images": function* () {
+        "notifications and window titles never load remote images": function () {
             const u = Quickshell.env("HTTP");
             const img = n => "x <img src='" + u + "/" + n + ".png'>";
             t.run("gdbus", "call", "--session", "--dest", "org.freedesktop.Notifications", "--object-path", "/org/freedesktop/Notifications",
                   "--method", "org.freedesktop.Notifications.Notify", img("app"), "0", u + "/icon.png", img("summary"), "<b>bold</b> " + img("body"),
                   "['a', \"" + img("action") + "\"]", "{'image-path': <'" + u + "/hint.png'>}", "0");
-            yield () => Notifications.count === 1;
-            yield 500;
+            t.wait(() => Notifications.count === 1);
+            t.wait(500);
             sidebarPopovers.openNotifications(Quickshell.screens[0]);
-            yield 700;
+            t.wait(700);
             sidebarPopovers.close();
             t.eq(t.read("http.log"), "");
         },
-        "notification markup keeps only the safe tags": function* () {
+        "notification markup keeps only the safe tags": function () {
             t.eq(Notifications.safeMarkup("<b>a</b> <i>b</i><br>c\nd"), "<b>a</b> <i>b</i><br>c<br>d");
             t.eq(Notifications.safeMarkup("1 < 2 & 3 &amp; 4"), "1 &lt; 2 &amp; 3 &amp; 4");
             for (const bad of ["<img src=x>", "<IMG SRC=x>", "<img\nsrc=x>", "<<img>img src=x>", "<a href=x>t</a>", "<table><img/src=x>"])
                 t.ok(!/<(?!\/?[biu]>|br>)/i.test(Notifications.safeMarkup(bad)), bad + " -> " + Notifications.safeMarkup(bad));
         },
-        "notification icons are never web addresses": function* () {
+        "notification icons are never web addresses": function () {
             t.eq(["http://x/i.png", "HTTPS://x", "/p/i.png"].map(p => Notifications.resolveIcon("", p)), ["", "", "file:///p/i.png"]);
         },
-        "each settings tab opens": function* () {
+        "each settings tab opens": function () {
             for (const name of ["Wallpaper", "Web Apps", "Display", "Appearance"]) {
                 settingsDialog.open(Quickshell.screens[0]);
-                yield 150;
+                t.wait(150);
                 t.clickText(settingsDialog.contentItem, name);
                 t.eq(settingsDialog.tabs.find(x => x.id === settingsDialog.currentTab).name, name);
             }
         },
-        "scroll markers never cover page content": function* () {
+        "scroll markers never cover page content": function () {
             for (const [tab, type] of [["appearance", "AppearancePage"], ["wallpaper", "WallpaperPage"], ["webapps", "WebAppsPage"], ["display", "DisplayPage"]]) {
                 settingsDialog.open(Quickshell.screens[0], tab);
-                yield 150;
+                t.wait(150);
                 const page = root.dialog(type);
                 // opacity hides the marker when nothing scrolls, so look through all children
                 const pill = Array.from(page.children).find(c => t.isType(c, "ScrollPill"));
@@ -81,55 +81,55 @@
                 t.ok(right(pill) <= right(page.parent.parent), tab + ": marker is clipped");
             }
         },
-        "clicking outside the settings card closes it, inside doesn't": function* () {
+        "clicking outside the settings card closes it, inside doesn't": function () {
             settingsDialog.open(Quickshell.screens[0], "appearance");
-            yield 400;
+            t.wait(400);
             const scrims = t.find(settingsDialog.contentItem, i => t.isType(i, "Scrim") && i.visible);
             t.eq(scrims.map(s => s.dim), [0.4]);
             t.eq([scrims[0].width, scrims[0].height], [settingsDialog.contentItem.width, settingsDialog.contentItem.height]);
             t.input.mouseClick(scrims[0], scrims[0].width / 2, scrims[0].height / 2);
-            yield 400;
+            t.wait(400);
             t.eq(settingsDialog.visible, true);
             t.input.mouseClick(scrims[0], 4, 4);
-            yield () => !settingsDialog.visible;
+            t.wait(() => !settingsDialog.visible);
         },
-        "Appearance fits without scrolling": function* () {
+        "Appearance fits without scrolling": function () {
             settingsDialog.open(Quickshell.screens[0], "appearance");
-            yield 150;
+            t.wait(150);
             const view = Array.from(root.dialog("AppearancePage").children).find(c => t.isType(c, "ScrollPill")).view;
             t.ok(view.contentHeight <= view.height, view.contentHeight + " > " + view.height);
         },
-        "a failed theme change shows the reason": function* () {
+        "a failed theme change shows the reason": function () {
             settingsDialog.open(Quickshell.screens[0], "appearance");
             settingsDialog.runApply(["--fail"]);
-            yield () => settingsDialog.applyError === "Error: ValueError: bad theme";
+            t.wait(() => settingsDialog.applyError === "Error: ValueError: bad theme");
             t.textItem(settingsDialog.contentItem, "Error: ValueError: bad theme");
         },
-        "Escape closes settings": function* () {
+        "Escape closes settings": function () {
             root.pressEscape();
-            yield () => !settingsDialog.visible;
+            t.wait(() => !settingsDialog.visible);
         },
-        "Escape closes the web app dialog, then settings": function* () {
+        "Escape closes the web app dialog, then settings": function () {
             settingsDialog.openCreateWebApp(Quickshell.screens[0]);
-            yield () => root.dialog("CreateWebAppDialog")?.isOpen;
-            yield 200;
+            t.wait(() => root.dialog("CreateWebAppDialog")?.isOpen);
+            t.wait(200);
             root.pressEscape();
-            yield () => !root.dialog("CreateWebAppDialog")?.isOpen;
+            t.wait(() => !root.dialog("CreateWebAppDialog")?.isOpen);
             t.eq(settingsDialog.visible, true);
             root.pressEscape();
-            yield () => !settingsDialog.visible;
+            t.wait(() => !settingsDialog.visible);
         },
-        "Escape still works after the web app dialog is cancelled": function* () {
+        "Escape still works after the web app dialog is cancelled": function () {
             settingsDialog.openCreateWebApp(Quickshell.screens[0]);
-            yield 300;
+            t.wait(300);
             t.clickText(root.dialog("CreateWebAppDialog"), "Cancel");
-            yield 100;
+            t.wait(100);
             root.pressEscape();
-            yield () => !settingsDialog.visible;
+            t.wait(() => !settingsDialog.visible);
         },
-        "the launcher lists and walks through apps": function* () {
+        "the launcher lists and walks through apps": function () {
             appLauncher.open(Quickshell.screens[0]);
-            yield () => appLauncher.filteredApps.length === 3;
+            t.wait(() => appLauncher.filteredApps.length === 3);
             const first = appLauncher.selectedIndex;
             appLauncher.navigateDown();
             t.eq(appLauncher.selectedIndex, (first + 1) % 3);
@@ -137,12 +137,12 @@
             t.eq(appLauncher.selectedIndex, first);
             appLauncher.close();
         },
-        "only one popover is open at a time": function* () {
+        "only one popover is open at a time": function () {
             sidebarPopovers.openCalendar(Quickshell.screens[0], 100);
-            yield 100;
+            t.wait(100);
             t.eq(sidebarPopovers.activePopup, "calendar");
             sidebarPopovers.openPower(Quickshell.screens[0]);
-            yield 100;
+            t.wait(100);
             t.eq(sidebarPopovers.activePopup, "power");
             sidebarPopovers.close();
         }

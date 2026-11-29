@@ -2,9 +2,12 @@ import QtQuick
 import QtTest
 import Quickshell
 
-// Runs test cases inside a QuickShell process. Each case is a generator function:
-//   yield () => condition   waits until it is true (and fails after 4 seconds)
-//   yield 200               waits that many milliseconds
+// Runs test cases inside a QuickShell process. Each case is a function; the shell keeps
+// running while it waits:
+//   t.wait(() => condition)   waits until it is true (and fails after 4 seconds)
+//   t.wait(200)               waits that many milliseconds
+// Don't use generators here: in Qt 6.11 their local variables can be lost when garbage is
+// collected between steps, which crashes or gives nonsense errors.
 Item {
     id: harness
 
@@ -63,49 +66,26 @@ Item {
         for (const ch of text) input.keyClick(ch);
     }
 
-    property var _names: []
-    property var _gen: null
-    property var _cond: null
-    property double _until: 0
     property int _waits: 0
 
-    // error is null when the case passed; a failure with an empty message is still a failure.
-    function _finish(error): void {
-        const name = _names.shift();
-        console.warn(error === null ? "@@PASS " + name : "@@FAIL " + name + " :: " + (error || "check failed"));
-        _gen = null;
-        _cond = null;
+    function wait(what): void {
+        _waits++;
+        if (typeof what !== "function") { input.wait(what); return; }
+        const until = Date.now() + 4000;
+        while (!what()) {
+            if (Date.now() > until) throw new Error("timed out at wait " + _waits + " of this case");
+            input.wait(20);
+        }
     }
-    function _tick(): void {
-        if (!_gen) {
-            if (_names.length === 0) {
-                ticker.stop();
-                console.warn("@@DONE");
-                return;
-            }
-            _gen = cases[_names[0]]();
-            _until = 0;
+    function _runAll(): void {
+        for (const name of Object.keys(cases)) {
             _waits = 0;
+            let error = null;   // a failure with an empty message is still a failure
+            try { cases[name](); } catch (e) { error = String(e.message ?? e); }
+            console.warn(error === null ? "@@PASS " + name : "@@FAIL " + name + " :: " + (error || "check failed"));
+            input.wait(20);
         }
-        try {
-            if (_cond && !_cond()) {
-                if (Date.now() > _until) throw new Error("timed out at wait " + _waits + " of this case");
-                return;
-            }
-            if (!_cond && Date.now() < _until) return;
-            const step = _gen.next();
-            if (step.done) { _finish(null); return; }
-            _waits++;
-            _cond = typeof step.value === "function" ? step.value : null;
-            _until = Date.now() + (_cond ? 4000 : Number(step.value ?? 0));
-        } catch (e) {
-            _finish(String(e.message ?? e));
-        }
+        console.warn("@@DONE");
     }
-    Timer { id: ticker; interval: 20; repeat: true; onTriggered: harness._tick() }
-    Timer {
-        interval: 600
-        running: true
-        onTriggered: { harness._names = Object.keys(harness.cases); ticker.start(); }
-    }
+    Timer { interval: 600; running: true; onTriggered: harness._runAll() }
 }

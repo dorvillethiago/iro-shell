@@ -26,4 +26,5 @@ check "QML files with list delegates are Bound" '[ -z "$(grep -rlE "Repeater \{|
 # shellcheck disable=SC2034  # used inside the quoted check below
 settings_qml=(quickshell/.config/quickshell/components/{SettingsDialog,AppearancePage,WallpaperPage,WebAppsPage,DisplayPage,CreateWebAppDialog}.qml quickshell/.config/quickshell/components/{settings,appearance,wallpaper,webapps,display,webappdialog})
 check "settings text uses the Type roles" '! grep -rnE "font\.pixelSize: *[0-9]|font\.family: *[^T ]" "${settings_qml[@]}"'
+check "QML tests don't use generators"    '! grep -nE "function ?\*|yield " tests/qml/*.qml'
 exit $fail

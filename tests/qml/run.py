@@ -129,7 +129,8 @@ def make_home(home, url):
         (home / f).touch()
     return {"HOME": str(home), "PATH": f"{home}/bin:/usr/bin:/bin", "HTTP": url, "XDG_RUNTIME_DIR": f"{home}/run",
             "XDG_DATA_HOME": f"{home}/.local/share", "XDG_DATA_DIRS": f"{home}/.local/share", "LANG": "C.UTF-8",
-            "QT_QPA_PLATFORM": "offscreen", "QT_QUICK_BACKEND": "software", "QML_XHR_ALLOW_FILE_READ": "1"}
+            "QT_QPA_PLATFORM": "offscreen", "QT_QUICK_BACKEND": "software", "QML_XHR_ALLOW_FILE_READ": "1",
+            "QS_DISABLE_CRASH_HANDLER": "1"}  # its reporter outlives a crash and keeps the output open
 
 
 def run_case(case, config):
