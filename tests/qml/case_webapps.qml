@@ -41,8 +41,8 @@ ShellRoot {
         },
         "adding runs webapp with the entered values": function* () {
             t.type(t.inputs(dlg)[2], "figma.example.com");
-            t.clickText(dlg, "Isolated Profile");
-            t.clickText(dlg, "Install & Register");
+            t.clickText(dlg, "Isolated");
+            t.clickText(dlg, "Add app");
             yield () => !dlg.isOpen;
             t.eq(t.calls("webapp add"), ["webapp add figma https://figma.example.com --isolated"]);
             t.eq(root.created, ["figma"]);
@@ -53,7 +53,7 @@ ShellRoot {
             dlg.appUrl = "x.example.com";
             dlg.submit();
             yield () => dlg.errorMessage !== "";
-            t.eq(dlg.errorMessage, "webapp: 'fail' already exists");
+            t.eq(dlg.errorMessage, "'fail' already exists (https://x.example.com)");
             t.eq(dlg.isOpen, true);
         },
         "a second Enter doesn't restart a running add": function* () {
@@ -65,6 +65,26 @@ ShellRoot {
             yield () => !dlg.isOpen;
             t.eq(t.calls("webapp add").length, n + 1);
             t.eq(t.calls("webapp-finished"), ["webapp-finished slow"]);
+        },
+        "Add app does nothing until the required fields are filled": function* () {
+            dlg.open();
+            dlg.appName = "only-a-name";
+            yield 60;
+            t.clickText(dlg, "Add app");
+            yield 100;
+            t.ok(!t.calls("webapp add").some(c => c.includes("only-a-name")));
+            t.eq(dlg.errorMessage, "", "the button is off, so it doesn't even complain");
+            t.eq(dlg.isOpen, true);
+        },
+        "reopening starts with empty fields": function* () {
+            t.type(t.inputs(dlg)[1], "typed");
+            t.clickText(dlg, "Cancel");
+            yield () => !dlg.visible;
+            dlg.open();
+            yield 60;
+            t.eq(t.inputs(dlg).map(i => i.text), ["", "", ""]);
+            t.eq(dlg.isIsolated, false);
+            dlg.close();
         },
         "opening an app doesn't kill a running sync": function* () {
             yield () => !page.isExecuting;

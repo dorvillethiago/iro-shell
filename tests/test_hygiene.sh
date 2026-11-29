@@ -23,4 +23,6 @@ check "docs have no personal home paths" '! git grep -q "/home/dorville" -- READ
 check "license files present"            '[ -s LICENSE ] && [ -s LICENSES/GPL-3.0-or-later.txt ]'
 check "tests leave no cache in stow packages" '[ -z "$(find niri webapps -name __pycache__)" ]'
 check "QML files with list delegates are Bound" '[ -z "$(grep -rlE "Repeater \{|delegate:|Variants \{" quickshell --include="*.qml" | xargs grep -L "^pragma ComponentBehavior: Bound")" ]'
+settings_qml=(quickshell/.config/quickshell/components/{SettingsDialog,AppearancePage,WallpaperPage,WebAppsPage,DisplayPage,CreateWebAppDialog}.qml quickshell/.config/quickshell/components/{settings,appearance,wallpaper,webapps,display,webappdialog})
+check "settings text uses the Type roles" '! grep -rnE "font\.pixelSize: *[0-9]|font\.family: *[^T ]" "${settings_qml[@]}"'
 exit $fail

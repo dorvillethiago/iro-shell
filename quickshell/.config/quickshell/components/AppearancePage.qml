@@ -1,6 +1,7 @@
 import QtQuick
 import "."
 import "appearance"
+import "settings"
 
 // Appearance Settings Page: Coordinates Theme Base, Accent, Radius, Speed, and Save Action
 Item {
@@ -69,69 +70,82 @@ Item {
 
     signal applyRequested(var args)
 
-    Column {
-        id: appearanceCol
-        anchors.fill: parent
-        anchors.leftMargin: 2
-        anchors.rightMargin: 2
-        spacing: 14
+    Flickable {
+        id: flick
+        anchors.top: parent.top
+        anchors.bottom: footer.top
+        anchors.bottomMargin: 8
+        anchors.left: parent.left
+        anchors.right: parent.right
+        contentWidth: width
+        contentHeight: sections.implicitHeight
+        boundsBehavior: Flickable.StopAtBounds
+        clip: true
 
-        // Section 1: Dark Base Variant Cards
-        BaseSection {
-            width: parent.width
-            themeData: appearanceRoot.themeData
-            fontFamily: appearanceRoot.fontFamily
-            selectedBase: appearanceRoot.draftBase
-            onBaseSelected: (key) => appearanceRoot.draftBase = key
-        }
+        Column {
+            id: sections
+            width: parent.width - 12
+            spacing: 24
 
-        // Section 2: Accent Color Swatches & Auto-Accent Mode
-        AccentSection {
-            width: parent.width
-            themeData: appearanceRoot.themeData
-            fontFamily: appearanceRoot.fontFamily
-            isAuto: appearanceRoot.draftAutoAccent
-            selectedAccent: appearanceRoot.draftAccent
-            onToggleAuto: appearanceRoot.draftAutoAccent = !appearanceRoot.draftAutoAccent
-            onAccentSelected: (color) => appearanceRoot.draftAccent = color
-        }
+            ChoiceSection {
+                theme: appearanceRoot.themeData
+                title: "Base"
+                choices: [{ label: "OLED", value: "oled", fill: "#000000" }, { label: "Minimal", value: "minimal", fill: "#111111" }, { label: "Grayish", value: "grayish", fill: "#1a1b1e" }]
+                current: appearanceRoot.draftBase
+                onChosen: v => appearanceRoot.draftBase = v
+            }
 
-        // Section 3: Corner Radius Presets
-        RadiusSection {
-            width: parent.width
-            themeData: appearanceRoot.themeData
-            fontFamily: appearanceRoot.fontFamily
-            selectedRadius: appearanceRoot.draftRadius
-            onRadiusSelected: (rad) => appearanceRoot.draftRadius = rad
-        }
+            AccentSection {
+                theme: appearanceRoot.themeData
+                isAuto: appearanceRoot.draftAutoAccent
+                selectedAccent: appearanceRoot.draftAccent
+                onToggleAuto: appearanceRoot.draftAutoAccent = !appearanceRoot.draftAutoAccent
+                onAccentSelected: color => appearanceRoot.draftAccent = color
+            }
 
-        // Section 4: Internal Padding Presets
-        PaddingSection {
-            width: parent.width
-            themeData: appearanceRoot.themeData
-            fontFamily: appearanceRoot.fontFamily
-            selectedPadding: appearanceRoot.draftPadding
-            onPaddingSelected: (pad) => appearanceRoot.draftPadding = pad
-        }
+            ChoiceSection {
+                theme: appearanceRoot.themeData
+                title: "Corner radius"
+                value: current + " px"
+                choices: [0, 8, 12, 16, 20, 24].map(n => ({ label: String(n), value: n, corner: n / 2 }))
+                current: appearanceRoot.draftRadius
+                onChosen: v => appearanceRoot.draftRadius = v
+            }
 
-        // Section 5: Animation Speed Presets & Live Motion Preview
-        SpeedSection {
-            width: parent.width
-            themeData: appearanceRoot.themeData
-            fontFamily: appearanceRoot.fontFamily
-            selectedSpeed: appearanceRoot.draftSpeed
-            onSpeedSelected: (spd) => appearanceRoot.draftSpeed = spd
-        }
+            ChoiceSection {
+                theme: appearanceRoot.themeData
+                title: "Inner spacing"
+                description: "Space inside popovers, dialogs and the launcher"
+                value: current + " px"
+                choices: [6, 8, 10, 12, 14, 16].map(n => ({ label: String(n), value: n }))
+                current: appearanceRoot.draftPadding
+                onChosen: v => appearanceRoot.draftPadding = v
+            }
 
-        // Section 6: Save & Discard Action Footer
-        ActionFooter {
-            width: parent.width
-            themeData: appearanceRoot.themeData
-            fontFamily: appearanceRoot.fontFamily
-            hasChanges: appearanceRoot.hasChanges
-            isApplying: appearanceRoot.isApplying
-            onResetRequested: appearanceRoot.resetDraft()
-            onSaveRequested: appearanceRoot.saveChanges()
+            SpeedSection {
+                theme: appearanceRoot.themeData
+                current: appearanceRoot.draftSpeed
+                onChosen: v => appearanceRoot.draftSpeed = v
+            }
         }
+    }
+
+    ScrollPill {
+        anchors.right: parent.right
+        view: flick
+        theme: appearanceRoot.themeData
+    }
+
+    ActionFooter {
+        id: footer
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.rightMargin: 12
+        themeData: appearanceRoot.themeData
+        hasChanges: appearanceRoot.hasChanges
+        isApplying: appearanceRoot.isApplying
+        onResetRequested: appearanceRoot.resetDraft()
+        onSaveRequested: appearanceRoot.saveChanges()
     }
 }

@@ -1,6 +1,3 @@
-BaseSection 1.0 BaseSection.qml
 AccentSection 1.0 AccentSection.qml
-RadiusSection 1.0 RadiusSection.qml
-PaddingSection 1.0 PaddingSection.qml
 SpeedSection 1.0 SpeedSection.qml
 ActionFooter 1.0 ActionFooter.qml

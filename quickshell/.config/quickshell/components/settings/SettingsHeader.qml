@@ -24,7 +24,7 @@ Item {
                 }
                 return "";
             }
-            font.family: contentHeader.page.fontFamily
+            font.family: Type.family
             font.pixelSize: Type.title
             font.bold: true
             color: contentHeader.page.themeData.foreground ?? Defaults.foreground
@@ -46,7 +46,7 @@ Item {
 
         Text {
             id: activeTabSubtitle
-            font.family: contentHeader.page.fontFamily
+            font.family: Type.family
             font.pixelSize: Type.caption
             color: text.startsWith("Error") ? (contentHeader.page.themeData.urgent ?? Defaults.urgent)
                                             : (contentHeader.page.themeData.foreground_muted ?? Defaults.foregroundMuted)
@@ -81,7 +81,7 @@ Item {
         Text {
             anchors.centerIn: parent
             text: "✕"
-            font.pixelSize: 12
+            font.pixelSize: Type.body
             font.bold: true
             color: closeMouse.containsMouse ? (contentHeader.page.themeData.foreground ?? Defaults.foreground) : (contentHeader.page.themeData.foreground_muted ?? Defaults.foregroundMuted)
 

@@ -1,5 +1,6 @@
 import QtQuick
 import ".."
+import "../settings"
 
 // Validation and `webapp add` errors.
 // State and actions stay in CreateWebAppDialog; this is its layout.
@@ -7,7 +8,7 @@ Rectangle {
     id: errorStrip
 
     required property CreateWebAppDialog page
-    height: errorStrip.page.errorMessage !== "" ? errorCol.implicitHeight + 14 : 0
+    height: errorStrip.page.errorMessage !== "" ? errorText.implicitHeight + 16 : 0
     radius: errorStrip.page.inputRadius
     color: Qt.rgba(errorStrip.page.urgentColor.r, errorStrip.page.urgentColor.g, errorStrip.page.urgentColor.b, 0.15)
     border.width: 1
@@ -22,25 +23,14 @@ Rectangle {
         NumberAnimation { duration: Motion.durFast }
     }
 
-    Row {
-        id: errorCol
+    Label {
+        id: errorText
+        theme: errorStrip.page.themeData
         anchors.centerIn: parent
-        spacing: 8
-
-        Text {
-            anchors.verticalCenter: parent.verticalCenter
-            text: "󰅚"
-            font.family: errorStrip.page.fontFamily
-            font.pixelSize: 14
-            color: errorStrip.page.urgentColor
-        }
-
-        Text {
-            anchors.verticalCenter: parent.verticalCenter
-            text: errorStrip.page.errorMessage
-            font.family: errorStrip.page.fontFamily
-            font.pixelSize: 11
-            color: errorStrip.page.urgentColor
-        }
+        width: parent.width - 24
+        wrapMode: Text.Wrap
+        textFormat: Text.PlainText
+        text: errorStrip.page.errorMessage
+        color: errorStrip.page.urgentColor
     }
 }

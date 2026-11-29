@@ -220,7 +220,7 @@ quickshell/.config/quickshell/
 │   ├── KanjiLauncher.qml   # Top Kanji launcher button
 │   ├── Workspaces.qml      # Dynamic Niri workspace pills with morph animation
 │   ├── CreateWebAppDialog.qml # "New web app" dialog: form state, validation, `webapp add`
-│   ├── webappdialog/       # Its sections: header, inputs, profile mode, error, buttons
+│   ├── webappdialog/       # Its error strip
 │   ├── AudioPopover.qml    # Audio popover: Pipewire state and wpctl calls
 │   ├── audio/              # Its panels: volume, output devices, microphone
 │   ├── FocusedApp.qml      # Focused-app controller: data + focus-pull transition
@@ -256,10 +256,10 @@ Don't write hex colors in components. Live theme colors come from `themeData` (`
 color: themeData.accent ?? Defaults.accent   // themed
 color: Defaults.accentText                   // fixed
 ```
-The swatch lists in `appearance/AccentSection.qml` and `appearance/BaseSection.qml` are the exception: they are the choices offered to the user.
+The swatches in `appearance/AccentSection.qml` and the bases in `AppearancePage.qml` are the exception: they are the choices offered to the user.
 
 ### Settings pages
-Text in Settings uses the roles in the `Type` singleton (`title`, `heading`, `body`, `caption`, `badge`) through `settings/Label.qml`; the font family is set there once. Build pages from `SettingsSection` (title, optional description, value or action on the right), `OptionButton` (a choice: outlined, selected has an accent outline), `SettingsButton` (an action: filled, no border; `kind: "primary"` for a page's one main action, `"danger"` for a confirmed destructive one) and `Badge`. Only things such as a monitor or an app get a card; sections are separated by space. Pages leave a 12px gutter on the right; `ScrollPill` goes there, never over content. A destructive action asks first, in place, with Cancel where the pointer already is. Each tab's `about` text is the line under the title, replaced by the page's status or error.
+Text in Settings uses the roles in the `Type` singleton (`title`, `heading`, `body`, `caption`, `badge`) through `settings/Label.qml`; the font family is set there once. Build pages from `SettingsSection` (title, optional description, value or action on the right), `OptionButton` (a choice: outlined, selected has an accent outline), `SettingsButton` (an action: filled, no border; `kind: "primary"` for a page's one main action, `"danger"` for a confirmed destructive one) `ChoiceSection` (a section with one row of options), `Toggle`, `Field` (a labeled input) and `Badge`. `tests/test_hygiene.sh` rejects raw font sizes and families in settings files. Only things such as a monitor or an app get a card; sections are separated by space. Pages leave a 12px gutter on the right; `ScrollPill` goes there, never over content. A destructive action asks first, in place, with Cancel where the pointer already is. Each tab's `about` text is the line under the title, replaced by the page's status or error.
 
 ### List delegates
 Every file with a delegate (`Repeater`, `delegate:`, `Variants`) starts with `pragma ComponentBehavior: Bound`; without it `qmllint` doesn't check references to outer ids inside the delegate. Under that pragma a delegate only gets list data it declares:
@@ -276,7 +276,7 @@ Repeater {
 A missing declaration passes lint and fails at run time with a `ReferenceError`. `tests/test_hygiene.sh` checks the pragma is there.
 
 ### Splitting a page into sections
-`DisplayPage.qml`, `WallpaperPage.qml`, `AudioPopover.qml`, `CreateWebAppDialog.qml` and `SettingsDialog.qml` keep the state and actions; each file in `components/display/`, `components/wallpaper/`, `components/audio/`, `components/webappdialog/` and `components/settings/` is the layout of one section and gets its owner as a typed property. Where the owner needs something inside a section, such as moving focus to an input, the section offers a function (`focusName()`). Refer to it as `section.page.…`: `qmllint` only checks member names on the qualified form.
+`DisplayPage.qml`, `WallpaperPage.qml`, `AudioPopover.qml`, `CreateWebAppDialog.qml` and `SettingsDialog.qml` keep the state and actions; each file in `components/display/`, `components/wallpaper/`, `components/audio/`, `components/webappdialog/` and `components/settings/` is the layout of one section and gets its owner as a typed property. Where the owner needs something inside a section, such as moving focus to an input, the section offers a function (`focusInput()`). Refer to it as `section.page.…`: `qmllint` only checks member names on the qualified form.
 ```qml
 Column {
     id: section

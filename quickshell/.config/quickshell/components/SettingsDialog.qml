@@ -372,7 +372,6 @@ PanelWindow {
                         AppearancePage {
                             id: appearancePage
                             anchors.fill: parent
-                            anchors.rightMargin: 12
                             themeData: dialogRoot.themeData
                             fontFamily: dialogRoot.fontFamily
                             isApplying: applyProc.running

@@ -7,13 +7,15 @@ Rectangle {
     required property var theme
     property string text: ""
     property bool selected: false
+    property int corner: -1              // shows this corner radius instead of the theme's
+    property color fill: "transparent"   // a color to show behind the label
     signal clicked()
     readonly property color accent: theme.accent ?? Defaults.accent
     readonly property int themeRadius: theme.border_radius ?? 16
 
     height: 34
-    radius: themeRadius === 0 ? 0 : Math.min(10, Math.round(themeRadius * 0.5))
-    color: selected || mouse.containsMouse ? (theme.surface_variant ?? Defaults.surfaceVariant) : "transparent"
+    radius: corner >= 0 ? Math.min(corner, height / 2) : themeRadius === 0 ? 0 : Math.min(10, Math.round(themeRadius * 0.5))
+    color: fill.a === 0 && (selected || mouse.containsMouse) ? (theme.surface_variant ?? Defaults.surfaceVariant) : fill
     border.width: selected ? 2 : 1
     border.color: selected ? accent : (theme.border ?? Defaults.border)
     Behavior on color { ColorAnimation { duration: Motion.durFast } }

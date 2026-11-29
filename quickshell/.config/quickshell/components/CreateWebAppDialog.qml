@@ -1,8 +1,8 @@
 import QtQuick
-import QtQuick.Controls
 import Quickshell
 import Quickshell.Io
 import "."
+import "settings"
 import "webappdialog"
 
 // Modal Dialog to Create / Register New Web Applications
@@ -12,26 +12,16 @@ Item {
     property var themeData: ({})
     property string fontFamily: ""
 
-    readonly property color surfaceColor: themeData.surface_variant ?? Defaults.surfaceVariant
     readonly property color cardColor: themeData.surface ?? Defaults.surface
-    readonly property color bgCol: themeData.background ?? Defaults.background
     readonly property color borderColor: themeData.border ?? Defaults.border
-    readonly property color fgColor: themeData.foreground ?? Defaults.foreground
-    readonly property color mutedColor: themeData.foreground_muted ?? Defaults.foregroundMuted
-    readonly property color accentColor: themeData.accent ?? Defaults.accent
     readonly property color urgentColor: themeData.urgent ?? Defaults.urgent
-    readonly property color successColor: Defaults.success
 
     // -------------------------------------------------------------
     // Dynamic Theme Geometry & Radius Tokens
     // -------------------------------------------------------------
     readonly property int themeRadius: modalRoot.themeData.border_radius ?? 16
     readonly property int containerRadius: modalRoot.themeData.container_radius ?? (themeRadius === 0 ? 0 : 16)
-    readonly property int cardRadius: themeRadius === 0 ? 0 : Math.max(4, Math.round(themeRadius * 0.70))
-    readonly property int buttonRadius: themeRadius === 0 ? 0 : Math.max(3, Math.round(themeRadius * 0.50))
     readonly property int inputRadius: themeRadius === 0 ? 0 : Math.max(3, Math.round(themeRadius * 0.45))
-    readonly property int badgeRadius: themeRadius === 0 ? 0 : Math.max(2, Math.round(themeRadius * 0.30))
-    readonly property int iconRadius: themeRadius === 0 ? 0 : Math.max(3, Math.round(themeRadius * 0.45))
 
     property bool isOpen: false
     property bool isExecuting: false
@@ -60,6 +50,8 @@ Item {
                 modalRoot.close();
             } else {
                 let err = addStderr.text.trim() || addStdout.text.trim();
+                // command-line advice doesn't help in a window
+                err = err.replace(/^webapp: /, "").replace(/; use --force.*| \(retry with.*\)/, "");
                 modalRoot.errorMessage = err.length > 0 ? err : ("Failed with exit code " + code);
             }
         }
@@ -68,7 +60,7 @@ Item {
     function open(): void {
         resetForm();
         isOpen = true;
-        identityRow.focusName();
+        nameField.focusInput();
     }
 
     function close(): void {
@@ -91,13 +83,13 @@ Item {
 
         if (!name) {
             errorMessage = "Identifier is required (lowercase letters, numbers, hyphens).";
-            identityRow.focusName();
+            nameField.focusInput();
             return;
         }
 
         if (!url) {
             errorMessage = "Application URL is required.";
-            urlRow.focusUrl();
+            urlField.focusInput();
             return;
         }
 
@@ -192,45 +184,61 @@ Item {
             anchors.margins: 20
             spacing: 16
 
-            // Header Row (Icon, Title, Subtitle, Close Button)
-            DialogHeader {
-                id: header
-                page: modalRoot // qmllint disable incompatible-type
+            Item {
                 width: parent.width
+                height: heading.implicitHeight
+
+                Column {
+                    id: heading
+                    spacing: 3
+                    Label { theme: modalRoot.themeData; role: "title"; text: "Add web app" }
+                    Label { theme: modalRoot.themeData; role: "caption"; text: "Standalone Chromium window managed by Iro Shell" }
+                }
+                SettingsButton { theme: modalRoot.themeData; icon: "✕"; anchors.right: parent.right; onClicked: modalRoot.close() }
             }
 
-            // Divider
-            Rectangle {
-                width: parent.width
-                height: 1
-                color: modalRoot.borderColor
-            }
-
-            // Form Inputs Container
-            Column {
+            Row {
                 width: parent.width
                 spacing: 12
-
-                // Row: Identifier & Display Title
-                IdentityFields {
-                    id: identityRow
-                    page: modalRoot // qmllint disable incompatible-type
-                    width: parent.width
+                Field {
+                    id: nameField
+                    theme: modalRoot.themeData
+                    width: (parent.width - 12) / 2
+                    label: "Identifier"
+                    placeholder: "figma"
+                    text: modalRoot.appName
+                    onTextChanged: modalRoot.appName = text
+                    onSubmitted: modalRoot.submit()
                 }
-
-                // Application URL Field
-                UrlField {
-                    id: urlRow
-                    page: modalRoot // qmllint disable incompatible-type
-                    width: parent.width
+                Field {
+                    theme: modalRoot.themeData
+                    width: (parent.width - 12) / 2
+                    label: "Name (optional)"
+                    placeholder: "Figma"
+                    text: modalRoot.appTitle
+                    onTextChanged: modalRoot.appTitle = text
+                    onSubmitted: modalRoot.submit()
                 }
+            }
 
-                // Profile Mode Selector (Shared vs Isolated)
-                ProfileModeSelector {
-                    id: profileSelector
-                    page: modalRoot // qmllint disable incompatible-type
-                    width: parent.width
-                }
+            Field {
+                id: urlField
+                theme: modalRoot.themeData
+                width: parent.width
+                label: "Address"
+                placeholder: "www.figma.com"
+                text: modalRoot.appUrl
+                onTextChanged: modalRoot.appUrl = text
+                onSubmitted: modalRoot.submit()
+            }
+
+            ChoiceSection {
+                theme: modalRoot.themeData
+                title: "Profile"
+                description: modalRoot.isIsolated ? "Its own logins, for example a second account" : "Shares logins with your other web apps"
+                choices: [{ label: "Shared", value: false }, { label: "Isolated", value: true }]
+                current: modalRoot.isIsolated
+                onChosen: v => modalRoot.isIsolated = v
             }
 
             // Error Strip
@@ -240,11 +248,18 @@ Item {
                 width: parent.width
             }
 
-            // Action Buttons Footer
-            DialogButtons {
-                id: buttonRow
-                page: modalRoot // qmllint disable incompatible-type
-                width: parent.width
+            Row {
+                anchors.right: parent.right
+                spacing: 8
+                SettingsButton { theme: modalRoot.themeData; height: 32; text: "Cancel"; onClicked: modalRoot.close() }
+                SettingsButton {
+                    theme: modalRoot.themeData
+                    height: 32
+                    kind: "primary"
+                    enabled: !modalRoot.isExecuting && modalRoot.appName.trim() !== "" && modalRoot.appUrl.trim() !== ""
+                    text: modalRoot.isExecuting ? "Adding..." : "Add app"
+                    onClicked: modalRoot.submit()
+                }
             }
         }
     }

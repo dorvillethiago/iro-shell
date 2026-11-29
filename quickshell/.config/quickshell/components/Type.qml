@@ -11,4 +11,5 @@ Singleton {
     readonly property int body: 12       // options, names, buttons, inputs
     readonly property int caption: 11    // descriptions and hints, muted
     readonly property int badge: 10      // pills, bold
+    readonly property int icon: 15       // standalone icons
 }

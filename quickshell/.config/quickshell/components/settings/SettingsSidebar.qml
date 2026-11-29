@@ -39,16 +39,16 @@ Rectangle {
 
             Text {
                 text: sidebarPane.page.dialogIcon
-                font.family: sidebarPane.page.fontFamily
-                font.pixelSize: 17
+                font.family: Type.family
+                font.pixelSize: Type.icon
                 color: sidebarPane.page.themeData.accent ?? Defaults.accent
                 anchors.verticalCenter: parent.verticalCenter
             }
 
             Text {
                 text: sidebarPane.page.dialogTitle
-                font.family: sidebarPane.page.fontFamily
-                font.pixelSize: 14
+                font.family: Type.family
+                font.pixelSize: Type.heading
                 font.bold: true
                 color: sidebarPane.page.themeData.foreground ?? Defaults.foreground
                 anchors.verticalCenter: parent.verticalCenter
@@ -118,8 +118,8 @@ Rectangle {
                         // Tab Icon
                         Text {
                             text: tabItem.modelData.icon ?? "\uf013"
-                            font.family: sidebarPane.page.fontFamily
-                            font.pixelSize: 15
+                            font.family: Type.family
+                            font.pixelSize: Type.icon
                             color: tabItem.isActive ? (sidebarPane.page.themeData.accent ?? Defaults.accent) : (tabMouse.containsMouse ? (sidebarPane.page.themeData.foreground ?? Defaults.foreground) : (sidebarPane.page.themeData.foreground_muted ?? Defaults.foregroundMuted))
                             anchors.verticalCenter: parent.verticalCenter
 
@@ -131,8 +131,8 @@ Rectangle {
                         // Tab Name
                         Text {
                             text: tabItem.modelData.name
-                            font.family: sidebarPane.page.fontFamily
-                            font.pixelSize: 13
+                            font.family: Type.family
+                            font.pixelSize: Type.heading
                             font.bold: tabItem.isActive
                             color: tabItem.isActive ? (sidebarPane.page.themeData.foreground ?? Defaults.foreground) : (tabMouse.containsMouse ? (sidebarPane.page.themeData.foreground ?? Defaults.foreground) : (sidebarPane.page.themeData.foreground_muted ?? Defaults.foregroundMuted))
                             anchors.verticalCenter: parent.verticalCenter

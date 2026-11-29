@@ -12,6 +12,7 @@ Rectangle {
     readonly property int themeRadius: theme.border_radius ?? 16
 
     height: 28
+    opacity: enabled ? 1.0 : 0.45
     width: text === "" ? height : row.implicitWidth + 20
     radius: themeRadius === 0 ? 0 : Math.min(8, Math.round(themeRadius * 0.5))
     readonly property color fg: theme.foreground ?? Defaults.foreground

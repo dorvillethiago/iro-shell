@@ -67,7 +67,7 @@
             }
         },
         "scroll markers never cover page content": function* () {
-            for (const [tab, type] of [["wallpaper", "WallpaperPage"], ["webapps", "WebAppsPage"], ["display", "DisplayPage"]]) {
+            for (const [tab, type] of [["appearance", "AppearancePage"], ["wallpaper", "WallpaperPage"], ["webapps", "WebAppsPage"], ["display", "DisplayPage"]]) {
                 settingsDialog.open(Quickshell.screens[0], tab);
                 yield 150;
                 const page = root.dialog(type);
@@ -80,6 +80,12 @@
                 t.ok(left - right(content) >= 8, tab + ": marker is " + (left - right(content)) + "px from the content");
                 t.ok(right(pill) <= right(page.parent.parent), tab + ": marker is clipped");
             }
+        },
+        "Appearance fits without scrolling": function* () {
+            settingsDialog.open(Quickshell.screens[0], "appearance");
+            yield 150;
+            const view = Array.from(root.dialog("AppearancePage").children).find(c => t.isType(c, "ScrollPill")).view;
+            t.ok(view.contentHeight <= view.height, view.contentHeight + " > " + view.height);
         },
         "a failed theme change shows the reason": function* () {
             settingsDialog.open(Quickshell.screens[0], "appearance");

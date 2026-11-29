@@ -41,7 +41,7 @@ esac""",
     "webapp": r"""log
 case "$1 $2" in
   "list "*) cat "$HOME/apps.json" ;;
-  "add fail") echo "webapp: 'fail' already exists" >&2; exit 1 ;;
+  "add fail") echo "webapp: 'fail' already exists (https://x.example.com); use --force to replace it" >&2; exit 1 ;;
   "add slow") sleep 0.6; echo "webapp-finished slow" >>"$HOME/calls.log" ;;
   "sync "*) sleep 0.6; echo "webapp-finished sync" >>"$HOME/calls.log" ;;
   "remove missing") echo "webapp: unknown web app 'missing'" >&2; exit 1 ;;
