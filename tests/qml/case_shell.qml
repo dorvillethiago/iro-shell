@@ -81,6 +81,18 @@
                 t.ok(right(pill) <= right(page.parent.parent), tab + ": marker is clipped");
             }
         },
+        "clicking outside the settings card closes it, inside doesn't": function* () {
+            settingsDialog.open(Quickshell.screens[0], "appearance");
+            yield 400;
+            const scrims = t.find(settingsDialog.contentItem, i => t.isType(i, "Scrim") && i.visible);
+            t.eq(scrims.map(s => s.dim), [0.4]);
+            t.eq([scrims[0].width, scrims[0].height], [settingsDialog.contentItem.width, settingsDialog.contentItem.height]);
+            t.input.mouseClick(scrims[0], scrims[0].width / 2, scrims[0].height / 2);
+            yield 400;
+            t.eq(settingsDialog.visible, true);
+            t.input.mouseClick(scrims[0], 4, 4);
+            yield () => !settingsDialog.visible;
+        },
         "Appearance fits without scrolling": function* () {
             settingsDialog.open(Quickshell.screens[0], "appearance");
             yield 150;

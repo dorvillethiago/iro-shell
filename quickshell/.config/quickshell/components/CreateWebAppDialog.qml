@@ -122,19 +122,11 @@ Item {
         }
     }
 
-    // Modal Scrim (darkens the view behind it)
-    Rectangle {
-        id: scrim
-        anchors.fill: parent
-        color: Qt.rgba(0, 0, 0, 0.65)
-
-        MouseArea {
-            anchors.fill: parent
-            cursorShape: Qt.ArrowCursor
-            onClicked: {
-                if (!modalRoot.isExecuting) {
-                    modalRoot.close();
-                }
+    Scrim {
+        dim: 0.65
+        onClicked: {
+            if (!modalRoot.isExecuting) {
+                modalRoot.close();
             }
         }
     }

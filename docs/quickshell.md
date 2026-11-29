@@ -244,6 +244,7 @@ quickshell/.config/quickshell/
 │   ├── NotificationPopover.qml # Notification Center popover panel
 │   ├── NotificationToasts.qml  # Floating heads-up toast notifications overlay
 │   ├── Notifications.qml   # Singleton: D-Bus NotificationServer daemon & state
+│   ├── Scrim.qml           # Dims what's behind a modal surface and catches clicks outside it
 │   ├── Motion.qml          # Singleton: centralized motion tokens & animation physics
 │   └── Defaults.qml        # Singleton: every hard-coded color, defined once (see 6.0)
 └── scripts/

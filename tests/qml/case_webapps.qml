@@ -86,6 +86,21 @@ ShellRoot {
             t.eq(dlg.isIsolated, false);
             dlg.close();
         },
+        "clicking outside the dialog closes it, but not during an add": function* () {
+            dlg.open();
+            yield 300;
+            const scrim = t.find(dlg, i => t.isType(i, "Scrim"))[0];
+            t.eq([scrim.dim, scrim.width, scrim.height], [0.65, dlg.width, dlg.height]);
+            dlg.isExecuting = true;
+            t.input.mouseClick(scrim, 4, 4);
+            t.eq(dlg.isOpen, true);
+            dlg.isExecuting = false;
+            t.input.mouseClick(scrim, scrim.width / 2, scrim.height / 2);
+            t.eq(dlg.isOpen, true);
+            t.input.mouseClick(scrim, 4, 4);
+            t.eq(dlg.isOpen, false);
+            yield () => !dlg.visible;
+        },
         "opening an app doesn't kill a running sync": function* () {
             yield () => !page.isExecuting;
             page.syncAll();

@@ -51,6 +51,11 @@ PanelWindow {
         property bool isOpen: false
     }
 
+    // niri blurs everything behind the dimmed backdrop
+    BackgroundEffect.blurRegion: Region {
+        item: backdrop
+    }
+
     // Modal Entrance & Exit Animations (Fade in from Down)
     ParallelAnimation {
         id: openAnim
@@ -224,17 +229,11 @@ PanelWindow {
     }
 
     // Dimmed Backdrop
-    Rectangle {
+    Scrim {
         id: backdrop
-        anchors.fill: parent
-        color: Qt.rgba(0, 0, 0, 0.55)
+        dim: 0.4
         opacity: 0.0
-
-        MouseArea {
-            anchors.fill: parent
-            cursorShape: Qt.ArrowCursor
-            onClicked: dialogRoot.close()
-        }
+        onClicked: dialogRoot.close()
     }
 
     // Central Two-Pane Card
