@@ -50,8 +50,8 @@ Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     text: "INPUT DEVICE"
                     font.family: Type.sans
-                    font.pixelSize: 10
-                    font.bold: true
+                    font.pixelSize: Type.badge
+                    font.weight: Type.strong
                     color: inPanel.page.mutedColor
                 }
             }
@@ -110,8 +110,8 @@ Rectangle {
                 text: inPanel.page.source?.description || "Microphone"
                 textFormat: Text.PlainText
                 font.family: Type.sans
-                font.pixelSize: 11
-                font.bold: true
+                font.pixelSize: Type.caption
+                font.weight: Type.strong
                 color: inPanel.page.fgColor
                 elide: Text.ElideRight
             }
@@ -173,7 +173,7 @@ Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     text: Math.round(inPanel.page.sourceVolume * 100) + "%"
                     font.family: Type.mono
-                    font.pixelSize: 10
+                    font.pixelSize: Type.badge
                     font.bold: true
                     color: inPanel.page.sourceMuted ? inPanel.page.mutedColor :
                            (inPanel.page.sourceVolume > 0.85 ? Defaults.accentText : inPanel.page.fgColor)

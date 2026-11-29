@@ -135,8 +135,8 @@ Rectangle {
                     anchors.centerIn: parent
                     text: (appEntry?.name && appEntry.name.length > 0) ? appEntry.name.charAt(0).toUpperCase() : "?"
                     font.family: Type.sans
-                    font.pixelSize: 13
-                    font.weight: Font.Bold
+                    font.pixelSize: Type.heading
+                    font.weight: Type.strong
                     color: delegateRoot.accentColor
                 }
             }
@@ -156,8 +156,8 @@ Rectangle {
                 width: parent.width
                 text: appEntry?.name ?? ""
                 font.family: Type.sans
-                font.pixelSize: 13
-                font.weight: delegateRoot.isSelected ? Font.Bold : Font.DemiBold
+                font.pixelSize: Type.heading
+                font.weight: delegateRoot.isSelected ? Type.strong : Font.Medium
                 color: delegateRoot.isSelected ? delegateRoot.fgColor : Qt.rgba(delegateRoot.fgColor.r, delegateRoot.fgColor.g, delegateRoot.fgColor.b, 0.90)
                 elide: Text.ElideRight
 
@@ -177,7 +177,7 @@ Rectangle {
                     return appEntry.id ?? "";
                 }
                 font.family: Type.sans
-                font.pixelSize: 11
+                font.pixelSize: Type.caption
                 color: delegateRoot.mutedColor
                 elide: Text.ElideRight
                 visible: text.length > 0
@@ -210,7 +210,7 @@ Rectangle {
                 Text {
                     text: "↵"
                     font.family: Type.mono
-                    font.pixelSize: 11
+                    font.pixelSize: Type.caption
                     font.weight: Font.Bold
                     color: delegateRoot.accentColor
                 }
@@ -218,7 +218,7 @@ Rectangle {
                 Text {
                     text: "Open"
                     font.family: Type.sans
-                    font.pixelSize: 10
+                    font.pixelSize: Type.badge
                     font.weight: Font.Medium
                     color: delegateRoot.accentColor
                 }

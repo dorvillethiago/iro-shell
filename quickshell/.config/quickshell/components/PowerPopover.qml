@@ -167,7 +167,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "Log Out"
                         font.family: Type.sans
-                        font.pixelSize: 13
+                        font.pixelSize: Type.heading
                         font.weight: Font.Medium
                         color: logoutMouse.containsMouse ? powerCard.fgColor : powerCard.mutedColor
 
@@ -232,7 +232,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "Restart"
                         font.family: Type.sans
-                        font.pixelSize: 13
+                        font.pixelSize: Type.heading
                         font.weight: Font.Medium
                         color: restartMouse.containsMouse ? powerCard.fgColor : powerCard.mutedColor
 
@@ -310,7 +310,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "Shut Down"
                         font.family: Type.sans
-                        font.pixelSize: 13
+                        font.pixelSize: Type.heading
                         font.weight: Font.Medium
                         color: shutdownMouse.containsMouse ? powerCard.urgentColor : powerCard.mutedColor
 

@@ -51,8 +51,8 @@ Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     text: "OUTPUT DEVICES"
                     font.family: Type.sans
-                    font.pixelSize: 10
-                    font.bold: true
+                    font.pixelSize: Type.badge
+                    font.weight: Type.strong
                     color: outPanel.page.mutedColor
                 }
             }
@@ -62,7 +62,7 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 text: outPanel.page.availableSinks.length.toString()
                 font.family: Type.mono
-                font.pixelSize: 10
+                font.pixelSize: Type.badge
                 font.bold: true
                 color: outPanel.page.mutedColor
             }
@@ -123,8 +123,8 @@ Rectangle {
                             text: sinkItem.modelData.description || sinkItem.modelData.name || "Output Device"
                             textFormat: Text.PlainText
                             font.family: Type.sans
-                            font.pixelSize: 11
-                            font.bold: sinkItem.isSelected
+                            font.pixelSize: Type.caption
+                            font.weight: sinkItem.isSelected ? Type.strong : Font.Normal
                             color: sinkItem.isSelected ? outPanel.page.fgColor : outPanel.page.mutedColor
                             elide: Text.ElideRight
 

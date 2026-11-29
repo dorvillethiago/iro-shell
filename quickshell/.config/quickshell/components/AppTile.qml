@@ -87,8 +87,9 @@ Item {
                 anchors.centerIn: parent
                 text: tile.name ? tile.name.charAt(0).toUpperCase() : "?"
                 color: tile.accentColor
-                font.pixelSize: 13
-                font.bold: true
+                font.family: Type.sans
+                font.pixelSize: Type.heading
+                font.weight: Type.strong
             }
         }
     }

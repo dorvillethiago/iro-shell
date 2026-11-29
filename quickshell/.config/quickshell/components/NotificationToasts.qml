@@ -251,8 +251,8 @@ PanelWindow {
                                     text: toastWrapper.modelData.notif.appName || "Notification"
                                     textFormat: Text.PlainText
                                     font.family: Type.sans
-                                    font.pixelSize: 10
-                                    font.bold: true
+                                    font.pixelSize: Type.badge
+                                    font.weight: Type.strong
                                     color: toastRoot.colAccent
                                     elide: Text.ElideRight
                                     anchors.verticalCenter: parent.verticalCenter
@@ -279,6 +279,7 @@ PanelWindow {
                                 Text {
                                     anchors.centerIn: parent
                                     text: "✕"
+                                    font.family: Type.glyphs
                                     font.pixelSize: 9
                                     font.bold: true
                                     color: closeMouse.containsMouse ? toastRoot.colUrgent : toastRoot.colMuted
@@ -300,8 +301,8 @@ PanelWindow {
                             text: toastWrapper.modelData.notif.summary || ""
                             textFormat: Text.PlainText
                             font.family: Type.sans
-                            font.pixelSize: 12
-                            font.bold: true
+                            font.pixelSize: Type.body
+                            font.weight: Type.strong
                             color: toastRoot.colFg
                             wrapMode: Text.Wrap
                             maximumLineCount: 2
@@ -315,7 +316,7 @@ PanelWindow {
                             textFormat: Text.StyledText
                             text: Notifications.safeMarkup(toastWrapper.modelData.notif.body)
                             font.family: Type.sans
-                            font.pixelSize: 11
+                            font.pixelSize: Type.caption
                             color: toastRoot.colMuted
                             wrapMode: Text.Wrap
                             maximumLineCount: 3
@@ -347,8 +348,8 @@ PanelWindow {
                                         text: parent.modelData.text
                                         textFormat: Text.PlainText
                                         font.family: Type.sans
-                                        font.pixelSize: 10
-                                        font.bold: true
+                                        font.pixelSize: Type.badge
+                                        font.weight: Type.strong
                                         color: actMouse.containsMouse ? Defaults.accentText : toastRoot.colFg
                                     }
 

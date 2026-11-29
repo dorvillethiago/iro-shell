@@ -166,7 +166,7 @@ Item {
                     anchors.centerIn: parent
                     text: "ESC"
                     font.family: Type.mono
-                    font.pixelSize: 10
+                    font.pixelSize: Type.badge
                     font.weight: Font.DemiBold
                     color: headerRoot.mutedColor
                 }

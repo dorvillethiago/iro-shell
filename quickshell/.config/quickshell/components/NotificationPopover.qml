@@ -140,8 +140,8 @@ Item {
                     Text {
                         text: "Notifications"
                         font.family: Type.sans
-                        font.pixelSize: 12
-                        font.bold: true
+                        font.pixelSize: Type.body
+                        font.weight: Type.strong
                         font.letterSpacing: 0.8
                         color: popoverCard.fgColor
                         anchors.verticalCenter: parent.verticalCenter
@@ -267,8 +267,8 @@ Item {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: "Not much going on ;)"
                         font.family: Type.sans
-                        font.pixelSize: 12
-                        font.bold: true
+                        font.pixelSize: Type.body
+                        font.weight: Type.strong
                         color: popoverCard.mutedColor
                     }
 
@@ -276,7 +276,7 @@ Item {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: Notifications.dnd ? "Do Not Disturb is turned ON" : "You're all caught up"
                         font.family: Type.sans
-                        font.pixelSize: 10
+                        font.pixelSize: Type.badge
                         color: popoverCard.mutedColor
                         opacity: 0.65
                     }
@@ -375,8 +375,8 @@ Item {
                                     text: notifCard.modelData.appName || "System"
                                     textFormat: Text.PlainText
                                     font.family: Type.sans
-                                    font.pixelSize: 10
-                                    font.bold: true
+                                    font.pixelSize: Type.badge
+                                    font.weight: Type.strong
                                     color: popoverCard.accentColor
                                     elide: Text.ElideRight
                                     anchors.verticalCenter: parent.verticalCenter
@@ -403,6 +403,7 @@ Item {
                                 Text {
                                     anchors.centerIn: parent
                                     text: "✕"
+                                    font.family: Type.glyphs
                                     font.pixelSize: 9
                                     font.bold: true
                                     color: dismissMouse.containsMouse ? popoverCard.urgentColor : popoverCard.mutedColor
@@ -424,8 +425,8 @@ Item {
                             text: notifCard.modelData.summary || ""
                             textFormat: Text.PlainText
                             font.family: Type.sans
-                            font.pixelSize: 12
-                            font.bold: true
+                            font.pixelSize: Type.body
+                            font.weight: Type.strong
                             color: popoverCard.fgColor
                             wrapMode: Text.Wrap
                             maximumLineCount: 2
@@ -439,7 +440,7 @@ Item {
                             textFormat: Text.StyledText
                             text: Notifications.safeMarkup(notifCard.modelData.body)
                             font.family: Type.sans
-                            font.pixelSize: 11
+                            font.pixelSize: Type.caption
                             color: popoverCard.mutedColor
                             wrapMode: Text.Wrap
                             maximumLineCount: 3
@@ -471,8 +472,8 @@ Item {
                                         text: parent.modelData.text
                                         textFormat: Text.PlainText
                                         font.family: Type.sans
-                                        font.pixelSize: 10
-                                        font.bold: true
+                                        font.pixelSize: Type.badge
+                                        font.weight: Type.strong
                                         color: actMouse.containsMouse ? Defaults.accentText : popoverCard.fgColor
                                     }
 

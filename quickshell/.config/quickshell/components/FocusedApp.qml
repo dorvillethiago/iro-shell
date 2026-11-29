@@ -194,7 +194,7 @@ Item {
                 textFormat: Text.PlainText
                 color: appRoot.fgColor
                 font.family: Type.sans
-                font.pixelSize: 12
+                font.pixelSize: Type.body
                 elide: Text.ElideRight
             }
         }

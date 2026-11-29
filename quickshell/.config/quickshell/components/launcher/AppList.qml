@@ -99,7 +99,7 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             text: "Try searching with a different name or category"
             font.family: Type.sans
-            font.pixelSize: 12
+            font.pixelSize: Type.body
             color: listRoot.mutedColor
         }
     }

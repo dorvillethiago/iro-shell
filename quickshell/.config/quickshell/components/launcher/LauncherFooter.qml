@@ -43,7 +43,7 @@ Item {
                 return footerRoot.count + (footerRoot.count === 1 ? " match" : " matches");
             }
             font.family: Type.sans
-            font.pixelSize: 11
+            font.pixelSize: Type.caption
             font.weight: Font.Medium
             color: footerRoot.mutedColor
         }
@@ -74,7 +74,7 @@ Item {
                     anchors.centerIn: parent
                     text: "↑↓"
                     font.family: Type.mono
-                    font.pixelSize: 10
+                    font.pixelSize: Type.badge
                     font.weight: Font.DemiBold
                     color: footerRoot.mutedColor
                 }
@@ -84,7 +84,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "Navigate"
                 font.family: Type.sans
-                font.pixelSize: 11
+                font.pixelSize: Type.caption
                 color: footerRoot.mutedColor
             }
         }
@@ -106,7 +106,7 @@ Item {
                     anchors.centerIn: parent
                     text: "↵"
                     font.family: Type.mono
-                    font.pixelSize: 11
+                    font.pixelSize: Type.caption
                     font.weight: Font.DemiBold
                     color: footerRoot.mutedColor
                 }
@@ -116,7 +116,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "Open"
                 font.family: Type.sans
-                font.pixelSize: 11
+                font.pixelSize: Type.caption
                 color: footerRoot.mutedColor
             }
         }
@@ -149,7 +149,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "Close"
                 font.family: Type.sans
-                font.pixelSize: 11
+                font.pixelSize: Type.caption
                 color: footerRoot.mutedColor
             }
         }

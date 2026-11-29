@@ -27,7 +27,7 @@ gstreamer1-plugins-good # audio visualizer: pulsesrc + spectrum elements
 
 # Fonts (Nerd Font itself is installed per-user, see lib/steps/40-fonts.sh)
 google-noto-sans-cjk-vf-fonts
-vercel-geist-vf-fonts   # words in Settings (the non-variable vercel-geist-fonts renders too heavy)
+vercel-geist-vf-fonts   # words in the shell (the non-variable vercel-geist-fonts renders too heavy)
 fontconfig
 
 # Tooling the installer and scripts rely on

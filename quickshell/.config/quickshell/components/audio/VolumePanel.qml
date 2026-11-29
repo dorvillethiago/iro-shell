@@ -49,8 +49,8 @@ Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     text: "Volume"
                     font.family: Type.sans
-                    font.pixelSize: 13
-                    font.bold: true
+                    font.pixelSize: Type.heading
+                    font.weight: Type.strong
                     color: volPanel.page.fgColor
                 }
             }
@@ -131,7 +131,7 @@ Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     text: Math.round(volPanel.page.sinkVolume * 100) + "%"
                     font.family: Type.mono
-                    font.pixelSize: 11
+                    font.pixelSize: Type.caption
                     font.bold: true
                     color: volPanel.page.sinkMuted ? volPanel.page.mutedColor :
                            (volPanel.page.sinkVolume > 0.85 ? Defaults.accentText : volPanel.page.fgColor)

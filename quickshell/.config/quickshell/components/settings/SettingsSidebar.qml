@@ -81,7 +81,7 @@ Rectangle {
                         // Tab Name
                         Text {
                             text: tabItem.modelData.name
-                            font.family: Type.settingsSans
+                            font.family: Type.sans
                             font.pixelSize: Type.heading
                             font.weight: tabItem.isActive ? Type.strong : Font.Normal
                             color: tabItem.isActive ? (sidebarPane.page.themeData.foreground ?? Defaults.foreground) : (tabMouse.containsMouse ? (sidebarPane.page.themeData.foreground ?? Defaults.foreground) : (sidebarPane.page.themeData.foreground_muted ?? Defaults.foregroundMuted))

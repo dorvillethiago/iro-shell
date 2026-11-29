@@ -318,7 +318,7 @@ Item {
                         text: popoverCard.monthNames[popoverCard.viewMonth] + " " + popoverCard.viewYear
                         font.family: Type.sans
                         font.pixelSize: 14
-                        font.weight: Font.Bold
+                        font.weight: Type.strong
                         color: popoverCard.fgColor
                     }
 
@@ -339,7 +339,7 @@ Item {
                             anchors.centerIn: parent
                             text: "W" + popoverCard.getWeekNumber(popoverCard.now)
                             font.family: Type.mono
-                            font.pixelSize: 10
+                            font.pixelSize: Type.badge
                             font.weight: Font.DemiBold
                             color: popoverCard.mutedColor
                         }
@@ -377,8 +377,8 @@ Item {
                             anchors.centerIn: parent
                             text: "Today"
                             font.family: Type.sans
-                            font.pixelSize: 10
-                            font.weight: Font.DemiBold
+                            font.pixelSize: Type.badge
+                            font.weight: Type.strong
                             color: popoverCard.accentColor
                         }
 
@@ -475,8 +475,8 @@ Item {
                             anchors.centerIn: parent
                             text: modelData
                             font.family: Type.sans
-                            font.pixelSize: 10
-                            font.weight: Font.DemiBold
+                            font.pixelSize: Type.badge
+                            font.weight: Type.strong
                             color: (index >= 5) ? Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.85) : popoverCard.mutedColor
                         }
                     }
@@ -525,7 +525,7 @@ Item {
                                 anchors.centerIn: parent
                                 text: modelData.day
                                 font.family: Type.mono
-                                font.pixelSize: 12
+                                font.pixelSize: Type.body
                                 font.weight: dayCell.isToday ? Font.Bold : (dayCell.isCurrent ? Font.Medium : Font.Normal)
                                 color: dayCell.isToday
                                     ? popoverCard.getContrastColor(popoverCard.accentColor)
