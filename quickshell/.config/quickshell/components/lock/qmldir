@@ -7,3 +7,7 @@ LockRail 1.0 LockRail.qml
 LockMedia 1.0 LockMedia.qml
 LockNotices 1.0 LockNotices.qml
 RailButton 1.0 RailButton.qml
+LockScene 1.0 LockScene.qml
+LockInput 1.0 LockInput.qml
+LockCover 1.0 LockCover.qml
+LockSteps 1.0 LockSteps.qml

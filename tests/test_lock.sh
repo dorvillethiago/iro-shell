@@ -111,7 +111,8 @@ test_swaylock_unlocking_ends_it() {
 }
 test_says_so_if_nothing_could_lock() {
     setup; qs_does 'exit 1'; echo 1 >"$HOME/swaylock.end"
-    "$LOCK"; assert_status $? 1
+    local start=$SECONDS; "$LOCK"; assert_status $? 1
+    [ $((SECONDS - start)) -le 12 ] || _fail "took $((SECONDS - start)) s to say so"
 }
 test_nothing_keeps_the_lock_after_the_holder_dies() {
     setup; qs_does "$LOCKED"; "$LOCK"
@@ -136,5 +137,19 @@ test_does_not_lock_without_pam_rules() {
     local out; out="$("$LOCK" 2>&1)"; assert_status $? 1
     assert_contains "$out" "install swaylock"
     assert_eq "$(runs qs)" 0; assert_eq "$(runs swaylock)" 0; free || _fail "held"
+}
+test_fades_unless_asked_not_to() {
+    setup; qs_does "echo \"instant=\${IRO_LOCK_INSTANT:-no}\" >>\"\$HOME/log\"; $LOCKED"
+    "$LOCK"; assert_contains "$(cat "$HOME/log")" "instant=no"
+    finish; setup; qs_does "echo \"instant=\${IRO_LOCK_INSTANT:-no}\" >>\"\$HOME/log\"; $LOCKED"
+    "$LOCK" --now; assert_status $? 0; assert_contains "$(cat "$HOME/log")" "instant=1"
+}
+test_locking_while_it_unlocks_locks_again() {
+    setup; qs_does 'rm -f "$HOME/end"; : >"$IRO_LOCK_READY"; while [ ! -e "$HOME/end" ]; do sleep 0.05; done; rm -f "$IRO_LOCK_READY"; sleep 1; exit 42'
+    "$LOCK"; : >"$HOME/end"
+    until_true [ ! -e "$XDG_RUNTIME_DIR/iro-lock.ready" ]   # unlocked, still fading out
+    held || _fail "too late to test"
+    "$LOCK" --now; assert_status $? 0
+    assert_eq "$(runs qs)" 2; held || _fail "not locked again"; assert_file "$XDG_RUNTIME_DIR/iro-lock.ready"
 }
 run_tests

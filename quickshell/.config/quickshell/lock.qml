@@ -13,12 +13,13 @@ import "components/lock"
 ShellRoot {
     id: root
     property var themeData: ({})
-    property bool unlocked: false
+    readonly property url wallpaper: themeData.wallpaper ? "file://" + themeData.wallpaper : ""
+    readonly property url blurred: "file://" + Quickshell.env("HOME") + "/.cache/theme/wallpaper_blur.jpg"
+    readonly property string marker: Quickshell.env("IRO_LOCK_READY") ?? ""
 
     Component.onCompleted: {
         Quickshell.watchFiles = false;   // no reload while locked
         UserSettings.load();
-        lock.locked = true;
     }
 
     FileView {
@@ -31,10 +32,7 @@ ShellRoot {
 
     LockAuth {
         id: auth
-        onSucceeded: {
-            root.unlocked = true;
-            leave.start();
-        }
+        onSucceeded: steps.leave()
     }
 
     LockInfo {
@@ -42,16 +40,24 @@ ShellRoot {
         watchCaps: auth.password !== "" || auth.message !== ""
     }
 
+    LockSteps {
+        id: steps
+        instant: Quickshell.env("IRO_LOCK_INSTANT") === "1"
+        coversReady: covers.instances.length > 0 && covers.instances.every(c => c.ready)
+        onEnded: Qt.exit(42)
+        onUnlocked: if (root.marker) Quickshell.execDetached(["rm", "-f", root.marker]);
+    }
+
     WlSessionLock {
         id: lock
+        locked: steps.locked
         // lock.sh waits for this before it reports that the screen is locked.
         onSecureStateChanged: {
-            const ready = Quickshell.env("IRO_LOCK_READY");
-            if (secure && ready) Quickshell.execDetached(["touch", ready]);
+            steps.secure = secure;
+            if (secure && root.marker) Quickshell.execDetached(["touch", root.marker]);
         }
 
         WlSessionLockSurface {
-            id: surface
             color: "#111111"
 
             LockScreen {
@@ -59,25 +65,29 @@ ShellRoot {
                 themeData: root.themeData
                 auth: auth
                 info: info
-                leaving: root.unlocked
-                wallpaper: root.themeData.wallpaper ? "file://" + root.themeData.wallpaper : ""
-                blurred: "file://" + Quickshell.env("HOME") + "/.cache/theme/wallpaper_blur.jpg"
+                leaving: steps.leaving
+                wallpaper: root.wallpaper
+                blurred: root.blurred
             }
         }
     }
 
-    // Lets the screen fade, unlocks, and gives the compositor time to hear about it.
-    Timer {
-        id: leave
-        interval: Math.max(1, Motion.durNormal)
-        onTriggered: {
-            lock.locked = false;
-            exit.start();
+    Variants {
+        id: covers
+        model: steps.wantsCovers ? Quickshell.screens : []
+        LockCover {
+            required property var modelData
+            screen: modelData
+            themeData: root.themeData
+            auth: auth
+            info: info
+            wallpaper: root.wallpaper
+            blurred: root.blurred
+            duration: steps.fade
+            locked: steps.secure
+            opaque: steps.covered
+            letThrough: steps.revealing
+            onDrew: steps.drawn()
         }
-    }
-    Timer {
-        id: exit
-        interval: 200
-        onTriggered: Qt.exit(42)
     }
 }

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Locks the screen and returns once it is locked (so it can run before the computer sleeps).
+# The desktop fades out first; `lock.sh --now` locks at once.
 # The lock screen is QuickShell's (lock.qml). If it doesn't come up, or ends in any way other
 # than a correct password, swaylock takes over: the compositor stays locked in between.
 set -u
@@ -50,10 +51,19 @@ if [ "${1:-}" = --hold ]; then
     exit
 fi
 
-exec 9>"$state.flock"
-if flock -n 9; then
-    rm -f "$state.ready" "$state.pid"
-    setsid "$0" --hold >/dev/null 2>&1 </dev/null &      # keeps 9, so it is the one that holds the lock
-fi
-exec 9>&-
-wait_for 100 is_ready    # also when it was locked already
+[ "${1:-}" = --now ] && export IRO_LOCK_INSTANT=1
+
+# Locked, or nothing is holding it any more: it was unlocked while this waited, or it failed.
+settled() { is_ready || flock -n "$state.flock" true; }
+
+for _ in 1 2; do
+    exec 9>"$state.flock"
+    if flock -n 9; then
+        rm -f "$state.ready" "$state.pid"
+        setsid "$0" --hold >/dev/null 2>&1 </dev/null &      # keeps 9, so it is the one that holds the lock
+    fi
+    exec 9>&-
+    wait_for 100 settled
+    is_ready && exit 0      # also when it was locked already
+done
+exit 1

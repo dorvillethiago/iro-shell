@@ -16,7 +16,7 @@ Singleton {
 
     // Returns once the screen is locked, and -w waits for it, so the computer doesn't sleep
     // before that. The lock outlives swayidle and the shell.
-    readonly property string lockCommand: "$HOME/dotfiles/quickshell/.config/quickshell/scripts/lock.sh"
+    readonly property string lockCommand: "$HOME/dotfiles/quickshell/.config/quickshell/scripts/lock.sh --now"
 
     function begin(): void {
         UserSettings.load();

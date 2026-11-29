@@ -21,23 +21,47 @@ ShellRoot {
                 property bool capsLock: false
             }
             LockInfo { id: real }
+            Item { id: aside }
             LockScreen { id: screen; info: fake; width: 700; height: 700; themeData: ({ accent: "#00ffd0", urgent: "#ff0055" }); auth: auth }
             LockScreen { id: second; info: fake; x: 700; width: 700; height: 700; themeData: ({}); auth: auth }
             Harness { id: t; cases: root.cases }
         }
     }
+    readonly property LockAuth shared: auth
     property int successes: 0
     property int failed: 0
-    function field(s): var { return t.inputs(s)[0] ?? t.find(s, i => t.isType(i, "QQuickTextInput"))[0]; }
+    function field(s): var { return t.find(s, i => i.sends !== undefined)[0]; }
     function focus(): void { root.field(screen).forceActiveFocus(); }
     function type(text): void { for (const ch of text) t.input.keyClick(ch); }
     function dots(s): int { return t.find(s, i => t.isType(i, "QQuickRectangle") && i.width === 8 && i.height === 8).length; }
-    function texts(s): var { return t.find(s, i => i.text !== undefined && !t.isType(i, "QQuickTextInput")).map(i => i.text); }
+    function texts(s): var { return t.find(s, i => i.text !== undefined && i.sends === undefined).map(i => i.text); }
     function attempt(password): void {
         root.focus();
         auth.password = "";
         root.type(password);
         t.input.keyClick(Qt.Key_Return);
+    }
+    Component {
+        id: stepsMaker
+        LockSteps {
+            property var log: []
+            property double t0: Date.now()
+            onCoveredChanged: log.push((covered ? "cover" : "uncover"))
+            onLockedChanged: { log.push(locked ? "lock" : "unlock"); if (locked) lockedAfter = Date.now() - t0; }
+            onRevealingChanged: log.push("reveal")
+            onUnlocked: log.push("unlocked")
+            onEnded: log.push("end")
+            property int lockedAfter: -1
+        }
+    }
+    function steps(properties): var { return stepsMaker.createObject(root, properties ?? {}); }
+    Component {
+        id: earlyMaker
+        Item { LockInput { auth: root.shared; sends: false } }
+    }
+    Component {
+        id: sceneMaker
+        LockScene { width: 300; height: 200; themeData: ({}); info: fake }
     }
     component Player: QtObject {
         property string trackTitle: "Song <img src='" + Quickshell.env("HTTP") + "/title.png'>"
@@ -389,6 +413,136 @@ ShellRoot {
             const stopped = p("stopped", false, 0), paused = p("paused", false, 2), playing = p("playing", true, 1);
             const name = list => real.choose(list)?.name ?? null;
             t.eq([name([]), name([stopped]), name([stopped, paused]), name([paused, playing])], [null, null, "paused", "playing"]);
+        },
+        "covers, then locks; unlocks, then uncovers": function () {
+            const s = root.steps({ coversReady: true });
+            t.wait(() => s.locked);
+            t.eq(s.log, ["cover", "lock"]);
+            s.leave();
+            t.eq([s.locked, s.leaving, s.revealing], [true, true, false], "still locked while it leaves");
+            t.wait(() => s.log.includes("end"));
+            t.eq(s.log, ["cover", "lock", "reveal", "unlock", "unlocked", "uncover", "end"]);
+        },
+        "with animations on, it locks only once it is covered, and in time": function () {
+            for (const speed of [0.6, 1, 1.4, 50]) {
+                Motion.setSpeed(speed);
+                const s = root.steps({ coversReady: true });
+                t.eq(s.covered, true);
+                t.wait(() => s.locked);
+                t.ok(s.fade <= 750 && s.lockedAfter >= s.fade && s.lockedAfter < 1150, speed + ": " + s.lockedAfter);
+                s.destroy();
+            }
+            Motion.setSpeed(0);
+        },
+        "instantly means without fading first": function () {
+            Motion.setSpeed(1);
+            const s = root.steps({ instant: true });
+            t.eq([s.locked, s.lockedAfter < 50, s.wantsCovers], [true, true, false]);
+            s.secure = true;
+            t.eq(s.wantsCovers, true, "only once it is locked");
+            t.eq(root.steps({}).wantsCovers, true);
+            Motion.setSpeed(0);
+        },
+        "covers that never get ready don't keep it from locking": function () {
+            Motion.setSpeed(0.6);
+            const s = root.steps({});
+            t.eq(s.covered, false);
+            t.wait(() => s.locked);
+            t.ok(s.lockedAfter >= 240 && s.lockedAfter < 950, "after " + s.lockedAfter);
+            Motion.setSpeed(0);
+        },
+        "it fades in as soon as the pictures are there": function () {
+            Motion.setSpeed(0.6);
+            const s = root.steps({});
+            t.wait(60);
+            t.eq(s.covered, false);
+            s.coversReady = true;
+            t.eq(s.covered, true);
+            t.wait(() => s.locked);
+            Motion.setSpeed(0);
+        },
+        "there is a limit, even if nothing else happens": function () {
+            const s = root.steps({});
+            t.eq(s.longest, 1200);
+            for (const r of Array.from(s.children ?? s.data ?? [])) if (r.interval === 250) r.stop();
+            t.wait(() => s.locked);
+            t.ok(s.lockedAfter < 1400, "after " + s.lockedAfter);
+        },
+        "it fades out once a cover draws again, and not before": function () {
+            Motion.setSpeed(0.6);
+            const s = root.steps({ instant: true });
+            s.drawn();
+            t.eq([s.locked, s.covered], [true, true], "a frame while locked means nothing");
+            s.leave();
+            s.drawn();
+            t.eq([s.locked, s.covered], [true, true], "nor before it unlocks");
+            t.wait(() => s.revealing);
+            t.wait(100);
+            t.eq([s.covered, s.log.includes("end")], [true, false], "waits for the cover");
+            s.drawn();
+            t.eq(s.covered, false);
+            s.drawn();
+            t.wait(() => s.log.includes("end"));
+            t.eq(s.log.filter(x => x === "uncover" || x === "end"), ["uncover", "end"]);
+            Motion.setSpeed(0);
+        },
+        "if no cover ever draws, it ends all the same": function () {
+            const s = root.steps({ instant: true });
+            s.leave();
+            t.wait(() => s.log.includes("end"));
+            t.eq(s.log.filter(x => x === "uncover" || x === "end"), ["uncover", "end"]);
+        },
+        "leaving needs a locked screen, and happens once": function () {
+            const s = root.steps({});
+            s.leave();
+            t.eq([s.leaving, s.log], [false, []]);
+            t.wait(() => s.locked);
+            s.leave();
+            s.leave();
+            t.wait(() => s.log.includes("end"));
+            t.wait(400);
+            t.eq(s.log.filter(x => x === "unlocked" || x === "end"), ["unlocked", "end"]);
+        },
+        "what is typed while it fades in is kept, and checked only once locked": function () {
+            auth.forget();
+            const stage2 = earlyMaker.createObject(aside), early = stage2.children[0];
+            screen.enabled = second.enabled = false;    // several in one window would fight for the focus
+            t.wait(50);
+            early.forceActiveFocus();
+            const n = auth.pam.started;
+            root.type("abc");
+            t.input.keyClick(Qt.Key_Return);
+            t.eq([auth.password, auth.pam.started, auth.checking], ["abc", n, false]);
+            stage2.destroy();
+            t.wait(50);
+            screen.enabled = second.enabled = true;
+            root.focus();
+            t.eq(field(screen).text, "abc");
+            t.input.keyClick(Qt.Key_Return);
+            t.eq(auth.pam.started, n + 1);
+            auth.pam.completed(LockAuth.Failed);
+            auth.forget();
+        },
+        "a lock's picture looks like the cover's from the start": function () {
+            t.run("sh", "-c", "printf 'P3 1 1 1 1 0 0' >$HOME/same.ppm");
+            t.wait(200);
+            Motion.setSpeed(1.4);
+            const url = "file://" + t.home + "/same.ppm", make = () => sceneMaker.createObject(stage, { wallpaper: url });
+            const image = s => t.find(s, i => t.isType(i, "QQuickImage") && i.source == url)[0] ?? Array.from(s.children).find(i => t.isType(i, "QQuickImage") && i.source == url);
+            const cover = make();
+            t.wait(() => cover.ready && cover.settled);
+            t.eq(image(cover).opacity, 1);
+            const lock = make();
+            t.wait(() => lock.ready);
+            t.eq(image(lock).opacity, 1, "no fading in");
+            t.wait(60);
+            lock.asking = true;
+            t.wait(120);
+            const now = image(lock).opacity;
+            t.ok(now > 0 && now < 1, "later changes do fade: " + now);
+            cover.destroy();
+            lock.destroy();
+            Motion.setSpeed(0);
         },
         "leaving fades everything out": function () {
             screen.leaving = true;

@@ -63,53 +63,20 @@ Item {
         onTypedChanged: if (running) restart()
     }
 
-    FontLoader {
-        id: cjkFont
-        source: "file:///usr/share/fonts/google-noto-sans-cjk-vf-fonts/NotoSansCJK-VF.ttc"
-    }
-
-    Rectangle {
+    LockScene {
         anchors.fill: parent
-        color: screen.themeData.surface ?? Defaults.surface
-    }
-    Image {
-        anchors.fill: parent
-        source: screen.blurred
-        fillMode: Image.PreserveAspectCrop
-        asynchronous: true
-    }
-    Image {
-        id: sharp
-        anchors.fill: parent
-        source: screen.wallpaper
-        // Large pictures are read at the size they are shown.
-        sourceSize.width: screen.width
-        sourceSize.height: screen.height
-        fillMode: Image.PreserveAspectCrop
-        asynchronous: true
-        opacity: status === Image.Ready && !screen.asking ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Motion.durSlow; easing.type: Motion.easeInOut } }
+        themeData: screen.themeData
+        info: screen.info
+        wallpaper: screen.wallpaper
+        blurred: screen.blurred
+        today: screen.today
+        asking: screen.asking
+        leaving: screen.leaving
     }
     MouseArea {
         anchors.fill: parent
         cursorShape: Qt.ArrowCursor
         onPressed: input.forceActiveFocus()
-    }
-    // Keeps the corners readable on any picture
-    Rectangle {
-        anchors.fill: parent
-        color: Qt.rgba(0, 0, 0, screen.asking ? 0.32 : 0.10)
-        Behavior on color { ColorAnimation { duration: Motion.durSlow } }
-    }
-    Rectangle {
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        height: parent.height * 0.65
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0) }
-            GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.72) }
-        }
     }
 
     Column {
@@ -209,40 +176,8 @@ Item {
         }
     }
 
-    // The desktop's frame
-    ChassisCutout {
-        cutoutX: screen.side + screen.pad
-        cutoutY: screen.pad
-        cutoutW: screen.width - screen.side - 2 * screen.pad
-        cutoutH: screen.height - 2 * screen.pad
-        cornerR: screen.themeData.container_radius ?? 16
-        chassisBg: screen.themeData.background ?? Defaults.background
-    }
-    LockRail {
-        width: screen.side + screen.pad
-        height: parent.height
-        themeData: screen.themeData
-        info: screen.info
-        today: screen.today
-        kanjiFont: cjkFont.name
-        leaving: screen.leaving
-    }
-
-    // Never shown, so the password can't be selected or read from the screen.
-    TextInput {
+    LockInput {
         id: input
-        width: 1
-        height: 1
-        opacity: 0
-        font.family: Type.sans
-        echoMode: TextInput.NoEcho
-        maximumLength: 512
-        inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
-        text: screen.auth.password
-        readOnly: screen.auth.checking
-        onTextEdited: screen.auth.password = text
-        onAccepted: screen.auth.submit()
-        Keys.onEscapePressed: if (!screen.auth.checking) screen.auth.forget()
-        onActiveFocusChanged: if (!activeFocus) forceActiveFocus()
+        auth: screen.auth
     }
 }
