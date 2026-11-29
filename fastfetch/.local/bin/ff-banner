@@ -1,32 +1,16 @@
 #!/usr/bin/env python3
 """
-ff-banner: Dynamically generates a 2-line micro-block ASCII banner from $USER.
-Used by fastfetch's 'command' module.
-Pass --line 1 or --line 2 to get the top or bottom row.
+ff-banner: prints one row of the two-row "IRO SHELL" block banner.
+Used by fastfetch's 'command' module. Pass --line 1 or --line 2 for the top or bottom row.
 """
-import os
 import sys
 
-MICRO = {
-    'A': ('▄▀█', '█▀█'), 'B': ('█▀▄', '█▄▀'), 'C': ('█▀▀', '█▄▄'),
-    'D': ('█▀▄', '█▄▀'), 'E': ('█▀▀', '██▄'), 'F': ('█▀▀', '█▀ '),
-    'G': ('█▀▀', '█▄█'), 'H': ('█ █', '█▀█'), 'I': ('█', '█'),
-    'J': ('  █', '█▄█'), 'K': ('█▄▀', '█ █'), 'L': ('█  ', '█▄▄'),
-    'M': ('█▀▄▀█', '█ ▀ █'), 'N': ('█▄ █', '█ ▀█'), 'O': ('█▀█', '█▄█'),
-    'P': ('█▀█', '█▀▀'), 'Q': ('█▀█', '▀▀█'), 'R': ('█▀█', '█▀▄'),
-    'S': ('█▀', '▄█'), 'T': ('▀█▀', ' █ '), 'U': ('█ █', '█▄█'),
-    'V': ('█ █', '▀▄▀'), 'W': ('█   █', '▀▄▀▄▀'), 'X': ('▀▄▀', '█ █'),
-    'Y': ('█▄█', ' █ '), 'Z': ('▀▀█', '█▄▄'), ' ': ('  ', '  ')
-}
+BANNER = (
+    "█ █▀█ █▀█    █▀ █ █ █▀▀ █   █  ",
+    "█ █▀▄ █▄█    ▄█ █▀█ ██▄ █▄▄ █▄▄",
+)
+CARD_WIDTH = 46  # of the fastfetch card below it
 
-username = os.environ.get('USER', 'user').upper()
-row = int(sys.argv[sys.argv.index('--line') + 1]) if '--line' in sys.argv else 1
-idx = row - 1
-
-parts = [MICRO.get(c, (c, c))[idx] for c in username]
-banner_str = ' '.join(parts)
-
-# Fastfetch card width is 46 columns.
-# Format: centered over 46 columns.
-left_pad = max(0, (46 - len(banner_str)) // 2)
-print(' ' * left_pad + banner_str)
+row = int(sys.argv[sys.argv.index("--line") + 1]) if "--line" in sys.argv else 1
+text = BANNER[row - 1]
+print(" " * ((CARD_WIDTH - len(text)) // 2) + text)
