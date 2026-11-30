@@ -93,6 +93,7 @@ qs list
 # Link all modules to home directory
 cd ~/dotfiles
 stow --target="$HOME" alacritty fastfetch gtk niri quickshell zsh iros
+stow --no-folding --target="$HOME" apps        # default apps
 stow --no-folding --target="$HOME" webapps   # see docs/webapps.md
 ```
 

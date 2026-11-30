@@ -11,6 +11,7 @@ swaylock                # takes over if the lock screen fails, and its PAM file
 swayidle                # locks the screen and turns it off when idle
 wlsunset                # night light
 nautilus
+loupe                   # image viewer
 
 # Shell
 zsh
