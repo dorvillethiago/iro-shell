@@ -22,6 +22,7 @@ flowchart TD
     subgraph GeneratedTier ["Generated Runtime Configs (~/.cache/theme/)"]
         Alacritty["alacritty.toml"]
         Niri["niri.kdl"]
+        Gtk["gtk-4.css"]
         Starship["starship.toml"]
         QuickShell["theme.json"]
         Fastfetch["fastfetch.jsonc"]
@@ -93,6 +94,7 @@ Each application hooks into `~/.cache/theme/` through its native extension or in
 | **QuickShell** | `quickshell/.config/quickshell/shell.qml` | `FileView { path: ".../theme.json"; onFileChanged: Quickshell.reload() }` | Reactive hot reload on file touch |
 | **Niri** | `niri/.config/niri/config.kdl` | `include "~/.cache/theme/niri.kdl"` | Automatic Niri config reload |
 | **Alacritty** | `alacritty/.config/alacritty/alacritty.toml` | `import = ["~/.cache/theme/alacritty.toml"]` | Inotify touch & IPC (`alacritty msg config -r`) |
+| **Files and other GTK 4 apps** | `gtk/.config/gtk-4.0/gtk.css` | `@import` of `~/.cache/theme/gtk-4.css`; only the Files window is see-through | When the app is opened again |
 | **Starship** | `zsh/.zshrc` | `export STARSHIP_CONFIG="$HOME/.cache/theme/starship.toml"` | Next shell prompt / new terminal |
 | **Fastfetch** | `~/.local/bin/fastfetch` | Wrapper script forces `-c ~/.cache/theme/fastfetch.jsonc` | Real-time ANSI palette re-indexing (instant GPU morphing) |
 

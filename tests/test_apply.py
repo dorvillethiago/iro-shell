@@ -212,6 +212,17 @@ i=0; while [ $i -lt 2304 ]; do printf "$px"; i=$((i+1)); done"""
         self.assertNotEqual((self.cache / "theme.json").stat().st_ino, before)
         self.assertEqual(list(self.cache.glob(".*.tmp")), [])
 
+    def test_gtk_colors_follow_the_theme_and_only_files_is_see_through(self):
+        self.apply("--base", "oled", "--accent", "#123456")
+        css = (self.cache / "gtk-4.css").read_text()
+        blocks = {b.split("{")[0].split("*/")[-1].strip(): b.split("{")[1] for b in css.split("}") if "{" in b}
+        root = blocks.pop(":root")
+        for line in ("--window-bg-color: #000000;", "--sidebar-bg-color: #0a0a0a;", "--accent-bg-color: #123456;",
+                     "--accent-fg-color: #ffffff;"):
+            self.assertIn(line, root)
+        self.assertEqual([name for name, body in blocks.items() if "alpha(" in body], ["window.view"])
+        self.assertIn('import url("../../.cache/theme/gtk-4.css")', (REPO / "gtk/.config/gtk-4.0/gtk.css").read_text())
+
 
 if __name__ == "__main__":
     unittest.main()
