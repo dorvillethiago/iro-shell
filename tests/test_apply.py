@@ -2,6 +2,7 @@
 import json
 import os
 import pathlib
+import re
 import subprocess
 import tempfile
 import time
@@ -29,6 +30,13 @@ i=0; while [ $i -lt 2304 ]; do printf "$px"; i=$((i+1)); done"""
             f.chmod(0o755)
         self.env = {"HOME": str(self.home), "PATH": f"{stubs}:/usr/bin:/bin", "PYTHONDONTWRITEBYTECODE": "1"}
         self.cache = self.home / ".cache/theme"
+        self.icons = self.home / ".local/share/icons/Adwaita/scalable"
+        self.env["IRO_ICON_SOURCE"] = str(self.home / "system")
+        for name, svg in {"places/folder": "#438DE6 #62a0ea #a4caee #123456", "places/folder-music": "#438de6 #438de6",
+                          "places/user-trash": "#438de6", "mimetypes/inode-directory": "#438de6"}.items():
+            f = self.home / f"system/scalable/{name}.svg"
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_text(svg)
         self.state = self.cache / "state.json"
 
     def apply(self, *args, ok=True):
@@ -222,6 +230,67 @@ i=0; while [ $i -lt 2304 ]; do printf "$px"; i=$((i+1)); done"""
             self.assertIn(line, root)
         self.assertEqual([name for name, body in blocks.items() if "alpha(" in body], ["window.view"])
         self.assertIn('import url("../../.cache/theme/gtk-4.css")', (REPO / "gtk/.config/gtk-4.0/gtk.css").read_text())
+
+    def test_folder_icons_follow_the_accent_and_leave_the_rest_alone(self):
+        self.apply()
+        self.assertEqual(self.saved()["folder_icons"], "muted")
+        self.assertTrue(self.icons.exists())
+        self.apply("--folder-icons", "original")
+        self.assertFalse(self.icons.exists())
+        self.apply("--folder-icons", "neutral", "--accent", "#ff0000")
+        self.assertEqual(sorted(p.name for p in self.icons.rglob("*.svg")),
+                         ["folder-music.svg", "folder.svg", "inode-directory.svg"])
+        self.assertTrue((self.icons / "places/folder-music.svg").read_text().endswith(" #ff0000"))
+        self.apply("--accent", "#00ff00")
+        self.assertTrue((self.icons / "places/folder-music.svg").read_text().endswith(" #00ff00"))
+        folder = (self.icons / "places/folder.svg").read_text()
+        self.assertIn("#123456", folder)
+        self.assertNotRegex(folder, "(?i)#438de6|#62a0ea|#a4caee")
+        self.assertEqual(json.loads((self.cache / "theme.json").read_text())["folder_icons"], "neutral")
+        self.apply("--folder-icons", "original")
+        self.assertFalse(self.icons.parent.exists())
+
+    def test_the_settings_page_previews_the_real_folder_colors(self):
+        # case_appearance.qml expects the same colors of the previews
+        seen = []
+        for base, style, accent in (
+                ("minimal", "neutral", "#f39f4d"), ("minimal", "muted", "#f39f4d"), ("minimal", "accent", "#f39f4d"),
+                ("grayish", "neutral", "#90d5ff"), ("grayish", "muted", "#90d5ff"), ("grayish", "accent", "#90d5ff")):
+            self.apply("--base", base, "--folder-icons", style, "--accent", accent)
+            seen.append(re.findall("#[0-9a-f]{6}", (self.icons / "places/folder.svg").read_text())[:3:2])
+        self.assertEqual(seen, [
+            ["#444444", "#5b5b5b"], ["#675646", "#796958"], ["#bb7c3e", "#f6ba7f"],
+            [seen[3][0], "#65676b"], [seen[4][0], "#6d7d88"], [seen[5][0], "#afe1ff"]])
+        page = (REPO / "quickshell/.config/quickshell/components/AppearancePage.qml").read_text()
+        for name, base in json.loads((REPO / "theme/colors.json").read_text())["bases"].items():
+            self.assertIn(f'value: "{name}", fill: "{base["background"]}", gray: "{base["surface_variant"]}", light: "{base["foreground"]}"', page)
+
+    def test_running_apps_are_told_when_the_folder_icons_change(self):
+        self.apply("--folder-icons", "neutral", "--accent", "#ff0000")
+        folders = (self.icons.parent, self.icons.parent.parent)
+        for accent, told in (("#00ff00", True), ("#00ff00", False)):
+            for f in folders:
+                os.utime(f, (1, 1))
+            self.apply("--accent", accent)
+            self.assertEqual([f.stat().st_mtime > 1 for f in folders], [told, told])
+
+    def test_folder_icons_never_touch_the_users_own(self):
+        mine = self.icons / "places/folder.svg"
+        mine.parent.mkdir(parents=True)
+        mine.write_text("mine")
+        (self.icons / "places/folder-music.svg").symlink_to(self.home / "elsewhere.svg")
+        for style in ("accent", "original"):
+            self.apply("--folder-icons", style)
+            self.assertEqual(mine.read_text(), "mine")
+            self.assertTrue((self.icons / "places/folder-music.svg").is_symlink())
+        self.assertFalse((self.home / "elsewhere.svg").exists())
+
+    def test_folder_icons_that_cannot_be_written_do_not_stop_the_theme(self):
+        (self.home / ".local/share").mkdir(parents=True)
+        (self.home / ".local/share/icons").write_text("not a folder")
+        self.assertIn("folder icons", self.apply("--folder-icons", "accent").stderr)
+        self.assertEqual(self.saved()["folder_icons"], "accent")
+        self.assertTrue((self.cache / "theme.json").exists())
 
 
 if __name__ == "__main__":

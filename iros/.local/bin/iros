@@ -212,6 +212,9 @@ cmd_uninstall() {
             failed=1
         fi
     done
+    if [ -f "$DOTFILES_DIR/theme/folder_icons.py" ]; then
+        python3 "$DOTFILES_DIR/theme/folder_icons.py" --remove || ui_warn "Couldn't remove the folder icons in ~/.local/share/icons/Adwaita"
+    fi
     # After the restore: this may create folders that a backup needs to put back.
     keep_machine_local_files
     choices_set stowed ""

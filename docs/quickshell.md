@@ -268,7 +268,7 @@ Don't write hex colors in components. Live theme colors come from `themeData` (`
 color: themeData.accent ?? Defaults.accent   // themed
 color: Defaults.accentText                   // fixed
 ```
-The swatches in `appearance/AccentSection.qml` and the bases in `AppearancePage.qml` are the exception: they are the choices offered to the user.
+The swatches in `appearance/AccentSection.qml` and the bases in `AppearancePage.qml` are the exception: they are the choices offered to the user. So is `appearance/FolderPreview.qml`, which repeats the color recipe of `theme/folder_icons.py`; tests keep the two alike.
 
 ### Fonts
 `Type` names three families: `sans` for words (titles, labels, names, messages), `mono` for values, keys, counts, the clock and technical text, and `glyphs` for icons, which has to be a Nerd Font. `sans` is Geist (from the variable-font package; the static one renders too heavy), the others JetBrainsMono Nerd Font; changing one there changes it everywhere. Emphasis in `sans` text is `font.weight: Type.strong`, not `font.bold`, which is too heavy in Geist. A running `qs` doesn't see a newly installed font, so restart it after installing one. Text uses `font.family: Type.sans` and so on; Settings parts take `face: "mono"` instead. Never mix an icon and words in one `Text`. Only the 色 has its own font. `tests/qml_fonts.py`, run by `tests/test_hygiene.sh`, rejects any other family, a text without one, and full bold in `sans` text.

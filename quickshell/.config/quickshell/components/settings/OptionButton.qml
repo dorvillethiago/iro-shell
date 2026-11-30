@@ -10,6 +10,7 @@ Rectangle {
     property bool selected: false
     property int corner: -1              // shows this corner radius instead of the theme's
     property color fill: "transparent"   // a color to show behind the label
+    property int textOffset: 0           // moves the label down, to leave room for a picture
     signal clicked()
     readonly property color accent: theme.accent ?? Defaults.accent
     readonly property int themeRadius: theme.border_radius ?? 16
@@ -21,6 +22,6 @@ Rectangle {
     border.color: selected ? accent : (theme.border ?? Defaults.border)
     Behavior on color { ColorAnimation { duration: Motion.durFast } }
     Behavior on border.color { ColorAnimation { duration: Motion.durFast } }
-    Label { theme: option.theme; anchors.centerIn: parent; face: option.face; text: option.text; font.weight: option.selected ? Type.strong : Font.Normal; muted: !option.selected && !mouse.containsMouse }
+    Label { theme: option.theme; anchors.centerIn: parent; anchors.verticalCenterOffset: option.textOffset; face: option.face; text: option.text; font.weight: option.selected ? Type.strong : Font.Normal; muted: !option.selected && !mouse.containsMouse }
     MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: option.clicked() }
 }

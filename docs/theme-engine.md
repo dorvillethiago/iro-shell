@@ -79,6 +79,9 @@ python3 ~/dotfiles/theme/apply.py --radius 16
 python3 ~/dotfiles/theme/apply.py --radius-mode shared     # 1:1 window vs container radius
 python3 ~/dotfiles/theme/apply.py --radius-mode concentric # Outer radius = inner radius + padding
 
+# Folder icons in Files and other GTK apps (neutral | muted | accent | original, which turns it off)
+python3 ~/dotfiles/theme/apply.py --folder-icons neutral
+
 # Reset all runtime overrides back to colors.json template defaults
 python3 ~/dotfiles/theme/apply.py --reset
 ```
@@ -95,6 +98,7 @@ Each application hooks into `~/.cache/theme/` through its native extension or in
 | **Niri** | `niri/.config/niri/config.kdl` | `include "~/.cache/theme/niri.kdl"` | Automatic Niri config reload |
 | **Alacritty** | `alacritty/.config/alacritty/alacritty.toml` | `import = ["~/.cache/theme/alacritty.toml"]` | Inotify touch & IPC (`alacritty msg config -r`) |
 | **Files and other GTK 4 apps** | `gtk/.config/gtk-4.0/gtk.css` | `@import` of `~/.cache/theme/gtk-4.css`; only the Files window is see-through | When the app is opened again |
+| **Folder icons** | `theme/folder_icons.py` | Recolored copies of Adwaita's icons in `~/.local/share/icons/Adwaita`, which GTK merges over the system's. Each is marked; the user's own files there are left alone | When the app is opened again |
 | **Starship** | `zsh/.zshrc` | `export STARSHIP_CONFIG="$HOME/.cache/theme/starship.toml"` | Next shell prompt / new terminal |
 | **Fastfetch** | `~/.local/bin/fastfetch` | Wrapper script forces `-c ~/.cache/theme/fastfetch.jsonc` | Real-time ANSI palette re-indexing (instant GPU morphing) |
 

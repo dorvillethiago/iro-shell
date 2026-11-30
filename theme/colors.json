@@ -3,6 +3,7 @@
     "base": "minimal",
     "accent": "#e0e0e0",
     "auto_accent": false,
+    "folder_icons": "muted",
     "anim_speed": 1.0
   },
   "geometry": {

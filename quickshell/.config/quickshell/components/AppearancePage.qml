@@ -9,6 +9,13 @@ Item {
 
     property var themeData: ({})
 
+    // The bases in theme/colors.json: `gray` is its surface_variant, `light` its foreground.
+    readonly property var bases: [
+        { label: "OLED", value: "oled", fill: "#000000", gray: "#141414", light: "#e0e0e0" },
+        { label: "Minimal", value: "minimal", fill: "#111111", gray: "#222222", light: "#e0e0e0" },
+        { label: "Grayish", value: "grayish", fill: "#1a1b1e", gray: "#2d3036", light: "#e6e6e6" }
+    ]
+
     // Pure in-memory draft state: zero background subprocesses while clicking!
     property string draftBase: themeData.base ?? "minimal"
     property string draftAccent: themeData.accent ?? Defaults.accent
@@ -16,6 +23,7 @@ Item {
     property int draftPadding: themeData.internal_padding ?? 12
     property real draftSpeed: typeof themeData.anim_speed === "number" ? themeData.anim_speed : 1.0
     property bool draftAutoAccent: Boolean(themeData.auto_accent)
+    property string draftFolderIcons: themeData.folder_icons ?? "muted"
     property bool isApplying: false
 
     readonly property bool hasChanges: {
@@ -25,6 +33,7 @@ Item {
         if (draftPadding !== (themeData.internal_padding ?? 12)) return true;
         if (Math.abs(draftSpeed - (themeData.anim_speed ?? 1.0)) > 0.05) return true;
         if (draftAutoAccent !== Boolean(themeData.auto_accent)) return true;
+        if (draftFolderIcons !== (themeData.folder_icons ?? "muted")) return true;
         return false;
     }
 
@@ -35,6 +44,7 @@ Item {
         draftPadding = themeData.internal_padding ?? 12;
         draftSpeed = typeof themeData.anim_speed === "number" ? themeData.anim_speed : 1.0;
         draftAutoAccent = Boolean(themeData.auto_accent);
+        draftFolderIcons = themeData.folder_icons ?? "muted";
     }
 
     onThemeDataChanged: {
@@ -58,7 +68,8 @@ Item {
             "--radius", String(draftRadius),
             "--internal-padding", String(draftPadding),
             "--anim-speed", String(draftSpeed),
-            "--auto-accent", draftAutoAccent ? "on" : "off"
+            "--auto-accent", draftAutoAccent ? "on" : "off",
+            "--folder-icons", draftFolderIcons
         ];
         if (!draftAutoAccent && draftAccent) {
             args.push("--accent", draftAccent);
@@ -89,7 +100,7 @@ Item {
             ChoiceSection {
                 theme: appearanceRoot.themeData
                 title: "Base"
-                choices: [{ label: "OLED", value: "oled", fill: "#000000" }, { label: "Minimal", value: "minimal", fill: "#111111" }, { label: "Grayish", value: "grayish", fill: "#1a1b1e" }]
+                choices: appearanceRoot.bases
                 current: appearanceRoot.draftBase
                 onChosen: v => appearanceRoot.draftBase = v
             }
@@ -100,6 +111,16 @@ Item {
                 selectedAccent: appearanceRoot.draftAccent
                 onToggleAuto: appearanceRoot.draftAutoAccent = !appearanceRoot.draftAutoAccent
                 onAccentSelected: color => appearanceRoot.draftAccent = color
+            }
+
+            FolderSection {
+                readonly property var base: appearanceRoot.bases.find(b => b.value === appearanceRoot.draftBase) ?? appearanceRoot.bases[1]
+                theme: appearanceRoot.themeData
+                gray: base.gray
+                light: base.light
+                accent: appearanceRoot.draftAccent || Defaults.accent
+                current: appearanceRoot.draftFolderIcons
+                onChosen: v => appearanceRoot.draftFolderIcons = v
             }
 
             ChoiceSection {
