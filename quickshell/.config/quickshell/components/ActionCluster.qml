@@ -113,7 +113,7 @@ Item {
 
                     Text {
                         anchors.centerIn: parent
-                        text: "󰂯"
+                        text: BluetoothState.glyph
                         color: clusterRoot.isBluetoothOpen ? clusterRoot.accentColor :
                                (btMouse.containsMouse ? clusterRoot.fgColor : clusterRoot.mutedColor)
                         font.family: Type.glyphs
