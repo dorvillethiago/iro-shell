@@ -219,5 +219,23 @@
             t.eq([powerDialog.isOpen, appLauncher.visible], [true, false]);
             powerDialog.close();
             t.eq(t.calls("systemctl").concat(t.calls("lock")), []);
+        },
+        "the launcher names Escape once, in the footer, and clearing still works": function () {
+            appLauncher.open(Quickshell.screens[0]);
+            t.wait(() => appLauncher.filteredApps.length === 3);
+            const content = appLauncher.contentItem, input = t.inputs(content)[0];
+            const keys = t.find(content, i => i.text === "ESC");
+            t.eq(keys.length, 1);
+            t.ok(keys[0].mapToItem(content, 0, 0).y > input.mapToItem(content, 0, input.height).y, "it is below the search field");
+            input.text = "zzz";
+            t.wait(() => appLauncher.filteredApps.length === 0);
+            t.wait(100);   // the button has to be laid out before it can be clicked
+            const cross = t.textItem(content, "󰅖");
+            t.ok(cross.mapToItem(content, cross.width, 0).x <= content.width && cross.mapToItem(input, 0, 0).x >= input.width, "the button is right of the field: " + cross.mapToItem(input, 0, 0).x + " / " + input.width + " / row " + cross.parent.parent.width + " x " + cross.parent.x);
+            t.clickText(content, "󰅖");
+            t.wait(() => appLauncher.filteredApps.length === 3);
+            t.eq(input.text, "");
+            root.pressEscape();
+            t.wait(() => !appLauncher.visible);
         }
     })

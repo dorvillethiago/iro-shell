@@ -345,7 +345,6 @@ PanelWindow {
                 fgColor: launcherRoot.colFg
                 mutedColor: launcherRoot.colMuted
                 accentColor: launcherRoot.colAccent
-                borderColor: launcherRoot.colBorder
                 internalPadding: launcherRoot.internalPad
 
                 onTextChanged: launcherRoot.filterApps(text)

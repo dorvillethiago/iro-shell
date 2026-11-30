@@ -9,7 +9,6 @@ Item {
     property color fgColor: Defaults.foreground
     property color mutedColor: Defaults.foregroundMuted
     property color accentColor: Defaults.accent
-    property color borderColor: Defaults.border
     property int internalPadding: 12
 
     signal navigateDown()
@@ -111,7 +110,7 @@ Item {
             }
         }
 
-        // Right side badges: Clear button (if text) & ESC badge
+        // Right side: the clear button (if text)
         Row {
             id: rightActions
             anchors.verticalCenter: parent.verticalCenter
@@ -149,27 +148,6 @@ Item {
                         input.forceActiveFocus();
                         headerRoot.clear();
                     }
-                }
-            }
-
-            // ESC Badge
-            Rectangle {
-                width: escText.implicitWidth + 10
-                height: 20
-                radius: 4
-                anchors.verticalCenter: parent.verticalCenter
-                color: Qt.rgba(headerRoot.borderColor.r, headerRoot.borderColor.g, headerRoot.borderColor.b, 0.25)
-                border.width: 1
-                border.color: Qt.rgba(headerRoot.borderColor.r, headerRoot.borderColor.g, headerRoot.borderColor.b, 0.6)
-
-                Text {
-                    id: escText
-                    anchors.centerIn: parent
-                    text: "ESC"
-                    font.family: Type.mono
-                    font.pixelSize: Type.badge
-                    font.weight: Font.DemiBold
-                    color: headerRoot.mutedColor
                 }
             }
         }
