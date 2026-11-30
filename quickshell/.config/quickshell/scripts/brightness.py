@@ -41,11 +41,11 @@ def panels():
 
 def monitors():
     out = []
-    for block in re.split(r"\n\s*\n", run("ddcutil", "detect", "--terse")[1]):
+    for block in re.split(r"^(?=\S)", run("ddcutil", "detect", "--terse")[1], flags=re.M):
         # There are also blocks for an "Invalid display" and a "Phantom display".
         bus = re.search(r"I2C bus:\s*/dev/i2c-(\d+)", block)
         connector = re.search(r"DRM[ _]connector:\s*card\d+-(\S+)", block)
-        if not re.search(r"^Display \d", block, re.M) or not bus or not connector:
+        if not re.match(r"Display \d", block) or not bus or not connector:
             continue
         answer = re.search(r"^VCP 10 C (\d+) (\d+)", run("ddcutil", "getvcp", "10", "--terse", "--bus", bus[1])[1], re.M)
         if answer and int(answer[2]) > 0:

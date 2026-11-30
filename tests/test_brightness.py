@@ -12,6 +12,7 @@ DETECT = """Nothing to read from /sys/class
 Display 1
    I2C bus:          /dev/i2c-4
    DRM connector:    card0-HDMI-A-1
+   drm_connector_id: 94
    Monitor:          ABC:Wide One:123
 
 Invalid display
@@ -55,6 +56,28 @@ class Brightness(unittest.TestCase):
         self.assertEqual(json.loads(self.call("list").stdout), [
             {"id": "panel:intel_backlight", "output": "", "value": 30},
             {"id": "ddc:4:80", "output": "HDMI-A-1", "value": 50}])
+
+    def test_blocks_need_no_blank_lines(self):
+        (self.dir / "detect").write_text(DETECT.replace("\n\n", "\n"))
+        self.both()
+        self.assertEqual([s["id"] for s in json.loads(self.call("list").stdout)], ["panel:intel_backlight", "ddc:4:80"])
+
+    def test_odd_answers_are_left_out(self):
+        for answer in ("VCP 10 ERR", "VCP 10 C 0 0", "", "VCP 12 C 40 80", "VCP 10 SNC x01"):
+            self.both()
+            self.stub("ddcutil", f'case "$*" in detect*) cat "{self.dir}/detect" ;; *) echo "{answer}" ;; esac')
+            self.assertEqual([s["id"] for s in json.loads(self.call("list").stdout)], ["panel:intel_backlight"], answer)
+
+    def test_two_drivers_for_one_panel(self):
+        self.both()
+        self.stub("brightnessctl", 'printf "acpi_video0,backlight,5,50%%,10\\nintel_backlight,backlight,300,30%%,1000\\nbad,line\\n"')
+        self.assertEqual([s["id"] for s in json.loads(self.call("list").stdout)], ["panel:acpi_video0", "ddc:4:80"])
+
+    def test_bad_arguments_run_nothing(self):
+        self.both()
+        for args in (["set"], ["set", "ddc:4:80", "-5"], ["set", "ddc:4:80", "5.5"], ["set", "ddc:4;x:80", "50"], ["set", "panel:../x", "50"], []):
+            self.assertNotEqual(self.call(*args).returncode, 0, args)
+        self.assertFalse((self.dir / "log").exists())
 
     def test_nothing_installed(self):
         self.assertEqual(json.loads(self.call("list", path=str(self.dir)).stdout), [])

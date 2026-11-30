@@ -308,6 +308,7 @@
             t.eq([BrightnessState.dimOf("DP-2"), BrightnessState.dimOf("HDMI-A-1")], [0.8, 0]);
             t.wait(() => !BrightnessState.saving);
             t.eq(sent(), ["ddc:4:100 50", "ddc:4:100 5"]);
+            t.eq(BrightnessState.error, "");
         },
         "a bar's icon changes only its own screen": function () {
             const values = () => BrightnessState.screens.map(s => s.value);
@@ -315,6 +316,34 @@
             BrightnessState.step("DP-2", 5);
             BrightnessState.step("DP-9", 5);
             t.eq(values(), [before[0], before[1], before[2] + 5]);
+        },
+        "whatever opens has the dimming put on top of it": function () {
+            let n = 0;
+            const count = () => n++;
+            BrightnessState.surfaceOpened.connect(count);
+            const screen = Quickshell.screens[0];
+            sidebarPopovers.close();
+            t.wait(() => !sidebarPopovers.visible);
+            for (const [name, open, close] of [
+                ["popovers", () => sidebarPopovers.openCalendar(screen), () => sidebarPopovers.close()],
+                ["launcher", () => appLauncher.open(screen), () => appLauncher.close()],
+                ["settings", () => settingsDialog.open(screen), () => settingsDialog.close()],
+                ["power", () => powerDialog.open(screen), () => powerDialog.close()]]) {
+                n = 0;
+                open();
+                t.wait(100);
+                t.eq([name, n > 0], [name, true]);
+                close();
+                t.wait(200);
+            }
+            n = 0;
+            notificationToasts.activeToasts = [];
+            t.run("gdbus", "call", "--session", "--dest", "org.freedesktop.Notifications", "--object-path", "/org/freedesktop/Notifications",
+                  "--method", "org.freedesktop.Notifications.Notify", "x", "0", "", "toast", "", "[]", "{}", "0");
+            t.wait(() => n > 0);
+            BrightnessState.surfaceOpened.disconnect(count);
+            sidebarPopovers.openBrightness(screen);
+            t.wait(50);
         },
         "a refused change is shown, and the real value comes back": function () {
             t.run("touch", t.home + "/brightness.fail");

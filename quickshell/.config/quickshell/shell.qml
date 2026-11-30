@@ -372,6 +372,11 @@ ShellRoot {
         themeData: root.themeData
     }
 
+    // What opens lies above the dimming, so that has to be put on top again.
+    readonly property string overlays: [settingsDialog, appLauncher, powerDialog, sidebarPopovers, notificationToasts]
+        .map(w => w.visible ? "open " + (w.screen?.name ?? "") : "").join()
+    onOverlaysChanged: if (overlays.includes("open")) BrightnessState.surfaceOpened()
+
     // Variants supplies modelData; qmllint now and then fails to see that.
     // qmllint disable required
     // 0. Transparent Spacers: Reserve layer-shell exclusive zones so tiled windows respect the container

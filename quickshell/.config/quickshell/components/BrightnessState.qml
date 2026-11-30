@@ -22,6 +22,8 @@ Singleton {
     property bool busy: false     // Process.running turns true too late to tell
     readonly property bool saving: busy || Object.keys(pending).length > 0
 
+    signal surfaceOpened()   // something opened that would lie above the dimming
+
     readonly property int lowest: 5
     readonly property int lowestDim: 20   // darker, and the way back is hard to see
 

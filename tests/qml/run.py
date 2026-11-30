@@ -34,8 +34,10 @@ while [ ! -e "$HOME/stop-niri" ]; do sleep 0.05; done""",
     "python3": r"""log
 case "$*" in
   *audio-spectrum*) exit 1 ;;
-  *"brightness.py list"*) echo '[{"id":"ddc:4:100","output":"HDMI-A-1","value":40},{"id":"panel:x","output":"","value":80}]' ;;
-  *"brightness.py set"*) sleep 0.3; [ -e "$HOME/brightness.fail" ] && { echo "Error: DDC failed" >&2; exit 1; } ;;
+  *"brightness.py list"*)
+    [ -e "$HOME/brightness.slow" ] && sleep 0.8
+    if [ -e "$HOME/brightness.json" ]; then cat "$HOME/brightness.json"; else echo '[{"id":"ddc:4:100","output":"HDMI-A-1","value":40},{"id":"panel:x","output":"","value":80}]'; fi ;;
+  *"brightness.py set"*) sleep 0.3; if [ -e "$HOME/brightness.fail" ]; then echo "Error: DDC failed" >&2; exit 1; fi ;;
   *"wallpaper.py --list"*) sleep 0.1; [ -e "$HOME/list.json" ] && cat "$HOME/list.json" ;;
   *"default-apps.py list"*)
     cat "$HOME/default-apps.json" >"$HOME/default-apps.out.$$"
@@ -268,6 +270,9 @@ def run_case(case, config):
         proc.wait()
         server.shutdown()
         server.server_close()
+        if done and not passed and not problems:
+            problems.append("no cases")
+            print("FAIL no case ran")
         if not done:
             problems.append("did not finish")
             print("FAIL did not finish; last output:\n    " + "\n    ".join(log[-15:]))
