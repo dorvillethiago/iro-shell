@@ -178,6 +178,16 @@ Item {
             }
 
             Unfold {
+                open: BluetoothState.on && BluetoothState.paired.length === 0 && !BluetoothState.adding
+                Note {
+                    topPadding: 8
+                    bottomPadding: 8
+                    horizontalAlignment: Text.AlignHCenter
+                    text: "No devices yet"
+                }
+            }
+
+            Unfold {
                 open: BluetoothState.question !== null
                 gap: 12
                 PairingPrompt {

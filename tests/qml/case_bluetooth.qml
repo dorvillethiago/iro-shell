@@ -294,6 +294,19 @@ ShellRoot {
             t.wait(1800);
             t.eq(bt.hardware, "yes");
         },
+        "a line stands in for the devices while there are none": function () {
+            root.reset();
+            const line = () => { t.wait(50); return root.shows("No devices yet"); };
+            t.ok(!line(), "with known devices");
+            bt.devices = [stranger];
+            t.ok(line(), "without");
+            bt.startAdding();
+            t.ok(!line(), "while looking");
+            bt.stopAdding();
+            t.ok(line(), "after looking");
+            fakeAdapter.enabled = false;
+            t.ok(!line(), "switched off");
+        },
         "Escape asks to close": function () {
             root.reset();
             t.input.keyClick(Qt.Key_Escape);
