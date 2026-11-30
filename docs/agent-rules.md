@@ -64,43 +64,19 @@ stow --target=$HOME <package-name>
 
 ---
 
-## 4. Verification Without a Visual Display
+## 4. Verification
 
-AI agents operating in sandbox environments lack a Wayland display server (`$WAYLAND_DISPLAY` or access to `/run/user/1000/wayland-0`). Commands that render windows or query live Wayland protocols will fail.
+- `tests/check.sh [DIR]` runs what CI runs, except the container install. `DIR` can be a copy of the repo, which is where changes are built: this folder is the running desktop.
+- `tests/break.py` proves that a QML test notices a bug, and `tests/lock_e2e.sh` tries the lock screen on a real compositor.
+- `tests/live.py` tells whether the running shell has the files on disk. `niri msg action screenshot-screen --path FILE` shows what it looks like.
+- In a sandbox without a Wayland display, the last two don't work. Say so instead of assuming.
 
-### How to Verify Safely:
-1. **QML Syntax & Brace Balance:**
-   ```bash
-   python3 -c "
-   s = open(os.path.expanduser('~/dotfiles/quickshell/.config/quickshell/shell.qml')).read()
-   o, c = s.count('{'), s.count('}')
-   print(f'Open: {o}, Close: {c}, Balanced: {o == c}')
-   assert o == c
-   "
-   ```
-2. **KDL Syntax Check:**
-   Ensure braces and node properties in `config.kdl` match KDL v1/v2 schema conventions.
-3. **Python Theme Engine Check:**
-   ```bash
-   python3 ~/dotfiles/theme/apply.py --list
-   ```
-4. **Git Cleanliness Check:**
-   ```bash
-   git -C ~/dotfiles status
-   ```
+The steps are in `CLAUDE.md` and `.claude/skills/`.
 
 ---
 
 ## 5. Wayland & QuickShell Process Management
 
 - **Do NOT** spawn background polling loops or persistent monitoring daemons that duplicate compositor functionality.
-- QuickShell reloads automatically when `Quickshell.watchFiles = true` is set and `~/.cache/theme/theme.json` changes.
-- If manual reload is required in user shell:
-  ```bash
-  qs msg reload
-  ```
-  or:
-  ```bash
-  pkill qs && qs &
-  ```
-- Do not attempt `qs msg reload` inside a sandbox without access to `/run/user/1000/quickshell`. Prompt the user to run it if necessary.
+- QuickShell reloads when a file it watches changes its contents. It doesn't watch every file (`components/launcher/` for one); `tests/live.py --reload` reloads in any case.
+- **Never** `pkill qs`: the lock screen is a `qs` process too. To restart the shell, end the PID that `qs list` shows.

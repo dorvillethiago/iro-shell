@@ -80,11 +80,12 @@ python3 ~/dotfiles/theme/apply.py --radius 16 --radius-mode shared
 
 ### QuickShell Management:
 ```bash
-# Live reload shell
-qs msg reload
+# Is the running shell up to date? --reload makes it reload
+tests/live.py
+tests/live.py --reload
 
-# Restart QuickShell instance
-pkill qs && qs &
+# The running instance and its PID (never `pkill qs`: the lock screen is one too)
+qs list
 ```
 
 ### Stow Deployment:

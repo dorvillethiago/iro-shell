@@ -14,3 +14,6 @@ niri/.config/niri/local.kdl
 
 # Editor project settings (personal)
 .zed/
+
+# Agent settings (personal)
+.claude/settings.local.json

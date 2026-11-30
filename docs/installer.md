@@ -83,6 +83,9 @@ tests/container.sh         # real install in a fresh Fedora container (podman or
 ruff check                 # Python lint (rules in ruff.toml)
 bash tests/lint_qml.sh     # QML lint; needs qt6-qtdeclarative-devel and quickshell
 python3 tests/qml/run.py   # QML behaviour tests, headless; needs quickshell, dbus-daemon, glib2
+tests/check.sh             # all of these but the container install; lint runs in docker
+tests/lock_e2e.sh          # the lock screen on a real compositor with a real password, in docker
+tests/break.py             # breaks a copy of the shell to prove that a test notices
 ```
 
 `tests/stubs/` fakes `sudo dnf rpm fc-list fc-cache chsh curl getent`, logging calls to `$STUB_LOG`. Knobs: `STUB_RPM_INSTALLED` (file of installed package names), `STUB_COPR_ENABLED`, `STUB_DNF_EXIT`, `STUB_FONTS`, `STUB_CURL_FILE` / `STUB_CURL_EXIT`, `STUB_LOGIN_SHELL`. `lib/common.sh` also reads `DOTS_OS_RELEASE`, `DOTS_OSTREE_MARKER`, `DOTS_EUID` and `DOTS_TTY` so tests can fake the system.
