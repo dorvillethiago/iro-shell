@@ -50,6 +50,22 @@ Item {
         return currentDisplay.scale ?? 1.0;
     }
 
+    // Draft modes: display_name -> mode as niri writes it ("2560x1080@74.991")
+    property var draftModes: ({})
+
+    readonly property var activeModes: currentDisplay?.modes ?? []
+    readonly property var activeMode: modeOf(currentDisplay)
+
+    // The mode a display has or will have, null when it is off.
+    function modeOf(d: var): var {
+        const mode = draftModes[d?.name] ?? d?.mode;
+        return (d?.modes ?? []).find(m => m.mode === mode) ?? null;
+    }
+
+    function modeChanged(d: var): bool {
+        return draftModes[d.name] !== undefined && draftModes[d.name] !== d.mode;
+    }
+
     readonly property int activeX: {
         if (!currentDisplay) return 0;
         let o = draftOffsets[currentDisplay.name];
@@ -68,6 +84,7 @@ Item {
         if (!displays || displays.length === 0) return false;
         for (let i = 0; i < displays.length; i++) {
             let d = displays[i];
+            if (modeChanged(d)) return true;
             let ds = draftScales[d.name];
             if (ds !== undefined && typeof ds === "number" && Math.abs(ds - d.scale) > 0.01) {
                 return true;
@@ -106,6 +123,8 @@ Item {
 
     property bool isRefreshing: false
     property bool isApplying: false
+    property bool trying: false
+    property int keepSeconds: 0
     property string statusMessage: ""
 
     readonly property string displayBin: Quickshell.env("HOME") + "/.local/bin/display"
@@ -116,6 +135,19 @@ Item {
         let copy = Object.assign({}, draftScales);
         copy[currentDisplay.name] = s;
         draftScales = copy;
+    }
+
+    function setDraftMode(mode: string): void {
+        if (!currentDisplay) return;
+        draftModes = Object.assign({}, draftModes, { [currentDisplay.name]: mode });
+    }
+
+    // A size keeps the rate as close as it can to the current one.
+    function setDraftSize(size: var): void {
+        const rate = activeMode?.refresh_rate ?? 60;
+        const same = activeModes.filter(m => m.width === size.width && m.height === size.height);
+        if (same.length === 0) return;
+        setDraftMode(same.reduce((best, m) => Math.abs(m.refresh_rate - rate) < Math.abs(best.refresh_rate - rate) ? m : best).mode);
     }
 
     function setDraftOffset(xVal: int, yVal: int): void {
@@ -143,6 +175,7 @@ Item {
         }
         draftScales = copyScales;
         draftOffsets = copyOffsets;
+        draftModes = {};
     }
 
     function syncDraftFromOutputs(): void {
@@ -184,7 +217,8 @@ Item {
                     if (displayRoot.selectedIndex >= displayRoot.displays.length) {
                         displayRoot.selectedIndex = 0;
                     }
-                    if (!displayRoot.hasChanges) {
+                    if (!displayRoot.hasChanges || displayRoot.resetAfterRefresh) {
+                        displayRoot.resetAfterRefresh = false;
                         displayRoot.resetDraft();
                     } else {
                         displayRoot.syncDraftFromOutputs();
@@ -201,26 +235,69 @@ Item {
         stdout: StdioCollector {
             id: applyOut
         }
-        onExited: (code) => {
-            displayRoot.isApplying = false;
-            // display exits 1 when a change is refused, and still prints why.
-            let res = null;
-            try {
-                res = JSON.parse(applyOut.text.trim());
-            } catch (e) {
-                console.warn("[DisplayPage] Unreadable apply result:", e);
+        onExited: code => displayRoot.applied(code, applyOut.text)
+    }
+
+    // New modes are only tried: the script puts them back by itself unless it is told to
+    // keep them, also when the shell ends or the picture is gone.
+    Process {
+        id: tryProc
+        property string reply: ""
+        stdinEnabled: true
+        stdout: SplitParser {
+            onRead: line => {
+                let message = null;
+                try { message = JSON.parse(line); } catch (e) {}
+                if (message?.confirm) {
+                    displayRoot.keepSeconds = message.confirm;
+                    displayRoot.trying = true;
+                } else {
+                    tryProc.reply = line;
+                }
             }
-            const problems = res ? [res.error, res.warning].filter(Boolean).join("; ") : "";
-            if (code === 0 && res && res.success && !problems) {
-                displayRoot.statusMessage = "Display layout & scaling saved and applied";
-            } else {
-                // "Error" selects the urgent styling.
-                displayRoot.statusMessage = "Error: " + (problems || "couldn't apply display changes (exit " + code + ")");
-            }
-            statusTimer.restart();
-            displayRoot.refresh();
+        }
+        onExited: code => {
+            displayRoot.trying = false;
+            displayRoot.applied(code, reply);
         }
     }
+
+    Timer {
+        interval: 1000
+        repeat: true
+        running: displayRoot.trying && displayRoot.keepSeconds > 0
+        onTriggered: displayRoot.keepSeconds--
+    }
+
+    function answerTry(answer: string): void {
+        if (!trying) return;
+        tryProc.write(answer + "\n");
+        trying = false;
+    }
+
+    function applied(code: int, text: string): void {
+        isApplying = false;
+        // display exits 1 when a change is refused, and still prints why.
+        let res = null;
+        try {
+            res = JSON.parse(text.trim());
+        } catch (e) {
+            console.warn("[DisplayPage] Unreadable apply result:", e);
+        }
+        const problems = res ? [res.error, res.warning].filter(Boolean).join("; ") : "";
+        if (code === 0 && res && res.success && !problems) {
+            displayRoot.statusMessage = res.reverted ? "Went back to the previous settings" : "Display settings saved and applied";
+            displayRoot.resetAfterRefresh = true;
+        } else {
+            // "Error" selects the urgent styling.
+            displayRoot.statusMessage = "Error: " + (problems || "couldn't apply display changes (exit " + code + ")");
+        }
+        statusTimer.restart();
+        displayRoot.refresh();
+    }
+
+    // What was saved or put back is no longer a draft, whatever niri rounded it to.
+    property bool resetAfterRefresh: false
 
     Timer {
         id: statusTimer
@@ -237,12 +314,14 @@ Item {
 
     function saveChanges(): void {
         if (!hasChanges || isApplying) return;
+        const modes = [];
         let payload = {
             scales: [],
             positions: []
         };
         for (let i = 0; i < displays.length; i++) {
             let d = displays[i];
+            if (modeChanged(d)) modes.push({ name: d.name, mode: draftModes[d.name] });
             let ds = draftScales[d.name];
             if (ds !== undefined && typeof ds === "number" && Math.abs(ds - d.scale) > 0.01) {
                 payload.scales.push({ name: d.name, scale: ds });
@@ -260,8 +339,14 @@ Item {
                 }
             }
         }
-        if (payload.scales.length === 0 && payload.positions.length === 0) return;
+        if (payload.scales.length === 0 && payload.positions.length === 0 && modes.length === 0) return;
         isApplying = true;
+        if (modes.length > 0) {
+            tryProc.reply = "";
+            tryProc.command = [displayBin, "try", JSON.stringify(Object.assign({ modes: modes }, payload))];
+            tryProc.running = true;
+            return;
+        }
         applyProc.command = [displayBin, "apply", JSON.stringify(payload)];
         applyProc.running = false;
         applyProc.running = true;
@@ -270,7 +355,7 @@ Item {
     Component.onCompleted: refresh()
 
     onVisibleChanged: {
-        if (visible && !hasChanges) {
+        if (visible && !hasChanges && !isApplying) {
             refresh();
         }
     }
@@ -302,6 +387,10 @@ Item {
 
             MonitorSelector { page: displayRoot } // qmllint disable incompatible-type
 
+            ResolutionSection { page: displayRoot } // qmllint disable incompatible-type
+
+            RefreshRateSection { page: displayRoot } // qmllint disable incompatible-type
+
             ScaleSection { page: displayRoot } // qmllint disable incompatible-type
 
             OffsetSection { page: displayRoot } // qmllint disable incompatible-type
@@ -320,6 +409,9 @@ Item {
     // Bottom Action Footer (Save & Discard - matches Appearance tab)
     ActionFooter {
         id: actionFooter
+        opacity: displayRoot.trying ? 0 : 1
+        enabled: !displayRoot.trying
+        Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
         anchors.bottom: parent.bottom
         anchors.left: parent.left
         anchors.right: parent.right
@@ -329,6 +421,11 @@ Item {
         isApplying: displayRoot.isApplying
         onResetRequested: displayRoot.resetDraft()
         onSaveRequested: displayRoot.saveChanges()
+    }
+
+    KeepBar {
+        page: displayRoot // qmllint disable incompatible-type
+        anchors.fill: actionFooter
     }
 
     // Status / Persistence Toast Notification

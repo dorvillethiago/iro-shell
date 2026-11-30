@@ -11,7 +11,7 @@ SettingsSection {
     value: page.activeX + ", " + page.activeY
 
     readonly property var other: page.displays.find(d => d.name !== page.currentDisplay?.name) ?? null
-    function logical(d, key, scale) { return d ? Math.round(d[key] / scale) : 0; }
+    function logical(d, key, scale) { return d ? Math.round((page.modeOf(d) ?? d)[key] / scale) : 0; }
     readonly property real otherScale: other ? (page.draftScales[other.name] ?? other.scale ?? 1) : 1
     readonly property int centerX: other ? Math.max(0, Math.round((logical(other, "width", otherScale) - logical(page.currentDisplay, "width", page.activeScale || 1)) / 2)) : 0
     readonly property int belowY: other ? logical(other, "height", otherScale) : 0

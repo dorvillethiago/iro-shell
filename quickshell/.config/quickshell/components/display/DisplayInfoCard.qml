@@ -20,8 +20,7 @@ SettingsSection {
         rowSpacing: 10
         columnSpacing: 16
         Repeater {
-            model: section.d ? [["Model", section.d.friendly_name], ["Connector", section.d.name], ["Resolution", section.d.width + " × " + section.d.height],
-                                ["Refresh rate", section.d.refresh_rate + " Hz"], ["Physical size", section.size]] : []
+            model: section.d ? [["Model", section.d.friendly_name], ["Connector", section.d.name], ["Physical size", section.size]] : []
             Column {
                 required property var modelData
                 width: (section.width - 16) / 2

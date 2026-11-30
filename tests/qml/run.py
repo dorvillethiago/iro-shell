@@ -71,7 +71,10 @@ case "$1 $2" in
   "remove missing") echo "webapp: unknown web app 'missing'" >&2; exit 1 ;;
 esac""",
     "display": r"""log
-if [ "$1" = list ]; then cat "$HOME/displays.json"; else cat "$HOME/display.reply"; exit "$(cat "$HOME/display.code")"; fi""",
+if [ "$1" = list ]; then cat "$HOME/displays.json"
+elif [ "$1" = try ]; then echo '{"confirm": 15}'; read -r answer; echo "display answer $answer" >>"$HOME/calls.log"
+  if [ "$answer" = keep ]; then echo '{"success": true}'; else echo '{"success": true, "reverted": true}'; fi
+else cat "$HOME/display.reply"; exit "$(cat "$HOME/display.code")"; fi""",
     "setpriv": r"""log
 case "$3" in swayidle|wlsunset)
   [ -e "$HOME/$3.code" ] && exit "$(cat "$HOME/$3.code")"
@@ -187,7 +190,9 @@ def make_home(home, url):
     screen = {"width": 1920, "height": 1080, "refresh_rate": 60.0, "logical_width": 1280, "logical_height": 720, "x": 0,
               "physical_width_mm": 600, "physical_height_mm": 340, "available_scales": [1.0, 1.25, 1.5, 1.75, 2.0]}
     (home / "displays.json").write_text(json.dumps([
-        {**screen, "name": "A", "friendly_name": "Main", "is_focused": True, "scale": 1.5, "y": 0},
+        {**screen, "name": "A", "friendly_name": "Main", "is_focused": True, "scale": 1.5, "y": 0,
+         "mode": "1920x1080@60.000", "modes": [{"mode": f"{w}x{h}@{r}.000", "width": w, "height": h, "refresh_rate": r} for w, h, r in
+                                               ((1920, 1080, 120), (1920, 1080, 60), (1280, 720, 120), (1280, 720, 50), (640, 480, 60))]},
         {**screen, "name": "B", "friendly_name": "Other", "is_focused": False, "scale": 1.0, "y": 720}]))
     app = {"icon": "", "source": "user", "running": False, "isolated": False}
     (home / "apps.json").write_text(json.dumps([

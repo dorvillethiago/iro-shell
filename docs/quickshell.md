@@ -294,6 +294,9 @@ The defaults in the script repeat what `config.kdl` sets; `tests/test_settings.p
 
 General also turns on two programs, which `SystemServices.qml` runs while they are wanted: `swayidle` locks the screen and turns it off, `wlsunset` is the night light. Both are off by default. `Service.qml` starts a program again when its arguments change or when it ends by itself, and `setpriv --pdeathsig` ends it with the shell. The lock isn't ended that way: a shell that crashes must not unlock the screen.
 
+### Display modes
+The Display page offers the modes the monitor reports. A new one goes through `display try`, which applies it live, prints `{"confirm": 15}` and saves only when it reads `keep`. Anything else (no answer, the shell ending, a signal) puts mode, scale and positions back: the countdown is the script's, so it works when the picture is gone. `display apply` doesn't ask. niri accepts a mode the monitor doesn't have and silently picks another, so the script checks first.
+
 ### Default apps
 `DefaultAppsPage.qml` shows what `scripts/default-apps.py list` reports and runs `set` for a choice; nothing is stored by the shell. The script asks GLib, so it agrees with Files and every other app, and writes `~/.config/mimeapps.list`. After writing it reads back: a `~/.config/niri-mimeapps.list` comes first, and then the page says so. A choice takes along the app's other types of the same sort (all images, say); the browser also gets `http` and web pages. The terminal has no type, so it is the first installed entry of `~/.config/xdg-terminals.list`, else Alacritty.
 

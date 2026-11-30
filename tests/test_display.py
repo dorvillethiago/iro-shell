@@ -115,6 +115,68 @@ esac
             self.assertEqual(res.returncode, status, (payload, res.stderr))
             self.assertEqual(json.loads(res.stdout)["success"], status == 0, payload)
 
+    MODES = [{"mode": "3840x2160@60.000", "width": 3840, "height": 2160, "refresh_rate": 60.0},
+             {"mode": "1920x1080@120.000", "width": 1920, "height": 1080, "refresh_rate": 120.0}]
+
+    def try_mode(self, mode="1920x1080@120.000", confirm=None, **changes):
+        outputs = [dict(A, mode="3840x2160@60.000", modes=self.MODES), dict(B, mode="", modes=[])]
+        with self.fake_niri(), mock.patch.object(self.mod, "list_outputs", return_value=outputs):
+            return self.mod.apply_config(modes=[{"name": "A", "mode": mode}], confirm=confirm, **changes)
+
+    def test_kept_mode_is_saved_and_moves_the_output_below(self):
+        res = self.try_mode(confirm=lambda: True)
+        self.assertTrue(res["success"], res)
+        self.assertIn("msg -j output A mode 1920x1080@120.000", self.niri_calls())
+        self.assertIn("msg -j output B position set -- 0 617", self.niri_calls())
+        self.assertIn('mode "1920x1080@120.000"', self.local_config().read_text())
+
+    def test_mode_not_kept_puts_everything_back(self):
+        res = self.try_mode(confirm=lambda: False, scales=[{"name": "A", "scale": 1.0}])
+        self.assertTrue(res["reverted"])
+        self.assertFalse(self.local_config().exists())
+        calls = self.niri_calls()
+        self.assertEqual(calls[-4:], ["msg -j output A mode 3840x2160@60.000", "msg -j output A scale 1.75",
+                                      "msg -j output A position set -- 0 0", "msg -j output B position set -- 0 1234"])
+
+    def test_mode_the_monitor_lacks_is_refused(self):
+        res = self.try_mode("800x600@60.000")
+        self.assertFalse(res["success"])
+        self.assertEqual(self.niri_calls(), [])
+
+    def test_modes_are_listed_once_largest_and_fastest_first(self):
+        raw = [{"width": 800, "height": 600, "refresh_rate": 60000}, {"width": 1920, "height": 1080, "refresh_rate": 59940},
+               {"width": 1920, "height": 1080, "refresh_rate": 119879}, {"width": 800, "height": 600, "refresh_rate": 60000}]
+        self.assertEqual([m["mode"] for m in self.mod.list_modes(raw)],
+                         ["1920x1080@119.879", "1920x1080@59.940", "800x600@60.000"])
+
+    def test_only_keep_in_time_keeps(self):
+        code = ("import importlib.machinery, importlib.util, sys; "
+                f"loader = importlib.machinery.SourceFileLoader('d', {str(SCRIPT)!r}); "
+                "m = importlib.util.module_from_spec(importlib.util.spec_from_loader('d', loader)); loader.exec_module(m); "
+                "m.CONFIRM_SECONDS = float(sys.argv[1]); print(m.ask_to_keep()())")
+
+        def run(limit, send):
+            p = subprocess.Popen([sys.executable, "-B", "-c", code, limit], stdin=subprocess.PIPE,
+                                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+            self.assertIn("confirm", p.stdout.readline())
+            send(p)
+            out = p.stdout.read().strip()
+            p.wait(10)
+            p.stdout.close()
+            p.stdin.close()
+            return out
+
+        def say(text):
+            def send(p):
+                p.stdin.write(text)
+                p.stdin.close()
+            return send
+        self.assertEqual(run("10", say("keep\n")), "True")
+        self.assertEqual(run("10", say("revert\n")), "False")
+        self.assertEqual(run("10", say("")), "False")
+        self.assertEqual(run("10", lambda p: p.terminate()), "False")
+        self.assertEqual(run("0.3", lambda p: None), "False")
+
     def test_no_hardcoded_outputs(self):
         src = SCRIPT.read_text()
         for needle in ("DP-2", "HDMI-A-1", "~/dotfiles"):

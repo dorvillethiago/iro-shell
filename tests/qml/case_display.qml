@@ -97,6 +97,54 @@ ShellRoot {
         "an unreadable result is an error": function () {
             root.saveWith('garbage', 0);
             t.ok(page.statusMessage.startsWith("Error"), page.statusMessage);
+        },
+        "a rate and a size make a draft, and a size keeps the nearest rate": function () {
+            page.resetDraft();
+            t.clickText(page, "120 Hz");
+            t.eq(page.activeMode.mode, "1920x1080@120.000");
+            t.eq(page.hasChanges, true);
+            t.clickText(page, "1280 × 720");
+            t.eq(page.activeMode.mode, "1280x720@120.000");
+            page.resetDraft();
+            t.clickText(page, "1280 × 720");
+            t.eq(page.activeMode.mode, "1280x720@50.000");
+            page.resetDraft();
+            t.eq(page.hasChanges, false);
+        },
+        "small sizes show when asked for": function () {
+            t.clickText(page, "Show smaller sizes");
+            t.wait(400);
+            t.clickText(page, "640 × 480");
+            t.eq(page.activeMode.mode, "640x480@60.000");
+            page.resetDraft();
+        },
+        "a monitor without modes has no picker": function () {
+            page.selectedIndex = 1;
+            t.eq(page.activeModes.length, 0);
+            t.eq(page.activeMode, null);
+            page.selectedIndex = 0;
+        },
+        "a new mode is tried, and kept when asked": function () {
+            t.clickText(page, "120 Hz");
+            page.saveChanges();
+            t.wait(() => page.trying);
+            t.ok(page.keepSeconds > 0);
+            t.eq(t.calls("display try"), ['display try {"modes":[{"name":"A","mode":"1920x1080@120.000"}],"scales":[],"positions":[]}']);
+            t.clickText(page, "Keep");
+            t.wait(() => !page.isApplying);
+            t.eq(t.calls("display answer"), ["display answer keep"]);
+            t.ok(page.statusMessage.includes("saved"), page.statusMessage);
+            t.wait(() => !page.isRefreshing && !page.hasChanges);
+        },
+        "going back drops the draft": function () {
+            t.clickText(page, "120 Hz");
+            page.saveChanges();
+            t.wait(() => page.trying);
+            t.clickText(page, "Go back");
+            t.wait(() => !page.isApplying);
+            t.eq(t.calls("display answer").slice(-1), ["display answer revert"]);
+            t.ok(page.statusMessage.startsWith("Went back"), page.statusMessage);
+            t.wait(() => !page.isRefreshing && !page.hasChanges);
         }
     })
 }

@@ -12,8 +12,9 @@ SettingsSection {
     description: {
         const d = page.currentDisplay;
         if (!d) return "";
+        const m = page.activeMode;
         const s = page.activeScale || 1.0;
-        return "Looks like " + Math.round(d.width / s) + " × " + Math.round(d.height / s);
+        return "Looks like " + Math.round((m?.width ?? d.width) / s) + " × " + Math.round((m?.height ?? d.height) / s);
     }
     value: Math.round(page.activeScale * 100) + "%"
 

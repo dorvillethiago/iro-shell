@@ -8,11 +8,16 @@ import sys
 import os
 import re
 import json
+import select
+import signal
 import subprocess
 import tempfile
+import time
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "..", "lib"))
 from fileio import atomic_write_text  # noqa: E402
+
+CONFIRM_SECONDS = 15
 
 LOCAL_CONFIG_PATH = os.path.expanduser("~/.config/niri/local.kdl")
 
@@ -73,6 +78,17 @@ def save_config(path: str, content: str) -> None:
         raise ValueError(f"niri rejects the new config, so {os.path.basename(path)} was left unchanged")
     atomic_write_text(path, content)
 
+def format_mode(mode: dict) -> str:
+    """A mode the way niri's config writes it, such as 2560x1080@74.991."""
+    return f"{mode['width']}x{mode['height']}@{mode['refresh_rate'] / 1000:.3f}"
+
+def list_modes(modes: list[dict]) -> list[dict]:
+    """The modes without repeats, largest and fastest first."""
+    unique = {format_mode(m): m for m in modes}
+    return [{"mode": text, "width": m["width"], "height": m["height"], "refresh_rate": m["refresh_rate"] / 1000}
+            for text, m in sorted(unique.items(), reverse=True, key=lambda item: (
+                item[1]["width"] * item[1]["height"], item[1]["width"], item[1]["refresh_rate"]))]
+
 def list_outputs() -> list[dict]:
     raw_outs = run_niri_cmd(["-j", "outputs"])
     if not raw_outs:
@@ -119,6 +135,8 @@ def list_outputs() -> list[dict]:
             "width": w,
             "height": h,
             "refresh_rate": hz,
+            "mode": format_mode(mode) if mode else "",
+            "modes": list_modes(modes),
             "scale": scale,
             "scale_pct": int(round(scale * 100)),
             "logical_width": logical.get("width", 0),
@@ -251,8 +269,11 @@ def update_kdl_output_scale(content: str, name: str, scale: float) -> str:
     formatted_scale = f"{scale:.2f}" if scale % 1 != 0 else f"{scale:.1f}"
     return set_output_node(content, name, "scale", f"scale {formatted_scale}")
 
-def restack_below(displays: list[dict], name: str, new_scale: float) -> list[tuple[str, int, int]]:
-    """Keeps outputs that sit flush below `name` attached after its scale changes.
+def update_kdl_output_mode(content: str, name: str, mode: str) -> str:
+    return set_output_node(content, name, "mode", f'mode "{mode}"')
+
+def restack_below(displays: list[dict], name: str, new_scale: float, new_height: int | None = None) -> list[tuple[str, int, int]]:
+    """Keeps outputs that sit flush below `name` attached after its scale or mode changes.
 
     An output counts as directly below when its top edge is within 1px of the
     rescaled output's bottom edge and their horizontal ranges overlap.
@@ -262,7 +283,7 @@ def restack_below(displays: list[dict], name: str, new_scale: float) -> list[tup
     if not out or not new_scale:
         return []
     old_bottom = out["y"] + out["logical_height"]
-    new_bottom = out["y"] + round(out["height"] / new_scale)
+    new_bottom = out["y"] + round((new_height or out["height"]) / new_scale)
     left, right = out["x"], out["x"] + out["logical_width"]
     moves = []
     for d in displays:
@@ -276,8 +297,13 @@ def restack_below(displays: list[dict], name: str, new_scale: float) -> list[tup
 def update_kdl_output_position(content: str, name: str, x: int, y: int) -> str:
     return set_output_node(content, name, "position", f"position x={x} y={y}")
 
-def apply_config(scales: list[dict] = None, positions: list[dict] = None) -> dict:
+def apply_config(scales: list[dict] = None, positions: list[dict] = None,
+                 modes: list[dict] = None, confirm=None) -> dict:
+    """Applies the changes live and saves what niri accepted. With new modes, `confirm` is
+    asked first; unless it returns True everything is put back and nothing is saved."""
     displays = list_outputs()
+    before = {d["name"]: d for d in displays}
+    modes = modes or []
 
     scales = scales or []
     positions = positions or []
@@ -292,6 +318,20 @@ def apply_config(scales: list[dict] = None, positions: list[dict] = None) -> dic
         return error is None
 
     # 1. Apply live in Niri. Only what niri accepts is reported and persisted.
+    applied_modes = []
+    for m in modes:
+        name, mode = m.get("name"), m.get("mode")
+        # niri takes a mode the monitor doesn't have without complaint, and picks another.
+        found = next((x for x in before.get(name, {}).get("modes", []) if x["mode"] == mode), None)
+        if not found:
+            errors.append(f"{name}: the monitor has no mode {mode}")
+            continue
+        error = change_output(name, "mode", mode)
+        if error:
+            errors.append(f"{name}: mode not applied ({error})")
+        else:
+            applied_modes.append((name, found))
+
     applied_scales = []
     for s in scales:
         name = s.get("name")
@@ -331,10 +371,17 @@ def apply_config(scales: list[dict] = None, positions: list[dict] = None) -> dic
         if apply_position(name, ix, iy):
             applied_positions.append((name, ix, iy))
 
-    # Keep outputs stacked flush below a rescaled output attached, unless the
+    # Keep outputs stacked flush below a changed output attached, unless the
     # caller positioned them explicitly.
-    for name, scale in applied_scales:
-        for other, x, y in restack_below(displays, name, scale):
+    heights = {name: mode["height"] for name, mode in applied_modes}
+    new_scales = dict(applied_scales)
+    for name in {**heights, **new_scales}:
+        scale = new_scales.get(name) or before.get(name, {}).get("scale")
+        if name not in new_scales and scale:
+            # Without one in the config, niri may choose another scale for the new mode.
+            current = next((d for d in list_outputs() if d["name"] == name), None)
+            scale = current["scale"] if current else scale
+        for other, x, y in restack_below(displays, name, scale, heights.get(name)):
             if other not in requested:
                 requested.add(other)
                 if apply_position(other, x, y):
@@ -344,16 +391,34 @@ def apply_config(scales: list[dict] = None, positions: list[dict] = None) -> dic
     result = {
         "success": not errors,
         "scales": [{"name": n, "scale": s} for n, s in applied_scales],
+        "modes": [{"name": n, "mode": m["mode"]} for n, m in applied_modes],
         "positions": [{"name": n, "x": x, "y": y} for n, x, y in applied_positions]
     }
     if errors:
         result["error"] = "; ".join(errors)
-    if not applied_scales and not applied_positions:
+    if applied_modes and confirm and not confirm():
+        # Modes first: niri may choose another scale for a mode.
+        undo = [(n, ("mode", before[n]["mode"])) for n, _ in applied_modes if before[n]["mode"]]
+        rescaled = dict.fromkeys([n for n, _ in applied_modes] + [n for n, _ in applied_scales])
+        undo += [(n, ("scale", str(before[n]["scale"]))) for n in rescaled if n in before]
+        moved = dict.fromkeys([*rescaled, *(n for n, _, _ in applied_positions)])
+        undo += [(n, ("position", "set", "--", str(before[n]["x"]), str(before[n]["y"])))
+                 for n in moved if n in before]
+        failed = [f"{n}: {action[0]} not put back ({error})"
+                  for n, action in undo if (error := change_output(n, *action))]
+        result.update(success=not failed, reverted=True, scales=[], positions=[], modes=[])
+        result.pop("error", None)
+        if failed:
+            result["error"] = "; ".join(failed)
+        return result
+    if not applied_scales and not applied_positions and not applied_modes:
         return result  # nothing changed, so leave the config alone
     try:
         config_file = ensure_local_config()
         with open(config_file, "r", encoding="utf-8") as f:
             content = f.read()
+        for name, mode in applied_modes:
+            content = update_kdl_output_mode(content, name, mode["mode"])
         for name, scale in applied_scales:
             content = update_kdl_output_scale(content, name, scale)
         for name, x, y in applied_positions:
@@ -366,6 +431,25 @@ def apply_config(scales: list[dict] = None, positions: list[dict] = None) -> dic
         result["warning"] = f"Applied live, but failed to persist: {e}"
 
     return result
+
+def ask_to_keep():
+    """Returns a function that waits for "keep" on stdin. Anything else is a no: another
+    line, no answer in time, the caller going away, or a signal to end."""
+    ended = []
+    for sig in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
+        signal.signal(sig, lambda *_: ended.append(True))
+
+    def ask() -> bool:
+        try:
+            print(json.dumps({"confirm": CONFIRM_SECONDS}), flush=True)
+        except OSError:
+            return False
+        deadline = time.monotonic() + CONFIRM_SECONDS
+        while not ended and time.monotonic() < deadline:
+            if select.select([sys.stdin], [], [], 0.2)[0]:
+                return sys.stdin.readline().strip() == "keep" and not ended
+        return False
+    return ask
 
 def set_scales(pairs: list[tuple[str, float]]) -> dict:
     scales = [{"name": name, "scale": val} for name, val in pairs]
@@ -387,7 +471,7 @@ def set_position(name: str, x: int, y: int) -> dict:
 
 def report(result: dict) -> None:
     """Prints a change result as JSON and exits 1 if anything was not applied."""
-    print(json.dumps(result, indent=2))
+    print(json.dumps(result))
     if not result["success"]:
         sys.exit(1)
 
@@ -399,7 +483,8 @@ def main():
         print("  set-scale <name> <scale>            Set single display scale live and persist")
         print("  set-scales <name> <scale> [...]     Set multiple display scales live and persist")
         print("  set-position <name> <x> <y>         Set display logical position and persist")
-        print("  apply '<json>'                      Apply scales and positions from JSON object")
+        print("  apply '<json>'                      Apply scales, positions and modes from JSON object")
+        print("  try '<json>'                        The same, but new modes are put back unless 'keep' is read in time")
         sys.exit(0)
 
     cmd = sys.argv[1]
@@ -432,20 +517,21 @@ def main():
             print(json.dumps({"success": False, "error": f"Invalid position coordinates: {sys.argv[3]} {sys.argv[4]}"}))
             sys.exit(1)
         report(set_position(name, x, y))
-    elif cmd == "apply":
+    elif cmd in ("apply", "try"):
         if len(sys.argv) < 3:
-            print(json.dumps({"success": False, "error": "Usage: display apply '<json>'"}))
+            print(json.dumps({"success": False, "error": f"Usage: display {cmd} '<json>'"}))
             sys.exit(1)
         try:
             payload = json.loads(sys.argv[2])
         except Exception as e:
             print(json.dumps({"success": False, "error": f"Invalid JSON payload: {e}"}))
             sys.exit(1)
-        entries = [payload.get(k, []) for k in ("scales", "positions")] if isinstance(payload, dict) else [None]
+        entries = [payload.get(k, []) for k in ("scales", "positions", "modes")] if isinstance(payload, dict) else [None]
         if not all(isinstance(group, list) and all(isinstance(e, dict) for e in group) for group in entries):
-            print(json.dumps({"success": False, "error": "Invalid JSON payload: expected lists of objects under scales/positions"}))
+            print(json.dumps({"success": False, "error": "Invalid JSON payload: expected lists of objects under scales/positions/modes"}))
             sys.exit(1)
-        report(apply_config(scales=entries[0], positions=entries[1]))
+        report(apply_config(scales=entries[0], positions=entries[1], modes=entries[2],
+                            confirm=ask_to_keep() if cmd == "try" else None))
     else:
         print(json.dumps({"success": False, "error": f"Unknown command: {cmd}"}))
         sys.exit(1)

@@ -3,3 +3,6 @@ ScaleSection 1.0 ScaleSection.qml
 OffsetSection 1.0 OffsetSection.qml
 DisplayInfoCard 1.0 DisplayInfoCard.qml
 AxisControl 1.0 AxisControl.qml
+ResolutionSection 1.0 ResolutionSection.qml
+RefreshRateSection 1.0 RefreshRateSection.qml
+KeepBar 1.0 KeepBar.qml
