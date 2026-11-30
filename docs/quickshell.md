@@ -223,6 +223,9 @@ quickshell/.config/quickshell/
 │   ├── webappdialog/       # Its error strip
 │   ├── AudioPopover.qml    # Audio popover: Pipewire state and wpctl calls
 │   ├── audio/              # Its panels: volume, output devices, microphone
+│   ├── BluetoothPopover.qml # Bluetooth popover
+│   ├── bluetooth/          # Its device rows, lists and pairing prompt
+│   ├── BluetoothState.qml  # Singleton: the adapter, its devices and the pairing helper
 │   ├── UserSettings.qml    # Singleton: choices kept by settings/settings.py
 │   ├── InputPage.qml       # Settings page: mouse, keyboard, touchpad
 │   ├── input/              # Its keyboard layout selector and list
@@ -260,6 +263,7 @@ quickshell/.config/quickshell/
 │   └── Defaults.qml        # Singleton: every hard-coded color, defined once (see 6.0)
 └── scripts/
     ├── default-apps.py     # Which app opens what: Settings → Default Apps and the shortcuts
+    ├── bluetooth-agent.py  # Answers BlueZ's pairing questions for the popover
     └── audio-spectrum.py   # Low-overhead PipeWire monitor GStreamer pipeline
 ```
 
@@ -329,6 +333,15 @@ The page instantiates it with `ScaleSection { page: displayRoot } // qmllint dis
 
 ### Listening to the microphone
 "Listen to mic" in the audio popover runs `pw-loopback`, with its own volume and a dot on the bar's volume icon while it is on. It is always off when the shell starts, and nothing about it is saved. `MicMonitor.qml` starts it under `setpriv --pdeathsig`, so a shell that crashes can't leave it running, and passes the first volume (30%) as a property of the stream: setting it afterwards lets a moment through at 100%. WirePlumber moves the stream when the output changes.
+
+### Bluetooth
+The Bluetooth popover shows connected devices first, with their battery. `BluetoothState.qml` holds all state, on top of `Quickshell.Bluetooth`; it and the bar's icon need `bluez` and its service. It looks for new devices only after "Add a device", for a minute at most. Closing the popover stops that and cancels a pairing, because a code nobody sees can't be answered.
+
+QuickShell can pair but can't show or confirm codes, so `scripts/bluetooth-agent.py` registers as BlueZ's default agent while the popover is open with Bluetooth on. It talks in JSON lines, accepts calls from BlueZ only, and runs under `setpriv --pdeathsig`. A device is trusted once the user has paired it, so it may connect by itself later. Device names come from strangers: show them as `Text.PlainText`.
+
+On a computer without an adapter BlueZ's service doesn't start, so a stopped service alone says nothing: `BluetoothState` looks for `hci*` in `/sys/class/bluetooth` first. Without one the bar has no Bluetooth icon (`qs ipc call bluetooth open` still opens the popover, which says why). An adapter that goes away gets 1.5 seconds to come back.
+
+Tests replace `BluetoothState.adapter` and `devices`, and `run.py` disables the system bus, which would reach the real adapter.
 
 ### 6.1 Audio Visualizer Architecture
 Rather than requiring heavyweight C++ plugins or unmaintained external packages, the audio visualizer utilizes GStreamer with PipeWire's default monitor audio sink:

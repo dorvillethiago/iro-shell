@@ -22,6 +22,8 @@ CalendarPopover 1.0 CalendarPopover.qml
 SidebarPopovers 1.0 SidebarPopovers.qml
 NotificationPopover 1.0 NotificationPopover.qml
 AudioPopover 1.0 AudioPopover.qml
+BluetoothPopover 1.0 BluetoothPopover.qml
+singleton BluetoothState 1.0 BluetoothState.qml
 NotificationToasts 1.0 NotificationToasts.qml
 singleton Notifications 1.0 Notifications.qml
 AppLauncher 1.0 launcher/AppLauncher.qml

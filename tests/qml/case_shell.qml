@@ -271,5 +271,23 @@
             t.eq(settingsDialog.tabSubtitle, "Error: another file decides this one");
             settingsDialog.close();
             t.wait(() => !settingsDialog.visible);
+        },
+        "the Bluetooth popover opens alone, and the others close it": function () {
+            const screen = Quickshell.screens[0];
+            sidebarPopovers.openAudio(screen);
+            t.wait(50);
+            sidebarPopovers.toggleBluetooth(screen);
+            t.wait(50);
+            t.eq([sidebarPopovers.activePopup, BluetoothState.open], ["bluetooth", true]);
+            for (const open of ["openAudio", "openNotifications", "openCalendar"]) {
+                sidebarPopovers.openBluetooth(screen);
+                t.wait(50);
+                sidebarPopovers[open](screen);
+                t.wait(50);
+                t.eq([open, BluetoothState.open], [open, false]);
+            }
+            sidebarPopovers.openBluetooth(screen);
+            sidebarPopovers.toggleBluetooth(screen);
+            t.eq([sidebarPopovers.activePopup, BluetoothState.open], ["", false]);
         }
     })

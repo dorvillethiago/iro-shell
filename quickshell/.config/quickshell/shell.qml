@@ -213,6 +213,23 @@ ShellRoot {
         }
     }
 
+    // Direct IPC endpoint for the Bluetooth popover
+    IpcHandler {
+        target: "bluetooth"
+
+        function toggle(): void {
+            sidebarPopovers.toggleBluetooth();
+        }
+
+        function open(): void {
+            sidebarPopovers.openBluetooth();
+        }
+
+        function close(): void {
+            sidebarPopovers.close();
+        }
+    }
+
     // Direct IPC endpoint for Notifications toggle & management
     IpcHandler {
         target: "notifications"
@@ -325,7 +342,7 @@ ShellRoot {
         themeData: root.themeData
     }
 
-    // Sidebar Popovers (Calendar, Notifications & Audio) Overlay
+    // Sidebar Popovers (Calendar, Notifications, Audio & Bluetooth) Overlay
     SidebarPopovers {
         id: sidebarPopovers
         themeData: root.themeData
@@ -586,6 +603,8 @@ ShellRoot {
                         isAudioOpen: sidebarPopovers.activePopup === "audio"
                         isPowerOpen: powerDialog.isOpen
                         isNotificationsOpen: sidebarPopovers.activePopup === "notifications"
+                        isBluetoothOpen: sidebarPopovers.activePopup === "bluetooth"
+                        onBluetoothRequested: sidebarPopovers.toggleBluetooth(win.screen)
                         onAudioRequested: sidebarPopovers.toggleAudio(win.screen)
                         onNotificationsRequested: sidebarPopovers.toggleNotifications(win.screen)
                         onSettingsRequested: {
