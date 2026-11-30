@@ -72,7 +72,7 @@
             }
         },
         "scroll markers never cover page content": function () {
-            for (const [tab, type] of [["appearance", "AppearancePage"], ["wallpaper", "WallpaperPage"], ["webapps", "WebAppsPage"], ["display", "DisplayPage"], ["input", "InputPage"], ["windows", "WindowsPage"], ["general", "GeneralPage"]]) {
+            for (const [tab, type] of [["appearance", "AppearancePage"], ["wallpaper", "WallpaperPage"], ["webapps", "WebAppsPage"], ["apps", "DefaultAppsPage"], ["display", "DisplayPage"], ["input", "InputPage"], ["windows", "WindowsPage"], ["general", "GeneralPage"]]) {
                 settingsDialog.open(Quickshell.screens[0], tab);
                 t.wait(150);
                 const page = root.dialog(type);
@@ -243,5 +243,33 @@
             t.eq(input.text, "");
             root.pressEscape();
             t.wait(() => !appLauncher.visible);
+        },
+        "Settings has a Default Apps tab that reads the list each time it opens": function () {
+            const lists = () => t.calls("python3").filter(c => c.endsWith("default-apps.py list")).length;
+            const content = settingsDialog.contentItem;
+            settingsDialog.open(Quickshell.screens[0], "appearance");
+            t.wait(100);
+            const before = lists();
+            t.clickText(content, "Default Apps");
+            t.wait(() => lists() === before + 1);
+            t.wait(300);
+            t.textItem(content, "Which app opens what");
+            t.textItem(content, "Firefox");
+            settingsDialog.close();
+            t.wait(() => !settingsDialog.visible);
+            settingsDialog.open(Quickshell.screens[0]);
+            t.wait(() => lists() === before + 2);
+            settingsDialog.close();
+            t.wait(() => !settingsDialog.visible);
+        },
+        "an error on the Default Apps tab shows under its title": function () {
+            settingsDialog.open(Quickshell.screens[0], "apps");
+            t.wait(300);
+            const page = t.find(settingsDialog.contentItem, i => t.isType(i, "DefaultAppsPage"))[0];
+            page.choose("text", "fail.desktop");
+            t.wait(() => !page.saving);
+            t.eq(settingsDialog.tabSubtitle, "Error: another file decides this one");
+            settingsDialog.close();
+            t.wait(() => !settingsDialog.visible);
         }
     })

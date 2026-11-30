@@ -128,10 +128,13 @@ test_doctor_checks_audio_visualizer() {
     setup; local out; out="$(bash "$DOTS" doctor --no-session 2>&1)"
     assert_contains "$out" "Audio visualizer"
 }
-test_doctor_fails_when_picked_editor_missing() {
-    setup; install_links
-    mkdir -p "$HOME/.config/dotfiles"; printf 'opt_zed=yes\nopt_zen=no\n' > "$HOME/.config/dotfiles/choices"
-    local out; out="$(PATH="$TESTS_DIR/stubs:/usr/bin:/bin" bash "$DOTS" doctor --no-session 2>&1)"
-    assert_contains "$out" "✗ Zed"; assert_not_contains "$out" "✗ Zen"
+test_doctor_needs_a_picked_browser_and_only_warns_otherwise() {
+    setup; mkdir -p "$HOME/.config/dotfiles" "$HOME/gi/gi"; : > "$HOME/gi/gi/__init__.py"
+    printf 'class Gio:\n    class AppInfo:\n        get_default_for_type = staticmethod(lambda t, uris: None)\n' > "$HOME/gi/gi/repository.py"
+    local out
+    echo opt_browser=firefox > "$HOME/.config/dotfiles/choices"
+    out="$(PYTHONPATH="$HOME/gi" bash "$DOTS" doctor --no-session 2>&1)"; assert_contains "$out" "✗ Default browser"
+    echo opt_browser=none > "$HOME/.config/dotfiles/choices"
+    out="$(PYTHONPATH="$HOME/gi" bash "$DOTS" doctor --no-session 2>&1)"; assert_contains "$out" "! Default browser"
 }
 run_tests

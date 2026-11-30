@@ -35,6 +35,19 @@ while [ ! -e "$HOME/stop-niri" ]; do sleep 0.05; done""",
 case "$*" in
   *audio-spectrum*) exit 1 ;;
   *"wallpaper.py --list"*) sleep 0.1; [ -e "$HOME/list.json" ] && cat "$HOME/list.json" ;;
+  *"default-apps.py list"*)
+    cat "$HOME/default-apps.json" >"$HOME/default-apps.out.$$"
+    [ -e "$HOME/default-apps.slow" ] && sleep 0.8
+    cat "$HOME/default-apps.out.$$" ;;
+  *"default-apps.py set"*)
+    sleep 0.2
+    [ "$4" = fail.desktop ] && { echo "Error: another file decides this one" >&2; exit 1; }
+    /usr/bin/python3 -c 'import json, sys
+f, kind, app = sys.argv[1:]
+d = json.load(open(f))
+next(k for k in d if k["kind"] == kind)["current"] = app
+json.dump(d, open(f, "w"))
+print(json.dumps(d))' "$HOME/default-apps.json" "$3" "$4" ;;
   */settings.py*)  # the real one, with the stand-in niri
     case "$2" in set|reset)
       sleep 0.2
@@ -171,6 +184,13 @@ def make_home(home, url):
         {**app, "name": "chat", "title": "Chat", "url": "https://chat.example.com", "running": True},
         {**app, "name": "notes", "title": "My <b>Notes</b>", "url": "https://notes.example.com/a", "isolated": True},
         *({**app, "name": f"app-{i}", "title": f"App {i}", "url": f"https://{i}.example.com"} for i in range(8))]))
+    choice = lambda i, n: {"id": f"{i}.desktop", "name": n, "icon": ""}  # noqa: E731
+    (home / "default-apps.json").write_text(json.dumps([
+        {"kind": "browser", "title": "Web browser", "current": "firefox.desktop", "apps": [choice("firefox", "Firefox"), choice("zen", "Zen")]},
+        {"kind": "mail", "title": "Email", "current": "", "apps": []},
+        {"kind": "files", "title": "Files", "current": "", "apps": []},
+        {"kind": "terminal", "title": "Terminal", "current": "term.desktop", "apps": [choice("term", "<b>Term</b>")]},
+        {"kind": "text", "title": "Text", "current": "", "apps": [choice("edit", "Editor")]}]))
     for name in ("Files", "Terminal", "Editor"):
         (home / f".local/share/applications/{name}.desktop").write_text(f"[Desktop Entry]\nType=Application\nName={name}\nExec=true\n")
     for f in ("calls.log", "http.log"):

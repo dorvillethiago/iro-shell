@@ -80,6 +80,30 @@ ui_checklist() {
     return 0
 }
 
+# ui_choose RESULT_NAME DEFAULT_KEY "key|label"...
+# One of several: typing a number picks it, Enter takes the default.
+ui_choose() {
+    local -n __choice="$1"; local def="$2"; shift 2
+    local -a items=("$@")
+    local i ans tries=0 mark
+    for i in "${!items[@]}"; do
+        mark=' '; [ "${items[$i]%%|*}" = "$def" ] && mark='●'
+        printf '    %s%s%s %d. %s\n' "$UI_GREEN" "$mark" "$UI_RESET" $((i + 1)) "${items[$i]#*|}"
+    done
+    __choice="$def"
+    while [ $tries -lt 3 ]; do
+        printf '  %s?%s Pick a number, or press Enter to continue: ' "$UI_ACCENT" "$UI_RESET"
+        if ! ui__read ans; then echo; ans=''; fi
+        [ -z "$ans" ] && return 0
+        if [[ "$ans" =~ ^[1-9]$ ]] && [ "$ans" -le "${#items[@]}" ]; then
+            __choice="${items[$((ans - 1))]%%|*}"; return 0
+        fi
+        tries=$((tries + 1))
+        ui_dim "Type a number between 1 and ${#items[@]}."
+    done
+    return 0
+}
+
 # ui_spin MESSAGE CMD... : run CMD with its output appended to $DOTS_LOG,
 # showing a spinner on a terminal. Returns CMD's exit status.
 ui_spin() {

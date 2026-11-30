@@ -42,11 +42,11 @@ test_preflight_offline() {
     local out; out="$(preflight 2>&1)"; assert_status $? 1; assert_contains "$out" "internet"
 }
 test_choices_roundtrip_across_subshells() {
-    setup; choices_set shell_zsh yes; choices_set opt_zed no; choices_set shell_zsh no
+    setup; choices_set shell_zsh yes; choices_set opt_extra no; choices_set shell_zsh no
     assert_eq "$(bash -c 'source "$1/lib/common.sh"; choices_get shell_zsh x' _ "$REPO_DIR")" "no"
-    assert_eq "$(choices_get opt_zed x)" "no"
+    assert_eq "$(choices_get opt_extra x)" "no"
     assert_eq "$(choices_get missing fallback)" "fallback"
-    choices_has opt_zed; assert_status $? 0
+    choices_has opt_extra; assert_status $? 0
     choices_has nope; assert_status $? 1
 }
 test_ask_system_needs_consent_under_yes() {
@@ -68,9 +68,9 @@ test_ask_system_interactive_default_no_and_saved() {
 }
 test_ask_user_uses_default_under_yes() {
     setup; DOTS_ASSUME_DEFAULTS=1
-    ask_user opt_zed "Zed?" n >/dev/null; assert_status $? 1
-    choices_set opt_zed yes
-    ask_user opt_zed "Zed?" n >/dev/null; assert_status $? 0
+    ask_user opt_extra "Extra?" n >/dev/null; assert_status $? 1
+    choices_set opt_extra yes
+    ask_user opt_extra "Extra?" n >/dev/null; assert_status $? 0
 }
 test_plan_add_records_entries() {
     setup; plan_add packages "install niri"; plan_add links "link zsh"

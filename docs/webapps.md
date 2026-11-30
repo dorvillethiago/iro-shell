@@ -4,7 +4,7 @@
 
 - **Script:** `webapps/.local/bin/webapp` (Python 3, stdlib only) → stowed to `~/.local/bin/webapp`
 - **Defaults:** `webapps/.config/webapps/defaults.json` → stowed to `~/.config/webapps/defaults.json`
-- **Engine:** Chromium (`chromium-browser`). Zen remains the everyday browser.
+- **Engine:** Chromium (`chromium-browser`). Your default browser remains the everyday one.
 
 > [!IMPORTANT]
 > Stow this package with **`--no-folding`**:
@@ -232,7 +232,7 @@ webapp list --json
 | Symptom | Cause / Fix |
 | :--- | :--- |
 | Launcher does nothing from App Launcher | `Exec=` uses the absolute path `~/.local/bin/webapp`, because Niri's spawn `PATH` may not include `~/.local/bin`. Run `webapp sync` if the script moved. |
-| Links in a web app open in Chromium, not Zen | Chromium app windows open external links in that profile's normal Chromium window. Known limitation. |
+| Links in a web app open in Chromium, not your default browser | Chromium app windows open external links in that profile's normal Chromium window. Known limitation. |
 | App asks to log in again | You ran `remove --purge`, the profile directory was deleted, or you switched it between shared and `--isolated` (logins don't move between profiles). |
 | Second window appears instead of focusing | Not running under Niri (`$NIRI_SOCKET` unset), or the app-id changed because the URL changed. |
 | Use another Chromium-based browser | `WEBAPP_BROWSER=brave-browser webapp open NAME` (auto-detects `chromium-browser`, `chromium`, `google-chrome*`, `brave-browser`). |

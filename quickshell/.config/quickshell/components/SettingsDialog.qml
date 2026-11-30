@@ -16,6 +16,7 @@ PanelWindow {
         { id: "appearance", about: "Colors, corners and motion", name: "Appearance", icon: "󰏘" },
         { id: "wallpaper", about: "Pick the desktop background", name: "Wallpaper", icon: "󰸉" },
         { id: "webapps", about: "Websites that run as apps", name: "Web Apps", icon: "󰖟" },
+        { id: "apps", about: "Which app opens what", name: "Default Apps", icon: "󰀻" },
         { id: "display", about: "Monitor scale and arrangement", name: "Display", icon: "󰍹" },
         { id: "input", about: "Mouse, keyboard and touchpad", name: "Input", icon: "󰍽" },
         { id: "windows", about: "Spacing, size and focus", name: "Windows", icon: "󰖲" },
@@ -158,6 +159,7 @@ PanelWindow {
         inputPage.refresh();
         windowsPage.refresh();
         generalPage.refresh();
+        if (currentTab === "apps") defaultAppsPage.refresh();
         if (Motion.speedFactor === 0) {
             backdrop.opacity = 1.0;
             card.opacity = 1.0;
@@ -207,6 +209,7 @@ PanelWindow {
         appearance: dialogRoot.applyError,
         wallpaper: wallpaperPage.errorMessage,
         webapps: webappsPage.statusMessage,
+        apps: defaultAppsPage.statusMessage,
         display: displayPage.statusMessage,
         input: inputPage.statusMessage,
         windows: windowsPage.statusMessage,
@@ -455,7 +458,41 @@ PanelWindow {
                     }
 
                     // =========================================================
-                    // Tab 4: Display Page Wrapper
+                    // Tab 4: Default Apps Page Wrapper
+                    // =========================================================
+                    Item {
+                        id: defaultAppsPageWrapper
+                        anchors.fill: parent
+                        readonly property bool isCurrent: dialogRoot.currentTab === "apps"
+                        visible: opacity > 0.001
+                        enabled: isCurrent
+                        opacity: isCurrent ? 1.0 : 0.0
+
+                        property real yShift: isCurrent ? 0 : 8
+                        transform: Translate { y: defaultAppsPageWrapper.yShift }
+
+                        Behavior on opacity {
+                            NumberAnimation {
+                                duration: defaultAppsPageWrapper.isCurrent ? Motion.durNormal : Motion.durFast
+                                easing.type: Motion.easeStandard
+                            }
+                        }
+                        Behavior on yShift {
+                            NumberAnimation {
+                                duration: Motion.durNormal
+                                easing.type: Motion.easeStandard
+                            }
+                        }
+
+                        DefaultAppsPage {
+                            id: defaultAppsPage
+                            anchors.fill: parent
+                            themeData: dialogRoot.themeData
+                        }
+                    }
+
+                    // =========================================================
+                    // Tab 5: Display Page Wrapper
                     // =========================================================
                     Item {
                         id: displayPageWrapper
@@ -489,7 +526,7 @@ PanelWindow {
                     }
 
                     // =========================================================
-                    // Tab 5: Input Page Wrapper
+                    // Tab 6: Input Page Wrapper
                     // =========================================================
                     Item {
                         id: inputPageWrapper
@@ -523,7 +560,7 @@ PanelWindow {
                     }
 
                     // =========================================================
-                    // Tab 6: Windows Page Wrapper
+                    // Tab 7: Windows Page Wrapper
                     // =========================================================
                     Item {
                         id: windowsPageWrapper
@@ -557,7 +594,7 @@ PanelWindow {
                     }
 
                     // =========================================================
-                    // Tab 7: General Page Wrapper
+                    // Tab 8: General Page Wrapper
                     // =========================================================
                     Item {
                         id: generalPageWrapper

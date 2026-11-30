@@ -8,7 +8,8 @@ setup() {
     export DOTFILES_DIR="$HOME/dotfiles"; mkdir -p "$DOTFILES_DIR/theme"
     cp "$REPO_DIR/theme/default-wallpaper.png" "$DOTFILES_DIR/theme/"
     printf 'import os\nd=os.path.expanduser("~/.cache/theme"); os.makedirs(d, exist_ok=True)\nopen(os.path.join(d,"niri.kdl"),"w").write("layout {}\\n")\n' > "$DOTFILES_DIR/theme/apply.py"
-    source "$REPO_DIR/lib/ui.sh"; source "$REPO_DIR/lib/common.sh"
+    source "$REPO_DIR/lib/ui.sh"; source "$REPO_DIR/lib/common.sh"; source "$REPO_DIR/lib/browser.sh"
+    export DOTS_APP_DIRS="$HOME/apps"; mkdir -p "$DOTS_APP_DIRS"
     # shellcheck disable=SC1090
     for f in "$REPO_DIR"/lib/steps/6*.sh "$REPO_DIR"/lib/steps/7*.sh "$REPO_DIR"/lib/steps/8*.sh; do source "$f"; done
 }
@@ -34,20 +35,66 @@ test_wallpaper_seeded_only_into_empty_dir() {
 test_second_configure_plans_nothing() {
     setup; apply_configure >/dev/null 2>&1; PLAN=(); plan_configure; assert_eq "${#PLAN[@]}" 0
 }
-test_optional_defaults_zen_and_zed_on_webapps_off() {
-    setup; DOTS_ASSUME_DEFAULTS=1; choose_optional >/dev/null
-    assert_eq "$(choices_get opt_webapps)" "no"; assert_eq "$(choices_get opt_zen)" "yes"; assert_eq "$(choices_get opt_zed)" "yes"
+add_browser() { printf '[Desktop Entry]\nExec=x\nCategories=Network;WebBrowser;\nMimeType=text/html;x-scheme-handler/https;\n' > "$DOTS_APP_DIRS/$1"; }
+set_default() { mkdir -p "$HOME/.config"; printf '[Default Applications]\nx-scheme-handler/https=%s;\n' "$1" > "$HOME/.config/mimeapps.list"; }
+unattended() { DOTS_ASSUME_DEFAULTS=1 choose_optional >/dev/null; }
+pick() { choices_get opt_browser; }
+# fresh: setup again within one test.
+fresh() { setup; unset UI_FD DOTS_CHOICES; DOTS_STATE_DIR="$HOME/.config/dotfiles"; DOTS_CHOICES="$DOTS_STATE_DIR/choices"; }
+
+test_unattended_takes_firefox_without_a_browser() {
+    setup; unattended; assert_eq "$(pick)" firefox; assert_eq "$(choices_get opt_webapps)" no
+    plan_optional; assert_contains "${PLAN[*]}" "install Firefox"
 }
-test_optional_choices_remembered_under_yes() {
-    setup; printf '1\n3\n\n' > "$DOTS_TTY"; choose_optional >/dev/null   # web apps on, Zed off
-    assert_eq "$(choices_get opt_webapps)" "yes"; assert_eq "$(choices_get opt_zed)" "no"; assert_eq "$(choices_get opt_zen)" "yes"
-    DOTS_ASSUME_DEFAULTS=1; choose_optional >/dev/null
-    assert_eq "$(choices_get opt_webapps)" "yes"; assert_eq "$(choices_get opt_zed)" "no"
+test_unattended_keeps_an_existing_browser() {
+    setup; add_browser brave.desktop; unattended; assert_eq "$(pick)" keep
+    plan_optional; assert_eq "${#PLAN[@]}" 0
+    apply_optional >/dev/null 2>&1; assert_eq "$(grep -cE '^(dnf|gio)' "$STUB_LOG")" 0
+}
+test_other_https_handlers_are_not_browsers() {
+    setup; printf '[Desktop Entry]\nCategories=Network;\nMimeType=x-scheme-handler/https;\n' > "$DOTS_APP_DIRS/meet.desktop"
+    unattended; assert_eq "$(pick)" firefox
+}
+test_old_zen_answers_carry_over() {
+    setup; choices_set opt_zen yes; unattended; assert_eq "$(pick)" zen
+    fresh; choices_set opt_zen no; unattended; assert_eq "$(pick)" none
+    fresh; choices_set opt_zen no; add_browser brave.desktop; unattended; assert_eq "$(pick)" keep
+}
+test_keep_is_offered_only_with_a_browser() {
+    setup; printf '1\n\n' > "$DOTS_TTY"; choose_optional >/dev/null; assert_eq "$(pick)" firefox
+    fresh; add_browser brave.desktop; printf '1\n\n' > "$DOTS_TTY"; choose_optional >/dev/null; assert_eq "$(pick)" keep
+}
+test_picked_browser_and_extras_are_remembered() {
+    setup; printf '2\n1\n\n' > "$DOTS_TTY"; choose_optional >/dev/null   # Zen; web apps on
+    assert_eq "$(pick)" zen; assert_eq "$(choices_get opt_webapps)" yes
+    unattended; assert_eq "$(pick)" zen; assert_eq "$(choices_get opt_webapps)" yes
+}
+test_kept_browser_gone_later_installs_nothing_unattended() {
+    setup; choices_set opt_browser keep; unattended; plan_optional
+    assert_eq "$(pick)" keep; assert_eq "${#PLAN[@]}" 0
 }
 test_zen_installed_only_with_copr_consent() {
-    setup; choices_set opt_zen yes; choices_set copr_zen yes
-    plan_optional >/dev/null; assert_contains "${PLAN[*]}" "Zen Browser"
-    PLAN=(); choices_set copr_zen no; plan_optional >/dev/null; assert_not_contains "${PLAN[*]}" "Zen Browser"
+    setup; choices_set opt_browser zen; choices_set copr_zen yes
+    plan_optional; assert_contains "${PLAN[*]}" "Zen Browser"
+    PLAN=(); choices_set copr_zen no; plan_optional; assert_eq "${#PLAN[@]}" 0
+    apply_optional >/dev/null 2>&1; assert_not_contains "$(cat "$STUB_LOG")" "dnf install"
+}
+test_picked_browser_becomes_default_when_none_is_set() {
+    setup; choices_set opt_browser firefox; echo firefox > "$STUB_RPM_INSTALLED"; add_browser org.mozilla.firefox.desktop
+    plan_optional; assert_contains "${PLAN[*]}" "make Firefox the default"
+    apply_optional >/dev/null 2>&1; assert_status $? 0
+    assert_contains "$(cat "$STUB_LOG")" "gio mime x-scheme-handler/https org.mozilla.firefox.desktop"
+    assert_contains "$(cat "$STUB_LOG")" "gio mime text/html org.mozilla.firefox.desktop"
+}
+test_a_default_already_set_is_left_alone() {
+    setup; choices_set opt_browser firefox; echo firefox > "$STUB_RPM_INSTALLED"; add_browser org.mozilla.firefox.desktop
+    add_browser brave.desktop; set_default brave.desktop
+    plan_optional; assert_eq "${#PLAN[@]}" 0
+    apply_optional >/dev/null 2>&1; assert_eq "$(grep -c '^gio' "$STUB_LOG")" 0
+}
+test_a_default_that_is_gone_counts_as_unset() {
+    setup; choices_set opt_browser firefox; echo firefox > "$STUB_RPM_INSTALLED"; add_browser org.mozilla.firefox.desktop
+    set_default gone.desktop; plan_optional; assert_contains "${PLAN[*]}" "make Firefox the default"
 }
 test_chsh_not_called_under_yes_without_consent() {
     setup; DOTS_ASSUME_DEFAULTS=1 STUB_LOGIN_SHELL=/bin/bash

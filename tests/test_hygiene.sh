@@ -24,7 +24,7 @@ check "license files present"            '[ -s LICENSE ] && [ -s LICENSES/GPL-3.
 check "tests leave no cache in stow packages" '[ -z "$(find niri webapps -name __pycache__)" ]'
 check "QML files with list delegates are Bound" '[ -z "$(grep -rlE "Repeater \{|delegate:|Variants \{" quickshell --include="*.qml" | xargs grep -L "^pragma ComponentBehavior: Bound")" ]'
 # shellcheck disable=SC2034  # used inside the quoted check below
-settings_qml=(quickshell/.config/quickshell/components/{SettingsDialog,AppearancePage,WallpaperPage,WebAppsPage,DisplayPage,CreateWebAppDialog}.qml quickshell/.config/quickshell/components/{settings,appearance,wallpaper,webapps,display,webappdialog})
+settings_qml=(quickshell/.config/quickshell/components/{SettingsDialog,AppearancePage,WallpaperPage,WebAppsPage,DefaultAppsPage,DisplayPage,CreateWebAppDialog}.qml quickshell/.config/quickshell/components/{settings,appearance,wallpaper,webapps,defaultapps,display,webappdialog})
 check "settings text uses the Type roles" '! grep -rnE "font\.pixelSize: *[0-9]" "${settings_qml[@]}"'
 check "QML text takes its font from Type"  'python3 -B tests/qml_fonts.py quickshell/.config/quickshell'
 check "the kanji is 色 everywhere"        '! git grep -nF "$(printf "\351\201\223")" && git grep -q "色" -- fastfetch theme/apply.py quickshell'

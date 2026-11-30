@@ -12,16 +12,15 @@ setup() {
     export STUB_COPR_ENABLED; STUB_COPR_ENABLED="$(mktemp)"
     export STUB_FONTS="x: JetBrainsMono Nerd Font:style=Regular"
     export STUB_LOGIN_SHELL=/bin/bash
-    # One fake release tarball (the curl stub serves it for starship and Zed),
+    # One fake release tarball (the curl stub serves it for starship),
     # with the pinned checksums pointed at it.
     local d; d="$(mktemp -d)"
-    mkdir -p "$d/zed.app/bin" "$d/zed.app/share/applications"
-    printf '#!/bin/sh\n' > "$d/starship"; printf '#!/bin/sh\n' > "$d/zed.app/bin/zed"; chmod +x "$d/starship" "$d/zed.app/bin/zed"
-    printf '[Desktop Entry]\nExec=zed\nIcon=zed\n' > "$d/zed.app/share/applications/dev.zed.Zed.desktop"
-    tar -czf "$d.tar.gz" -C "$d" starship zed.app
+    printf '#!/bin/sh\n' > "$d/starship"; chmod +x "$d/starship"
+    tar -czf "$d.tar.gz" -C "$d" starship
     export STUB_CURL_FILE="$d.tar.gz"
     local sum; sum="$(sha256sum "$d.tar.gz" | cut -d' ' -f1)"
-    export STARSHIP_SHA256_x86_64="$sum" STARSHIP_SHA256_aarch64="$sum" ZED_SHA256_x86_64="$sum" ZED_SHA256_aarch64="$sum"
+    export STARSHIP_SHA256_x86_64="$sum" STARSHIP_SHA256_aarch64="$sum"
+    export DOTS_APP_DIRS="$HOME/apps"
     unset DOTS_ASSUME_DEFAULTS DOTS_ACCEPT_SYSTEM DOTS_DRY_RUN DOTS_LOG DOTS_STATE_DIR
 }
 run_install() { bash "$DOTFILES_DIR/install.sh" "$@" 2>&1; }
@@ -41,7 +40,7 @@ test_full_run_then_nothing_to_do() {
     assert_file "$HOME/.config/niri/local.kdl"; assert_file "$HOME/.config/dotfiles/choices"
     assert_contains "$out" "Iro Shell is installed"
     read_pkgs() { sed -e 's/#.*//' -e '/^[[:space:]]*$/d' -e 's/[[:space:]]*$//' "$DOTFILES_DIR/packages/fedora.txt"; }
-    { read_pkgs; echo zen-browser; } > "$STUB_RPM_INSTALLED"
+    { read_pkgs; echo firefox; } > "$STUB_RPM_INSTALLED"
     printf 'copr.fedorainfracloud.org/%s\n' lionheartp/Hyprland > "$STUB_COPR_ENABLED"
     export STUB_LOGIN_SHELL=/usr/bin/zsh
     out="$(run_install --yes)"; assert_status $? 0 "second run failed: $out"
@@ -49,7 +48,7 @@ test_full_run_then_nothing_to_do() {
 }
 test_yes_alone_lists_pending_consent() {
     setup; local out; out="$(run_install --yes)"; assert_status $? 3
-    assert_contains "$out" "copr_repos"; assert_contains "$out" "copr_zen"; assert_contains "$out" "chsh_zsh"; assert_contains "$out" "--accept-system"
+    assert_contains "$out" "copr_repos"; assert_not_contains "$out" "copr_zen"; assert_contains "$out" "chsh_zsh"; assert_contains "$out" "--accept-system"
     assert_no_file "$HOME/.zshrc"
 }
 test_no_tty_without_yes_refuses() {
@@ -62,7 +61,7 @@ test_dnf_failure_reports_step_and_links_nothing() {
     assert_no_file "$HOME/.zshrc"
 }
 test_interactive_decline_plan_aborts_cleanly() {
-    setup; printf '\ny\ny\nn\n' > "$DOTS_TTY"   # extras: none; coprs: yes; zsh: yes; go ahead: no
+    setup; printf '\n\ny\ny\nn\n' > "$DOTS_TTY"   # browser: Firefox; extras: none; coprs: yes; zsh: yes; go ahead: no
     local out; out="$(run_install)"; assert_status $? 0 "$out"
     assert_contains "$out" "Nothing was changed"; assert_no_file "$HOME/.zshrc"
 }

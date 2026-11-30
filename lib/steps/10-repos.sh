@@ -13,7 +13,7 @@ copr_enabled() { dnf copr list 2>/dev/null | grep -x "copr.fedorainfracloud.org/
 
 wanted_coprs() {
     printf '%s\n' "${COPR_REQUIRED[@]}"
-    if [ "$(choices_get opt_zen no)" = yes ] && ! rpm -q zen-browser >/dev/null 2>&1; then
+    if [ "$(choices_get opt_browser)" = zen ] && ! rpm -q zen-browser >/dev/null 2>&1; then
         printf '%s\n' "$ZEN_COPR"
     fi
     return 0

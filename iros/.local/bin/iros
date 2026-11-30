@@ -117,17 +117,11 @@ cmd_doctor() {
     check "Audio visualizer can run" "sudo dnf install python3-gobject-base gstreamer1-plugins-good pipewire-pulseaudio" visualizer_ok
     check "Monitor settings file exists" "run ~/dotfiles/install.sh (creates ~/.config/niri/local.kdl)" test -f "$HOME/.config/niri/local.kdl"
     check "Niri config is valid" "run: niri validate" niri_config_valid
-    # Picked extras must be there; unpicked ones only warn (their keybinds do nothing).
-    if [ "$(choices_get opt_zen yes)" = yes ]; then
-        check "Zen Browser (Super+B)" "run ~/dotfiles/install.sh" command -v zen-browser
-    else
-        warn_check "Zen Browser (Super+B)" "not installed; pick it in install.sh --reconfigure" command -v zen-browser
-    fi
-    if [ "$(choices_get opt_zed yes)" = yes ]; then
-        check "Zed (Super+Z)" "run ~/dotfiles/install.sh" command -v zed
-    else
-        warn_check "Zed (Super+Z)" "not installed; pick it in install.sh --reconfigure" command -v zed
-    fi
+    # A browser that was picked must be there; otherwise having none is only a warning.
+    local browser_check=warn_check
+    case "$(choices_get opt_browser)" in firefox|zen) browser_check=check ;; esac
+    "$browser_check" "Default browser (Super+B)" "install a browser, or run ~/dotfiles/install.sh --reconfigure" \
+        python3 "$DOTFILES_DIR/quickshell/.config/quickshell/scripts/default-apps.py" check browser
     warn_check "Nautilus (Super+E)" "not installed" command -v nautilus
     warn_check "Image viewer (Loupe)" "sudo dnf install loupe" command -v loupe
     warn_check "fastfetch uses the themed config" "~/.local/bin/fastfetch shadows the system fastfetch; remove it" fastfetch_not_shadowed

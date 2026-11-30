@@ -1,0 +1,111 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import "."
+import "defaultapps"
+import "settings"
+
+// Which app opens what. Every choice applies at once (scripts/default-apps.py).
+Item {
+    id: page
+    property var themeData: ({})
+    property var kinds: []
+    property string statusMessage: ""
+    property string openKind: ""    // the row that is unfolded
+    property bool listing: false    // Process.running turns true too late to tell
+    property bool saving: false
+    property int changes: 0         // a list asked for before a change is old news
+
+    readonly property string script: Quickshell.env("HOME") + "/dotfiles/quickshell/.config/quickshell/scripts/default-apps.py"
+    readonly property var shortcuts: ({ browser: "Super+B", files: "Super+E", terminal: "Super+Return" })
+    // Without any app there is nothing to choose, unless a shortcut opens it.
+    readonly property var shown: kinds.filter(k => k.apps.length > 0 || shortcuts[k.kind] !== undefined)
+    readonly property alias flickable: flick
+
+    function refresh(): void {
+        openKind = "";
+        statusMessage = "";
+        if (listing || saving) return;
+        listing = true;
+        listProc.asked = changes;
+        listProc.running = true;
+    }
+
+    function choose(kind: string, id: string): void {
+        if (saving) return;
+        openKind = "";
+        if (kinds.find(k => k.kind === kind)?.current === id) return;
+        saving = true;
+        statusMessage = "";
+        changes++;
+        setProc.command = ["python3", script, "set", kind, id];
+        setProc.running = true;
+    }
+
+    function show(text: string): void {
+        try {
+            kinds = JSON.parse(text);
+        } catch (e) {
+            statusMessage = "Error: couldn't read the default apps";
+        }
+    }
+    function fail(text: string): void {
+        statusMessage = text.trim().split("\n").pop() || "Error: the default apps script failed";
+    }
+
+    Component.onCompleted: if (visible) refresh()
+    onVisibleChanged: if (visible) refresh()
+
+    Process {
+        id: listProc
+        property int asked: 0
+        command: ["python3", page.script, "list"]
+        stdout: StdioCollector { id: listOut }
+        stderr: StdioCollector { id: listErr }
+        onExited: code => {
+            page.listing = false;
+            if (asked !== page.changes) return;
+            if (code === 0) page.show(listOut.text);
+            else page.fail(listErr.text);
+        }
+    }
+    Process {
+        id: setProc
+        stdout: StdioCollector { id: setOut }
+        stderr: StdioCollector { id: setErr }
+        onExited: code => {
+            page.saving = false;
+            if (code === 0) page.show(setOut.text);
+            else page.fail(setErr.text);
+        }
+    }
+
+    Flickable {
+        id: flick
+        anchors.fill: parent
+        contentWidth: width
+        contentHeight: rows.implicitHeight
+        boundsBehavior: Flickable.StopAtBounds
+        clip: true
+
+        Column {
+            id: rows
+            width: parent.width - 12
+
+            Repeater {
+                model: page.shown
+                KindRow {
+                    page: page // qmllint disable incompatible-type
+                }
+            }
+        }
+    }
+
+    ScrollPill {
+        anchors.right: parent.right
+        view: flick
+        theme: page.themeData
+    }
+}

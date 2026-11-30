@@ -259,6 +259,7 @@ quickshell/.config/quickshell/
 │   ├── Motion.qml          # Singleton: centralized motion tokens & animation physics
 │   └── Defaults.qml        # Singleton: every hard-coded color, defined once (see 6.0)
 └── scripts/
+    ├── default-apps.py     # Which app opens what: Settings → Default Apps and the shortcuts
     └── audio-spectrum.py   # Low-overhead PipeWire monitor GStreamer pipeline
 ```
 
@@ -285,6 +286,11 @@ Text in Settings uses the roles in the `Type` singleton (`title`, `heading`, `bo
 The defaults in the script repeat what `config.kdl` sets; `tests/test_settings.py` fails if they differ.
 
 General also turns on two programs, which `SystemServices.qml` runs while they are wanted: `swayidle` locks the screen and turns it off, `wlsunset` is the night light. Both are off by default. `Service.qml` starts a program again when its arguments change or when it ends by itself, and `setpriv --pdeathsig` ends it with the shell. The lock isn't ended that way: a shell that crashes must not unlock the screen.
+
+### Default apps
+`DefaultAppsPage.qml` shows what `scripts/default-apps.py list` reports and runs `set` for a choice; nothing is stored by the shell. The script asks GLib, so it agrees with Files and every other app, and writes `~/.config/mimeapps.list`. After writing it reads back: a `~/.config/niri-mimeapps.list` comes first, and then the page says so. A choice takes along the app's other types of the same sort (all images, say); the browser also gets `http` and web pages. The terminal has no type, so it is the first installed entry of `~/.config/xdg-terminals.list`, else Alacritty.
+
+Super+B, Super+E and Super+Return run `default-apps.py open`. Super+Return skips the script while that file doesn't exist and opens Alacritty whenever the script fails: it is the key that gets you out of trouble. Terminal programs such as Neovim are only offered when GLib finds a terminal to start them in, and it doesn't know Alacritty; `xdg-terminal-exec` solves that.
 
 ### Lock screen
 `scripts/lock.sh` (Super+Alt+L and auto-lock) locks the screen and returns once it is locked. It runs `lock.qml` as a process of its own, which uses the compositor's session lock and checks the password with PAM through swaylock's PAM file. Rules to keep:

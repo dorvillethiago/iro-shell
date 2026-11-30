@@ -6,7 +6,7 @@ set -Eeuo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export DOTFILES_DIR="${DOTFILES_DIR:-$SCRIPT_DIR}"
-# Tools installed per-user (starship, zed) land here; make sure we can see them.
+# Tools installed per-user (starship) land here; make sure we can see them.
 case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/bin:$PATH" ;; esac
 
 usage() {
@@ -49,6 +49,8 @@ fi
 source "$DOTFILES_DIR/lib/ui.sh"
 # shellcheck source=lib/common.sh
 source "$DOTFILES_DIR/lib/common.sh"
+# shellcheck source=lib/browser.sh
+source "$DOTFILES_DIR/lib/browser.sh"
 for step_file in "$DOTFILES_DIR"/lib/steps/*.sh; do
     # shellcheck disable=SC1090
     source "$step_file"

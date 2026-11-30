@@ -6,9 +6,26 @@ cfg=niri/.config/niri/config.kdl
 fail=0
 check() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fail=1; fi; }
 
+# Runs the terminal shortcut's command with stand-ins and prints what it opened.
+term_key() {    # term_key CHOSEN(yes|no) SCRIPT_STATUS
+    local d cmd; d=$(mktemp -d); local s="$d/h m/dotfiles/quickshell/.config/quickshell/scripts"
+    mkdir -p "$s" "$d/bin" "$d/h m/.config"
+    printf '#!/bin/sh\necho chosen\nexit %s\n' "$2" > "$s/default-apps.py"; printf '#!/bin/sh\necho alacritty\n' > "$d/bin/alacritty"
+    chmod +x "$s/default-apps.py" "$d/bin/alacritty"
+    [ "$1" = yes ] && : > "$d/h m/.config/xdg-terminals.list"
+    cmd=$(sed -n 's/^ *Mod+Return .*spawn-sh "\(.*\)"; }$/\1/p' "$cfg" | sed 's/\\"/"/g')
+    env -u XDG_CONFIG_HOME HOME="$d/h m" PATH="$d/bin:/usr/bin:/bin" sh -c "$cmd" | tr '\n' ' '
+    rm -rf "$d"
+}
+term_key_ok() {
+    [ "$(term_key no 0)" = "alacritty " ] && [ "$(term_key yes 0)" = "chosen " ] && [ "$(term_key yes 1)" = "chosen alacritty " ]
+}
+
 check "no absolute home paths"       '[ "$(grep -c /home/ "$cfg")" = 0 ]'
 check "no output blocks"             '[ "$(grep -cE "^output " "$cfg")" = 0 ]'
 check "lock shortcut uses lock.sh"   'grep -q "Super+Alt+L.*scripts/lock.sh" "$cfg" && [ -x quickshell/.config/quickshell/scripts/lock.sh ]'
+check "app shortcuts follow the default apps" '[ "$(grep -cE "Mod\+(B .*default-apps.py.* open browser|E .*default-apps.py.* open files|Return .*default-apps.py.* open terminal)" "$cfg")" = 3 ] && [ -x quickshell/.config/quickshell/scripts/default-apps.py ]'
+check "the terminal shortcut falls back to Alacritty" 'term_key_ok'
 check "includes local.kdl"           'grep -q "^include \"local.kdl\"" "$cfg"'
 check "includes theme via ~"         'grep -q "^include \"~/.cache/theme/niri.kdl\"" "$cfg"'
 

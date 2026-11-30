@@ -26,6 +26,13 @@ test_checklist_defaults_when_confirmed() {
     ui_checklist picked "a|Alpha|off" "b|Beta|on" >/dev/null
     assert_eq "${picked[*]}" "b"
 }
+test_choose_takes_number_default_or_default_after_garbage() {
+    local got=""
+    tty_with '2\n'; ui_choose got a "a|Alpha" "b|Beta" >/dev/null; assert_eq "$got" b
+    tty_with '\n'; ui_choose got b "a|Alpha" "b|Beta" >/dev/null; assert_eq "$got" b
+    tty_with '7\n1\n'; ui_choose got b "a|Alpha" "b|Beta" >/dev/null; assert_eq "$got" a
+    tty_with ''; ui_choose got b "a|Alpha" "b|Beta" >/dev/null; assert_eq "$got" b
+}
 test_spin_returns_command_status_and_logs() {
     export DOTS_LOG; DOTS_LOG="$(mktemp)"
     ui_spin "doing x" bash -c 'echo hello-log; exit 3' >/dev/null

@@ -25,7 +25,7 @@ Exit codes: `0` done or nothing to do · `1` failed (the message names the step;
 
 ## Steps
 
-`install.sh` sources `lib/ui.sh`, `lib/common.sh` and every `lib/steps/NN-name.sh`. Each step defines two functions:
+`install.sh` sources `lib/ui.sh`, `lib/common.sh`, `lib/browser.sh` and every `lib/steps/NN-name.sh`. Each step defines two functions:
 
 - `plan_<name>`: read-only. Records intended changes with `plan_add <step> "<description>"`, asks any questions (via `ask_user` / `ask_system`), returns non-zero only to abort the whole install.
 - `apply_<name>`: idempotent. Re-checks the current state and only does what's still missing. Must be safe to run again after an interrupted run.
@@ -38,9 +38,9 @@ Order (`STEPS` in `install.sh`): `repos → packages → binaries → fonts → 
 | `20-packages` | `dnf install` whatever in `packages/fedora.txt` isn't installed (`rpm -q`). |
 | `30-binaries` | starship via its official installer into `~/.local/bin` (not packaged in Fedora). |
 | `40-fonts` | JetBrainsMono Nerd Font into `~/.local/share/fonts/JetBrainsMonoNF` (see [fonts-and-glyphs.md](fonts-and-glyphs.md)). |
-| `50-links` | Stow packages `alacritty fastfetch gtk niri quickshell zsh iros`, and with `--no-folding` `apps` (which app opens which files; images open in Loupe) and `webapps` if chosen. |
+| `50-links` | Stow packages `alacritty fastfetch gtk niri quickshell zsh iros`, and with `--no-folding` `apps` (which app opens which files; images open in Loupe, folders in Files) and `webapps` if chosen. |
 | `60-configure` | Creates `~/.config/niri/local.kdl` (niri rejects the whole config if an include is missing), runs `theme/apply.py`, seeds `~/Wallpapers` with `theme/default-wallpaper.png` if empty. |
-| `70-optional` | Zen Browser (`dnf`, from the COPR above) and Zed (official installer) are ticked by default; web apps (Chromium + `webapp sync`) are not. `iros doctor` fails on a picked extra that's missing and only warns on unpicked ones. |
+| `70-optional` | Asks for a web browser: keep the one there (offered and preselected when one is installed), Firefox (preselected otherwise), Zen Browser (`dnf`, from the COPR above) or none. The picked one becomes the default only when no default is set. Saved `opt_zen` answers carry over. Nothing is uninstalled when the answer changes. Web apps (Chromium + `webapp sync`) are off by default. `iros doctor` fails when Firefox or Zen was picked and there is no browser, and only warns otherwise. |
 | `80-shell` | `chsh` to zsh (consent `chsh_zsh`). |
 
 ### Adding a step
@@ -56,7 +56,8 @@ Order (`STEPS` in `install.sh`): `repos → packages → binaries → fonts → 
 | Key | Values | Set by |
 | :--- | :--- | :--- |
 | `copr_repos`, `copr_zen`, `chsh_zsh` | `yes`/`no` | `ask_system` (system-wide; a saved `no` is respected until `--reconfigure`) |
-| `opt_webapps`, `opt_zen`, `opt_zed` | `yes`/`no` | `choose_optional` |
+| `opt_webapps` | `yes`/`no` | `choose_optional` |
+| `opt_browser` | `keep`/`firefox`/`zen`/`none` | `choose_browser` |
 | `stowed` | comma list | `50-links`; read by `iros doctor` / `iros uninstall` |
 
 ## Backups and uninstall
@@ -88,7 +89,7 @@ tests/lock_e2e.sh          # the lock screen on a real compositor with a real pa
 tests/break.py             # breaks a copy of the shell to prove that a test notices
 ```
 
-`tests/stubs/` fakes `sudo dnf rpm fc-list fc-cache chsh curl getent`, logging calls to `$STUB_LOG`. Knobs: `STUB_RPM_INSTALLED` (file of installed package names), `STUB_COPR_ENABLED`, `STUB_DNF_EXIT`, `STUB_FONTS`, `STUB_CURL_FILE` / `STUB_CURL_EXIT`, `STUB_LOGIN_SHELL`. `lib/common.sh` also reads `DOTS_OS_RELEASE`, `DOTS_OSTREE_MARKER`, `DOTS_EUID` and `DOTS_TTY` so tests can fake the system.
+`tests/stubs/` fakes `sudo dnf rpm fc-list fc-cache chsh curl getent gio`, logging calls to `$STUB_LOG`. Knobs: `STUB_RPM_INSTALLED` (file of installed package names), `STUB_COPR_ENABLED`, `STUB_DNF_EXIT`, `STUB_FONTS`, `STUB_CURL_FILE` / `STUB_CURL_EXIT`, `STUB_LOGIN_SHELL`, `DOTS_APP_DIRS` (where browsers are looked for). `lib/common.sh` also reads `DOTS_OS_RELEASE`, `DOTS_OSTREE_MARKER`, `DOTS_EUID` and `DOTS_TTY` so tests can fake the system.
 
 `tests/qml/run.py` runs each `case_*.qml` in its own QuickShell process, on a temporary copy of the shell with a temporary HOME, a private D-Bus and stand-ins for `niri`, `wpctl`, `webapp`, `display` and `python3` that log how they were called. `Harness.qml` sends real clicks and keys and checks the result; a QML runtime error fails the suite too. `case_shell.qml` is inserted into a copy of `shell.qml`, so it tests the whole shell. Layer-shell windows become ordinary ones and audio devices are fakes, so blur, window placement, real Wayland focus and real PipeWire aren't covered. State what is *right* in a test, and break the code once to see it fail. One suite: `python3 tests/qml/run.py quickshell/.config/quickshell case_audio`.
 
@@ -96,13 +97,12 @@ CI (`.github/workflows/ci.yml`): shellcheck (`-S warning`) and ruff, the test su
 
 ## Pinned downloads
 
-Three things come from GitHub releases. Each is pinned to a version and a SHA-256, no remote install script is run, and a file that doesn't match is discarded and fails the step. Only x86_64 and aarch64 are covered for the binaries.
+Two things come from GitHub releases. Each is pinned to a version and a SHA-256, no remote install script is run, and a file that doesn't match is discarded and fails the step. Only x86_64 and aarch64 are covered for the binaries.
 
 | What | Constants | File | Release assets |
 |---|---|---|---|
 | starship | `STARSHIP_VERSION`, `STARSHIP_SHA256_<arch>` | `lib/steps/30-binaries.sh` | `starship-<arch>-unknown-linux-musl.tar.gz` |
 | Nerd Font | `NERD_FONT_VERSION`, `NERD_FONT_SHA256` | `lib/steps/40-fonts.sh` | `JetBrainsMono.zip` |
-| Zed | `ZED_VERSION`, `ZED_SHA256_<arch>` | `lib/steps/70-optional.sh` | `zed-linux-<arch>.tar.gz` |
 
 To update one, print the digests GitHub publishes for a release, then change the version and checksums together:
 
@@ -110,8 +110,8 @@ To update one, print the digests GitHub publishes for a release, then change the
 gh api repos/starship/starship/releases/tags/v1.27.0 -q '.assets[] | .name + " " + .digest'
 ```
 
-(`ryanoasis/nerd-fonts` and `zed-industries/zed` for the others.) `tests/container.sh`, which CI runs, downloads the real files, so a wrong pin fails there. Zed updates itself after the install; starship and the font stay at the pinned version, and the installer skips them once present. The checksum variables accept an environment override for the tests.
+(`ryanoasis/nerd-fonts` for the font.) `tests/container.sh`, which CI runs, downloads the real files, so a wrong pin fails there. Starship and the font stay at the pinned version, and the installer skips them once present. The checksum variables accept an environment override for the tests.
 
 ## Package sources
 
-Official Fedora repos first. Exceptions: QuickShell (COPR `lionheartp/Hyprland`, which sets the Fedora 44 minimum), awww, the renamed swww (same COPR; its build has no `swww` compatibility binaries, so `theme/wallpaper.py` prefers `awww` and falls back to `swww`), starship and Zed (pinned release archives, unpacked into `~/.local`), Zen Browser (COPR `sneexy/zen-browser`). `ffmpeg-free` is used, so RPM Fusion isn't needed.
+Official Fedora repos first. Exceptions: QuickShell (COPR `lionheartp/Hyprland`, which sets the Fedora 44 minimum), awww, the renamed swww (same COPR; its build has no `swww` compatibility binaries, so `theme/wallpaper.py` prefers `awww` and falls back to `swww`), starship (pinned release archive, unpacked into `~/.local`), Zen Browser (COPR `sneexy/zen-browser`). `ffmpeg-free` is used, so RPM Fusion isn't needed.

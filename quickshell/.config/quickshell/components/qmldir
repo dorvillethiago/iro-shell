@@ -9,6 +9,7 @@ SettingsDialog 1.0 SettingsDialog.qml
 AppearancePage 1.0 AppearancePage.qml
 WallpaperPage 1.0 WallpaperPage.qml
 WebAppsPage 1.0 WebAppsPage.qml
+DefaultAppsPage 1.0 DefaultAppsPage.qml
 CreateWebAppDialog 1.0 CreateWebAppDialog.qml
 FocusedApp 1.0 FocusedApp.qml
 singleton Niri 1.0 Niri.qml

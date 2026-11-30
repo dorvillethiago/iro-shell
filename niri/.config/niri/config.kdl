@@ -283,10 +283,10 @@ binds {
     Mod+Shift+Slash { show-hotkey-overlay; }
 
     // Program keybindings
-    Mod+Return hotkey-overlay-title="Open a Terminal: alacritty" { spawn "alacritty"; }
-    Mod+B hotkey-overlay-title="Open Web Browser: zen-browser" { spawn "zen-browser"; }
-    Mod+E hotkey-overlay-title="Open File Manager: nautilus" { spawn "nautilus"; }
-    Mod+Z hotkey-overlay-title="Open Code Editor: zed" { spawn "zed"; }
+    // Alacritty, unless another terminal was chosen. It also opens when that one doesn't.
+    Mod+Return hotkey-overlay-title="Open a Terminal" { spawn-sh "[ -e \"${XDG_CONFIG_HOME:-$HOME/.config}/xdg-terminals.list\" ] && \"$HOME/dotfiles/quickshell/.config/quickshell/scripts/default-apps.py\" open terminal || exec alacritty"; }
+    Mod+B hotkey-overlay-title="Open Web Browser" { spawn-sh "exec \"$HOME/dotfiles/quickshell/.config/quickshell/scripts/default-apps.py\" open browser"; }
+    Mod+E hotkey-overlay-title="Open File Manager" { spawn-sh "exec \"$HOME/dotfiles/quickshell/.config/quickshell/scripts/default-apps.py\" open files"; }
     Mod+Shift+T hotkey-overlay-title="Appearance Studio: QuickShell" { spawn "qs" "ipc" "call" "appearance" "toggle"; }
 
     Super_L hotkey-overlay-title="Run an Application: QuickShell" { spawn "qs" "ipc" "call" "launcher" "toggle"; }
