@@ -202,10 +202,43 @@ def main():
     os.makedirs(CACHE_DIR, exist_ok=True)
 
     # One writer at a time, so state.json and the files generated from it stay consistent.
+    gtk_css = os.path.join(CACHE_DIR, "gtk-4.css")
     with locked(STATE_JSON):
+        before = _read(gtk_css)
         anim_speed = write_theme(args)
+        if _read(gtk_css) != before:
+            reload_gtk()   # with the lock held: two flips at once could leave the setting wrong
     if anim_speed is not None:
         reload_apps(anim_speed)
+
+
+def _read(path) -> str | None:
+    try:
+        with open(path) as f:
+            return f.read()
+    except OSError:
+        return None
+
+
+def reload_gtk():
+    """Makes running GTK 4 apps read their colors again.
+
+    They do that only when dark mode or high contrast changes, so high contrast is flipped
+    and put back: unlike light mode, hardly any app shows it.
+    """
+    if not os.environ.get("WAYLAND_DISPLAY"):
+        return
+    key = ["org.gnome.desktop.a11y.interface", "high-contrast"]
+    try:
+        now = subprocess.run(["gsettings", "get", *key], capture_output=True, text=True, timeout=5).stdout.strip()
+        if now not in ("true", "false"):
+            return
+        other = "false" if now == "true" else "true"
+        # In its own session: Settings can end this script, and the setting still has to be put back.
+        subprocess.run(["sh", "-c", 'gsettings set "$1" "$2" "$3"; sleep 0.1; gsettings set "$1" "$2" "$4"', "sh", *key, other, now],
+                       start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
 
 
 def write_theme(args):

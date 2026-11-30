@@ -292,6 +292,27 @@ i=0; while [ $i -lt 2304 ]; do printf "$px"; i=$((i+1)); done"""
         self.assertEqual(self.saved()["folder_icons"], "accent")
         self.assertTrue((self.cache / "theme.json").exists())
 
+    def test_gtk_apps_reread_their_colors_only_when_they_changed(self):
+        log, value = self.home / "gsettings.log", self.home / "contrast"
+        stub = self.home / "stubs/gsettings"
+        stub.write_text('#!/bin/sh\n[ "$1" = get ] && exec cat "$HOME/contrast"\n'
+                        'echo "$4" >>"$HOME/gsettings.log"; echo "$4" >"$HOME/contrast"\n')
+        stub.chmod(0o755)
+        value.write_text("false\n")
+        self.apply("--accent", "#ff0000")
+        self.assertFalse(log.exists(), "outside a desktop session")
+        self.env["WAYLAND_DISPLAY"] = "wayland-test"
+        self.apply("--accent", "#ff0000")
+        self.assertFalse(log.exists(), "the same colors")
+        for setting, flips in (("false", ["true", "false"]), ("true", ["false", "true"])):
+            value.write_text(setting + "\n")
+            self.apply("--accent", "#00ff00" if setting == "false" else "#0000ff")
+            self.assertEqual(log.read_text().split(), flips)
+            log.unlink()
+        value.write_text("")
+        self.apply("--accent", "#ffffff")
+        self.assertFalse(log.exists(), "the setting is unknown")
+
 
 if __name__ == "__main__":
     unittest.main()

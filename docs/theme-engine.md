@@ -97,8 +97,8 @@ Each application hooks into `~/.cache/theme/` through its native extension or in
 | **QuickShell** | `quickshell/.config/quickshell/shell.qml` | `FileView { path: ".../theme.json"; onFileChanged: Quickshell.reload() }` | Reactive hot reload on file touch |
 | **Niri** | `niri/.config/niri/config.kdl` | `include "~/.cache/theme/niri.kdl"` | Automatic Niri config reload |
 | **Alacritty** | `alacritty/.config/alacritty/alacritty.toml` | `import = ["~/.cache/theme/alacritty.toml"]` | Inotify touch & IPC (`alacritty msg config -r`) |
-| **Files and other GTK 4 apps** | `gtk/.config/gtk-4.0/gtk.css` | `@import` of `~/.cache/theme/gtk-4.css`; only the Files window is see-through | When the app is opened again |
-| **Folder icons** | `theme/folder_icons.py` | Recolored copies of Adwaita's icons in `~/.local/share/icons/Adwaita`, which GTK merges over the system's. Each is marked; the user's own files there are left alone | When the app is opened again |
+| **Files and other GTK 4 apps** | `gtk/.config/gtk-4.0/gtk.css` | `@import` of `~/.cache/theme/gtk-4.css`; only the Files window is see-through | High contrast is flipped and put back (`reload_gtk`): GTK 4 reads the file again only when that or dark mode changes |
+| **Folder icons** | `theme/folder_icons.py` | Recolored copies of Adwaita's icons in `~/.local/share/icons/Adwaita`, which GTK merges over the system's. Each is marked; the user's own files there are left alone | GTK looks for changed icons at most every 5 seconds, when it has to load one |
 | **Starship** | `zsh/.zshrc` | `export STARSHIP_CONFIG="$HOME/.cache/theme/starship.toml"` | Next shell prompt / new terminal |
 | **Fastfetch** | `~/.local/bin/fastfetch` | Wrapper script forces `-c ~/.cache/theme/fastfetch.jsonc` | Real-time ANSI palette re-indexing (instant GPU morphing) |
 
