@@ -128,6 +128,7 @@ KEYS = {
     "week_start": ("monday", one_of("monday", "sunday")),
     "toast_seconds": (5, number(2, 20)),
     "screenshot_dir": ("", folder),
+    "volume_boost": (False, switch),
 }
 GROUPS = {
     "input": ("mouse_speed", "mouse_accel", "mouse_natural", "touchpad_speed", "touchpad_tap", "touchpad_natural",
@@ -135,6 +136,7 @@ GROUPS = {
     "windows": ("gaps", "column_width", "center", "focus_follows", "pointer_follows"),
     "general": ("lock_minutes", "screen_off_minutes", "night_mode", "night_start", "night_end", "night_temp",
                 "clock_24h", "week_start", "toast_seconds", "screenshot_dir"),
+    "audio": ("volume_boost",),
 }
 DEFAULTS = {key: default for key, (default, _) in KEYS.items()}
 

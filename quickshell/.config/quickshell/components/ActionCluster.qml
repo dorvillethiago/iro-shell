@@ -38,7 +38,7 @@ Item {
     Process {
         id: volStepProc
         function step(isUp) {
-            command = ["wpctl", "set-volume", "-l", "1.0", "@DEFAULT_AUDIO_SINK@", isUp ? "5%+" : "5%-"];
+            command = ["wpctl", "set-volume", "-l", UserSettings.volumeLimit.toFixed(1), "@DEFAULT_AUDIO_SINK@", isUp ? "5%+" : "5%-"];
             running = true;
         }
     }
@@ -54,7 +54,7 @@ Item {
 
     function adjustVolume(delta): void {
         if (sink && sink.audio) {
-            sink.audio.volume = Math.max(0.0, Math.min(1.0, sink.audio.volume + delta));
+            sink.audio.volume = UserSettings.stepVolume(sink.audio.volume, delta);
         } else {
             volStepProc.step(delta > 0);
         }

@@ -64,6 +64,18 @@ Singleton {
         if (layouts.length === 0) layoutsProc.running = true;
     }
 
+    // How loud the output may be set: 1 is 100%. Chosen in the audio popover.
+    readonly property real boostLimit: 1.5
+    readonly property bool volumeBoost: values.volume_boost ?? false
+    readonly property real volumeLimit: volumeBoost ? boostLimit : 1.0
+
+    // Where a step from `volume` ends. Something else may have set it above the limit:
+    // a step up leaves that alone instead of lowering it.
+    function stepVolume(volume, delta): real {
+        if (delta > 0 && volume >= volumeLimit) return volume;
+        return Math.max(0, Math.min(volumeLimit, volume + delta));
+    }
+
     // 24-hour or 12-hour, as chosen in Settings. `minutes` after midnight.
     readonly property bool clock24: values.clock_24h ?? true
     function formatTime(minutes): string {

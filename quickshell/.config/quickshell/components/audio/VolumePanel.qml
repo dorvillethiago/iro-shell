@@ -1,12 +1,14 @@
 import QtQuick
 import ".."
+import "../settings"
 
-// Master volume: mute toggle and slider.
+// Master volume: mute toggle, slider and the switch for going above 100%.
 // State and actions stay in AudioPopover; this is its layout.
 Rectangle {
     id: volPanel
 
     required property AudioPopover page
+    readonly property real level: volPanel.page.sinkVolume / UserSettings.volumeLimit   // 1 fills the slider
     height: volCol.implicitHeight + (volPanel.page.internalPadding * 2)
     radius: volPanel.page.cornerRadius
     color: {
@@ -67,7 +69,7 @@ Rectangle {
                 anchors.left: parent.left
                 anchors.top: parent.top
                 anchors.bottom: parent.bottom
-                width: Math.max(0, Math.min(parent.width, parent.width * volPanel.page.sinkVolume))
+                width: Math.max(0, Math.min(parent.width, parent.width * volPanel.level))
                 radius: volPanel.page.cornerRadius === 0 ? 0 : Math.min(16, volPanel.page.cornerRadius)
                 color: volPanel.page.sinkMuted ? volPanel.page.mutedColor : volPanel.page.accentColor
                 opacity: volPanel.page.sinkMuted ? 0.35 : 0.85
@@ -82,6 +84,20 @@ Rectangle {
                 }
                 Behavior on color {
                     ColorAnimation { duration: Motion.durFast }
+                }
+            }
+
+            // Where 100% is, while the slider goes further
+            Rectangle {
+                x: Math.round(parent.width / UserSettings.boostLimit)
+                anchors.verticalCenter: parent.verticalCenter
+                width: 1
+                height: 12
+                color: volPanel.page.sinkVolume > 1 ? Defaults.accentText : volPanel.page.fgColor
+                opacity: UserSettings.volumeBoost ? 0.5 : 0
+
+                Behavior on opacity {
+                    NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard }
                 }
             }
 
@@ -101,7 +117,7 @@ Rectangle {
                     font.family: Type.glyphs
                     font.pixelSize: 13
                     color: volPanel.page.sinkMuted ? volPanel.page.urgentColor :
-                           (volPanel.page.sinkVolume > 0.15 ? Defaults.accentText : volPanel.page.fgColor)
+                           (volPanel.level > 0.15 ? Defaults.accentText : volPanel.page.fgColor)
                 }
 
                 Text {
@@ -112,7 +128,7 @@ Rectangle {
                     font.pixelSize: Type.caption
                     font.bold: true
                     color: volPanel.page.sinkMuted ? volPanel.page.mutedColor :
-                           (volPanel.page.sinkVolume > 0.85 ? Defaults.accentText : volPanel.page.fgColor)
+                           (volPanel.level > 0.85 ? Defaults.accentText : volPanel.page.fgColor)
                 }
             }
 
@@ -124,7 +140,7 @@ Rectangle {
 
                 function updateFromMouse(mouseX) {
                     let ratio = Math.max(0.0, Math.min(1.0, mouseX / sinkSliderTrack.width));
-                    volPanel.page.setSinkVolume(ratio);
+                    volPanel.page.setSinkVolume(ratio * UserSettings.volumeLimit);
                 }
 
                 onPressed: mouse => {
@@ -149,5 +165,32 @@ Rectangle {
             }
         }
 
+        // 1.3 Going above 100%
+        Item {
+            width: parent.width
+            height: 24
+
+            Text {
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+                text: "Allow above 100%"
+                font.family: Type.sans
+                font.pixelSize: Type.caption
+                color: UserSettings.volumeBoost ? volPanel.page.fgColor : volPanel.page.mutedColor
+            }
+
+            Toggle {
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                theme: ({
+                    accent: volPanel.page.accentColor,
+                    foreground: volPanel.page.fgColor,
+                    foreground_muted: volPanel.page.mutedColor,
+                    border_radius: volPanel.page.cornerRadius
+                })
+                on: UserSettings.volumeBoost
+                onClicked: volPanel.page.toggleVolumeBoost()
+            }
+        }
     }
 }

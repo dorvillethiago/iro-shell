@@ -39,6 +39,21 @@ ShellRoot {
     function clickListen(): void {
         t.click(t.find(t.textItem(pop.inCard, "Listen to mic").parent, i => t.isType(i, "QQuickMouseArea"))[0]);
     }
+    function boostSaved(): var { return JSON.parse(t.read(".config/dotfiles/settings.json")).volume_boost; }
+    function clickBoost(): void {
+        t.click(t.find(t.textItem(pop.volCard, "Allow above 100%").parent, i => t.isType(i, "QQuickMouseArea"))[0]);
+    }
+    function track(): var { return t.find(pop.volCard, i => t.isType(i, "QQuickMouseArea") && i.height === 32 && i.width > 200)[0]; }
+    function drag(share): void {
+        const area = track();
+        t.input.mousePress(area, area.width * 0.2, 10);
+        t.input.mouseMove(area, area.width * share, 10);
+        t.input.mouseRelease(area, area.width * share, 10);
+    }
+    function fill(): real {
+        t.wait(200);
+        return track().parent.children[0].width / track().width;
+    }
     property var cases: ({
         "output mute toggles exactly once": function () {
             const n = speakers.audio.muteChanges;
@@ -181,6 +196,64 @@ ShellRoot {
         "device names never load remote images": function () {
             t.wait(500);
             t.eq(t.read("http.log"), "");
+        },
+        "above 100% is off until asked for": function () {
+            pop.sink = speakers;
+            cluster.sink = speakers;
+            pop.open();
+            UserSettings.load();
+            t.wait(() => UserSettings.ready);
+            speakers.audio.volume = 0.98;
+            pop.stepSinkVolume(0.05);
+            t.eq(speakers.audio.volume, 1);
+            root.drag(1);
+            t.eq(speakers.audio.volume.toFixed(2), "1.00");
+        },
+        "a step up leaves a louder volume alone, a step down doesn't": function () {
+            speakers.audio.volume = 1.53;
+            pop.stepSinkVolume(0.05);
+            cluster.adjustVolume(0.05);
+            t.eq(speakers.audio.volume, 1.53);
+            cluster.adjustVolume(-0.05);
+            t.eq(speakers.audio.volume, 1);
+        },
+        "the switch is saved and lets the slider and the bar reach 150%": function () {
+            root.clickBoost();
+            t.wait(() => !UserSettings.saving);
+            t.eq(root.boostSaved(), true);
+            root.drag(0.5);
+            t.eq(speakers.audio.volume.toFixed(2), "0.75");
+            root.drag(1);
+            t.eq(speakers.audio.volume.toFixed(2), "1.50");
+            t.eq(root.fill().toFixed(2), "1.00", "full at 150%");
+            speakers.audio.volume = 1;
+            t.eq(root.fill().toFixed(2), "0.67");
+            cluster.adjustVolume(0.05);
+            t.eq(speakers.audio.volume.toFixed(2), "1.05");
+            speakers.audio.volume = 1.48;
+            pop.stepSinkVolume(0.05);
+            t.eq(speakers.audio.volume.toFixed(2), "1.50");
+            t.wait(() => t.calls("wpctl set-volume @DEFAULT_AUDIO_SINK@ 150%").length > 0);
+            cluster.sink = null;
+            cluster.adjustVolume(0.05);
+            t.wait(() => t.calls("wpctl set-volume -l 1.5").length === 1);
+            cluster.sink = speakers;
+        },
+        "the microphone still stops at 100%": function () {
+            pop.setSourceVolume(1.4);
+            t.eq(mic.audio.volume, 1);
+        },
+        "turning it off goes back to 100%, and leaves less alone": function () {
+            speakers.audio.volume = 1.5;
+            root.clickBoost();
+            t.eq(speakers.audio.volume, 1);
+            t.wait(() => !UserSettings.saving);
+            t.eq(root.boostSaved(), undefined);
+            root.clickBoost();
+            speakers.audio.volume = 0.4;
+            root.clickBoost();
+            t.eq(speakers.audio.volume, 0.4);
+            t.wait(() => !UserSettings.saving);
         }
     })
 }

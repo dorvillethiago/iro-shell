@@ -144,7 +144,7 @@ Item {
     }
 
     function setSinkVolume(val): void {
-        let clamped = Math.max(0.0, Math.min(1.0, val));
+        let clamped = Math.max(0.0, Math.min(UserSettings.volumeLimit, val));
         if (sink && sink.audio) {
             sink.audio.volume = clamped;
         }
@@ -152,7 +152,14 @@ Item {
     }
 
     function stepSinkVolume(delta): void {
-        setSinkVolume(sinkVolume + delta);
+        const next = UserSettings.stepVolume(sinkVolume, delta);
+        if (next !== sinkVolume) setSinkVolume(next);
+    }
+
+    // Turning it off brings a louder volume back to 100%.
+    function toggleVolumeBoost(): void {
+        UserSettings.set("volume_boost", !UserSettings.volumeBoost);
+        if (UserSettings.ready && !UserSettings.volumeBoost && sinkVolume > 1) setSinkVolume(1);
     }
 
     function toggleSinkMute(): void {

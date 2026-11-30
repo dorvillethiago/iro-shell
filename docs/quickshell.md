@@ -337,6 +337,9 @@ The page instantiates it with `ScaleSection { page: displayRoot } // qmllint dis
 ### Listening to the microphone
 "Listen to mic" in the audio popover runs `pw-loopback`, with its own volume and a dot on the bar's volume icon while it is on. It is always off when the shell starts, and nothing about it is saved. `MicMonitor.qml` starts it under `setpriv --pdeathsig`, so a shell that crashes can't leave it running, and passes the first volume (30%) as a property of the stream: setting it afterwards lets a moment through at 100%. WirePlumber moves the stream when the output changes.
 
+### Volume above 100%
+"Allow above 100%" in the audio popover raises the limit of its slider and of scrolling on the bar's icon to 150% (`UserSettings.boostLimit`), with a mark at 100%. It is saved as `volume_boost`. Turning it off brings a louder volume back to 100%. Other programs can set more than the limit: steps up leave that alone. The volume keys are niri's and stop at 100%.
+
 ### Bluetooth
 The Bluetooth popover shows connected devices first, with their battery. `BluetoothState.qml` holds all state, on top of `Quickshell.Bluetooth`; it and the bar's icon need `bluez` and its service. It looks for new devices only after "Add a device", for a minute at most. Closing the popover stops that and cancels a pairing, because a code nobody sees can't be answered.
 
