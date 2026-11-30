@@ -133,6 +133,7 @@ test_a_lock_screen_that_ends_early_is_not_waited_for() {
     [ $((SECONDS - start)) -le 2 ] || _fail "took $((SECONDS - start)) s"
 }
 test_does_not_lock_without_pam_rules() {
+    assert_eq "${DBUS_SESSION_BUS_ADDRESS:-}" disabled:   # it notifies, which must not reach a desktop
     setup; qs_does "$LOCKED"; rm "$HOME/pam"
     local out; out="$("$LOCK" 2>&1)"; assert_status $? 1
     assert_contains "$out" "install swaylock"
