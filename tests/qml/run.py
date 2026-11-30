@@ -62,6 +62,12 @@ case "$3" in swayidle|wlsunset)
   while [ ! -e "$HOME/stop-$3" ]; do sleep 0.05; done
   exit 1 ;;
 esac
+case "$*" in *bluetooth-agent*)
+  [ -e "$HOME/agent.fail" ] && exit 1
+  echo '{"id":0,"kind":"ready","device":"","code":""}'
+  [ -e "$HOME/agent.say" ] && cat "$HOME/agent.say"
+  while read -r line; do echo "agent-answer $line" >>"$HOME/calls.log"; done; exit 0 ;;
+esac
 [ -e "$HOME/loopback.code" ] && exit "$(cat "$HOME/loopback.code")"
 while [ ! -e "$HOME/stop-loopback" ]; do sleep 0.05; done""",
     "busctl": r"""for v in br pc105 "" ""; do echo "{\"type\":\"s\",\"data\":\"$v\"}"; done""",
@@ -178,6 +184,7 @@ def make_home(home, url):
     return {"HOME": str(home), "PATH": f"{home}/bin:/usr/bin:/bin", "HTTP": url, "SETTINGS_PY": str(HERE.parent.parent / "settings/settings.py"), "XDG_RUNTIME_DIR": f"{home}/run",
             "XDG_DATA_HOME": f"{home}/.local/share", "XDG_DATA_DIRS": f"{home}/.local/share", "LANG": "C.UTF-8",
             "QT_QPA_PLATFORM": "offscreen", "QT_QUICK_BACKEND": "software", "QML_XHR_ALLOW_FILE_READ": "1",
+            "DBUS_SYSTEM_BUS_ADDRESS": "disabled:",  # the real Bluetooth adapter is on it
             "QS_DISABLE_CRASH_HANDLER": "1"}  # its reporter outlives a crash and keeps the output open
 
 
