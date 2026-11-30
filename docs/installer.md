@@ -38,7 +38,7 @@ Order (`STEPS` in `install.sh`): `repos → packages → binaries → fonts → 
 | `20-packages` | `dnf install` whatever in `packages/fedora.txt` isn't installed (`rpm -q`). |
 | `30-binaries` | starship via its official installer into `~/.local/bin` (not packaged in Fedora). |
 | `40-fonts` | JetBrainsMono Nerd Font into `~/.local/share/fonts/JetBrainsMonoNF` (see [fonts-and-glyphs.md](fonts-and-glyphs.md)). |
-| `50-links` | Stow packages `alacritty fastfetch gtk niri quickshell zsh iros` (+ `webapps` with `--no-folding` if chosen). |
+| `50-links` | Stow packages `alacritty fastfetch gtk niri quickshell zsh iros`, and with `--no-folding` `apps` (which app opens which files; images open in Loupe) and `webapps` if chosen. |
 | `60-configure` | Creates `~/.config/niri/local.kdl` (niri rejects the whole config if an include is missing), runs `theme/apply.py`, seeds `~/Wallpapers` with `theme/default-wallpaper.png` if empty. |
 | `70-optional` | Zen Browser (`dnf`, from the COPR above) and Zed (official installer) are ticked by default; web apps (Chromium + `webapp sync`) are not. `iros doctor` fails on a picked extra that's missing and only warns on unpicked ones. |
 | `80-shell` | `chsh` to zsh (consent `chsh_zsh`). |

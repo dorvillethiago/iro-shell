@@ -129,6 +129,7 @@ cmd_doctor() {
         warn_check "Zed (Super+Z)" "not installed; pick it in install.sh --reconfigure" command -v zed
     fi
     warn_check "Nautilus (Super+E)" "not installed" command -v nautilus
+    warn_check "Image viewer (Loupe)" "sudo dnf install loupe" command -v loupe
     warn_check "fastfetch uses the themed config" "~/.local/bin/fastfetch shadows the system fastfetch; remove it" fastfetch_not_shadowed
     if [ $no_session = 0 ]; then
         warn_check "Niri is running" "log in to the Niri session" bash -c '[ -n "${NIRI_SOCKET:-}" ]'

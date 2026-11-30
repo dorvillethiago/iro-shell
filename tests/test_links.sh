@@ -5,7 +5,7 @@ setup() {
     export HOME; HOME="$(mk_home)"
     with_stubs
     export DOTFILES_DIR="$HOME/dotfiles"; mkdir -p "$DOTFILES_DIR"
-    local p; for p in alacritty fastfetch gtk niri quickshell zsh iros webapps; do
+    local p; for p in alacritty fastfetch gtk niri quickshell zsh iros apps webapps; do
         [ -d "$REPO_DIR/$p" ] && cp -r "$REPO_DIR/$p" "$DOTFILES_DIR/"
     done
     rm -f "$DOTFILES_DIR/niri/.config/niri/local.kdl" "$DOTFILES_DIR/gtk/.config/gtk-3.0/bookmarks"   # git-ignored, machine-local
@@ -23,7 +23,7 @@ all_linked() {
 test_fresh_home_links_everything_without_backups() {
     setup; plan_links; apply_links >/dev/null 2>&1; assert_status $? 0
     all_linked; assert_eq "$(backups)" 0
-    assert_eq "$(choices_get stowed)" "alacritty,fastfetch,gtk,niri,quickshell,zsh,iros"
+    assert_eq "$(choices_get stowed)" "alacritty,fastfetch,gtk,niri,quickshell,zsh,iros,apps"
 }
 test_existing_real_files_are_backed_up() {
     setup; echo "mine" > "$HOME/.zshrc"; mkdir -p "$HOME/.config/niri"; echo "my niri" > "$HOME/.config/niri/config.kdl"
@@ -70,6 +70,17 @@ test_webapps_linked_unfolded_when_chosen() {
     assert_link "$HOME/.local/bin/webapp" "dotfiles/webapps"
     [ ! -L "$HOME/.config/webapps" ] || _fail "webapps dir should not be folded"
     assert_contains "$(choices_get stowed)" "webapps"
+}
+test_app_defaults_linked_unfolded_on_a_fresh_home() {
+    setup; apply_links >/dev/null 2>&1; assert_status $? 0
+    local dir="$HOME/.local/share/applications"
+    assert_link "$dir/niri-mimeapps.list" "dotfiles/apps"
+    echo x > "$dir/other.desktop"   # what another app would write
+    assert_no_file "$DOTFILES_DIR/apps/.local/share/applications/other.desktop"
+}
+test_linked_applications_folder_is_not_moved() {
+    setup; mkdir -p "$HOME/.local/share" "$HOME/other"; ln -s "$HOME/other" "$HOME/.local/share/applications"
+    assert_eq "$(classify_target apps .local/share/applications/niri-mimeapps.list)" "blocked:.local/share/applications"
 }
 test_planning_when_linked_does_not_trip_err_trap() {
     setup; apply_links >/dev/null 2>&1
