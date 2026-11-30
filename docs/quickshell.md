@@ -290,7 +290,7 @@ General also turns on two programs, which `SystemServices.qml` runs while they a
 `scripts/lock.sh` (Super+Alt+L and auto-lock) locks the screen and returns once it is locked. It runs `lock.qml` as a process of its own, which uses the compositor's session lock and checks the password with PAM through swaylock's PAM file. Rules to keep:
 - Only a correct password may make it end with status 42. After any other ending, `lock.sh` starts swaylock; the compositor shows nothing of the desktop in between.
 - Anyone can see and click it: notifications show as app names and counts, nothing is fetched from the network, and there are no power actions: a failed suspend can leave the graphics card slow until a reboot.
-- A lock can't be see-through, so `LockCover.qml`, an ordinary window with the same picture (`LockScene.qml`), fades in before locking and out after unlocking. It takes the keyboard, or the first letters of a password would go to another window. `LockSteps.qml` decides when to lock with timers, never by waiting for an animation. Auto-lock uses `lock.sh --now`, which doesn't fade.
+- A lock can't be see-through, so `LockCover.qml`, an ordinary window with the same picture (`LockScene.qml`), fades in before locking and out after unlocking. It takes the keyboard, or the first letters of a password would go to another window. `LockSteps.qml` decides when to lock with timers, never by waiting for an animation. Auto-lock fades too; only locking before sleep uses `lock.sh --now`, which doesn't.
 - It doesn't reload while locked, and doesn't depend on the running shell.
 - Try every change against a real compositor with a real password, killing each process on the way, before using it: a mistake locks the user out.
 

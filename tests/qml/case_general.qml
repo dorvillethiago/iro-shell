@@ -33,7 +33,7 @@ ShellRoot {
     function pick(title, label): void { t.clickText(section(title), label); idle(); }
     function put(field, text): void { field.forceActiveFocus(); field.text = text; }   // keyClick can not type every character
     function area(item): var { return t.find(item, i => t.isType(i, "QQuickMouseArea"))[0]; }
-    readonly property string lock: "$HOME/dotfiles/quickshell/.config/quickshell/scripts/lock.sh --now"
+    readonly property string lock: "$HOME/dotfiles/quickshell/.config/quickshell/scripts/lock.sh"
     property var cases: ({
         "nothing runs and nothing is saved by default": function () {
             SystemServices.begin();
@@ -48,12 +48,12 @@ ShellRoot {
             pick("Lock the screen after", "10 min");
             t.eq(saved().lock_minutes, 10);
             t.wait(() => runs("swayidle").length === 1);
-            t.eq(runs("swayidle")[0], "-w timeout 600 " + root.lock + " before-sleep " + root.lock);
+            t.eq(runs("swayidle")[0], "-w timeout 600 " + root.lock + " before-sleep " + root.lock + " --now");
         },
         "turning the screen off is added, with one swayidle at a time": function () {
             pick("Turn the screen off after", "15 min");
             t.wait(() => runs("swayidle").length === 2);
-            t.eq(runs("swayidle")[1], "-w timeout 600 " + root.lock + " before-sleep " + root.lock
+            t.eq(runs("swayidle")[1], "-w timeout 600 " + root.lock + " before-sleep " + root.lock + " --now"
                  + " timeout 900 niri msg action power-off-monitors resume niri msg action power-on-monitors");
             t.eq(ends("swayidle"), 1, "the first one ended");
             pick("Lock the screen after", "Never");

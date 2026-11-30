@@ -16,7 +16,8 @@ Singleton {
 
     // Returns once the screen is locked, and -w waits for it, so the computer doesn't sleep
     // before that. The lock outlives swayidle and the shell.
-    readonly property string lockCommand: "$HOME/dotfiles/quickshell/.config/quickshell/scripts/lock.sh --now"
+    // Fades like Super+Alt+L does; before sleep there is no time for that.
+    readonly property string lockCommand: "$HOME/dotfiles/quickshell/.config/quickshell/scripts/lock.sh"
 
     function begin(): void {
         UserSettings.load();
@@ -29,7 +30,7 @@ Singleton {
         args: {
             const out = ["-w"];
             if (services.lockMinutes > 0)
-                out.push("timeout", String(services.lockMinutes * 60), services.lockCommand, "before-sleep", services.lockCommand);
+                out.push("timeout", String(services.lockMinutes * 60), services.lockCommand, "before-sleep", services.lockCommand + " --now");
             if (services.screenOffMinutes > 0)
                 out.push("timeout", String(services.screenOffMinutes * 60), "niri msg action power-off-monitors", "resume", "niri msg action power-on-monitors");
             return out;

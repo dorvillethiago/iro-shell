@@ -7,7 +7,7 @@ import ".."
 // keep the screen from locking.
 Scope {
     id: steps
-    property bool instant: false        // before sleep and when idle: no fading first
+    property bool instant: false        // before sleep: no fading first
     property bool coversReady: false    // their pictures are loaded
     property bool covered: false
     property bool locked: false
