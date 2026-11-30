@@ -61,6 +61,7 @@ ShellRoot {
         stranger.paired = false;
         fakeAdapter.state = BluetoothAdapterState.Enabled;
         fakeAdapter.enabled = true;
+        bt.hardware = "yes";
         bt.adapter = fakeAdapter;
         bt.devices = [mouse, stranger, nameless, phones];
         bt.error = "";
@@ -236,8 +237,62 @@ ShellRoot {
             bt.adapter = null;
             const said = unit => { bt.unit = unit; return bt.message; };
             t.eq(said("not-found\ninactive"), "Bluetooth needs the bluez package.");
+            bt.hardware = "yes";
             t.eq(said("loaded\ninactive"), "The Bluetooth service isn't running.");
             t.eq(said("loaded\nactive"), "No Bluetooth adapter found.");
+        },
+        "without an adapter the message says so, whatever its service does": function () {
+            root.reset();
+            pop.close();
+            bt.adapter = null;
+            for (const folder of ["missing", "empty", "odd", "hci"]) {
+                t.run("sh", "-c", "mkdir -p ~/empty ~/odd/hci0:256 ~/hci/hci0");
+                t.wait(200);
+                bt.sysfs = t.home + "/" + folder;
+                bt.hardware = "";
+                pop.open();
+                t.wait(() => bt.hardware !== "");
+                bt.unit = "loaded\ninactive";
+                t.eq([folder, bt.message], [folder, folder === "hci" ? "The Bluetooth service isn't running." : "This computer has no Bluetooth adapter."]);
+                pop.close();
+            }
+        },
+        "the bar's icon is there only with an adapter": function () {
+            root.reset();
+            const icons = () => t.find(cluster, i => ["󰂯", "󰂱", "󰂲"].includes(i.text)).length;
+            const tall = cluster.implicitHeight;
+            t.eq(icons(), 1);
+            bt.sysfs = t.home + "/missing";
+            bt.adapter = null;
+            t.wait(300);
+            t.eq(icons(), 1, "lost for a moment");
+            t.wait(() => bt.hardware === "no");
+            t.wait(100);   // laid out a frame later
+            t.eq([icons(), cluster.implicitHeight], [0, tall - 34]);
+            bt.adapter = fakeAdapter;
+            t.wait(100);
+            t.eq([icons(), cluster.implicitHeight], [1, tall]);
+        },
+        "the bar's icon shrinks away, it doesn't jump": function () {
+            root.reset();
+            const tall = cluster.implicitHeight;
+            Motion.setSpeed(5);
+            bt.adapter = null;
+            bt.hardware = "no";
+            t.wait(150);
+            const mid = cluster.implicitHeight;
+            Motion.setSpeed(0);
+            t.ok(mid < tall && mid > tall - 34, "halfway: " + mid + " of " + tall);
+        },
+        "an adapter that is back in time is never reported lost": function () {
+            root.reset();
+            bt.hardware = "yes";
+            bt.sysfs = t.home + "/missing";
+            bt.adapter = null;
+            t.wait(300);
+            bt.adapter = fakeAdapter;
+            t.wait(1800);
+            t.eq(bt.hardware, "yes");
         },
         "Escape asks to close": function () {
             root.reset();

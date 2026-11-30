@@ -333,6 +333,8 @@ The Bluetooth popover shows connected devices first, with their battery. `Blueto
 
 QuickShell can pair but can't show or confirm codes, so `scripts/bluetooth-agent.py` registers as BlueZ's default agent while the popover is open with Bluetooth on. It talks in JSON lines, accepts calls from BlueZ only, and runs under `setpriv --pdeathsig`. A device is trusted once the user has paired it, so it may connect by itself later. Device names come from strangers: show them as `Text.PlainText`.
 
+On a computer without an adapter BlueZ's service doesn't start, so a stopped service alone says nothing: `BluetoothState` looks for `hci*` in `/sys/class/bluetooth` first. Without one the bar has no Bluetooth icon (`qs ipc call bluetooth open` still opens the popover, which says why). An adapter that goes away gets 1.5 seconds to come back.
+
 Tests replace `BluetoothState.adapter` and `devices`, and `run.py` disables the system bus, which would reach the real adapter.
 
 ### 6.1 Audio Visualizer Architecture

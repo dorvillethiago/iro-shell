@@ -18,12 +18,16 @@ Singleton {
     property bool adding: false     // looking for new devices
     property string error: ""
     property string unit: ""        // the service's state, read only without an adapter
+    property string sysfs: "/sys/class/bluetooth"
+    property string hardware: ""    // "yes" or "no", once it has been looked up
+    property bool settled: false    // from then on, changes are animated
     property var question: null     // what the pairing helper asks: { id, kind, device, code }
     property var asked: ({})        // device path -> "connect" or "pair", until it settles
     property bool agentReady: false
     property bool agentStopping: false   // the old one hasn't exited yet
     property var waitingPair: null  // to pair once the helper is ready
 
+    readonly property bool present: adapter !== null || hardware !== "no"
     readonly property bool blocked: adapter?.state === BluetoothAdapterState.Blocked
     readonly property bool on: adapter?.enabled ?? false
     readonly property var paired: sorted(devices.filter(d => d.paired || d.connected))
@@ -31,7 +35,9 @@ Singleton {
     readonly property var connected: paired.filter(d => d.connected)
     readonly property string glyph: !on ? "󰂲" : connected.length > 0 ? "󰂱" : "󰂯"
     readonly property string message: blocked ? "Bluetooth is blocked by a switch or airplane mode."
-        : adapter || unit === "" ? ""
+        : adapter ? ""
+        : hardware === "no" ? "This computer has no Bluetooth adapter."
+        : unit === "" ? ""
         : unit.startsWith("not-found") ? "Bluetooth needs the bluez package."
         : !unit.endsWith("\nactive") ? "The Bluetooth service isn't running."
         : "No Bluetooth adapter found."
@@ -54,7 +60,7 @@ Singleton {
     function begin(): void {
         open = true;
         error = "";
-        if (!adapter) unitProc.running = true;
+        look();
         if (on) startAgent();
     }
 
@@ -82,7 +88,20 @@ Singleton {
         asked = ({});
         stopAgent();
     }
-    onAdapterChanged: if (!adapter && open) unitProc.running = true
+    // An adapter can be away for a moment, when the computer wakes up.
+    onAdapterChanged: {
+        if (adapter) lostTimer.stop();
+        else lostTimer.restart();
+    }
+    Component.onCompleted: hardwareProc.running = true
+
+    // /sys can't be watched, so this runs at the start, on opening and when an adapter is lost.
+    // Without an adapter BlueZ doesn't start, so the hardware is asked about before its service.
+    function look(): void {
+        if (adapter) return;
+        hardwareProc.running = true;
+        if (open) unitProc.running = true;
+    }
 
     function startAgent(): void {
         if (!agentStopping) agent.running = true;
@@ -221,6 +240,7 @@ Singleton {
         }
     }
 
+    Timer { id: lostTimer; interval: 1500; onTriggered: bt.look() }
     Timer { id: lookTimer; interval: 60000; onTriggered: bt.stopAdding() }
 
     Instantiator {
@@ -231,6 +251,17 @@ Singleton {
             function onPairingChanged(): void { bt.sawPairing(modelData); }
             function onPairedChanged(): void { bt.sawPaired(modelData); }
             function onStateChanged(): void { bt.sawState(modelData); }
+        }
+    }
+
+    Process {
+        id: hardwareProc
+        command: ["ls", bt.sysfs]   // the folder is missing without the kernel's Bluetooth
+        stdout: StdioCollector {
+            onStreamFinished: {
+                bt.hardware = /^hci\d+$/m.test(text) ? "yes" : "no";
+                Qt.callLater(() => bt.settled = true);
+            }
         }
     }
 

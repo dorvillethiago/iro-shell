@@ -102,17 +102,26 @@ Item {
             Column {
                 id: connectivityCol
                 anchors.centerIn: parent
-                spacing: 10
 
-                // Bluetooth Button
+                // Bluetooth Button, with the gap below it; not on a computer without an adapter
                 Item {
                     id: btBtn
+                    property real shown: BluetoothState.present ? 1 : 0
                     width: clusterRoot.btnWidth
-                    height: clusterRoot.btnHeight
+                    height: (clusterRoot.btnHeight + 10) * shown
+                    opacity: shown
+                    visible: shown > 0
+                    enabled: BluetoothState.present
                     anchors.horizontalCenter: parent.horizontalCenter
+                    Behavior on shown {
+                        enabled: BluetoothState.settled
+                        NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeEmphasized }
+                    }
 
                     Text {
-                        anchors.centerIn: parent
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        height: clusterRoot.btnHeight
+                        verticalAlignment: Text.AlignVCenter
                         text: BluetoothState.glyph
                         color: clusterRoot.isBluetoothOpen ? clusterRoot.accentColor :
                                (btMouse.containsMouse ? clusterRoot.fgColor : clusterRoot.mutedColor)
@@ -126,7 +135,8 @@ Item {
 
                     MouseArea {
                         id: btMouse
-                        anchors.fill: parent
+                        width: parent.width
+                        height: Math.min(parent.height, clusterRoot.btnHeight)
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: clusterRoot.bluetoothRequested()
