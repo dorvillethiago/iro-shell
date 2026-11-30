@@ -52,6 +52,13 @@ PanelWindow {
     property var filteredApps: []
     property int selectedIndex: 0
 
+    // Settings and its pages, found by searching only: without a search the list is just apps.
+    property var settingsTabs: []
+    signal settingsRequested(string tab)
+    readonly property var settingsEntries: [{ tab: "", name: "Settings", genericName: "Change how the desktop looks and works",
+                                              glyph: "󰒓", comment: "preferences options" }]
+        .concat(settingsTabs.map(t => ({ tab: t.id, name: t.name, genericName: "Settings · " + t.about, glyph: t.icon, comment: t.words ?? "" })))
+
     PersistentProperties {
         id: launcherState
         property bool isOpen: false
@@ -197,8 +204,7 @@ PanelWindow {
         const q = query.trim().toLowerCase();
         const scored = [];
 
-        for (let i = 0; i < launcherRoot.allApps.length; i++) {
-            const app = launcherRoot.allApps[i];
+        for (const app of launcherRoot.allApps.concat(settingsEntries)) {
             const name = (app.name ?? "").toLowerCase();
             const generic = (app.genericName ?? "").toLowerCase();
             const comment = (app.comment ?? "").toLowerCase();
@@ -279,6 +285,10 @@ PanelWindow {
     function launchApp(app): void {
         if (!app) return;
         launcherRoot.close();
+        if (app.tab !== undefined) {
+            settingsRequested(app.tab);
+            return;
+        }
 
         try {
             if (typeof app.execute === "function") {

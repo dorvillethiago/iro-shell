@@ -9,12 +9,14 @@ Item {
 
     signal audioRequested()
     signal notificationsRequested()
-    signal settingsRequested()
+    signal brightnessRequested()
     signal powerRequested()
     signal bluetoothRequested()
     signal networkRequested()
     property bool isAudioOpen: false
     property bool isNotificationsOpen: false
+    property bool isBrightnessOpen: false
+    property string output: ""   // the screen this bar is on
     property bool isPowerOpen: false
     property bool isBluetoothOpen: false
     property bool isNetworkOpen: false
@@ -174,7 +176,7 @@ Item {
             }
         }
 
-        // 2. Quick Actions Capsule (Volume, Notifications, Settings grouped with surface background)
+        // 2. Quick Actions Capsule (Volume, Notifications, Brightness grouped with surface background)
         Rectangle {
             id: actionsCapsule
             width: clusterRoot.capsuleWidth
@@ -315,27 +317,20 @@ Item {
                     }
                 }
 
-                // Settings Button (Symmetric Radial Gear from Nerd Font)
+                // Brightness Button; scrolling changes the screen this bar is on
                 Item {
-                    id: settingsBtn
+                    id: brightnessBtn
                     width: clusterRoot.btnWidth
                     height: clusterRoot.btnHeight
                     anchors.horizontalCenter: parent.horizontalCenter
 
                     Text {
                         anchors.centerIn: parent
-                        text: "󰒓"
-                        color: settingsMouse.containsMouse ? clusterRoot.accentColor : clusterRoot.mutedColor
+                        text: BrightnessState.glyph(clusterRoot.output)
+                        color: clusterRoot.isBrightnessOpen ? clusterRoot.accentColor :
+                               (brightnessMouse.containsMouse ? clusterRoot.fgColor : clusterRoot.mutedColor)
                         font.family: Type.glyphs
                         font.pixelSize: 20
-
-                        rotation: settingsMouse.containsMouse ? 60 : 0
-                        Behavior on rotation {
-                            NumberAnimation {
-                                duration: Motion.durNormal
-                                easing.type: Motion.easeStandard
-                            }
-                        }
 
                         Behavior on color {
                             ColorAnimation { duration: Motion.durFast }
@@ -343,11 +338,15 @@ Item {
                     }
 
                     MouseArea {
-                        id: settingsMouse
+                        id: brightnessMouse
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: clusterRoot.settingsRequested()
+                        onClicked: clusterRoot.brightnessRequested()
+                        onWheel: wheel => {
+                            if (wheel.angleDelta.y !== 0)
+                                BrightnessState.step(clusterRoot.output, wheel.angleDelta.y > 0 ? 5 : -5);
+                        }
                     }
                 }
             }

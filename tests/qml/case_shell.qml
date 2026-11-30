@@ -289,5 +289,52 @@
             sidebarPopovers.openBluetooth(screen);
             sidebarPopovers.toggleBluetooth(screen);
             t.eq([sidebarPopovers.activePopup, BluetoothState.open], ["", false]);
+        },
+        "brightness has a slider for each screen, and says which ones dim the picture": function () {
+            BrightnessState.outputs = [{ name: "HDMI-A-1", model: "Wide <b>One</b>" }, { name: "eDP-1", model: "Panel" }, { name: "DP-2", model: "TV" }];
+            t.wait(() => BrightnessState.looked && !BrightnessState.looking);
+            sidebarPopovers.openBrightness(Quickshell.screens[0]);
+            t.wait(100);
+            t.wait(() => !BrightnessState.looking);
+            t.eq(BrightnessState.screens.map(s => [s.value, s.dims]), [[40, false], [80, false], [100, true]]);
+            t.textItem(sidebarPopovers.contentItem, "Wide <b>One</b>");
+            t.eq(t.find(sidebarPopovers.contentItem, i => i.text === "Dims the picture").length, 1);
+        },
+        "dragging sends the first and the last value, to the hardware only": function () {
+            const sent = () => t.calls("python3").filter(c => c.includes("brightness.py set")).map(c => c.split(" set ")[1]);
+            for (const v of [50, 55, 60, 0]) BrightnessState.set("HDMI-A-1", v);
+            t.eq(BrightnessState.pending, { "ddc:4:100": 5 }, "held back while the first is sent");
+            BrightnessState.set("DP-2", 0);
+            t.eq([BrightnessState.dimOf("DP-2"), BrightnessState.dimOf("HDMI-A-1")], [0.8, 0]);
+            t.wait(() => !BrightnessState.saving);
+            t.eq(sent(), ["ddc:4:100 50", "ddc:4:100 5"]);
+        },
+        "a bar's icon changes only its own screen": function () {
+            const values = () => BrightnessState.screens.map(s => s.value);
+            const before = values();
+            BrightnessState.step("DP-2", 5);
+            BrightnessState.step("DP-9", 5);
+            t.eq(values(), [before[0], before[1], before[2] + 5]);
+        },
+        "a refused change is shown, and the real value comes back": function () {
+            t.run("touch", t.home + "/brightness.fail");
+            t.wait(100);
+            BrightnessState.set("eDP-1", 20);
+            t.wait(() => BrightnessState.error !== "" && !BrightnessState.looking && BrightnessState.screens[1].value === 80);
+            t.textItem(sidebarPopovers.contentItem, "Error: DDC failed");
+            sidebarPopovers.toggleBrightness(Quickshell.screens[0]);
+            t.eq(sidebarPopovers.activePopup, "");
+        },
+        "the launcher finds Settings and its pages, only by searching": function () {
+            appLauncher.open(Quickshell.screens[0]);
+            t.wait(() => appLauncher.filteredApps.length === 3);
+            appLauncher.filterApps("settings");
+            t.eq([appLauncher.filteredApps[0].name, appLauncher.filteredApps.length], ["Settings", 1 + settingsDialog.tabs.length]);
+            appLauncher.filterApps("trackpad");
+            t.eq(appLauncher.filteredApps.map(a => a.name), ["Input"]);
+            appLauncher.launchCurrent();
+            t.wait(() => settingsDialog.visible && !appLauncher.visible);
+            t.eq(settingsDialog.currentTab, "input");
+            settingsDialog.close();
         }
     })

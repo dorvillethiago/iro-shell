@@ -131,8 +131,19 @@ Rectangle {
                     NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
                 }
 
+                // Settings and its pages have a glyph
                 Text {
                     anchors.centerIn: parent
+                    visible: text !== ""
+                    text: delegateRoot.appEntry?.glyph ?? ""
+                    font.family: Type.glyphs
+                    font.pixelSize: 16
+                    color: delegateRoot.accentColor
+                }
+
+                Text {
+                    anchors.centerIn: parent
+                    visible: !delegateRoot.appEntry?.glyph
                     text: (appEntry?.name && appEntry.name.length > 0) ? appEntry.name.charAt(0).toUpperCase() : "?"
                     font.family: Type.sans
                     font.pixelSize: Type.heading

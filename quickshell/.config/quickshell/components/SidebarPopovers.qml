@@ -3,7 +3,7 @@ import Quickshell
 import Quickshell.Wayland
 import "."
 
-// Unified Sidebar Popover Manager (Calendar, Notifications, Audio & Bluetooth)
+// Unified Sidebar Popover Manager (Calendar, Notifications, Audio, Bluetooth & Brightness)
 // Guarantees single-popup mutual exclusion, bounds checking, and graceful exit animations
 PanelWindow {
     id: overlayRoot
@@ -25,13 +25,13 @@ PanelWindow {
         right: true
     }
 
-    // Active popup state: "" | "calendar" | "notifications" | "audio" | "bluetooth"
+    // Active popup state: "" | "calendar" | "notifications" | "audio" | "bluetooth" | "brightness"
     property string activePopup: ""
 
     readonly property int screenHeight: screen ? screen.height : (overlayRoot.height > 0 ? overlayRoot.height : 1080)
     readonly property int screenWidth: screen ? screen.width : (overlayRoot.width > 0 ? overlayRoot.width : 1920)
 
-    readonly property bool isAnimating: calendarCard.animating || notificationsCard.animating || audioCard.animating || bluetoothCard.animating
+    readonly property bool isAnimating: calendarCard.animating || notificationsCard.animating || audioCard.animating || bluetoothCard.animating || brightnessCard.animating
     visible: activePopup !== "" || isAnimating
 
     // Theme Tokens
@@ -76,6 +76,7 @@ PanelWindow {
                 if (calendarCard.visible || calendarCard.animating) return calendarCard.cardItem;
                 if (notificationsCard.visible || notificationsCard.animating) return notificationsCard.cardItem;
                 if (bluetoothCard.visible || bluetoothCard.animating) return bluetoothCard.cardItem;
+                if (brightnessCard.visible || brightnessCard.animating) return brightnessCard.cardItem;
                 return null;
             }
             radius: overlayRoot.cornerRadius
@@ -108,6 +109,13 @@ PanelWindow {
 
     property real calendarTargetY: pad + (pad * 2) + 12
 
+    readonly property var cards: ({ calendar: calendarCard, notifications: notificationsCard, audio: audioCard,
+                                    bluetooth: bluetoothCard, brightness: brightnessCard })
+
+    function closeOthers(name: string): void {
+        if (activePopup !== name) cards[activePopup]?.closeInstant();
+    }
+
     function toggleCalendar(screen, targetY): void {
         if (activePopup === "calendar") {
             close();
@@ -139,39 +147,21 @@ PanelWindow {
         } else {
             calendarTargetY = pad + (pad * 2) + 12;
         }
-        if (activePopup === "notifications") {
-            notificationsCard.closeInstant();
-        } else if (activePopup === "audio") {
-            audioCard.closeInstant();
-        } else if (activePopup === "bluetooth") {
-            bluetoothCard.closeInstant();
-        }
+        closeOthers("calendar");
         activePopup = "calendar";
         calendarCard.open();
     }
 
     function openNotifications(screen): void {
         targetScreen = screen ?? targetScreen ?? (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null);
-        if (activePopup === "calendar") {
-            calendarCard.closeInstant();
-        } else if (activePopup === "audio") {
-            audioCard.closeInstant();
-        } else if (activePopup === "bluetooth") {
-            bluetoothCard.closeInstant();
-        }
+        closeOthers("notifications");
         activePopup = "notifications";
         notificationsCard.open();
     }
 
     function openAudio(screen): void {
         targetScreen = screen ?? targetScreen ?? (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null);
-        if (activePopup === "calendar") {
-            calendarCard.closeInstant();
-        } else if (activePopup === "notifications") {
-            notificationsCard.closeInstant();
-        } else if (activePopup === "bluetooth") {
-            bluetoothCard.closeInstant();
-        }
+        closeOthers("audio");
         activePopup = "audio";
         audioCard.open();
     }
@@ -186,27 +176,28 @@ PanelWindow {
 
     function openBluetooth(screen): void {
         targetScreen = screen ?? targetScreen ?? (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null);
-        if (activePopup === "calendar") {
-            calendarCard.closeInstant();
-        } else if (activePopup === "notifications") {
-            notificationsCard.closeInstant();
-        } else if (activePopup === "audio") {
-            audioCard.closeInstant();
-        }
+        closeOthers("bluetooth");
         activePopup = "bluetooth";
         bluetoothCard.open();
     }
 
-    function close(): void {
-        if (activePopup === "calendar") {
-            calendarCard.close();
-        } else if (activePopup === "notifications") {
-            notificationsCard.close();
-        } else if (activePopup === "audio") {
-            audioCard.close();
-        } else if (activePopup === "bluetooth") {
-            bluetoothCard.close();
+    function toggleBrightness(screen): void {
+        if (activePopup === "brightness") {
+            close();
+        } else {
+            openBrightness(screen);
         }
+    }
+
+    function openBrightness(screen): void {
+        targetScreen = screen ?? targetScreen ?? (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null);
+        closeOthers("brightness");
+        activePopup = "brightness";
+        brightnessCard.open();
+    }
+
+    function close(): void {
+        cards[activePopup]?.close();
         activePopup = "";
     }
 
@@ -289,6 +280,26 @@ PanelWindow {
         x: overlayRoot.popupX
         y: overlayRoot.getPopoverY(height)
         maxHeight: overlayRoot.unifiedBottomY - overlayRoot.pad
+
+        bgColor: overlayRoot.colBg
+        bgOpacity: overlayRoot.chassisOpacity
+        borderColor: overlayRoot.colBorder
+        fgColor: overlayRoot.colFg
+        mutedColor: overlayRoot.colMuted
+        accentColor: overlayRoot.colAccent
+        urgentColor: overlayRoot.colUrgent
+        cornerRadius: overlayRoot.cornerRadius
+        internalPadding: overlayRoot.internalPad
+        onRequestClose: overlayRoot.close()
+    }
+
+    // Brightness Popover Card
+    BrightnessPopover {
+        id: brightnessCard
+        z: 1
+        visible: false
+        x: overlayRoot.popupX
+        y: overlayRoot.getPopoverY(height)
 
         bgColor: overlayRoot.colBg
         bgOpacity: overlayRoot.chassisOpacity

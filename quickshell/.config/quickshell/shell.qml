@@ -230,6 +230,22 @@ ShellRoot {
         }
     }
 
+    IpcHandler {
+        target: "brightness"
+
+        function toggle(): void {
+            sidebarPopovers.toggleBrightness();
+        }
+
+        function open(): void {
+            sidebarPopovers.openBrightness();
+        }
+
+        function close(): void {
+            sidebarPopovers.close();
+        }
+    }
+
     // Direct IPC endpoint for Notifications toggle & management
     IpcHandler {
         target: "notifications"
@@ -335,6 +351,8 @@ ShellRoot {
     AppLauncher {
         id: appLauncher
         themeData: root.themeData
+        settingsTabs: settingsDialog.tabs
+        onSettingsRequested: tab => settingsDialog.open(appLauncher.targetScreen, tab)
     }
 
     PowerDialog {
@@ -342,7 +360,7 @@ ShellRoot {
         themeData: root.themeData
     }
 
-    // Sidebar Popovers (Calendar, Notifications, Audio & Bluetooth) Overlay
+    // Sidebar Popovers (Calendar, Notifications, Audio, Bluetooth & Brightness) Overlay
     SidebarPopovers {
         id: sidebarPopovers
         themeData: root.themeData
@@ -361,6 +379,15 @@ ShellRoot {
         model: Quickshell.screens
 
         Spacers {
+            required property var modelData
+            screenTarget: modelData
+        }
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        DimOverlay {
             required property var modelData
             screenTarget: modelData
         }
@@ -607,10 +634,9 @@ ShellRoot {
                         onBluetoothRequested: sidebarPopovers.toggleBluetooth(win.screen)
                         onAudioRequested: sidebarPopovers.toggleAudio(win.screen)
                         onNotificationsRequested: sidebarPopovers.toggleNotifications(win.screen)
-                        onSettingsRequested: {
-                            sidebarPopovers.close();
-                            settingsDialog.toggle(win.screen);
-                        }
+                        isBrightnessOpen: sidebarPopovers.activePopup === "brightness"
+                        output: win.screen?.name ?? ""
+                        onBrightnessRequested: sidebarPopovers.toggleBrightness(win.screen)
                         onPowerRequested: root.togglePower(win.screen)
                     }
                 }

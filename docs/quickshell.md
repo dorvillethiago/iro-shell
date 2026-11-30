@@ -226,6 +226,9 @@ quickshell/.config/quickshell/
 │   ├── BluetoothPopover.qml # Bluetooth popover
 │   ├── bluetooth/          # Its device rows, lists and pairing prompt
 │   ├── BluetoothState.qml  # Singleton: the adapter, its devices and the pairing helper
+│   ├── BrightnessPopover.qml # Brightness popover: a slider per screen
+│   ├── BrightnessState.qml # Singleton: every screen's brightness
+│   ├── DimOverlay.qml      # Darkens a screen that has no brightness to set
 │   ├── UserSettings.qml    # Singleton: choices kept by settings/settings.py
 │   ├── InputPage.qml       # Settings page: mouse, keyboard, touchpad
 │   ├── input/              # Its keyboard layout selector and list
@@ -241,7 +244,7 @@ quickshell/.config/quickshell/
 │   ├── Niri.qml            # Singleton: shared niri window/workspace state (one event stream)
 │   ├── AudioVisualizer.qml # Live 4-band PipeWire audio spectrum visualizer
 │   ├── VerticalClock.qml   # HH over MM stacked vertical clock
-│   ├── ActionCluster.qml   # Notifications (Bell), Settings (Gear), and Power action buttons
+│   ├── ActionCluster.qml   # Bluetooth, network, volume, notifications, brightness and power buttons
 │   ├── SettingsDialog.qml  # Two-pane sidebar Settings modal dialog: tabs, pages, status line
 │   ├── settings/           # Its sidebar and header
 │   ├── AppearancePage.qml  # Modular Appearance settings page (base, accents, radii)
@@ -342,6 +345,14 @@ QuickShell can pair but can't show or confirm codes, so `scripts/bluetooth-agent
 On a computer without an adapter BlueZ's service doesn't start, so a stopped service alone says nothing: `BluetoothState` looks for `hci*` in `/sys/class/bluetooth` first. Without one the bar has no Bluetooth icon (`qs ipc call bluetooth open` still opens the popover, which says why). An adapter that goes away gets 1.5 seconds to come back.
 
 Tests replace `BluetoothState.adapter` and `devices`, and `run.py` disables the system bus, which would reach the real adapter.
+
+### Brightness
+`scripts/brightness.py` handles what the hardware offers: built-in panels through `brightnessctl`, monitors through `ddcutil` (DDC/CI). It can be missing for many reasons: nouveau has no bus for HDMI, for one. The other screens get `DimOverlay`, a black surface that clicks go through, and their slider says "Dims the picture", so that a slider never means one thing and does another. Dimming shows in screenshots, doesn't reach the lock screen or the pointer, and is forgotten when the shell is restarted.
+
+`BrightnessState.qml` looks for screens at start, when one comes or goes and when the popover opens. DDC is slow, so it sends one change at a time and keeps only the latest for each screen. Scrolling on the bar's icon changes the screen that bar is on. The lowest value is 5%, or 20% when dimming: below that the screen can be black.
+
+### Settings in the launcher
+The bar has no Settings button. Settings and its pages are launcher results while something is typed; each tab's `words` in `SettingsDialog.qml` are searched too.
 
 ### 6.1 Audio Visualizer Architecture
 Rather than requiring heavyweight C++ plugins or unmaintained external packages, the audio visualizer utilizes GStreamer with PipeWire's default monitor audio sink:

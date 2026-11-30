@@ -34,6 +34,8 @@ while [ ! -e "$HOME/stop-niri" ]; do sleep 0.05; done""",
     "python3": r"""log
 case "$*" in
   *audio-spectrum*) exit 1 ;;
+  *"brightness.py list"*) echo '[{"id":"ddc:4:100","output":"HDMI-A-1","value":40},{"id":"panel:x","output":"","value":80}]' ;;
+  *"brightness.py set"*) sleep 0.3; [ -e "$HOME/brightness.fail" ] && { echo "Error: DDC failed" >&2; exit 1; } ;;
   *"wallpaper.py --list"*) sleep 0.1; [ -e "$HOME/list.json" ] && cat "$HOME/list.json" ;;
   *"default-apps.py list"*)
     cat "$HOME/default-apps.json" >"$HOME/default-apps.out.$$"
