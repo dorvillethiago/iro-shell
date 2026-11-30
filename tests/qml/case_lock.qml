@@ -78,6 +78,14 @@ ShellRoot {
         function togglePlaying(): void { did.push("toggle"); }
     }
     Player { id: player }
+    // The big clock's and date's texts. The week in the side bar shows numbers too, which can equal the hour.
+    function clockTexts(): var {
+        const inRail = i => { for (let p = i; p; p = p.parent) if (t.isType(p, "LockRail")) return true; return false; };
+        return t.find(screen, i => (i.text === screen.hour || i.text === screen.date) && !inRail(i));
+    }
+    function hourText(): var {
+        return clockTexts().find(i => i.text === screen.hour);
+    }
     function big(): void { screen.width = 1400; screen.height = 700; auth.forget(); second.visible = false; t.wait(60); }
     function small(): void { screen.width = 700; second.visible = true; t.wait(60); }
     function icon(glyph): var { return t.find(screen, i => i.icon === glyph && i.clicked !== undefined)[0]; }
@@ -209,7 +217,7 @@ ShellRoot {
             t.wait(50);
             const field = t.find(screen, i => t.isType(i, "PasswordField"));
             t.eq(field.length === 0 || field[0].parent.opacity, 0);
-            const clock = () => t.textItem(screen, screen.hour).mapToItem(screen, 0, 0).y;
+            const clock = () => root.hourText().mapToItem(screen, 0, 0).y;
             const rest = clock();
             root.focus();
             root.type("a");
@@ -264,7 +272,7 @@ ShellRoot {
         "the frame is where the desktop's is": function () {
             const frame = t.find(screen, i => t.isType(i, "ChassisCutout"))[0];
             t.eq([frame.cutoutX, frame.cutoutY, frame.cutoutW, frame.cutoutH], [64, 14, 700 - 78, 700 - 28]);
-            const c = t.textItem(screen, screen.hour).mapToItem(screen, 0, 0);
+            const c = root.hourText().mapToItem(screen, 0, 0);
             t.ok(c.x > 64 && c.y > 14, "the clock is inside it");
             for (const [w, h] of [[2560, 1080], [1280, 720], [800, 600]]) {
                 screen.width = w;
@@ -273,7 +281,7 @@ ShellRoot {
                 root.focus();
                 root.type("a");
                 t.wait(60);
-                for (const i of t.find(screen, i => i.text === screen.hour || i.text === screen.date || t.isType(i, "PasswordField"))) {
+                for (const i of root.clockTexts().concat(t.find(screen, i => t.isType(i, "PasswordField")))) {
                     const p = i.mapToItem(screen, 0, 0);
                     t.ok(p.x >= 40 && p.y >= 14 && p.x + i.width <= w - 14 && p.y + i.height <= h - 14, w + "x" + h + ": " + i + " at " + p.x + "," + p.y);
                 }
@@ -547,7 +555,7 @@ ShellRoot {
         "leaving fades everything out": function () {
             screen.leaving = true;
             t.wait(50);
-            const shown = t.find(screen, i => i.text === screen.hour || i.text === screen.date).filter(i => { for (let p = i; p; p = p.parent) if (p.opacity === 0) return false; return true; });
+            const shown = root.clockTexts().filter(i => { for (let p = i; p; p = p.parent) if (p.opacity === 0) return false; return true; });
             t.eq(shown.length, 0);
         }
     })
