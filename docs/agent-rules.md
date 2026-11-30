@@ -66,7 +66,7 @@ stow --target=$HOME <package-name>
 
 ## 4. Verification
 
-- `tests/check.sh [DIR]` runs what CI runs, except the container install. `DIR` can be a copy of the repo, which is where changes are built: this folder is the running desktop.
+- `tests/check.sh [DIR]` runs what CI runs, except the container install. `DIR` can be a copy of the repo. Most changes are made here, in the running desktop; what can lock out, sleep or change things outside the repo is built in a copy.
 - `tests/break.py` proves that a QML test notices a bug, and `tests/lock_e2e.sh` tries the lock screen on a real compositor.
 - `tests/live.py` tells whether the running shell has the files on disk. `niri msg action screenshot-screen --path FILE` shows what it looks like.
 - In a sandbox without a Wayland display, the last two don't work. Say so instead of assuming.

@@ -3,7 +3,7 @@
 A Niri + QuickShell + Alacritty desktop for Fedora, deployed with GNU Stow. The repo is public.
 
 ## Before anything else
-- **This folder is the running desktop.** `~/.config/quickshell` links here, so saving a file changes the desktop at once, also half-done work. Build in a copy (skill `iro-change`).
+- **This folder is the running desktop.** `~/.config/quickshell` links here, so saving a file can change the desktop at once. Work here and let the owner look early; lock, idle, sleep and power, and scripts with effects outside the repo, are built in a copy (skill `iro-change`).
 - There is no `development` branch: work on `main`, with a clean tree. If it isn't clean, stop and say so.
 - Never commit, push or open a PR without asking first. Show the exact command and wait for a yes, every time; "looks good" isn't one. No AI attribution anywhere.
 - Nothing personal in tracked files, or in requests to outside services: no names, addresses, home paths or screenshots. Facts about one machine don't belong here either.

@@ -21,7 +21,7 @@ A mistake here locks the user out or leaves the desktop open. Read "Lock screen"
 - Run a dialog that has power commands with the real `PATH`.
 
 ## Before installing
-1. `iro-change` as usual, with `tests/break.py` on `case_lock`, `case_general` or `case_power`.
+1. Build in a copy (`iro-change`) and run `tests/check.sh` there, with `tests/break.py` on `case_lock`, `case_general` or `case_power`.
 2. `tests/lock_e2e.sh "$PWD"` from the copy: a real compositor and password, crashes, wrong passwords, monitors, idle, sleep. All of it has to pass; add a scenario for new behaviour.
 3. Tell the user how to get back in **before** asking them to try it.
 4. `lock.qml` and `components/lock` are live from the next lock on, without a reload.

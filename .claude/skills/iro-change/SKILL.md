@@ -1,6 +1,6 @@
 ---
 name: iro-change
-description: How to build and test a change to Iro Shell (QML, scripts, settings, tests) without breaking the running desktop. Use for any code change in this repo, before editing the first file.
+description: How to make and test a change to Iro Shell (QML, scripts, settings, tests), whether in place or in a copy, and what to test and when. Use for any code change in this repo, before editing the first file.
 ---
 
 # Changing Iro Shell
@@ -8,25 +8,32 @@ description: How to build and test a change to Iro Shell (QML, scripts, settings
 ## 1. Start
 Run `git status`. Not clean: stop and say so. Read the section of `docs/quickshell.md` on what you change.
 
-## 2. Build in a copy
-The repo is live, so work in a copy and keep temp files out of `/tmp`, which has a small quota:
+## 2. Edit in place, look early
+Edit here, reload (`iro-verify-live`), take a screenshot and let the user look **before** long tests: a failed check or a change of taste then costs little. If the desktop breaks, put your own edits back, nothing else.
+
+Build in a copy instead when a mistake can't be undone by undoing the edit:
+- lock, idle, sleep, power, PAM (`iro-lock`): a new lock runs what is on disk;
+- scripts and settings that change things outside the repo.
+
+A big change across many files can use a copy too, to spare the user half-done reloads. Keep temp files out of `/tmp` either way, which has a small quota:
 ```bash
 W="$HOME/.cache/iro-work"; mkdir -p "$W/tmp" "$W/NAME"; export TMPDIR="$W/tmp" TMPPREFIX="$W/tmp/zsh"
-git archive HEAD | tar x -C "$W/NAME" && cd "$W/NAME"
+git archive HEAD | tar x -C "$W/NAME" && cd "$W/NAME"    # only for a copy
 ```
 - The agent's shell is zsh and keeps no variables between calls: set these each time, and quote globs.
 - For edits made by a script, assert that each old text occurs exactly once.
 - A new QML type has to be listed in its folder's `qmldir`. Files with delegates need `pragma ComponentBehavior: Bound`.
 
-## 3. Test
-1. **Clean baseline first.** Run the suite before your change. A suite that was already red proves nothing.
-2. Add or change the test together with the code. Test what is right, not what the code happens to do.
+## 3. Test, in proportion
+Only removing or restyling something needs no new test, unless something can really go wrong; run the affected suite. Don't test what you didn't change.
+1. **If a suite is red**, run it on a clean copy: was it red before your change?
+2. New behaviour gets a test. Test what is right, not what the code happens to do.
 3. **Break it on purpose**, once per new behaviour:
    ```bash
    CONFIG_DIR="$PWD/quickshell/.config/quickshell" tests/break.py case_shell components/X.qml 'OLD' 'NEW'
    ```
    `CAUGHT` is the goal. `MISSED` means the test is too weak. `INVALID` means nothing was proved, usually because the pattern matched nothing.
-4. `tests/check.sh "$PWD"` before installing.
+4. `tests/check.sh` before asking to commit, in the background, while the user looks. For work in a copy: before installing.
 
 What has gone wrong in tests before:
 - **Time and place:** CI runs in UTC, and `run.py` drops `TZ`. A test once found the clock by its text and got the same number in the week display. Find items by type or place, not by text that can occur twice.
@@ -36,7 +43,7 @@ What has gone wrong in tests before:
 - **The desktop:** use `tests/isolate.sh`, and when a dialog could run commands give it stubs, or `PATH=/nonexistent`.
 - A passing rerun doesn't make it a flake. Compare with the last green run, reproduce it, then say what it was.
 
-## 4. Install
+## 4. Install (from a copy)
 Copy new and shared files first, then the ones that use them, so no reload sees half of it. Check with `diff -r`. Then follow `iro-verify-live`.
 
 ## 5. Hand over
