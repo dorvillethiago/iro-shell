@@ -226,6 +226,9 @@ quickshell/.config/quickshell/
 │   ├── BluetoothPopover.qml # Bluetooth popover
 │   ├── bluetooth/          # Its device rows, lists and pairing prompt
 │   ├── BluetoothState.qml  # Singleton: the adapter, its devices and the pairing helper
+│   ├── NetworkPopover.qml  # Internet popover: a card for Wi-Fi, one for the cable
+│   ├── network/            # Its network rows and card parts
+│   ├── NetworkState.qml    # Singleton: wired devices, Wi-Fi and its networks
 │   ├── BrightnessPopover.qml # Brightness popover: a slider per screen
 │   ├── BrightnessState.qml # Singleton: every screen's brightness
 │   ├── DimOverlay.qml      # Darkens a screen that has no brightness to set
@@ -351,6 +354,13 @@ QuickShell can pair but can't show or confirm codes, so `scripts/bluetooth-agent
 On a computer without an adapter BlueZ's service doesn't start, so a stopped service alone says nothing: `BluetoothState` looks for `hci*` in `/sys/class/bluetooth` first. Without one the bar has no Bluetooth icon (`qs ipc call bluetooth open` still opens the popover, which says why). An adapter that goes away gets 1.5 seconds to come back.
 
 Tests replace `BluetoothState.adapter` and `devices`, and `run.py` disables the system bus, which would reach the real adapter.
+
+### Internet
+The internet popover has a card for Wi-Fi and one for the cable, each only on a computer with that hardware. `NetworkState.qml` holds all state, on top of `Quickshell.Networking`, which needs NetworkManager. That loads lazily: devices arrive a moment after the first use, so nothing is called missing in the first 1.5 seconds. Devices NetworkManager doesn't manage are left out, and bridges never get there. Wi-Fi is scanned only while the popover is open.
+
+A new network's profile is saved before its password has proved right, so a failed first attempt is forgotten again when the user gives up; a network that was saved before never is. Company logins (802.1X), hidden networks and VPNs can't be set up here. "Sign-in needed" depends on NetworkManager's connectivity check, which can be turned off. Network names come from strangers: show them as `Text.PlainText`.
+
+Tests replace `NetworkState.service` and `devices`.
 
 ### Brightness
 `scripts/brightness.py` handles what the hardware offers: built-in panels through `brightnessctl`, monitors through `ddcutil` (DDC/CI). It can be missing for many reasons: nouveau has no bus for HDMI, for one. The other screens get `DimOverlay`, a black surface that clicks go through, and their slider says "Dims the picture", so that a slider never means one thing and does another. Dimming shows in screenshots, doesn't reach the lock screen or the pointer, and is forgotten when the shell is restarted.

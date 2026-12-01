@@ -154,7 +154,7 @@ Item {
 
                     Text {
                         anchors.centerIn: parent
-                        text: "󰖟"
+                        text: NetworkState.glyph
                         color: clusterRoot.isNetworkOpen ? clusterRoot.accentColor :
                                (netMouse.containsMouse ? clusterRoot.fgColor : clusterRoot.mutedColor)
                         font.family: Type.glyphs

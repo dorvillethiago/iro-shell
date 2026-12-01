@@ -3,7 +3,7 @@ import Quickshell
 import Quickshell.Wayland
 import "."
 
-// Unified Sidebar Popover Manager (Calendar, Notifications, Audio, Bluetooth & Brightness)
+// Unified Sidebar Popover Manager (Calendar, Notifications, Audio, Bluetooth, Brightness & Internet)
 // Guarantees single-popup mutual exclusion, bounds checking, and graceful exit animations
 PanelWindow {
     id: overlayRoot
@@ -25,13 +25,13 @@ PanelWindow {
         right: true
     }
 
-    // Active popup state: "" | "calendar" | "notifications" | "audio" | "bluetooth" | "brightness"
+    // Active popup state: "" | "calendar" | "notifications" | "audio" | "bluetooth" | "brightness" | "network"
     property string activePopup: ""
 
     readonly property int screenHeight: screen ? screen.height : (overlayRoot.height > 0 ? overlayRoot.height : 1080)
     readonly property int screenWidth: screen ? screen.width : (overlayRoot.width > 0 ? overlayRoot.width : 1920)
 
-    readonly property bool isAnimating: calendarCard.animating || notificationsCard.animating || audioCard.animating || bluetoothCard.animating || brightnessCard.animating
+    readonly property bool isAnimating: calendarCard.animating || notificationsCard.animating || audioCard.animating || bluetoothCard.animating || brightnessCard.animating || networkCard.animating
     visible: activePopup !== "" || isAnimating
 
     // Theme Tokens
@@ -59,6 +59,28 @@ PanelWindow {
 
     // Background blur effect matching the chassis
     BackgroundEffect.blurRegion: Region {
+        // By position: a region doesn't notice its item moving along with a parent.
+        Region {
+            x: networkCard.x + networkCard.wifiCard.x
+            y: networkCard.y + networkCard.wifiCard.y
+            width: networkCard.wifiCard.visible ? networkCard.wifiCard.width : 0
+            height: networkCard.wifiCard.visible ? networkCard.wifiCard.height : 0
+            radius: overlayRoot.cornerRadius
+        }
+        Region {
+            x: networkCard.x + networkCard.wiredCard.x
+            y: networkCard.y + networkCard.wiredCard.y
+            width: networkCard.wiredCard.visible ? networkCard.wiredCard.width : 0
+            height: networkCard.wiredCard.visible ? networkCard.wiredCard.height : 0
+            radius: overlayRoot.cornerRadius
+        }
+        Region {
+            x: networkCard.x + networkCard.noteCard.x
+            y: networkCard.y + networkCard.noteCard.y
+            width: networkCard.noteCard.visible ? networkCard.noteCard.width : 0
+            height: networkCard.noteCard.visible ? networkCard.noteCard.height : 0
+            radius: overlayRoot.cornerRadius
+        }
         Region {
             item: (audioCard.visible || audioCard.animating) ? audioCard.volCard : null
             radius: overlayRoot.cornerRadius
@@ -110,7 +132,7 @@ PanelWindow {
     property real calendarTargetY: pad + (pad * 2) + 12
 
     readonly property var cards: ({ calendar: calendarCard, notifications: notificationsCard, audio: audioCard,
-                                    bluetooth: bluetoothCard, brightness: brightnessCard })
+                                    bluetooth: bluetoothCard, brightness: brightnessCard, network: networkCard })
 
     function closeOthers(name: string): void {
         if (activePopup !== name) cards[activePopup]?.closeInstant();
@@ -194,6 +216,21 @@ PanelWindow {
         closeOthers("brightness");
         activePopup = "brightness";
         brightnessCard.open();
+    }
+
+    function toggleNetwork(screen): void {
+        if (activePopup === "network") {
+            close();
+        } else {
+            openNetwork(screen);
+        }
+    }
+
+    function openNetwork(screen): void {
+        targetScreen = screen ?? targetScreen ?? (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null);
+        closeOthers("network");
+        activePopup = "network";
+        networkCard.open();
     }
 
     function close(): void {
@@ -300,6 +337,27 @@ PanelWindow {
         visible: false
         x: overlayRoot.popupX
         y: overlayRoot.getPopoverY(height)
+
+        bgColor: overlayRoot.colBg
+        bgOpacity: overlayRoot.chassisOpacity
+        borderColor: overlayRoot.colBorder
+        fgColor: overlayRoot.colFg
+        mutedColor: overlayRoot.colMuted
+        accentColor: overlayRoot.colAccent
+        urgentColor: overlayRoot.colUrgent
+        cornerRadius: overlayRoot.cornerRadius
+        internalPadding: overlayRoot.internalPad
+        onRequestClose: overlayRoot.close()
+    }
+
+    // Internet Popover Card
+    NetworkPopover {
+        id: networkCard
+        z: 1
+        visible: false
+        x: overlayRoot.popupX
+        y: overlayRoot.getPopoverY(height)
+        maxHeight: overlayRoot.unifiedBottomY - overlayRoot.pad
 
         bgColor: overlayRoot.colBg
         bgOpacity: overlayRoot.chassisOpacity
