@@ -30,9 +30,7 @@ Details: [docs/installer.md](docs/installer.md).
 - **Desktop Shell:** [QuickShell](https://github.com/quickshell-mirror/quickshell) (Custom hardware chassis & sidebar)
 - **Terminal:** [Alacritty](https://github.com/alacritty/alacritty) (GPU-accelerated, borderless)
 - **App Launcher:** [QuickShell](https://github.com/quickshell-mirror/quickshell) (Custom modern application launcher)
-- **Display Manager:** Ly (TUI DM): the owner's choice, not installed by the installer
 - **Wallpaper:** `awww` (formerly swww) with animated transitions; wallpapers live in `~/Wallpapers` (a default is provided)
-- **Display Setup (owner's machine):** Dual Monitor (4K TV mounted above 2560x1080 Ultrawide)
 
 ---
 
@@ -90,7 +88,7 @@ Comprehensive architecture guides, tricky gotchas, and guidelines for maintainer
 - 🤖 **[Agent Rules & Git Hygiene](docs/agent-rules.md):** Mandatory review workflow (never auto-commit) and zero-runtime-pollution standards.
 - 🎨 **[Theme Engine](docs/theme-engine.md):** Base variant catalog, dynamic accent calculation, and radius geometry modes.
 - 🖥️ **[QuickShell Chassis](docs/quickshell.md):** Optical cutout illusion, input mask click-through, and layer-shell spacers.
-- 🪟 **[Niri Compositor](docs/niri-compositor.md):** Dual-monitor scaling (4K TV above Ultrawide) and window layout rules.
+- 🪟 **[Niri Compositor](docs/niri-compositor.md):** Monitor settings, scaling and window layout rules.
 - 🔤 **[Fonts & Glyphs](docs/fonts-and-glyphs.md):** Fedora Nerd Font installation, CJK `.ttc` handling, and Japanese kanji rendering.
 - 🐚 **[Zsh Shell](docs/zsh.md):** Bash-login vs zsh-terminal split, stowing `.zshrc`, and loading nvm/Node.
 - 🌐 **[Web Apps](docs/webapps.md):** `webapp` CLI for WhatsApp Web & co. as Chromium app windows, application launchers, Niri app-ids.
@@ -133,6 +131,19 @@ stow -D --target="$HOME" <package-name>
 | **`Super + Q`** | Close current window |
 | **`Super + O`** | Toggle Workspace Overview |
 | **`Super + Shift + /`** | Show Niri Hotkey Cheat Sheet |
+
+---
+
+## 🔒 Privacy & Security
+
+Iro Shell has no telemetry. What it may request online:
+
+- **Web app icons:** adding a web app, refreshing its icon or running `webapp sync` (the installer runs it if you pick web apps) asks the site for an icon. If the site has none that works, its domain goes to Google's favicon service. `webapp add NAME URL --no-icon` skips this only until the next `webapp sync` without `--no-icons`, such as the one `iros update` may run; setting an icon file (`webapp icon NAME FILE`) avoids it for good.
+- **Album art:** the side bar loads the cover address your media player gives it, which can be on the internet. The lock screen loads only local files.
+- **Wi-Fi sign-in pages:** signing in to a network from the internet popover opens a Fedora test page.
+- **Installing and updating:** Fedora, COPR and GitHub.
+
+To report a security problem, see [SECURITY.md](SECURITY.md).
 
 ---
 

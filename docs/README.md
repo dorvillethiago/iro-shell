@@ -11,7 +11,7 @@ Welcome to the internal engineering documentation for **Iro Shell**. This docume
 | **[agent-rules.md](agent-rules.md)** | **Strict Operational Rules for AI Agents** | Never auto-commit rule, zero runtime git pollution, GNU Stow conventions, headless verification |
 | **[theme-engine.md](theme-engine.md)** | **Central Dynamic Theme System** | Three-tier architecture, catalog vs runtime cache, contrast luminance, radius modes (shared vs concentric) |
 | **[quickshell.md](quickshell.md)** | **Desktop Chassis & Wayland Layer-Shell** | Optical cutout illusion, Region masking, Layer-shell spacers vs struts, QML gotchas, dynamic workspace stream, focused-app widget & Niri state singleton |
-| **[niri-compositor.md](niri-compositor.md)** | **Niri Compositor & Multi-Monitor Setup** | Dual-display topology (4K TV above Ultrawide), 1.50 fractional scaling symmetry, window rules, IPC |
+| **[niri-compositor.md](niri-compositor.md)** | **Niri Compositor & Multi-Monitor Setup** | Where monitor settings live, scaling stacked monitors, window rules, IPC |
 | **[fonts-and-glyphs.md](fonts-and-glyphs.md)** | **Typography, Fonts & Glyphs Guide** | Fedora Nerd Font trap, CJK font installation, variable `.ttc` handling in QML, Japanese kanji rendering |
 | **[zsh.md](zsh.md)** | **Zsh Shell Setup** | Bash login shell vs Alacritty zsh, stowing `.zshrc`, installers that only patch `.bashrc`, nvm/Node loading |
 | **[webapps.md](webapps.md)** | **Web App Manager (`webapp`)** | Chromium `--app` windows, two-layer registry, Wayland app-id derivation, icon fetching, QuickShell JSON interface |
@@ -24,7 +24,7 @@ Welcome to the internal engineering documentation for **Iro Shell**. This docume
 ```mermaid
 flowchart TD
     subgraph CompositorTier ["Compositor & Display Layer"]
-        Niri["Niri (Scrollable Tiling Compositor)\nDP-2 (4K @ 1.50) + HDMI-A-1 (Ultrawide @ 1.0)"]
+        Niri["Niri (Scrollable Tiling Compositor)\nOutputs from ~/.config/niri/local.kdl"]
         LiveWallpaper["awww, formerly swww (WlrLayer.Background)\nSmooth 60fps animated & static wallpaper transitions"]
     end
 

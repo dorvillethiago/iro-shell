@@ -407,7 +407,7 @@ To prevent duplicated animation magic numbers and ensure consistent physics acro
 - `Workspaces.qml`: Standardized pill height and color transitions.
 
 ### 6.3 Two-Pane Sidebar Dialog Framework (`SettingsDialog.qml`)
-Modeled after modern GNOME Settings while adopting the dorville rice chassis aesthetic, `SettingsDialog.qml` implements a two-pane sidebar modal window:
+Modeled after modern GNOME Settings while adopting Iro Shell's chassis aesthetic, `SettingsDialog.qml` implements a two-pane sidebar modal window:
 - **Left Navigation Pane (~200px):** Category tabs with icons, labels and hover transitions. No heading: the page title is the only one, and the selected tab has a fill, strong text and an accent-colored icon. Driven by a `tabs` model (`[ { id: "appearance", name: "Appearance", icon: "󰏘" }, { id: "wallpaper", name: "Wallpaper", icon: "󰸉" } ]`).
 - **Center Divider (1px):** Vertical border token separation.
 - **Right Content Area:** Header with active tab title and animated `✕` close button, with page views routed by `currentTab`.
@@ -485,7 +485,7 @@ N o t i o n  (rotated 90°)       clamped between workspaces and the bottom clus
 
 ### 7.3 App Icon Rendering & Rounded Mask
 
-App icons are rendered directly at native resolution (`sourceSize: 2x`) with `fillMode: Image.PreserveAspectFit` and composited through a `MultiEffect` rounded squircle mask (~22% radius). Full-bleed square apps (Notion, Alacritty, Zen) get smooth soft corners, while circular and transparent-padded icons fit centered within the 26px bounds without distortion. This completely avoids off-screen Canvas readbacks and ensures mathematical consistency across mixed-DPI displays (Ultrawide 1.0x and 4K 1.5x).
+App icons are rendered directly at native resolution (`sourceSize: 2x`) with `fillMode: Image.PreserveAspectFit` and composited through a `MultiEffect` rounded squircle mask (~22% radius). Full-bleed square apps (Notion, Alacritty, Zen) get smooth soft corners, while circular and transparent-padded icons fit centered within the 26px bounds without distortion. This completely avoids off-screen Canvas readbacks and ensures mathematical consistency across mixed-DPI displays (1.0x next to 1.5x).
 
 ### 7.4 App-change motion: "focus pull"
 

@@ -123,7 +123,7 @@ By default every web app uses **one** `--user-data-dir` (`profiles/shared/`). Wh
 | Logins | per *site* (WhatsApp and Notion never mix) | fully separate, e.g. a second account on the same site |
 | Crash blast radius | all shared apps close together | only that app |
 
-Measured on this machine: WhatsApp + Notion went from two instances (~2.4 GB, ~20 processes) to one (~1.5 GB, 10 processes).
+As an example: WhatsApp + Notion went from two instances (~2.4 GB, ~20 processes) to one (~1.5 GB, 10 processes).
 
 **`remove --purge`:**
 - isolated app: deletes `profiles/NAME/`;
@@ -188,7 +188,7 @@ Mod+W hotkey-overlay-title="WhatsApp" { spawn "webapp" "open" "whatsapp"; }
 
 1. Web manifest icons ≥128px, then `apple-touch-icon` and `<link rel="icon">` from the page HTML
 2. `/apple-touch-icon.png` and `/favicon.ico` (PNG frames are extracted from `.ico`)
-3. Google's favicon service (`google.com/s2/favicons`) for the host, then each parent domain
+3. Google's favicon service (`google.com/s2/favicons`) for the host, then each parent domain. This sends the domain to Google; `--no-icon` (`add`) and `--no-icons` (`sync`) skip all of these requests for that command only
 
 WebP and BMP-only `.ico` icons are skipped. If nothing works, the launcher uses the generic `web-browser` icon. Fix it with `webapp icon NAME <file|url>`.
 

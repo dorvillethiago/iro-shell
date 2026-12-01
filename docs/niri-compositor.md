@@ -4,44 +4,25 @@
 
 ---
 
-## 1. Multi-Monitor Topology & Scaling
+## 1. Monitors & Scaling
 
-The physical workstation setup consists of two stacked displays:
-1. **Top Monitor:** 4K TV mounted above desk.
-2. **Bottom Monitor:** 2560x1080 Ultrawide positioned at eye level.
-
-```
-══════════════════════════════════════════════════════════════════════════
- 📺 TOP DISPLAY: 4K TV (DP-2)
- • Native: 3840 × 2160 @ 60Hz
- • Scale: 1.50 (150% fractional scaling)
- • Logical Canvas: 2560 × 1440
- • Position: x=0, y=0
-══════════════════════════════════════════════════════════════════════════
- 🖥️ BOTTOM DISPLAY: ULTRAWIDE (HDMI-A-1)
- • Native: 2560 × 1080 @ 60Hz
- • Scale: 1.00 (Integer 1:1 scaling)
- • Logical Canvas: 2560 × 1080
- • Position: x=0, y=1440 (placed directly underneath DP-2)
-══════════════════════════════════════════════════════════════════════════
-```
+`config.kdl` has no `output` blocks: niri arranges the screens itself. What is changed in Settings → Display is saved in `~/.config/niri/local.kdl`, which `config.kdl` includes and git ignores. The file has to exist, even when empty, because niri refuses its whole config if an include is missing.
 
 > [!TIP]
-> **Key Architectural Symmetry:**
-> Because DP-2 at scale 1.50 has a logical width of $\frac{3840}{1.50} = 2560\text{px}$, and HDMI-A-1 has a native width of $2560\text{px}$, **both displays share identical logical widths**. Mouse cursor movement transitioning vertically between screens is perfectly continuous with zero horizontal offset.
+> For stacked monitors, pick scales that give both the same **logical width** (native width divided by scale). The cursor then crosses between them without a sideways jump.
 
-Configured in [config.kdl](../niri/.config/niri/config.kdl#L97-L107):
+For example, a 3840-pixel-wide screen at 1.5 is as wide as a 2560-pixel one at 1.0:
 ```kdl
-output "DP-2" {
-    mode "3840x2160@60.000"
-    scale 1.50
+output "DP-1" {
+    mode "3840x2160"
+    scale 1.5
     position x=0 y=0
 }
 
-output "HDMI-A-1" {
-    mode "2560x1080"
+output "DP-3" {
+    mode "2560x1440"
     scale 1.0
-    position x=0 y=1440
+    position x=0 y=1440    // 2160 / 1.5: right below the first
 }
 ```
 
@@ -93,7 +74,7 @@ niri msg --json workspaces
 ### Focusing Monitors and Workspaces from Scripts/QML:
 ```bash
 # Switch to workspace 2 on specific monitor
-niri msg action focus-monitor "HDMI-A-1" && niri msg action focus-workspace 2
+niri msg action focus-monitor "DP-1" && niri msg action focus-workspace 2
 ```
 
 ### Hot Reloading:
