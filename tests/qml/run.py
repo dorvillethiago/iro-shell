@@ -33,7 +33,7 @@ if [ "$title" = Second ]; then exec sleep 100; fi
 while [ ! -e "$HOME/stop-niri" ]; do sleep 0.05; done""",
     "python3": r"""log
 case "$*" in
-  *audio-spectrum*) exit 1 ;;
+  *audio-spectrum*) [ -e "$HOME/spectrum.live" ] || exit 1; echo "0.50 0.20 0.10 0.00"; exec sleep 100 ;;
   *"brightness.py list"*)
     [ -e "$HOME/brightness.slow" ] && sleep 0.8
     if [ -e "$HOME/brightness.json" ]; then cat "$HOME/brightness.json"; else echo '[{"id":"ddc:4:100","output":"HDMI-A-1","value":40},{"id":"panel:x","output":"","value":80}]'; fi ;;

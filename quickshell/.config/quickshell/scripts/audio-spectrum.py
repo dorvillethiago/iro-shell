@@ -3,12 +3,12 @@
 audio-spectrum.py - Real-time PipeWire audio spectrum analyzer for QuickShell.
 
 Captures default monitor audio via PulseAudio emulation in PipeWire using GStreamer.
-Emits normalized 4-band frequency magnitudes [0.00 - 1.00] on stdout at ~25 FPS.
+Emits normalized 4-band frequency magnitudes [0.00 - 1.00] on stdout at up to ~25 FPS;
+a line the same as the one before is left out, so silence costs nothing.
 """
 
 import signal
 import sys
-import time
 import warnings
 
 # Suppress GObject ValueArray deprecation notices
@@ -42,15 +42,15 @@ def main():
         pipeline = Gst.parse_launch(pipeline_str)
     except Exception as e:
         sys.stderr.write(f"Failed to launch audio pipeline: {e}\n")
-        while True:
-            print(" ".join(["0.00"] * NUM_BANDS), flush=True)
-            time.sleep(1.0)
+        sys.exit(1)
 
     bus = pipeline.get_bus()
     bus.add_signal_watch()
     loop = GLib.MainLoop()
+    last = None
 
     def on_message(bus, msg):
+        nonlocal last
         if msg.type == Gst.MessageType.ELEMENT:
             s = msg.get_structure()
             if s and s.get_name() == "spectrum":
@@ -61,7 +61,10 @@ def main():
                         db = mag.get_nth(i)
                         norm = max(0.0, min(1.0, (db - THRESHOLD) / (CEIL - THRESHOLD)))
                         vals.append(f"{norm:.2f}")
-                    print(" ".join(vals), flush=True)
+                    line = " ".join(vals)
+                    if line != last:
+                        print(line, flush=True)
+                        last = line
         elif msg.type == Gst.MessageType.ERROR:
             err, debug = msg.parse_error()
             sys.stderr.write(f"Audio pipeline error: {err} ({debug})\n")

@@ -12,9 +12,8 @@ Item {
     height: 22
 
     property color barColor: root.themeData.accent ?? Defaults.accent
-    property var levels: [0.0, 0.0, 0.0, 0.0]
-    property bool audioActive: false
-    property int restartDelay: 1000     // ms; doubles while the analyzer keeps failing
+    property var levels: AudioSpectrum.levels
+    property bool audioActive: AudioSpectrum.active
 
     // Completely hidden when nothing is playing
     opacity: audioActive ? 1.0 : 0.0
@@ -25,59 +24,6 @@ Item {
             duration: 300
             easing.type: Easing.OutQuad
         }
-    }
-
-    Timer {
-        id: silenceTimer
-        interval: 800
-        repeat: false
-        onTriggered: vizRoot.audioActive = false
-    }
-
-    Process {
-        id: spectrumProc
-        command: [
-            "python3",
-            Quickshell.env("HOME") + "/dotfiles/quickshell/.config/quickshell/scripts/audio-spectrum.py"
-        ]
-        running: true
-        stdout: SplitParser {
-            onRead: line => {
-                let parts = line.trim().split(" ");
-                if (parts.length >= 4) {
-                    vizRoot.restartDelay = 1000;
-                    let parsed = [];
-                    let hasEnergy = false;
-                    for (let i = 0; i < 4; i++) {
-                        let val = parseFloat(parts[i]) || 0.0;
-                        parsed.push(val);
-                        if (val > 0.03) hasEnergy = true;
-                    }
-                    vizRoot.levels = parsed;
-
-                    if (hasEnergy) {
-                        vizRoot.audioActive = true;
-                        silenceTimer.stop();
-                    } else if (vizRoot.audioActive && !silenceTimer.running) {
-                        silenceTimer.start();
-                    }
-                }
-            }
-        }
-        onExited: {
-            silenceTimer.stop();
-            vizRoot.audioActive = false;
-            vizRoot.levels = [0.0, 0.0, 0.0, 0.0];
-            spectrumRestartTimer.interval = vizRoot.restartDelay;
-            vizRoot.restartDelay = Math.min(vizRoot.restartDelay * 2, 30000);
-            spectrumRestartTimer.start();
-        }
-    }
-
-    // The analyzer exits if the audio server goes away, so start it again.
-    Timer {
-        id: spectrumRestartTimer
-        onTriggered: spectrumProc.running = true
     }
 
     Process {

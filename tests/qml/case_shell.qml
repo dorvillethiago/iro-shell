@@ -6,6 +6,7 @@
     function pressEscape(): void { t.input.keyClick(Qt.Key_Escape); }
     function dialog(type: string): var { return t.find(settingsDialog.contentItem, i => t.isType(i, type))[0]; }
     function focusedTitle(): string { return Niri.activeWindowByOutput[""]?.title ?? ""; }
+    function spectrumCalls(): var { return t.calls("python3").filter(c => c.includes("audio-spectrum")); }
     property var testCases: ({
         "theme.json is applied on start": function () {
             t.wait(() => root.themeData.accent === "#000001");
@@ -39,7 +40,10 @@
             t.eq(t.calls("niri msg --json event-stream").length, 2, "one stream per shell, restarted once");
         },
         "the audio analyzer is restarted when it dies": function () {
-            t.wait(() => t.calls("python3").filter(c => c.includes("audio-spectrum")).length >= 2);
+            t.eq(root.spectrumCalls().length, 0, "nothing plays, so nothing listens");
+            AudioSpectrum.playing = true;
+            t.wait(() => root.spectrumCalls().length >= 2);
+            AudioSpectrum.playing = false;
         },
         "notifications and window titles never load remote images": function () {
             const u = Quickshell.env("HTTP");
@@ -365,5 +369,20 @@
             t.wait(() => settingsDialog.visible && !appLauncher.visible);
             t.eq(settingsDialog.currentTab, "input");
             settingsDialog.close();
+        },
+        "the audio analyzer listens only while sound plays": function () {
+            t.wait(1200);   // a restart left from the case above would land here
+            const n = root.spectrumCalls().length;
+            t.run("sh", "-c", "touch $HOME/spectrum.live");
+            t.wait(1200);
+            t.eq(root.spectrumCalls().length, n, "not started while quiet");
+            AudioSpectrum.playing = true;
+            t.wait(() => AudioSpectrum.running && AudioSpectrum.active);
+            t.eq(root.spectrumCalls().length, n + 1, "started once");
+            AudioSpectrum.playing = false;
+            t.wait(() => !AudioSpectrum.running && !AudioSpectrum.active);
+            t.eq(AudioSpectrum.levels, [0, 0, 0, 0]);
+            t.wait(1200);
+            t.eq(root.spectrumCalls().length, n + 1, "and not started again");
         }
     })

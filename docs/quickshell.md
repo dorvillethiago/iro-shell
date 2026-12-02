@@ -246,6 +246,7 @@ quickshell/.config/quickshell/
 │   ├── AppTile.qml         # One icon + vertical name tile (icon normalization lives here)
 │   ├── Niri.qml            # Singleton: shared niri window/workspace state (one event stream)
 │   ├── AudioVisualizer.qml # Live 4-band PipeWire audio spectrum visualizer
+│   ├── AudioSpectrum.qml   # The one analyzer, run only while sound plays
 │   ├── VerticalClock.qml   # HH over MM stacked vertical clock
 │   ├── ActionCluster.qml   # Bluetooth, network, volume, notifications, brightness and power buttons
 │   ├── SettingsDialog.qml  # Two-pane sidebar Settings modal dialog: tabs, pages, status line
@@ -377,10 +378,12 @@ Rather than requiring heavyweight C++ plugins or unmaintained external packages,
    ```python
    pulsesrc device=@DEFAULT_MONITOR@ ! audioconvert ! audioresample ! spectrum bands=4 threshold=-55 interval=40000000 ! fakesink
    ```
-   Outputs 4 normalized floats `[0.00 - 1.00]` representing bass, low-mid, mid-high, and treble on `stdout` every 40ms (~25 FPS).
-2. **QML Consumer (`components/AudioVisualizer.qml`)**:
-   Spawns `audio-spectrum.py` via `Quickshell.Io.Process` and consumes lines via `SplitParser`.
-3. **Smooth Visual Dynamics**:
+   Outputs 4 normalized floats `[0.00 - 1.00]` representing bass, low-mid, mid-high, and treble on `stdout` every 40ms (~25 FPS). A line equal to the one before is left out, so silence prints nothing.
+2. **One analyzer (`components/AudioSpectrum.qml`)**:
+   A singleton runs `audio-spectrum.py` and reads its lines, for every screen at once. It runs only while a stream plays into the default output (an active Pipewire link into the sink; a paused stream's link sits at `init`), so a quiet desktop captures nothing and the output can sleep.
+3. **Bars (`components/AudioVisualizer.qml`)**:
+   Each screen's bars read `AudioSpectrum.levels` and `AudioSpectrum.active`; clicking them toggles mute.
+4. **Smooth Visual Dynamics**:
    - **Vertical Bars**: 4 vertical pill bars (3px width, 2.5px gap; 19.5px total width) side-by-side, perfectly centered above the clock.
    - **Auto-Hide When Inactive**: Fades completely to `opacity: 0` (`visible: false`) when silence is detected for 800ms, preserving clean negative space in the chassis without shifting adjacent widgets.
    - **Active State**: Fades in with `themeData.accent` and bounces up to 18px tall using 65ms `Easing.OutQuad` animations.
