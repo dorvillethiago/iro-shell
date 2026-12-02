@@ -32,6 +32,11 @@ test_wallpaper_seeded_only_into_empty_dir() {
     apply_configure >/dev/null 2>&1
     assert_no_file "$HOME/Wallpapers/default-wallpaper.png"
 }
+test_apps_set_to_dark_mode() {
+    setup; plan_configure; assert_contains "${PLAN[*]}" "dark mode"
+    apply_configure >/dev/null 2>&1
+    assert_eq "$(gsettings get org.gnome.desktop.interface color-scheme)" "'prefer-dark'"
+}
 test_second_configure_plans_nothing() {
     setup; apply_configure >/dev/null 2>&1; PLAN=(); plan_configure; assert_eq "${#PLAN[@]}" 0
 }

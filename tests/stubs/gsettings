@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Keeps keys in $STUB_GSETTINGS ("schema key=value" lines); unset keys read as 'default'.
+echo "$(basename "$0") $*" >> "${STUB_LOG:-/dev/null}"
+store="${STUB_GSETTINGS:-/dev/null}"
+case "$1" in
+    get) v=$(grep -F "$2 $3=" "$store" 2>/dev/null | tail -n1)
+         if [ -n "$v" ]; then echo "${v#*=}"; else echo "'default'"; fi ;;
+    set) echo "$2 $3='$4'" >> "$store" ;;  # read back quoted, like a real string key
+esac
+exit 0

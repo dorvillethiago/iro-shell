@@ -26,6 +26,7 @@ with_stubs() {
     export PATH="$TESTS_DIR/stubs:$PATH"
     export STUB_LOG; STUB_LOG="$(mktemp)"
     export STUB_RPM_INSTALLED; STUB_RPM_INSTALLED="$(mktemp)"
+    export STUB_GSETTINGS; STUB_GSETTINGS="$(mktemp)"
 }
 
 run_tests() {
