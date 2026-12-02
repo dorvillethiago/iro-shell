@@ -45,61 +45,113 @@ ui_confirm() {
     [ "$def" = y ]
 }
 
+# ui__key VAR: read one key into VAR as up, down, space, enter or other; returns 1 on EOF.
+# Arrow keys arrive as ESC [ A / ESC [ B (or ESC O A in application mode); j/k work too.
+ui__key() {
+    local -n __key="$1"; local c rest
+    if [ -z "${UI_FD:-}" ]; then
+        exec {UI_FD}<"${DOTS_TTY:-/dev/tty}" || return 1
+    fi
+    IFS= read -rsn1 -u "$UI_FD" c || return 1
+    case "$c" in
+        $'\e') IFS= read -rsn2 -t 0.05 -u "$UI_FD" rest
+               case "$rest" in '[A'|OA) __key=up ;; '[B'|OB) __key=down ;; *) __key=other ;; esac ;;
+        k) __key=up ;;
+        j) __key=down ;;
+        ' ') __key=space ;;
+        ''|$'\r') __key=enter ;;
+        *) __key=other ;;
+    esac
+}
+
+# ui__list CURSOR HINT LINE...: draw a list with the cursor on line CURSOR (0-based),
+# then a dim hint. Redraws over the last list when UI__DRAWN lines are up.
+ui__list() {
+    local cur="$1" hint="$2" i; shift 2
+    local -a rows=("$@")
+    [ "${UI__DRAWN:-0}" -gt 0 ] && printf '\e[%dA' "$UI__DRAWN"
+    for i in "${!rows[@]}"; do
+        if [ "$i" -eq "$cur" ]; then
+            printf '\r\e[K  %s❯%s %s\n' "$UI_ACCENT" "$UI_RESET" "${rows[$i]}"
+        else
+            printf '\r\e[K    %s\n' "${rows[$i]}"
+        fi
+    done
+    printf '\r\e[K  %s%s%s\n' "$UI_DIM" "$hint" "$UI_RESET"
+    UI__DRAWN=$(($# + 1))
+}
+
+# ui__collapse SUMMARY: replace the drawn list with one line saying what was picked.
+ui__collapse() {
+    local i
+    printf '\e[%dA' "$UI__DRAWN"
+    for ((i = 0; i < UI__DRAWN; i++)); do printf '\r\e[K\n'; done
+    printf '\e[%dA\r  %s✓%s %s\n' "$UI__DRAWN" "$UI_GREEN" "$UI_RESET" "$1"
+    UI__DRAWN=0
+}
+
 # ui_checklist RESULT_ARRAY_NAME "key|label|on|off"...
-# Shows a numbered list; typing a number toggles it, Enter confirms.
+# Arrow keys move, Space turns the item on or off, Enter confirms.
 ui_checklist() {
     local -n __result="$1"; shift
-    local -a keys=() labels=() state=()
-    local item i ans
+    local -a keys=() labels=() state=() lines=()
+    local item i k l s key cur=0 summary=''
     for item in "$@"; do
         IFS='|' read -r k l s <<<"$item"
         keys+=("$k"); labels+=("$l"); state+=("$s")
     done
+    UI__DRAWN=0
     while true; do
+        lines=()
         for i in "${!keys[@]}"; do
-            if [ "${state[$i]}" = on ]; then
-                printf '    %s[x]%s %d. %s\n' "$UI_GREEN" "$UI_RESET" $((i + 1)) "${labels[$i]}"
-            else
-                printf '    [ ] %d. %s\n' $((i + 1)) "${labels[$i]}"
-            fi
+            if [ "${state[$i]}" = on ]; then lines+=("${UI_GREEN}■${UI_RESET} ${labels[$i]}")
+            else lines+=("${UI_DIM}□${UI_RESET} ${labels[$i]}"); fi
         done
-        printf '  %s?%s Toggle a number, or press Enter to continue: ' "$UI_ACCENT" "$UI_RESET"
-        if ! ui__read ans; then echo; ans=''; fi
-        [ -z "$ans" ] && break
-        if [[ "$ans" =~ ^[0-9]+$ ]] && [ "$ans" -ge 1 ] && [ "$ans" -le "${#keys[@]}" ]; then
-            i=$((ans - 1))
-            if [ "${state[$i]}" = on ]; then state[$i]=off; else state[$i]=on; fi
-        else
-            ui_dim "Type a number between 1 and ${#keys[@]}."
-        fi
+        ui__list "$cur" "↑↓ move · Space turn on or off · Enter continue" "${lines[@]}"
+        ui__key key || break
+        case "$key" in
+            up)    [ "$cur" -gt 0 ] && cur=$((cur - 1)) ;;
+            down)  [ "$cur" -lt $((${#keys[@]} - 1)) ] && cur=$((cur + 1)) ;;
+            space) if [ "${state[$cur]}" = on ]; then state[$cur]=off; else state[$cur]=on; fi ;;
+            enter) break ;;
+        esac
     done
     __result=()
     for i in "${!keys[@]}"; do
-        [ "${state[$i]}" = on ] && __result+=("${keys[$i]}")
+        if [ "${state[$i]}" = on ]; then __result+=("${keys[$i]}"); summary+="${summary:+, }${labels[$i]}"; fi
     done
+    ui__collapse "${summary:-None}"
     return 0
 }
 
 # ui_choose RESULT_NAME DEFAULT_KEY "key|label"...
-# One of several: typing a number picks it, Enter takes the default.
+# One of several: arrow keys move, Enter picks. The cursor starts on the default.
 ui_choose() {
     local -n __choice="$1"; local def="$2"; shift 2
-    local -a items=("$@")
-    local i ans tries=0 mark
+    local -a items=("$@") lines=()
+    local i key cur=0
     for i in "${!items[@]}"; do
-        mark=' '; [ "${items[$i]%%|*}" = "$def" ] && mark='●'
-        printf '    %s%s%s %d. %s\n' "$UI_GREEN" "$mark" "$UI_RESET" $((i + 1)) "${items[$i]#*|}"
+        [ "${items[$i]%%|*}" = "$def" ] && cur=$i
     done
-    __choice="$def"
-    while [ $tries -lt 3 ]; do
-        printf '  %s?%s Pick a number, or press Enter to continue: ' "$UI_ACCENT" "$UI_RESET"
-        if ! ui__read ans; then echo; ans=''; fi
-        [ -z "$ans" ] && return 0
-        if [[ "$ans" =~ ^[1-9]$ ]] && [ "$ans" -le "${#items[@]}" ]; then
-            __choice="${items[$((ans - 1))]%%|*}"; return 0
-        fi
-        tries=$((tries + 1))
-        ui_dim "Type a number between 1 and ${#items[@]}."
+    UI__DRAWN=0
+    while true; do
+        lines=()
+        for i in "${!items[@]}"; do
+            if [ "$i" -eq "$cur" ]; then lines+=("${UI_GREEN}●${UI_RESET} ${items[$i]#*|}")
+            else lines+=("${UI_DIM}○${UI_RESET} ${items[$i]#*|}"); fi
+        done
+        ui__list "$cur" "↑↓ move · Enter choose" "${lines[@]}"
+        if ! ui__key key; then cur=-1; break; fi
+        case "$key" in
+            up)    [ "$cur" -gt 0 ] && cur=$((cur - 1)) ;;
+            down)  [ "$cur" -lt $((${#items[@]} - 1)) ] && cur=$((cur + 1)) ;;
+            enter) break ;;
+        esac
+    done
+    # EOF (no keyboard) keeps the default.
+    if [ "$cur" -ge 0 ]; then __choice="${items[$cur]%%|*}"; else __choice="$def"; fi
+    for i in "${!items[@]}"; do
+        [ "${items[$i]%%|*}" = "$__choice" ] && ui__collapse "${items[$i]#*|}"
     done
     return 0
 }

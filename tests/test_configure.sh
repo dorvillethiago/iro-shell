@@ -71,11 +71,11 @@ test_old_zen_answers_carry_over() {
     fresh; choices_set opt_zen no; add_browser brave.desktop; unattended; assert_eq "$(pick)" keep
 }
 test_keep_is_offered_only_with_a_browser() {
-    setup; printf '1\n\n' > "$DOTS_TTY"; choose_optional >/dev/null; assert_eq "$(pick)" firefox
-    fresh; add_browser brave.desktop; printf '1\n\n' > "$DOTS_TTY"; choose_optional >/dev/null; assert_eq "$(pick)" keep
+    setup; printf '\e[A\e[A\e[A\n\n' > "$DOTS_TTY"; choose_optional >/dev/null; assert_eq "$(pick)" firefox
+    fresh; add_browser brave.desktop; printf '\e[A\e[A\e[A\n\n' > "$DOTS_TTY"; choose_optional >/dev/null; assert_eq "$(pick)" keep
 }
 test_picked_browser_and_extras_are_remembered() {
-    setup; printf '2\n1\n\n' > "$DOTS_TTY"; choose_optional >/dev/null   # Zen; web apps on
+    setup; printf '\e[B\n \n' > "$DOTS_TTY"; choose_optional >/dev/null   # Zen; web apps on
     assert_eq "$(pick)" zen; assert_eq "$(choices_get opt_webapps)" yes
     unattended; assert_eq "$(pick)" zen; assert_eq "$(choices_get opt_webapps)" yes
 }

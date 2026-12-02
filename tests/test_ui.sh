@@ -15,10 +15,16 @@ test_two_prompts_read_successive_lines() {
     ui_confirm "B?" n >/dev/null; assert_status $? 0
 }
 test_checklist_toggles_item() {
-    tty_with '2\n\n'
+    tty_with '\e[B \n'
     local -a picked=()
     ui_checklist picked "a|Alpha|on" "b|Beta|off" "c|Gamma|off" >/dev/null
     assert_eq "${picked[*]}" "a b"
+}
+test_checklist_space_turns_an_item_off() {
+    tty_with ' \e[B\n'
+    local -a picked=()
+    ui_checklist picked "a|Alpha|on" "b|Beta|on" >/dev/null
+    assert_eq "${picked[*]}" "b"
 }
 test_checklist_defaults_when_confirmed() {
     tty_with '\n'
@@ -26,11 +32,13 @@ test_checklist_defaults_when_confirmed() {
     ui_checklist picked "a|Alpha|off" "b|Beta|on" >/dev/null
     assert_eq "${picked[*]}" "b"
 }
-test_choose_takes_number_default_or_default_after_garbage() {
+test_choose_moves_with_arrows_and_takes_default() {
     local got=""
-    tty_with '2\n'; ui_choose got a "a|Alpha" "b|Beta" >/dev/null; assert_eq "$got" b
+    tty_with '\e[B\n'; ui_choose got a "a|Alpha" "b|Beta" >/dev/null; assert_eq "$got" b
     tty_with '\n'; ui_choose got b "a|Alpha" "b|Beta" >/dev/null; assert_eq "$got" b
-    tty_with '7\n1\n'; ui_choose got b "a|Alpha" "b|Beta" >/dev/null; assert_eq "$got" a
+    tty_with '7x\e[A\e[A\n'; ui_choose got b "a|Alpha" "b|Beta" >/dev/null; assert_eq "$got" a
+    tty_with '\e[B\e[B\e[B\n'; ui_choose got a "a|Alpha" "b|Beta" "c|Gamma" >/dev/null; assert_eq "$got" c
+    tty_with 'kj\n'; ui_choose got b "a|Alpha" "b|Beta" >/dev/null; assert_eq "$got" b
     tty_with ''; ui_choose got b "a|Alpha" "b|Beta" >/dev/null; assert_eq "$got" b
 }
 test_spin_returns_command_status_and_logs() {
