@@ -13,6 +13,9 @@ echo 'tester ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/tester
 mkdir -p /home/tester/dotfiles
 tar -C /src --exclude-vcs-ignores --exclude=.git --exclude=.superpowers -cf - . | tar -C /home/tester/dotfiles -xf -
 chown -R tester: /home/tester/dotfiles
+# tar was only for the copy above; a minimal Fedora install has none, so the installer must bring its own.
+dnf remove -y -q tar >/dev/null
+if command -v tar >/dev/null; then echo "tar is still installed" >&2; exit 1; fi
 run() { su - tester -c "$1"; }
 
 echo "::group::first install"

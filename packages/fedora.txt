@@ -43,3 +43,4 @@ python3
 git
 curl
 unzip
+tar                     # unpacks starship; a minimal Fedora install doesn't have it
