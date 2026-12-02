@@ -37,6 +37,11 @@ test_apps_set_to_dark_mode() {
     apply_configure >/dev/null 2>&1
     assert_eq "$(gsettings get org.gnome.desktop.interface color-scheme)" "'prefer-dark'"
 }
+test_dark_mode_not_claimed_when_it_was_not_saved() {
+    setup; export STUB_GSETTINGS=/dev/null   # like gsettings without a session bus: exits 0, keeps nothing
+    local out; out="$(apply_configure 2>&1)"
+    assert_contains "$out" "Couldn't save dark mode"
+}
 test_second_configure_plans_nothing() {
     setup; apply_configure >/dev/null 2>&1; PLAN=(); plan_configure; assert_eq "${#PLAN[@]}" 0
 }

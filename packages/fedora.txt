@@ -38,6 +38,8 @@ vercel-geist-vf-fonts   # words in the shell (the non-variable vercel-geist-font
 fontconfig
 
 # Tooling the installer and scripts rely on
+dconf                   # where apps read dark mode from (gsettings)
+dbus-daemon             # dbus-run-session: saves dark mode when installing without a session bus
 stow
 python3
 git

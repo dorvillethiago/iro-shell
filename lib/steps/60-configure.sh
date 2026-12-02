@@ -7,6 +7,16 @@ NIRI_LOCAL="$HOME/.config/niri/local.kdl"
 # gtk-3.0/gtk-4.0 settings.ini, and it starts as 'default', which means light.
 DARK_KEY=(org.gnome.desktop.interface color-scheme)
 
+# set_apps_dark: gsettings saves through dconf over the session bus. Without one (a text
+# console without a user session, a container) it warns, exits 0 and saves nothing, so a
+# private bus is started for it then.
+set_apps_dark() {
+    local -a run=()
+    [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ] || ! command -v dbus-run-session >/dev/null 2>&1 || run=(dbus-run-session --)
+    "${run[@]}" sh -c 'gsettings set "$1" "$2" prefer-dark && gsettings set org.gnome.desktop.interface gtk-theme Adwaita-dark' \
+        sh "${DARK_KEY[@]}" >>"${DOTS_LOG:-/dev/null}" 2>&1
+}
+
 apps_dark() {
     ! command -v gsettings >/dev/null 2>&1 || [ "$(gsettings get "${DARK_KEY[@]}" 2>/dev/null)" = "'prefer-dark'" ]
 }
@@ -38,7 +48,9 @@ apply_configure() {
         ui_ok "Added the default wallpaper to ~/Wallpapers"
     fi
     if ! apps_dark; then
-        gsettings set "${DARK_KEY[@]}" prefer-dark && gsettings set org.gnome.desktop.interface gtk-theme Adwaita-dark \
-            && ui_ok "Apps open in dark mode" || ui_warn "Couldn't set dark mode for apps (gsettings failed)"
+        set_apps_dark
+        # Checked by reading it back: gsettings exits 0 even when nothing was saved.
+        if apps_dark; then ui_ok "Apps open in dark mode"
+        else ui_warn "Couldn't save dark mode for apps; in Iro, run: gsettings set ${DARK_KEY[*]} prefer-dark"; fi
     fi
 }
