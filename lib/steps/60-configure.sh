@@ -2,6 +2,9 @@
 # Step: machine-local files the desktop needs on first start.
 
 NIRI_LOCAL="$HOME/.config/niri/local.kdl"
+# btop rewrites its whole config (on upgrades and from its menu), so it is seeded once
+# instead of linked into the repo. btop fills in the other options itself.
+BTOP_CONF="$HOME/.config/btop/btop.conf"
 
 # Libadwaita and Qt apps take dark mode from this key (through the portal), not from
 # gtk-3.0/gtk-4.0 settings.ini, and it starts as 'default', which means light.
@@ -30,6 +33,7 @@ plan_configure() {
     [ -f "$HOME/.cache/theme/niri.kdl" ] || plan_add configure "generate theme files"
     wallpapers_empty && plan_add configure "add the default wallpaper to ~/Wallpapers"
     apps_dark || plan_add configure "open apps in dark mode"
+    [ -f "$BTOP_CONF" ] || plan_add configure "make btop's background see-through"
     return 0
 }
 
@@ -46,6 +50,11 @@ apply_configure() {
         mkdir -p "$HOME/Wallpapers"
         cp "$DOTFILES_DIR/theme/default-wallpaper.png" "$HOME/Wallpapers/"
         ui_ok "Added the default wallpaper to ~/Wallpapers"
+    fi
+    if [ ! -f "$BTOP_CONF" ]; then
+        mkdir -p "$(dirname "$BTOP_CONF")"
+        printf '%s\n' "theme_background = false" >"$BTOP_CONF"
+        ui_ok "btop shows the terminal's background"
     fi
     if ! apps_dark; then
         set_apps_dark

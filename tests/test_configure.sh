@@ -42,6 +42,14 @@ test_dark_mode_not_claimed_when_it_was_not_saved() {
     local out; out="$(apply_configure 2>&1)"
     assert_contains "$out" "Couldn't save dark mode"
 }
+test_btop_seeded_only_if_missing() {
+    setup; plan_configure; assert_contains "${PLAN[*]}" "btop"
+    apply_configure >/dev/null 2>&1
+    assert_eq "$(cat "$HOME/.config/btop/btop.conf")" "theme_background = false"
+    echo 'theme_background = true' > "$HOME/.config/btop/btop.conf"
+    apply_configure >/dev/null 2>&1
+    assert_eq "$(cat "$HOME/.config/btop/btop.conf")" "theme_background = true"
+}
 test_second_configure_plans_nothing() {
     setup; apply_configure >/dev/null 2>&1; PLAN=(); plan_configure; assert_eq "${#PLAN[@]}" 0
 }
