@@ -341,7 +341,7 @@
                 t.wait(200);
             }
             n = 0;
-            notificationToasts.activeToasts = [];
+            notificationToasts.toasts.clear();
             t.run("gdbus", "call", "--session", "--dest", "org.freedesktop.Notifications", "--object-path", "/org/freedesktop/Notifications",
                   "--method", "org.freedesktop.Notifications.Notify", "x", "0", "", "toast", "", "[]", "{}", "0");
             t.wait(() => n > 0);
@@ -384,5 +384,24 @@
             t.eq(AudioSpectrum.levels, [0, 0, 0, 0]);
             t.wait(1200);
             t.eq(root.spectrumCalls().length, n + 1, "and not started again");
+        },
+        "a toast its app closes leaves with its text, and the others stay": function () {
+            const call = (method, ...args) => t.run("gdbus", "call", "--session", "--dest", "org.freedesktop.Notifications",
+                "--object-path", "/org/freedesktop/Notifications", "--method", "org.freedesktop.Notifications." + method, ...args);
+            const notify = text => call("Notify", "app", "0", "", text, "", "[]", "{}", "0");
+            const cards = () => t.find(notificationToasts.contentItem, i => i.toastId !== undefined);
+            notificationToasts.toasts.clear();
+            notify("first");
+            t.wait(() => cards().length === 1);
+            const first = cards()[0];
+            notify("second");
+            t.wait(() => cards().length === 2);
+            t.ok(cards().includes(first), "the first card is not rebuilt when another comes");
+            const shown = [];
+            first.shownChanged.connect(() => shown.push(first.shown?.summary));
+            call("CloseNotification", String(first.toastId));   // what Discord does before its next message
+            t.wait(() => notificationToasts.toasts.count === 1);
+            t.eq(shown, ["first"], "the closing card keeps its text");
+            t.eq(cards().map(c => c.shown.summary), ["second"]);
         }
     })

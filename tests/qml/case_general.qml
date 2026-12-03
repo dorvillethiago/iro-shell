@@ -230,10 +230,10 @@ ShellRoot {
         // Last: its window takes the keyboard focus from the page.
         "notifications stay as long as chosen": function () {
             const shown = (urgency, expire) => {
-                toasts.activeToasts = [];
+                toasts.toasts.clear();
                 toasts.addToast({ id: 1, urgency: urgency, expireTimeout: expire, summary: "", body: "", appName: "", actions: [] });
-                const d = toasts.activeToasts[0].duration;
-                toasts.activeToasts = [];
+                const d = toasts.toasts.get(0).duration;
+                toasts.toasts.clear();
                 return d;
             };
             t.eq([shown(1, -1), shown(0, -1), shown(2, -1), shown(1, 1234)], [5000, 3500, 0, 1234]);

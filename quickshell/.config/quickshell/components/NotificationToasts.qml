@@ -34,7 +34,7 @@ PanelWindow {
 
     width: 360
     height: Math.max(1, toastColumn.implicitHeight + 10)
-    visible: activeToasts.length > 0
+    visible: toastModel.count > 0
 
     // Theme Tokens
     readonly property real chassisOpacity: themeData.chassis_opacity ?? 0.92
@@ -47,8 +47,11 @@ PanelWindow {
     readonly property int cornerRadius: themeData.container_radius ?? 14
     readonly property int internalPad: themeData.internal_padding ?? 12
 
-    // Active toast items: [{ notif, duration, isCritical, created }]
-    property var activeToasts: []
+    // Active toasts, one row each: toastId, notif, duration, isCritical, created. A ListModel and
+    // not a JS array, so a card is not rebuilt (losing its fade and timer) when another comes or
+    // goes. The id is kept apart: the notification object is destroyed when it is closed.
+    ListModel { id: toastModel }
+    readonly property alias toasts: toastModel
 
     Connections {
         target: Notifications
@@ -70,29 +73,33 @@ PanelWindow {
             dur = Math.round(dur * 0.7); // Low urgency
         }
 
-        const isCrit = (notif.urgency === 2);
+        const row = { toastId: notif.id, notif: notif, duration: dur, isCritical: notif.urgency === 2, created: Date.now() };
 
         // Update if already in list
-        let arr = activeToasts.slice();
-        for (let i = 0; i < arr.length; i++) {
-            if (arr[i].notif.id === notif.id) {
-                arr[i] = { notif: notif, duration: dur, isCritical: isCrit, created: Date.now() };
-                activeToasts = arr;
-                return;
-            }
+        const i = indexOf(notif.id);
+        if (i >= 0) {
+            toastModel.set(i, row);
+            return;
         }
 
         // Limit concurrent on-screen toasts to 4
-        if (arr.length >= 4) {
-            arr.shift();
+        if (toastModel.count >= 4) {
+            toastModel.remove(0);
         }
 
-        arr.push({ notif: notif, duration: dur, isCritical: isCrit, created: Date.now() });
-        activeToasts = arr;
+        toastModel.append(row);
+    }
+
+    function indexOf(id): int {
+        for (let i = 0; i < toastModel.count; i++) {
+            if (toastModel.get(i).toastId === id) return i;
+        }
+        return -1;
     }
 
     function removeToast(id): void {
-        activeToasts = activeToasts.filter(t => t.notif.id !== id);
+        const i = indexOf(id);
+        if (i >= 0) toastModel.remove(i);
     }
 
     Column {
@@ -101,13 +108,35 @@ PanelWindow {
         spacing: 10
 
         Repeater {
-            model: toastRoot.activeToasts
+            model: toastModel
 
             Item {
                 id: toastWrapper
-                required property var modelData
+                required property int toastId
+                required property var notif
+                required property int duration
+                required property bool isCritical
+                required property real created
                 width: toastColumn.width
                 height: toastCard.height
+
+                // What the card shows: the live notification, or a copy taken as it closes,
+                // so the card keeps its text while it fades out.
+                property var frozen: null
+                readonly property var shown: frozen ?? notif
+
+                Connections {
+                    target: typeof toastWrapper.notif?.closed === "function" ? toastWrapper.notif : null   // tests pass plain objects
+                    function onClosed() {
+                        const n = toastWrapper.notif;
+                        toastWrapper.frozen = { appName: n.appName, appIcon: n.appIcon, image: n.image, summary: n.summary,
+                                                body: n.body, urgency: n.urgency, actions: [] };
+                        toastCard.dismiss();
+                    }
+                }
+
+                // The same notification sent again: its timer starts over.
+                onCreatedChanged: toastCard.startTimer()
 
                 Behavior on y {
                     NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
@@ -116,7 +145,7 @@ PanelWindow {
                 Rectangle {
                     id: toastCard
                     width: parent.width
-                    height: contentCol.implicitHeight + (toastWrapper.modelData.duration > 0 ? (toastRoot.internalPad * 2 + 2) : (toastRoot.internalPad * 2 - 4))
+                    height: contentCol.implicitHeight + (toastWrapper.duration > 0 ? (toastRoot.internalPad * 2 + 2) : (toastRoot.internalPad * 2 - 4))
                     radius: toastRoot.cornerRadius
                     color: {
                         let base = Qt.color(toastRoot.colBg);
@@ -141,14 +170,17 @@ PanelWindow {
                     opacity: 0.0
                     transform: Translate { id: trans; x: 0; y: -10 }
 
+                    function startTimer(): void {
+                        if (isClosing || toastWrapper.duration <= 0) return;
+                        progressAnim.restart();
+                        if (hoverArea.containsMouse) {
+                            progressAnim.pause();
+                        }
+                    }
+
                     Component.onCompleted: {
                         enterAnim.restart();
-                        if (toastWrapper.modelData.duration > 0) {
-                            progressAnim.restart();
-                            if (hoverArea.containsMouse) {
-                                progressAnim.pause();
-                            }
-                        }
+                        startTimer();
                     }
 
                     ParallelAnimation {
@@ -164,7 +196,7 @@ PanelWindow {
                         NumberAnimation { target: trans; property: "x"; to: 25; duration: Motion.durExit; easing.type: Motion.easeExit }
                         NumberAnimation { target: trans; property: "y"; to: -6; duration: Motion.durExit; easing.type: Motion.easeExit }
                         onFinished: {
-                            toastRoot.removeToast(toastWrapper.modelData.notif.id);
+                            toastRoot.removeToast(toastWrapper.toastId);
                         }
                     }
 
@@ -175,7 +207,7 @@ PanelWindow {
                         property: "progress"
                         from: 1.0
                         to: 0.0
-                        duration: Math.max(1, toastWrapper.modelData.duration)
+                        duration: Math.max(1, toastWrapper.duration)
                         easing.type: Easing.Linear
                         onFinished: {
                             if (!toastCard.isClosing) {
@@ -190,12 +222,12 @@ PanelWindow {
                         anchors.leftMargin: Math.max(4, toastRoot.internalPad - 4)
                         anchors.top: parent.top
                         anchors.topMargin: toastRoot.internalPad
-                        anchors.bottomMargin: toastWrapper.modelData.duration > 0 ? (toastRoot.internalPad + 6) : toastRoot.internalPad
+                        anchors.bottomMargin: toastWrapper.duration > 0 ? (toastRoot.internalPad + 6) : toastRoot.internalPad
                         width: 3
                         radius: 1.5
                         color: {
-                            if (toastWrapper.modelData.isCritical) return toastRoot.colUrgent;
-                            if (toastWrapper.modelData.notif.urgency === 0) return toastRoot.colMuted;
+                            if (toastWrapper.isCritical) return toastRoot.colUrgent;
+                            if (toastWrapper.shown?.urgency === 0) return toastRoot.colMuted;
                             return toastRoot.colAccent;
                         }
                     }
@@ -226,7 +258,7 @@ PanelWindow {
                                     height: 14
                                     anchors.verticalCenter: parent.verticalCenter
 
-                                    readonly property string iconSrc: Notifications.resolveIcon(toastWrapper.modelData.notif.appIcon, toastWrapper.modelData.notif.image)
+                                    readonly property string iconSrc: Notifications.resolveIcon(toastWrapper.shown?.appIcon, toastWrapper.shown?.image)
 
                                     Image {
                                         visible: parent.iconSrc !== ""
@@ -248,7 +280,7 @@ PanelWindow {
                                 }
 
                                 Text {
-                                    text: toastWrapper.modelData.notif.appName || "Notification"
+                                    text: toastWrapper.shown?.appName || "Notification"
                                     textFormat: Text.PlainText
                                     font.family: Type.sans
                                     font.pixelSize: Type.badge
@@ -298,7 +330,7 @@ PanelWindow {
                         // Summary
                         Text {
                             width: parent.width
-                            text: toastWrapper.modelData.notif.summary || ""
+                            text: toastWrapper.shown?.summary || ""
                             textFormat: Text.PlainText
                             font.family: Type.sans
                             font.pixelSize: Type.body
@@ -311,10 +343,10 @@ PanelWindow {
 
                         // Body
                         Text {
-                            visible: toastWrapper.modelData.notif.body && toastWrapper.modelData.notif.body.length > 0
+                            visible: (toastWrapper.shown?.body ?? "").length > 0
                             width: parent.width
                             textFormat: Text.StyledText
-                            text: Notifications.safeMarkup(toastWrapper.modelData.notif.body)
+                            text: Notifications.safeMarkup(toastWrapper.shown?.body)
                             font.family: Type.sans
                             font.pixelSize: Type.caption
                             color: toastRoot.colMuted
@@ -325,13 +357,13 @@ PanelWindow {
 
                         // Actions Row
                         Row {
-                            visible: toastWrapper.modelData.notif.actions && toastWrapper.modelData.notif.actions.length > 0
+                            visible: (toastWrapper.shown?.actions ?? []).length > 0
                             width: parent.width
                             spacing: 6
                             topPadding: 3
 
                             Repeater {
-                                model: toastWrapper.modelData.notif.actions
+                                model: toastWrapper.shown?.actions ?? []
 
                                 Rectangle {
                                     required property var modelData
@@ -359,7 +391,7 @@ PanelWindow {
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: {
-                                            Notifications.invokeAction(toastWrapper.modelData.notif, parent.modelData);
+                                            Notifications.invokeAction(toastWrapper.notif, parent.modelData);
                                             toastCard.dismiss();
                                         }
                                     }
@@ -371,7 +403,7 @@ PanelWindow {
                     // Progress Bar Countdown Line along Bottom (with track and margin away from curved corners)
                     Rectangle {
                         id: progressBarTrack
-                        visible: toastWrapper.modelData.duration > 0
+                        visible: toastWrapper.duration > 0
                         anchors.bottom: parent.bottom
                         anchors.bottomMargin: 7
                         anchors.left: parent.left
@@ -389,7 +421,7 @@ PanelWindow {
                             anchors.left: parent.left
                             radius: 1
                             width: Math.max(0, progressBarTrack.width * toastCard.progress)
-                            color: toastWrapper.modelData.isCritical ? toastRoot.colUrgent : toastRoot.colAccent
+                            color: toastWrapper.isCritical ? toastRoot.colUrgent : toastRoot.colAccent
                             opacity: 0.85
                         }
                     }
@@ -401,7 +433,7 @@ PanelWindow {
                         hoverEnabled: true
                         z: -1
                         onContainsMouseChanged: {
-                            if (toastWrapper.modelData.duration > 0 && progressAnim.running) {
+                            if (toastWrapper.duration > 0 && progressAnim.running) {
                                 if (containsMouse) {
                                     progressAnim.pause();
                                 } else {
@@ -410,11 +442,11 @@ PanelWindow {
                             }
                         }
                         onClicked: {
-                            const acts = toastWrapper.modelData.notif.actions;
+                            const acts = toastWrapper.shown?.actions ?? [];
                             if (acts && acts.length > 0) {
                                 for (let i = 0; i < acts.length; i++) {
                                     if (acts[i].identifier === "default") {
-                                        Notifications.invokeAction(toastWrapper.modelData.notif, acts[i]);
+                                        Notifications.invokeAction(toastWrapper.notif, acts[i]);
                                         toastCard.dismiss();
                                         return;
                                     }
