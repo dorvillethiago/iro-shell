@@ -536,6 +536,22 @@ ShellRoot {
                     }
                 }
 
+                // The battery: the outline's bottom lights up with the charge
+                BatteryEdge {
+                    cutoutX: win.cutoutX
+                    cutoutY: win.cutoutY
+                    cutoutW: win.cutoutW
+                    cutoutH: win.cutoutH
+                    cornerR: win.cornerR
+                    pad: win.pad
+                    fgColor: root.themeData.foreground ?? Defaults.foreground
+                    mutedColor: root.themeData.foreground_muted ?? Defaults.foregroundMuted
+                    accentColor: root.themeData.accent ?? Defaults.accent
+                    urgentColor: root.themeData.urgent ?? Defaults.urgent
+                    backgroundColor: root.themeData.background ?? Defaults.background
+                    borderColor: root.themeData.border ?? Defaults.border
+                }
+
                 // The Left Sidebar
                 Item {
                     id: sidebar

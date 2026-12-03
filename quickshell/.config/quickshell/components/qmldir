@@ -24,6 +24,8 @@ NotificationPopover 1.0 NotificationPopover.qml
 AudioPopover 1.0 AudioPopover.qml
 BluetoothPopover 1.0 BluetoothPopover.qml
 singleton BluetoothState 1.0 BluetoothState.qml
+singleton BatteryState 1.0 BatteryState.qml
+BatteryEdge 1.0 BatteryEdge.qml
 BrightnessPopover 1.0 BrightnessPopover.qml
 singleton BrightnessState 1.0 BrightnessState.qml
 NetworkPopover 1.0 NetworkPopover.qml

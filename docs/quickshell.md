@@ -368,6 +368,24 @@ Tests replace `NetworkState.service` and `devices`.
 
 `BrightnessState.qml` looks for screens at start, when one comes or goes and when the popover opens. DDC is slow, so it sends one change at a time and keeps only the latest for each screen. Scrolling on the bar's icon changes the screen that bar is on. The lowest value is 5%, or 20% when dimming: below that the screen can be black.
 
+### Battery
+The battery is drawn on the frame, by `BatteryEdge.qml`. The bottom outline of the window area lights up from the left, as far as the charge, round both lower corners. The number sits in the frame's bottom-right corner, right-aligned with the window area.
+- **On battery:** the line is muted.
+- **Charging:** the line and the number turn the accent color, a bolt goes before the number, and the line breathes.
+- **At 15% and below:** both turn the urgent color.
+- **Hovering the number:** shows the time left, or "Fully charged", in a tooltip.
+- **No battery, or UPower isn't running:** nothing is shown.
+
+The line is one dash of a dashed `ShapePath`: `dashPattern` counts in stroke widths, so the lit length is divided by the stroke width.
+
+`BatteryState.qml` reads `UPower.displayDevice`, which is UPower's combined battery. Things that are easy to get wrong:
+- `percentage` runs from 0 to 1.
+- The device stays empty (`ready: false`) until something binds to it, so it is bound from the start, not read later.
+- Only the computer's own battery counts (`isLaptopBattery`), not a mouse or a headset.
+- An `Item` can't declare a property named `bottom`: Qt says it overrides a FINAL property. QuickShell then refuses the whole file, and the shell doesn't start.
+
+Tests replace `BatteryState.device` with a plain object.
+
 ### Settings in the launcher
 The bar has no Settings button. Settings and its pages are launcher results while something is typed; each tab's `words` in `SettingsDialog.qml` are searched too.
 
