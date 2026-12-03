@@ -79,7 +79,9 @@ def current(kind):
 
 def choices(kind):
     _, mime, _, category, _ = KINDS[kind]
-    found = gio().AppInfo.get_recommended_for_type(mime) if mime else gio().AppInfo.get_all()
+    found = gio().AppInfo.get_all()
+    if mime:   # GLib only recommends apps in mimeinfo.cache, which a folder may lack or have out of date
+        found = gio().AppInfo.get_recommended_for_type(mime) + [a for a in found if mime in (a.get_supported_types() or [])]
     apps = {a.get_id(): a for a in found if a.should_show() and in_category(a, category) and can_start(a)}
     app = current(kind)
     if app:

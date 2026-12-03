@@ -48,7 +48,7 @@ class Gio:
         @staticmethod
         def get_all(): return [App(i, d) for i, d in load("apps.json").items()]
         @staticmethod
-        def get_recommended_for_type(mime): return [a for a in Gio.AppInfo.get_all() if mime in (a.get_supported_types() or [])]
+        def get_recommended_for_type(mime): return [a for a in Gio.AppInfo.get_all() if mime in (a.get_supported_types() or []) and not a.d.get("uncached")]
         @staticmethod
         def get_default_for_type(mime, uris):
             name = load("defaults.json").get(mime)
@@ -192,3 +192,8 @@ class DefaultAppsTest(unittest.TestCase):
         self.assertEqual((r.returncode, r.stdout), (0, "fox.desktop\n"))
         self.assertEqual(self.run_script("check", "files").returncode, 1)
         self.assertEqual(self.log(), [])
+
+    def test_an_app_missing_from_the_mime_cache_is_still_a_choice(self):
+        self.change("zen.desktop", uncached=True)
+        self.assertEqual(self.kind("browser"), ("fox.desktop", ["fox.desktop", "zen.desktop"]))
+        self.assertEqual(self.kind("browser", "set", "browser", "zen.desktop")[0], "zen.desktop")
