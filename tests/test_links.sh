@@ -6,7 +6,7 @@ setup() {
     with_stubs
     export DOTFILES_DIR="$HOME/dotfiles"; mkdir -p "$DOTFILES_DIR"
     local p; for p in alacritty fastfetch gtk niri quickshell zsh iros apps webapps; do
-        [ -d "$REPO_DIR/$p" ] && cp -r "$REPO_DIR/$p" "$DOTFILES_DIR/"
+        [ -d "$REPO_DIR/$p" ] && cp -R "$REPO_DIR/$p" "$DOTFILES_DIR/"
     done
     rm -f "$DOTFILES_DIR/niri/.config/niri/local.kdl" "$DOTFILES_DIR/gtk/.config/gtk-3.0/bookmarks"   # git-ignored, machine-local
     mkdir -p "$DOTFILES_DIR/iros/.local/bin"; [ -f "$DOTFILES_DIR/iros/.local/bin/iros" ] || printf '#!/bin/sh\n' > "$DOTFILES_DIR/iros/.local/bin/iros"

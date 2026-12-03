@@ -6,7 +6,7 @@ set -eu
 repo="$(cd "${1:-$(dirname "$0")/..}" && pwd)"
 work="$(mktemp -d)"
 trap 'rm -rf -- "${work:?}"' EXIT
-mkdir "$work/repo"; cp -r "$repo/quickshell" "$repo/settings" "$work/repo/"
+mkdir "$work/repo"; cp -R "$repo/quickshell" "$repo/settings" "$work/repo/"
 
 cat >"$work/outside.sh" <<'O'
 dnf -q -y install dnf5-plugins >/dev/null 2>&1; dnf -q -y copr enable lionheartp/Hyprland >/dev/null 2>&1

@@ -12,7 +12,7 @@ step() {    # step NAME COMMAND...
     else failed+=("$name"); echo "FAIL $name"; grep -E '^(FAIL|!!|ERROR)' "$work/log" | head -n 20; tail -n 5 "$work/log"; fi
 }
 # Containers get a copy: a :z mount would relabel the live files.
-mkdir "$work/src" && cp -r "$repo/." "$work/src/" || exit 1
+mkdir "$work/src" && cp -R "$repo/." "$work/src/" || exit 1
 fedora='set -e; dnf install -y -q dnf5-plugins findutils qt6-qtdeclarative-devel; dnf copr enable -y lionheartp/Hyprland; dnf install -y -q quickshell; bash /src/tests/lint_qml.sh'
 
 # The hygiene tests ask git what is tracked and ignored; a copy made by `git archive` has no git.
