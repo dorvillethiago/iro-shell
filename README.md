@@ -149,4 +149,4 @@ To report a security problem, see [SECURITY.md](SECURITY.md).
 
 ## 📄 License
 
-[MIT](LICENSE), with one exception: [`niri/.config/niri/config.kdl`](niri/.config/niri/config.kdl) is adapted from [niri](https://github.com/niri-wm/niri)'s default configuration and stays under [GPL-3.0-or-later](LICENSES/GPL-3.0-or-later.txt).
+[MIT](LICENSE), with one exception: [`niri/.config/niri/config.kdl`](niri/.config/niri/config.kdl) is adapted from [niri](https://github.com/niri-wm/niri)'s default configuration and stays under [GPL-3.0-or-later](LICENSES/GPL-3.0-or-later.txt). The cursors in [`cursors/`](cursors/.local/share/icons/Windows-11-Cursors-Concept-Dark/README.txt) are Windows 11 Cursors Concept by [JepriCreations](https://www.deviantart.com/jepricreations), shared under the author's terms (free, credited, not renamed).

@@ -5,7 +5,7 @@ setup() {
     export HOME; HOME="$(mk_home)"
     with_stubs
     export DOTFILES_DIR="$HOME/dotfiles"; mkdir -p "$DOTFILES_DIR"
-    local p; for p in alacritty fastfetch gtk niri quickshell zsh iros apps webapps; do
+    local p; for p in alacritty fastfetch gtk niri quickshell zsh iros apps webapps cursors; do
         [ -d "$REPO_DIR/$p" ] && cp -R "$REPO_DIR/$p" "$DOTFILES_DIR/"
     done
     rm -f "$DOTFILES_DIR/niri/.config/niri/local.kdl" "$DOTFILES_DIR/gtk/.config/gtk-3.0/bookmarks"   # git-ignored, machine-local
@@ -23,7 +23,7 @@ all_linked() {
 test_fresh_home_links_everything_without_backups() {
     setup; plan_links; apply_links >/dev/null 2>&1; assert_status $? 0
     all_linked; assert_eq "$(backups)" 0
-    assert_eq "$(choices_get stowed)" "alacritty,fastfetch,gtk,niri,quickshell,zsh,iros,apps"
+    assert_eq "$(choices_get stowed)" "alacritty,fastfetch,gtk,niri,quickshell,zsh,iros,apps,cursors"
 }
 test_existing_real_files_are_backed_up() {
     setup; echo "mine" > "$HOME/.zshrc"; mkdir -p "$HOME/.config/niri"; echo "my niri" > "$HOME/.config/niri/config.kdl"

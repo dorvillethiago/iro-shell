@@ -4,10 +4,11 @@
 # MANIFEST that `iros uninstall` uses to restore). Hand-made links into this repo
 # (which stow refuses to adopt) are replaced by stow-owned ones.
 
-CORE_PACKAGES=(alacritty fastfetch gtk niri quickshell zsh iros apps)
+CORE_PACKAGES=(alacritty fastfetch gtk niri quickshell zsh iros apps cursors)
 # Optional: webapps, when the user picks web apps.
-# apps and webapps are stowed with --no-folding: other programs write to their
-# folders, and a folded one would put those files in the repo.
+# apps, webapps and cursors are stowed with --no-folding: other programs write to
+# their folders (theme/folder_icons.py to ~/.local/share/icons), and a folded one
+# would put those files in the repo.
 
 BACKUP_DIR=""
 BACKUP_MOVED=0      # files moved aside this run
@@ -22,7 +23,7 @@ selected_packages() {
     return 0
 }
 
-stow_flags() { case "$1" in apps|webapps) printf '%s' --no-folding ;; esac; }
+stow_flags() { case "$1" in apps|webapps|cursors) printf '%s' --no-folding ;; esac; }
 
 # package_files PKG: files of a package, relative to the package root.
 package_files() {

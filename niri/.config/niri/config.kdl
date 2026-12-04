@@ -22,6 +22,13 @@ environment {
     _JAVA_AWT_WM_NONREPARENTING "1"
 }
 
+// Cursor: Windows 11 Cursors Concept, dark (from the cursors package), at Adwaita's size.
+// niri passes both values on to apps as XCURSOR_THEME and XCURSOR_SIZE.
+cursor {
+    xcursor-theme "Windows-11-Cursors-Concept-Dark"
+    xcursor-size 24
+}
+
 // Input device configuration.
 // Find the full list of options on the wiki:
 // https://niri-wm.github.io/niri/Configuration:-Input

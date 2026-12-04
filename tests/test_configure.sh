@@ -42,6 +42,28 @@ test_dark_mode_not_claimed_when_it_was_not_saved() {
     local out; out="$(apply_configure 2>&1)"
     assert_contains "$out" "Couldn't save dark mode"
 }
+test_apps_set_to_iro_cursor() {
+    setup; plan_configure; assert_contains "${PLAN[*]}" "cursor"
+    apply_configure >/dev/null 2>&1
+    assert_eq "$(gsettings get org.gnome.desktop.interface cursor-theme)" "'Windows-11-Cursors-Concept-Dark'"
+    assert_eq "$(gsettings get org.gnome.desktop.interface cursor-size)" "'24'"
+}
+test_cursor_named_alike_everywhere_and_shipped() {
+    setup
+    local t="$REPO_DIR/cursors/.local/share/icons/$CURSOR_THEME"
+    assert_file "$t/index.theme"; assert_file "$t/cursors/default"; assert_file "$t/cursors/pointer"; assert_file "$t/cursors/text"
+    assert_file "${t%-Dark}-Light/cursors/default"   # kept for a later light option
+    assert_contains "$(cat "$REPO_DIR/niri/.config/niri/config.kdl")" "xcursor-theme \"$CURSOR_THEME\""
+    assert_contains "$(cat "$REPO_DIR/niri/.config/niri/config.kdl")" "xcursor-size $CURSOR_SIZE"
+    local v; for v in 3.0 4.0; do
+        assert_contains "$(cat "$REPO_DIR/gtk/.config/gtk-$v/settings.ini")" "gtk-cursor-theme-name=$CURSOR_THEME"
+    done
+}
+test_cursor_not_claimed_when_it_was_not_saved() {
+    setup; export STUB_GSETTINGS=/dev/null
+    local out; out="$(apply_configure 2>&1)"
+    assert_contains "$out" "Couldn't save the cursor"
+}
 test_btop_seeded_only_if_missing() {
     setup; plan_configure; assert_contains "${PLAN[*]}" "btop"
     apply_configure >/dev/null 2>&1
