@@ -2,8 +2,11 @@
 """Behaviour tests for the shell, run headless. See docs/installer.md ("Tests").
 
 Every case_*.qml runs in its own QuickShell process, on a copy of the shell, with a
-temporary HOME and stand-ins for the commands it calls. Usage: run.py [CONFIG_DIR [CASE...]]
+temporary HOME and stand-ins for the commands it calls, several at a time; each case's
+output is printed whole, in order. Usage: run.py [CONFIG_DIR [CASE...]]
+TEST_JOBS=N sets how many run at once (default: one per CPU).
 """
+import concurrent.futures
 import http.server
 import json
 import os
@@ -218,6 +221,8 @@ def make_home(home, url):
 
 
 def run_case(case, config):
+    out = []  # printed whole by main(), so cases running side by side don't mix
+    say = out.append
     with tempfile.TemporaryDirectory(prefix="qml", ignore_cleanup_errors=True) as tmp:
         home, root = pathlib.Path(tmp, "h"), pathlib.Path(tmp, "c")
 
@@ -257,7 +262,7 @@ def run_case(case, config):
             line = re.sub(r"\x1b\[[0-9;]*m", "", raw).rstrip()
             log.append(line)
             if m := re.search(r"@@(PASS|FAIL) (.*)", line):
-                print(f"{'ok  ' if m[1] == 'PASS' else 'FAIL'} {m[2]}", flush=True)
+                say(f"{'ok  ' if m[1] == 'PASS' else 'FAIL'} {m[2]}")
                 passed += m[1] == "PASS"
                 if m[1] == "FAIL":
                     problems.append(m[2])
@@ -266,7 +271,7 @@ def run_case(case, config):
                 break
             elif RUNTIME_ERROR.search(line):
                 problems.append(line)
-                print(f"FAIL runtime error: {line}")
+                say(f"FAIL runtime error: {line}")
         timer.cancel()
         try:
             os.killpg(proc.pid, signal.SIGKILL)
@@ -277,12 +282,12 @@ def run_case(case, config):
         server.server_close()
         if done and not passed and not problems:
             problems.append("no cases")
-            print("FAIL no case ran")
+            say("FAIL no case ran")
         if not done:
             problems.append("did not finish")
-            print("FAIL did not finish; last output:\n    " + "\n    ".join(log[-15:]))
-        print(f"# {case.name}: {passed} passed, {len(problems)} problems", flush=True)
-        return not problems
+            say("FAIL did not finish; last output:\n    " + "\n    ".join(log[-15:]))
+        say(f"# {case.name}: {passed} passed, {len(problems)} problems")
+        return not problems, "\n".join(out)
 
 
 def main():
@@ -292,7 +297,12 @@ def main():
             sys.exit(f"{tool} not found (needs quickshell, dbus-daemon and glib2)")
     wanted = sys.argv[2:]
     cases = [c for c in sorted(HERE.glob("case_*.qml")) if not wanted or c.stem in wanted]
-    results = [run_case(c, config) for c in cases]
+    jobs = int(os.environ.get("TEST_JOBS") or os.cpu_count() or 1)
+    results = []
+    with concurrent.futures.ThreadPoolExecutor(max(1, jobs)) as pool:
+        for ok, text in pool.map(lambda c: run_case(c, config), cases):
+            print(text, flush=True)
+            results.append(ok)
     print(f"== QML suites passed: {sum(results)}, failed: {len(results) - sum(results)}")
     sys.exit(0 if results and all(results) else 1)
 
