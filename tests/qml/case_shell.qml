@@ -440,6 +440,13 @@
             show(6);
             t.wait(100); settle();
             clear("720, 6 workspaces");
+
+            // Whatever the bottom cluster holds here, leave room 12px short of what 6 pills
+            // need at the full gap: they must move closer, not cross either neighbour.
+            const full = 2 * ws.verticalPad + ws.activePillSize + 5 * ws.pillSize + 5 * ws.fullGap;
+            sidebar.height += full - 12 - ws.maxHeight;
+            t.wait(100); settle();
+            clear("12px short");
             t.ok(ws.gap < 10 && ws.gap >= 6, "the pills move closer, but not closer than 6: " + ws.gap);
 
             show(2);
