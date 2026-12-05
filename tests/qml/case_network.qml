@@ -116,7 +116,7 @@ ShellRoot {
         "the bar's icon follows the state": function () {
             const icon = g => t.textItem(cluster, String.fromCodePoint(g));
             root.reset([radio, cable]);
-            icon(0xF0200);
+            icon(0xF01E7);
             cable.state = ConnectionState.Disconnected;
             icon(0xF0928);
             fakeService.connectivity = NetworkConnectivity.Limited;

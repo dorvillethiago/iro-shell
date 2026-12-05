@@ -23,7 +23,23 @@ Item {
     property int addDuration: Motion.speedFactor === 0 ? 0 : Math.round(340 * Motion.speedFactor)
     property int removeDuration: Motion.speedFactor === 0 ? 0 : Math.round(240 * Motion.speedFactor)
     property int shiftDuration: Motion.speedFactor === 0 ? 0 : Math.round(260 * Motion.speedFactor)
-    property int gap: 10                // space between pills (part of each slot)
+    property int pillSize: 10
+    property int activePillSize: 28
+    // Space between pills (part of each slot). On a short sidebar the pills move closer,
+    // down to minGap, so the capsule stays within maxHeight; elsewhere it is fullGap.
+    property real maxHeight: Infinity
+    property real fullGap: 10
+    property real minGap: 6
+    readonly property real fittingGap: {
+        const n = wsModel.count;
+        if (n < 2) return fullGap;
+        const room = maxHeight - verticalPad * 2 - activePillSize - pillSize * (n - 1);
+        return Math.max(minGap, Math.min(fullGap, room / (n - 1)));
+    }
+    property real gap: fittingGap
+    Behavior on gap {
+        NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
+    }
 
     // False until shortly after the first workspace list arrives, so the initial
     // population doesn't animate. (Qt.callLater is too early: delegates are created
@@ -200,7 +216,7 @@ Item {
             Rectangle {
                 id: pill
                 width: 9
-                height: wsItem.isActive ? 28 : 10
+                height: wsItem.isActive ? wsRoot.activePillSize : wsRoot.pillSize
                 radius: wsRoot.themeRadius === 0 ? 0 : 5
                 anchors.top: parent.top
                 anchors.horizontalCenter: parent.horizontalCenter

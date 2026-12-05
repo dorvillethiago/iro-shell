@@ -270,8 +270,7 @@ Item {
                         anchors.centerIn: parent
                         text: Notifications.dnd ? "󰂛" : "󰂚"
                         color: clusterRoot.isNotificationsOpen ? clusterRoot.accentColor :
-                               (bellMouse.containsMouse ? clusterRoot.fgColor :
-                               (Notifications.count > 0 ? clusterRoot.fgColor : clusterRoot.mutedColor))
+                               (bellMouse.containsMouse ? clusterRoot.fgColor : clusterRoot.mutedColor)
                         font.family: Type.glyphs
                         font.pixelSize: 20
 

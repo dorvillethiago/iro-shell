@@ -193,7 +193,7 @@ onClicked: {
 ```
 
 ### 5.4 Niri Workspace State
-Components don't open their own event stream. `components/Niri.qml` is a singleton that reads `niri msg --json event-stream` once for the whole shell (see §7.2), and `Workspaces.qml` derives its screen's list from it:
+Components don't open their own event stream. `components/Niri.qml` is a singleton that reads `niri msg --json event-stream` once for the whole shell (see §7.1), and `Workspaces.qml` derives its screen's list from it:
 ```qml
 readonly property var screenWorkspaces: Object.values(Niri.workspaces)
     .filter(w => w.output === wsRoot.screenName)
@@ -242,12 +242,10 @@ quickshell/.config/quickshell/
 │   ├── SystemServices.qml  # Singleton: swayidle and wlsunset, run by Service.qml
 │   ├── lock/               # The lock screen's parts (lock.qml, run by scripts/lock.sh)
 │   ├── MicMonitor.qml      # Singleton: plays the microphone on the current output
-│   ├── FocusedApp.qml      # Focused-app controller: data + focus-pull transition
-│   ├── AppTile.qml         # One icon + vertical name tile (icon normalization lives here)
 │   ├── Niri.qml            # Singleton: shared niri window/workspace state (one event stream)
-│   ├── AudioVisualizer.qml # Live 4-band PipeWire audio spectrum visualizer
 │   ├── AudioSpectrum.qml   # The one analyzer, run only while sound plays
 │   ├── VerticalClock.qml   # HH over MM stacked vertical clock
+│   ├── MediaPlayer.qml     # Media capsule: previous, cover, the sound's four bars, next
 │   ├── ActionCluster.qml   # Bluetooth, network, volume, notifications, brightness and power buttons
 │   ├── SettingsDialog.qml  # Two-pane sidebar Settings modal dialog: tabs, pages, status line
 │   ├── settings/           # Its sidebar and header
@@ -399,13 +397,13 @@ Rather than requiring heavyweight C++ plugins or unmaintained external packages,
    Outputs 4 normalized floats `[0.00 - 1.00]` representing bass, low-mid, mid-high, and treble on `stdout` every 40ms (~25 FPS). A line equal to the one before is left out, so silence prints nothing.
 2. **One analyzer (`components/AudioSpectrum.qml`)**:
    A singleton runs `audio-spectrum.py` and reads its lines, for every screen at once. It runs only while a stream plays into the default output (an active Pipewire link into the sink; a paused stream's link sits at `init`), so a quiet desktop captures nothing and the output can sleep.
-3. **Bars (`components/AudioVisualizer.qml`)**:
-   Each screen's bars read `AudioSpectrum.levels` and `AudioSpectrum.active`; clicking them toggles mute.
-4. **Smooth Visual Dynamics**:
-   - **Vertical Bars**: 4 vertical pill bars (3px width, 2.5px gap; 19.5px total width) side-by-side, perfectly centered above the clock.
-   - **Auto-Hide When Inactive**: Fades completely to `opacity: 0` (`visible: false`) when silence is detected for 800ms, preserving clean negative space in the chassis without shifting adjacent widgets.
-   - **Active State**: Fades in with `themeData.accent` and bounces up to 18px tall using 65ms `Easing.OutQuad` animations.
-   - **Interaction**: Clicking toggles mute on the default audio sink via `wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle`.
+3. **Bars (in `components/MediaPlayer.qml`)**:
+   Each screen's media capsule reads `AudioSpectrum.levels` and `AudioSpectrum.active` and draws four bars (3px wide, 2.5px apart) between the cover and the next button.
+4. **How they look**:
+   - **Same space always:** the bars' row is 18px tall whether or not anything plays, so the capsule never changes size.
+   - **While sound plays:** the bars turn the accent colour and grow up from the row's bottom, to 18px at full level, with 65ms `Easing.OutQuad` steps.
+   - **Otherwise:** they rest as 3px dots in the muted colour. Only the colour animates between the two.
+   - **Click:** does what a click on the cover does: play or pause. (It used to toggle mute.)
 
 ### 6.2 Motion Design System & Animation Framework (`Motion.qml`)
 To prevent duplicated animation magic numbers and ensure consistent physics across all QuickShell widgets and modals, animations are standardized through the `Motion` singleton:
@@ -455,20 +453,24 @@ The wallpaper subsystem manages animated and image backgrounds on Wayland withou
 
 ---
 
-## 7. Sidebar Layout & Focused App Widget
+## 7. Sidebar Layout
 
 ```text
 色            KanjiLauncher      anchored to the top
-▮ ▪ ▪        Workspaces          directly under the kanji, sized to its pills
+12 06        VerticalClock      under the kanji
+⏮ ▣ ▮▮ ⏭     MediaPlayer        under the clock, always shown, one fixed size
    ·
-◉            FocusedApp          centred on the whole sidebar,
-N o t i o n  (rotated 90°)       clamped between workspaces and the bottom cluster
-   ·
-∿ 12 06 ⏻    bottom cluster      visualizer, clock, actions
+▮ ▪ ▪        Workspaces          centred on the whole sidebar, clamped between
+   ·                             the media capsule and the bottom cluster
+▢ ▢ / ▢ ▢ ▢ / ⏻  bottom cluster  Bluetooth + network, then volume, notifications,
+                                brightness, then power
 ```
 
-- **Placement:** `FocusedApp` is centred on the *whole* sidebar height rather than the leftover gap, so it doesn't drift as workspaces are added or removed. `shell.qml` clamps it to stay ≥24px below the workspaces and above the bottom cluster, and shrinks `maxNameLength` when space is tight.
-- `Workspaces.qml` exposes `implicitHeight` (its pill column) so it can stack under the kanji instead of filling and centring in the middle.
+- **Only the workspaces change size.** The kanji, clock, media capsule and bottom cluster keep one size whatever plays or happens.
+- **Media capsule:** always there. With no player it shows the music-note placeholder in place of the cover, and previous and next are muted and do nothing (also when the player says it can't go back or forward). The sound's bars sit between the cover and next; see §6.1.
+- **Workspaces placement:** `shell.qml` centres the capsule on the *whole* sidebar height, so it doesn't move when anything else changes, and clamps it to stay at least 12px (`margin`) below the media capsule and above the bottom cluster. It shifts only when it would cross one of them. Its height animates, so it grows and shrinks from its centre.
+- **Short screens:** `shell.qml` gives `Workspaces` the room between the two margins as `maxHeight`. When the pills don't fit, their gap shrinks from 10px (`fullGap`) to as little as 6px (`minGap`), animated, and comes back when there is room. At 720 logical px tall (a 1080p laptop at 150%) this keeps 6 workspaces clear of both neighbours.
+- **No focused app.** The sidebar used to show the focused window's icon and name. Niri's focus border already shows which window is focused, so it was removed.
 - **Workspace pill lifecycle:** `Workspaces.qml` diffs niri's list into its `ListModel` *in place* (`remove` / `insert` / `move` only what changed) and renders it with a non-interactive `ListView` (`spacing: 0`; each delegate owns its *slot*: pill + gap).
   - **New workspace:** an `appear` property animates 0 → 1 (340ms, soft `OutBack`). It scales the slot height, so the space opens smoothly, and the dot scales and fades in with it.
   - **Workspace dies:** `appear` animates 1 → 0 (240ms, `InOutCubic`) while `ListView.delayRemove` keeps the delegate alive. The dot shrinks and fades as its slot collapses, so when a workspace *in the middle* dies, every pill below glides up instead of jumping. (A fade-only exit was tried: it leaves the pills below to snap up 20px once the fade ends.)
@@ -479,48 +481,12 @@ N o t i o n  (rotated 90°)       clamped between workspaces and the bottom clus
   - Animate the delegate's own properties, not only `add`/`remove` view transitions. A 10px dot scaling in is invisible if its slot appears instantly.
   - The `ListView` is taller than its content (`height: max(contentHeight, 2000)`). ListView only instantiates delegates inside its viewport, so a pill appended at the end would otherwise be created after the resize and skip its animation.
   - `ready` is set by a 400ms `Timer` after the first list arrives. `Qt.callLater` runs before the delegates exist, so startup pills would still animate.
+  - Don't declare a property named `gap` on the `Workspaces` instance in `shell.qml`: it shadows the component's own pill gap.
 
-### 7.1 What it shows
+### 7.1 Niri state
 
-| State | Display |
-| :--- | :--- |
-| Window selected on this screen's visible workspace | App icon + app name (from its `.desktop` entry) |
-| Hover | Window title in a tooltip to the right of the sidebar (`PopupWindow` anchored to the widget) |
-| App changes | *Focus pull*: old icon defocuses and fades, new one sharpens in place (see §7.4) |
-| This screen shows an empty workspace | Old icon defocuses and fades out (180ms) |
-| No `.desktop` entry / icon not found | Raw app-id as name; first letter in an accent ring as icon |
-
-**Per-screen semantics:** each sidebar shows the *active window of its own output's visible workspace* (`workspace.active_window_id`), not the single globally-focused window. Moving focus to the other monitor therefore doesn't blank this one.
-
-### 7.2 Data sources
-
-1. **`components/Niri.qml` (singleton)** runs one `niri msg --json event-stream` for the whole shell and mirrors `windows` / `workspaces` by id. It derives `activeWindowByOutput` (output name → window). Objects are always *reassigned*, never mutated in place, so QML bindings re-evaluate. If the stream exits, it reconnects after 1s; niri replays full state on connect.
+1. **`components/Niri.qml` (singleton)** runs one `niri msg --json event-stream` for the whole shell and mirrors `windows` / `workspaces` by id. Objects are always *reassigned*, never mutated in place, so QML bindings re-evaluate. If the stream exits, it reconnects after 1s; niri replays full state on connect.
    Handled events: `WorkspacesChanged`, `WorkspaceActivated`, `WorkspaceActiveWindowChanged`, `WorkspaceUrgencyChanged`, `WindowsChanged`, `WindowOpenedOrChanged`, `WindowClosed`, `WindowFocusChanged`, `WindowUrgencyChanged`.
-2. **Name & icon:** `DesktopEntries.heuristicLookup(app_id)` matches desktop ids *and* `StartupWMClass`, so `webapp` launchers resolve too (e.g. `chrome-www.notion.so__-Default` → Notion). `Quickshell.iconPath(icon, true)` returns `""` for unknown theme icons, which triggers the letter fallback.
-
-> [!NOTE]
-> `DesktopEntries` loads asynchronously. Right after a reload, lookups return `null`. The `entry` binding references `DesktopEntries.applications.values` so it re-runs once entries arrive.
-
-> [!NOTE]
-> Why not `ToplevelManager.activeToplevel`? It works on niri, but it's a single global value. When focus lands on an empty workspace it can't tell *which* screen went empty. The niri stream's per-workspace `active_window_id` can.
-
-### 7.3 App Icon Rendering & Rounded Mask
-
-App icons are rendered directly at native resolution (`sourceSize: 2x`) with `fillMode: Image.PreserveAspectFit` and composited through a `MultiEffect` rounded squircle mask (~22% radius). Full-bleed square apps (Notion, Alacritty, Zen) get smooth soft corners, while circular and transparent-padded icons fit centered within the 26px bounds without distortion. This completely avoids off-screen Canvas readbacks and ensures mathematical consistency across mixed-DPI displays (1.0x next to 1.5x).
-
-### 7.4 App-change motion: "focus pull"
-
-Nothing moves. `FocusedApp.qml` owns two `AppTile`s that swap roles on every app change:
-
-| | Opacity | Icon blur | Duration / easing |
-| :--- | :--- | :--- | :--- |
-| Outgoing | 1 → 0 | 0 → 1 (defocus) | 180ms, `InQuad` / `OutQuad` |
-| Incoming | 0 → 1 | 1 → 0 (sharpen) | 320ms, `OutCubic` / `OutQuart` |
-
-- **Only icons blur.** The `MultiEffect` blur layer sits on `iconBox`, never on the name, because blurred thin text smears. Names just crossfade, and the faster exit keeps the two names from visibly overlapping.
-- **Crisp at rest:** the blur layer is enabled only while `blur > 0.01`. An always-on layer resamples the icon and softens it.
-- **Interruptions:** each `Tile` owns its own `enter()` / `leave()` animations. On every change, *every* tile except the incoming one calls `leave()`, continuing from its current opacity/blur. The incoming tile is whichever is less visible, which minimises any snap.
-  - *Bug this fixed:* with shared enter/exit animations, a fast switch stopped both and faded out only the active tile. The tile already leaving was left frozen at partial opacity. Landing on an empty workspace then showed a stale, half-transparent app (e.g. Notion) in the middle of the sidebar.
 
 ---
 
@@ -555,9 +521,4 @@ The desktop incorporates an integrated, zero-dependency notification daemon buil
    - `clear`: Dismiss all active notifications.
    - `dnd`: Toggle Do Not Disturb mode.
 
-- **Same window, new title or entry:** updates in place with no animation.
-- Tunables: `enterDuration`, `exitDuration`, and `defocus` (max blur, 0–1) at the top of `FocusedApp.qml`.
-
-> [!NOTE]
-> A directional slide (workspace change → vertical, column change → horizontal) was tried and dropped. Niri already scrolls the screen in that direction, so an 18px slide in a 64px sidebar read as an echo or jitter, and the two crossing rotated names looked messy.
 

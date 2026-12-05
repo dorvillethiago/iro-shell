@@ -2,7 +2,6 @@ Spacers 1.0 Spacers.qml
 ChassisCutout 1.0 ChassisCutout.qml
 KanjiLauncher 1.0 KanjiLauncher.qml
 Workspaces 1.0 Workspaces.qml
-AudioVisualizer 1.0 AudioVisualizer.qml
 VerticalClock 1.0 VerticalClock.qml
 ActionCluster 1.0 ActionCluster.qml
 SettingsDialog 1.0 SettingsDialog.qml
@@ -11,11 +10,9 @@ WallpaperPage 1.0 WallpaperPage.qml
 WebAppsPage 1.0 WebAppsPage.qml
 DefaultAppsPage 1.0 DefaultAppsPage.qml
 CreateWebAppDialog 1.0 CreateWebAppDialog.qml
-FocusedApp 1.0 FocusedApp.qml
 singleton Niri 1.0 Niri.qml
 singleton Motion 1.0 Motion.qml
 singleton Defaults 1.0 Defaults.qml
-AppTile 1.0 AppTile.qml
 Backdrop 1.0 Backdrop.qml
 PowerDialog 1.0 PowerDialog.qml
 CalendarPopover 1.0 CalendarPopover.qml

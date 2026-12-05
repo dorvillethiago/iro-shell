@@ -87,14 +87,21 @@ Item {
         return activePlayer?.canGoNext ?? true;
     }
 
+    readonly property bool previousEnabled: hasMedia && canPrevious
+    readonly property bool nextEnabled: hasMedia && canNext
+
+    // The bars grow up while sound plays into the output; otherwise they rest flat, muted
+    readonly property var levels: AudioSpectrum.levels
+    readonly property bool audioActive: AudioSpectrum.active
+
     function goPrevious(): void {
-        if (activePlayer) {
+        if (activePlayer && previousEnabled) {
             activePlayer.previous();
         }
     }
 
     function goNext(): void {
-        if (activePlayer) {
+        if (activePlayer && nextEnabled) {
             activePlayer.next();
         }
     }
@@ -111,7 +118,7 @@ Item {
     height: implicitHeight
 
     // True whenever mouse is over any part of the capsule or its buttons
-    readonly property bool isHovered: capsuleMouse.containsMouse || prevMouse.containsMouse || artMouse.containsMouse || nextMouse.containsMouse
+    readonly property bool isHovered: capsuleMouse.containsMouse || prevMouse.containsMouse || artMouse.containsMouse || barsMouse.containsMouse || nextMouse.containsMouse
 
     Rectangle {
         id: capsuleCard
@@ -153,7 +160,7 @@ Item {
                 width: mediaRoot.capsuleWidth - 8
                 height: 22
                 anchors.horizontalCenter: parent.horizontalCenter
-                scale: prevMouse.pressed ? Motion.scalePress : (prevMouse.containsMouse ? 1.15 : 1.0)
+                scale: !mediaRoot.previousEnabled ? 1.0 : (prevMouse.pressed ? Motion.scalePress : (prevMouse.containsMouse ? 1.15 : 1.0))
 
                 Behavior on scale {
                     NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeSpring }
@@ -162,14 +169,18 @@ Item {
                 Text {
                     anchors.centerIn: parent
                     text: "󰒮"
-                    color: prevMouse.containsMouse
-                           ? mediaRoot.accentColor
-                           : mediaRoot.fgColor
+                    color: !mediaRoot.previousEnabled
+                           ? mediaRoot.mutedColor
+                           : (prevMouse.containsMouse ? mediaRoot.accentColor : mediaRoot.fgColor)
+                    opacity: mediaRoot.previousEnabled ? 1.0 : 0.5
                     font.family: Type.glyphs
                     font.pixelSize: 15
 
                     Behavior on color {
                         ColorAnimation { duration: Motion.durFast }
+                    }
+                    Behavior on opacity {
+                        NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard }
                     }
                 }
 
@@ -177,7 +188,7 @@ Item {
                     id: prevMouse
                     anchors.fill: parent
                     hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
+                    cursorShape: mediaRoot.previousEnabled ? Qt.PointingHandCursor : Qt.ArrowCursor
                     onClicked: mediaRoot.goPrevious()
                 }
             }
@@ -393,13 +404,67 @@ Item {
                 }
             }
 
-            // 3. Bottom: Forwards / Next button
+            // 3. The sound, as four bars. Same space whether or not anything plays;
+            // a click does what a click on the cover does.
+            Item {
+                id: barsItem
+                width: mediaRoot.capsuleWidth - 8
+                height: 18
+                anchors.horizontalCenter: parent.horizontalCenter
+
+                Row {
+                    anchors.centerIn: parent
+                    spacing: 2.5
+
+                    Repeater {
+                        model: 4
+
+                        Item {
+                            id: barSlot
+                            required property int index
+                            width: 3
+                            height: barsItem.height
+
+                            Rectangle {
+                                anchors.bottom: parent.bottom
+                                width: parent.width
+                                height: mediaRoot.audioActive
+                                        ? Math.max(3, Math.min(18, 3 + (mediaRoot.levels[barSlot.index] || 0) * 15))
+                                        : 3
+                                radius: 1.5
+                                color: mediaRoot.audioActive ? mediaRoot.accentColor : mediaRoot.mutedColor
+                                opacity: mediaRoot.audioActive ? 1.0 : 0.6
+
+                                Behavior on height {
+                                    NumberAnimation { duration: 65; easing.type: Easing.OutQuad }
+                                }
+                                Behavior on color {
+                                    ColorAnimation { duration: Motion.durNormal }
+                                }
+                                Behavior on opacity {
+                                    NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                MouseArea {
+                    id: barsMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: mediaRoot.hasMedia ? Qt.PointingHandCursor : Qt.ArrowCursor
+                    onClicked: mediaRoot.togglePlay()
+                }
+            }
+
+            // 4. Bottom: Forwards / Next button
             Item {
                 id: nextBtn
                 width: mediaRoot.capsuleWidth - 8
                 height: 22
                 anchors.horizontalCenter: parent.horizontalCenter
-                scale: nextMouse.pressed ? Motion.scalePress : (nextMouse.containsMouse ? 1.15 : 1.0)
+                scale: !mediaRoot.nextEnabled ? 1.0 : (nextMouse.pressed ? Motion.scalePress : (nextMouse.containsMouse ? 1.15 : 1.0))
 
                 Behavior on scale {
                     NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeSpring }
@@ -408,14 +473,18 @@ Item {
                 Text {
                     anchors.centerIn: parent
                     text: "󰒭"
-                    color: nextMouse.containsMouse
-                           ? mediaRoot.accentColor
-                           : mediaRoot.fgColor
+                    color: !mediaRoot.nextEnabled
+                           ? mediaRoot.mutedColor
+                           : (nextMouse.containsMouse ? mediaRoot.accentColor : mediaRoot.fgColor)
+                    opacity: mediaRoot.nextEnabled ? 1.0 : 0.5
                     font.family: Type.glyphs
                     font.pixelSize: 15
 
                     Behavior on color {
                         ColorAnimation { duration: Motion.durFast }
+                    }
+                    Behavior on opacity {
+                        NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard }
                     }
                 }
 
@@ -423,7 +492,7 @@ Item {
                     id: nextMouse
                     anchors.fill: parent
                     hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
+                    cursorShape: mediaRoot.nextEnabled ? Qt.PointingHandCursor : Qt.ArrowCursor
                     onClicked: mediaRoot.goNext()
                 }
             }

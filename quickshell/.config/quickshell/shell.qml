@@ -428,6 +428,7 @@ ShellRoot {
 
     // Visual Desktop Frame & Left Sidebar
     Variants {
+        id: chassisWindows
         model: Quickshell.screens
 
         PanelWindow {
@@ -595,13 +596,34 @@ ShellRoot {
                     onCalendarRequested: sidebarPopovers.toggleCalendar(win.screen, calendarSection.y)
                 }
 
-                // Under calendar: Dynamic Workspaces with smooth pill morph animation
-                Workspaces {
-                    id: workspacesSection
-                    width: parent.width
-                    height: implicitHeight
+                // Under the clock: the media capsule, always the same size
+                MediaPlayer {
+                    id: mediaCapsule
                     anchors.top: calendarSection.bottom
                     anchors.topMargin: 12
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    capsuleWidth: Math.max(36, (root.themeData.sidebar_width ?? 50) - 8)
+                    cornerRadius: root.themeData.container_radius ?? 16
+                    surfaceColor: root.themeData.surface_variant ?? Defaults.surfaceVariant
+                    borderColor: root.themeData.border ?? Defaults.border
+                    accentColor: root.themeData.accent ?? Defaults.accent
+                    fgColor: root.themeData.foreground ?? Defaults.foreground
+                    mutedColor: root.themeData.foreground_muted ?? Defaults.foregroundMuted
+                }
+
+                // Middle: the workspaces, centred on the whole sidebar so they stay put when
+                // anything else changes, and kept 12px clear of the media capsule and the
+                // bottom cluster. Their height animates, so the capsule grows from its centre.
+                // On a short screen the pills move closer rather than crossing either one.
+                Workspaces {
+                    id: workspacesSection
+                    readonly property real margin: 12
+                    readonly property real minY: mediaCapsule.y + mediaCapsule.height + margin
+                    readonly property real maxY: bottomSection.y - margin - height
+                    width: parent.width
+                    height: implicitHeight
+                    maxHeight: bottomSection.y - margin - minY
+                    y: Math.max(minY, Math.min(maxY, (sidebar.height - height) / 2))
                     screenName: win.screen.name
                     accentColor: root.themeData.accent ?? Defaults.accent
                     urgentColor: root.themeData.urgent ?? Defaults.urgent
@@ -612,47 +634,13 @@ ShellRoot {
                     capsuleWidth: Math.max(36, (root.themeData.sidebar_width ?? 50) - 8)
                 }
 
-                // Right under the workspace pills container: raw active window icon (no container, no label)
-                FocusedApp {
-                    id: focusedApp
-                    width: parent.width
-                    height: iconSize
-                    anchors.top: workspacesSection.bottom
-                    anchors.topMargin: 12
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    screenName: win.screen.name
-                    fgColor: root.themeData.foreground ?? Defaults.foreground
-                    mutedColor: root.themeData.foreground_muted ?? Defaults.foregroundMuted
-                    accentColor: root.themeData.accent ?? Defaults.accent
-                }
-
-                // Center of the sidebar: Media Player Capsule (previous, art, next)
-                MediaPlayer {
-                    id: mediaCapsule
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.verticalCenter: parent.verticalCenter
-                    capsuleWidth: Math.max(36, (root.themeData.sidebar_width ?? 50) - 8)
-                    cornerRadius: root.themeData.container_radius ?? 16
-                    surfaceColor: root.themeData.surface_variant ?? Defaults.surfaceVariant
-                    borderColor: root.themeData.border ?? Defaults.border
-                    accentColor: root.themeData.accent ?? Defaults.accent
-                    fgColor: root.themeData.foreground ?? Defaults.foreground
-                    mutedColor: root.themeData.foreground_muted ?? Defaults.foregroundMuted
-                }
-
-                // Bottom: Visualizer & Action Icons Capsules
+                // Bottom: Action Icons Capsules
                 Column {
                     id: bottomSection
                     width: parent.width
                     anchors.bottom: parent.bottom
                     anchors.bottomMargin: win.pad
                     spacing: 12
-
-                    // Vertical Audio Visualizer (mirrored waveform, hidden on inactive)
-                    AudioVisualizer {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        barColor: root.themeData.accent ?? Defaults.accent
-                    }
 
                     // Action Icons Cluster (Quick actions capsule + Power below)
                     ActionCluster {

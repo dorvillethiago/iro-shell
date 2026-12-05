@@ -39,7 +39,7 @@ Singleton {
           || service?.connectivity === NetworkConnectivity.None ? "No internet" : ""
     readonly property string glyph: !settled ? "󰖟"
         : message !== "" ? "󰲛"
-        : plugged ? "󰈀"
+        : plugged ? "󰇧"
         : current ? (trouble !== "" ? "󰤩" : bars(current.signalStrength))
         : wifiOn ? "󰤯"
         : wifi ? "󰤭" : "󰈂"

@@ -14,19 +14,6 @@ Singleton {
     property var windows: ({})
     property var workspaces: ({})
 
-    // output name -> the window selected on that output's visible workspace (or absent).
-    // This is "the last focused app on this screen": it survives focus moving to the
-    // other monitor, and is cleared when this screen shows an empty workspace.
-    readonly property var activeWindowByOutput: {
-        const result = {};
-        for (const id in workspaces) {
-            const ws = workspaces[id];
-            if (ws.is_active && ws.active_window_id !== null && windows[ws.active_window_id])
-                result[ws.output] = windows[ws.active_window_id];
-        }
-        return result;
-    }
-
     // Reassign (never mutate in place) so bindings re-evaluate.
     function _patchWindow(id, fn) {
         if (!windows[id]) return;

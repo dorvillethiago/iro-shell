@@ -5,7 +5,7 @@
     }
     function pressEscape(): void { t.input.keyClick(Qt.Key_Escape); }
     function dialog(type: string): var { return t.find(settingsDialog.contentItem, i => t.isType(i, type))[0]; }
-    function focusedTitle(): string { return Niri.activeWindowByOutput[""]?.title ?? ""; }
+    function focusedTitle(): string { return Object.values(Niri.windows).find(w => w.is_focused)?.title ?? ""; }
     function spectrumCalls(): var { return t.calls("python3").filter(c => c.includes("audio-spectrum")); }
     property var testCases: ({
         "theme.json is applied on start": function () {
@@ -403,5 +403,56 @@
             t.wait(() => notificationToasts.toasts.count === 1);
             t.eq(shown, ["first"], "the closing card keeps its text");
             t.eq(cards().map(c => c.shown.summary), ["second"]);
+        },
+        "the workspaces stay centred, clear of the media and the bottom, also on a short screen": function () {
+            const items = t.find(chassisWindows.instances[0].contentItem, i => t.isType(i, "Workspaces_"));
+            t.eq(items.length, 1, "one workspaces capsule");
+            const ws = items[0];
+            const sidebar = ws.parent;
+            const media = t.find(sidebar, i => t.isType(i, "MediaPlayer_"))[0];
+            const bottom = t.find(sidebar, i => t.isType(i, "ActionCluster_"))[0].parent;
+            const show = n => {
+                const list = {};
+                for (let i = 1; i <= n; i++)
+                    list[i] = { id: i, idx: i, output: ws.screenName, is_active: i === 1, is_focused: i === 1, is_urgent: false, active_window_id: null };
+                Niri.workspaces = list;
+            };
+            const settle = () => { let last = -1; t.wait(() => { const now = ws.y + ws.height + ws.gap; const same = now === last; last = now; return same; }); };
+            const clear = what => {
+                t.ok(ws.y >= media.y + media.height + 12 - 0.5, what + ": clear of the media capsule");
+                t.ok(ws.y + ws.height <= bottom.y - 12 + 0.5, what + ": clear of the bottom cluster");
+            };
+            const tall = sidebar.height;
+
+            sidebar.height = 1080;
+            show(3);
+            t.wait(100); settle();
+            t.eq(Math.round(ws.y + ws.height / 2), 540, "centred on the whole sidebar");
+            t.eq(ws.gap, 10, "the full gap when there is room");
+            const mediaSize = media.height;
+            AudioSpectrum.active = true;
+            t.wait(100);
+            t.eq(media.height, mediaSize, "the media capsule keeps its size while sound plays");
+            AudioSpectrum.active = false;
+            clear("1080, 3 workspaces");
+
+            sidebar.height = 720;   // a 1080p laptop at 150%
+            show(6);
+            t.wait(100); settle();
+            clear("720, 6 workspaces");
+            t.ok(ws.gap < 10 && ws.gap >= 6, "the pills move closer, but not closer than 6: " + ws.gap);
+
+            show(2);
+            t.wait(100); settle();
+            t.eq(ws.gap, 10, "the gap comes back when there is room again");
+            sidebar.height = tall;
+        },
+        "with nothing playing, previous and next are muted and the bars rest flat": function () {
+            const media = t.find(chassisWindows.instances[0].contentItem, i => t.isType(i, "MediaPlayer_"))[0];
+            t.eq([media.hasMedia, media.previousEnabled, media.nextEnabled], [false, false, false]);
+            const bars = t.find(media, i => t.isType(i, "QQuickRectangle") && i.width === 3);
+            t.eq(bars.length, 4, "four bars");
+            AudioSpectrum.active = false;
+            t.wait(() => bars.every(b => b.height === 3));
         }
     })

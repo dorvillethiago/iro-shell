@@ -151,7 +151,7 @@ Item {
                         width: parent?.width ?? 0
                         PanelHeader {
                             page: popover // qmllint disable incompatible-type
-                            icon: "󰈀"
+                            icon: "󰇧"
                             title: NetworkState.wired.length > 1 ? "Ethernet " + (line.modelData?.name ?? "") : "Ethernet"
                             switchable: line.modelData?.hasLink ?? false
                             on: switchable && ((line.modelData?.connected ?? false) || line.busy)
