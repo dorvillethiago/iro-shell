@@ -154,9 +154,9 @@ Item {
         wpPage.optimisticPath = path;  // Instant optimistic UI update
         wpPage.errorMessage = "";
         wpPage.superseding = setProc.running;
-        // The desktop fades at once, from the picture the scan prepared; --set only saves it.
+        // The shell fades the desktop at once, from the picture the scan prepared; --set only saves it.
         const item = wpPage.wallpapersList.find(w => w.path === path);
-        WallpaperFade.change(item?.display ?? path);
+        Quickshell.execDetached(["qs", "ipc", "call", "wallpaper", "change", item?.display ?? path]);
         setProc.command = ["python3", Quickshell.env("HOME") + "/dotfiles/theme/wallpaper.py", "--set", path, "--shown"];
         setProc.running = false;
         setProc.running = true;

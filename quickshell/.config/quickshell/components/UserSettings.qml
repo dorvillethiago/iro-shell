@@ -87,12 +87,39 @@ Singleton {
         return layouts.find(l => l.id === id)?.name ?? id;
     }
 
+    // Settings runs as its own process (settings.qml), and the shell sets some of these too
+    // (volume boost): each reads the file again when the other has saved something new.
+    FileView {
+        id: settingsFile
+        path: Quickshell.env("HOME") + "/.config/dotfiles/settings.json"
+        watchChanges: true
+        printErrors: false   // no settings.json until something is saved
+        onFileChanged: reload()
+        onLoaded: settings.fileChanged(text())
+    }
+
+    // The file keeps what differs from the defaults. Our own saves match what we hold already.
+    function fileChanged(text): void {
+        if (!ready || saving)
+            return;
+        let chosen;
+        try {
+            chosen = JSON.parse(text);
+        } catch (e) {
+            return;   // half written; the rest comes with the next change
+        }
+        const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+        if (Object.keys(defaults).some(k => !same(values[k], k in chosen ? chosen[k] : defaults[k])))
+            load();
+    }
+
     Process {
         id: getProc
         command: settings.script.concat(["get"])
         stdout: StdioCollector { id: getOut }
         onExited: code => {
             if (settings.saving) return;   // its answer is newer
+            settingsFile.reload();   // a file that didn't exist isn't watched until it's opened again
             try {
                 const data = JSON.parse(getOut.text);
                 settings.values = data.values;

@@ -164,6 +164,25 @@ ShellRoot {
         }
     }
 
+    // Settings runs apart from the shell and opens later than the shell asked: it says when,
+    // so the dimming goes above it, as it does above everything that opens.
+    IpcHandler {
+        target: "dimming"
+
+        function raise(): void {
+            BrightnessState.surfaceOpened();
+        }
+    }
+
+    // Settings runs apart from the shell; what it shows of the shell's services it asks here.
+    IpcHandler {
+        target: "services"
+
+        function error(): string {
+            return SystemServices.error;
+        }
+    }
+
     // Direct IPC endpoint for Calendar popover
     IpcHandler {
         target: "calendar"
@@ -371,11 +390,9 @@ ShellRoot {
         }
     }
 
-    // Settings Studio Modal Dialog
-    SettingsDialog {
+    // Settings: its own process, started on demand (SettingsApp.qml, settings.qml)
+    SettingsApp {
         id: settingsDialog
-        themeData: root.themeData
-        onThemeReloadRequested: root.reloadTheme()
     }
 
     // Application Launcher Modal Dialog

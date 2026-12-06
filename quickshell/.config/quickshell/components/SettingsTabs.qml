@@ -1,0 +1,19 @@
+pragma Singleton
+
+import QtQuick
+import Quickshell
+
+// The pages of Settings: its sidebar, and the launcher's search in the shell, which no
+// longer holds Settings itself (settings.qml runs it as its own process).
+Singleton {
+    readonly property var list: [
+        { id: "appearance", words: "theme accent corners animation dark light", about: "Colors, corners and motion", name: "Appearance", icon: "󰏘" },
+        { id: "wallpaper", words: "background picture", about: "Pick the desktop background", name: "Wallpaper", icon: "󰸉" },
+        { id: "webapps", words: "website pwa", about: "Websites that run as apps", name: "Web Apps", icon: "󰖟" },
+        { id: "apps", words: "browser email terminal files", about: "Which app opens what", name: "Default Apps", icon: "󰀻" },
+        { id: "display", words: "screen resolution", about: "Monitor resolution, scale and arrangement", name: "Display", icon: "󰍹" },
+        { id: "input", words: "pointer trackpad layout", about: "Mouse, keyboard and touchpad", name: "Input", icon: "󰍽" },
+        { id: "windows", words: "gaps", about: "Spacing, size and focus", name: "Windows", icon: "󰖲" },
+        { id: "general", words: "lock idle night light screenshot", about: "Locking, night light, clock and more", name: "General", icon: "󰒓" }
+    ]
+}

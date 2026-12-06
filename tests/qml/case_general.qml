@@ -80,25 +80,25 @@ ShellRoot {
         "if it ends by itself it starts again, and says so meanwhile": function () {
             const n = runs("swayidle").length;
             t.run("touch", t.home + "/stop-swayidle");
-            t.wait(() => page.statusMessage === "Error: swayidle stopped unexpectedly; trying again");
+            t.wait(() => SystemServices.error === "swayidle stopped unexpectedly; trying again");
             t.run("rm", t.home + "/stop-swayidle");
             t.input.wait(5200);
             t.eq(runs("swayidle").length, n + 1);
             t.input.wait(2800);
-            t.eq(page.statusMessage, "", "cleared once it runs");
+            t.eq(SystemServices.error, "", "cleared once it runs");
         },
         "a missing program is named, and not retried": function () {
             t.run("sh", "-c", "echo 127 >$HOME/swayidle.code");
             t.wait(() => t.read("swayidle.code") !== "");
             set("lock_minutes", 5);
-            t.wait(() => page.statusMessage === "Error: swayidle is missing: install it, then restart the shell");
+            t.wait(() => SystemServices.error === "swayidle is missing: install it, then restart the shell");
             const n = runs("swayidle").length;
             t.input.wait(5300);
             t.eq(runs("swayidle").length, n);
             t.run("rm", t.home + "/swayidle.code");
             t.wait(() => t.read("swayidle.code") === "");
             set("lock_minutes", 0);
-            t.eq(page.statusMessage, "", "gone once it isn't wanted");
+            t.eq(SystemServices.error, "", "gone once it isn't wanted");
         },
         "night light at night uses the two times": function () {
             pick("Night light", "At night");
@@ -243,6 +243,17 @@ ShellRoot {
             t.input.mouseClick(area(t.find(section("Notifications stay for"), i => i.snap !== undefined)[0]), 8, 14);
             idle();
             t.eq(saved().toast_seconds, 2);
+        },
+        "the page shows the error the shell's services report, also one that comes later": function () {
+            page.refresh();
+            t.wait(200);
+            t.eq(page.statusMessage, "");
+            t.run("sh", "-c", 'printf "swayidle is missing\\n" >"$HOME/services.error"');
+            t.wait(() => t.read("services.error") !== "");
+            t.wait(() => page.statusMessage === "Error: swayidle is missing");   // asked again while shown
+            t.ok(t.calls("qs ipc").includes("qs ipc call services error"), "asked of the shell, which runs them");
+            t.run("rm", t.home + "/services.error");
+            t.wait(() => page.statusMessage === "");
         }
     })
 }

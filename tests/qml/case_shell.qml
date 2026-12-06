@@ -1,10 +1,12 @@
     // Inserted into a copy of shell.qml, so it sees the real shell's ids.
-    Harness { id: t; parent: settingsDialog.contentItem; cases: root.testCases }
+    Harness { id: t; parent: appLauncher.contentItem; cases: root.testCases }
     function setTheme(json: string): void {
         t.run("sh", "-c", "printf %s '" + json + "' > $HOME/.cache/theme/t && mv $HOME/.cache/theme/t $HOME/.cache/theme/theme.json");
     }
     function pressEscape(): void { t.input.keyClick(Qt.Key_Escape); }
-    function dialog(type: string): var { return t.find(settingsDialog.contentItem, i => t.isType(i, type))[0]; }
+    // Settings runs as its own process; tests/qml/run.py's `qs` stands in for it and logs this.
+    function settingsStarts(): var { return t.calls("settings-app"); }
+    function settingsCalls(): var { return t.calls("qs ipc").filter(c => c.includes(" call settings ")).map(c => c.split(" call settings ")[1]); }
     function focusedTitle(): string { return Object.values(Niri.windows).find(w => w.is_focused)?.title ?? ""; }
     function spectrumCalls(): var { return t.calls("python3").filter(c => c.includes("audio-spectrum")); }
     property var testCases: ({
@@ -67,105 +69,6 @@
         "notification icons are never web addresses": function () {
             t.eq(["http://x/i.png", "HTTPS://x", "/p/i.png"].map(p => Notifications.resolveIcon("", p)), ["", "", "file:///p/i.png"]);
         },
-        "each settings tab opens": function () {
-            for (const name of ["Wallpaper", "Web Apps", "Display", "Input", "Windows", "General", "Appearance"]) {
-                settingsDialog.open(Quickshell.screens[0]);
-                t.wait(150);
-                t.clickText(settingsDialog.contentItem, name);
-                t.eq(settingsDialog.tabs.find(x => x.id === settingsDialog.currentTab).name, name);
-            }
-        },
-        "scroll markers never cover page content": function () {
-            for (const [tab, type] of [["appearance", "AppearancePage"], ["wallpaper", "WallpaperPage"], ["webapps", "WebAppsPage"], ["apps", "DefaultAppsPage"], ["display", "DisplayPage"], ["input", "InputPage"], ["windows", "WindowsPage"], ["general", "GeneralPage"]]) {
-                settingsDialog.open(Quickshell.screens[0], tab);
-                t.wait(150);
-                const page = root.dialog(type);
-                // opacity hides the marker when nothing scrolls, so look through all children
-                const pill = Array.from(page.children).find(c => t.isType(c, "ScrollPill"));
-                t.ok(pill, tab + " has no scroll marker");
-                const right = i => i.mapToItem(settingsDialog.contentItem, i.width, 0).x;
-                const left = pill.mapToItem(settingsDialog.contentItem, 0, 0).x;
-                const content = Array.from(pill.view.contentItem.children).find(c => c.width > 100);
-                t.ok(left - right(content) >= 8, tab + ": marker is " + (left - right(content)) + "px from the content");
-                t.ok(right(pill) <= right(page.parent.parent), tab + ": marker is clipped");
-            }
-        },
-        "the header shows the tab's icon and title": function () {
-            for (const tab of settingsDialog.tabs) {
-                settingsDialog.open(Quickshell.screens[0], tab.id);
-                t.wait(150);
-                const header = t.find(settingsDialog.contentItem, i => t.isType(i, "SettingsHeader"))[0];
-                const icon = t.textItem(header, tab.icon), title = t.textItem(header, tab.name);
-                t.ok(icon.mapToItem(header, icon.width, 0).x <= title.mapToItem(header, 0, 0).x, "the icon is left of the title");
-            }
-        },
-        "Escape closes an open layout list before it closes Settings": function () {
-            settingsDialog.open(Quickshell.screens[0], "input");
-            t.wait(() => UserSettings.ready);
-            t.wait(400);
-            const content = settingsDialog.contentItem;
-            const pickers = () => t.find(content, i => t.isType(i, "LayoutPicker"));
-            t.find(content, i => t.isType(i, "LayoutSection"))[0].show();
-            t.wait(100);
-            t.eq(pickers().length, 1);
-            t.input.keyClick(Qt.Key_Escape);
-            t.wait(100);
-            t.eq([pickers().length, settingsDialog.visible], [0, true]);
-            t.input.keyClick(Qt.Key_Escape);
-            t.wait(() => !settingsDialog.visible);
-        },
-        "clicking outside the settings card closes it, inside doesn't": function () {
-            settingsDialog.open(Quickshell.screens[0], "appearance");
-            t.wait(400);
-            const scrims = t.find(settingsDialog.contentItem, i => t.isType(i, "Scrim") && i.visible);
-            t.eq(scrims.map(s => s.dim), [0.4]);
-            t.eq([scrims[0].width, scrims[0].height], [settingsDialog.contentItem.width, settingsDialog.contentItem.height]);
-            t.input.mouseClick(scrims[0], scrims[0].width / 2, scrims[0].height / 2);
-            t.wait(400);
-            t.eq(settingsDialog.visible, true);
-            t.input.mouseClick(scrims[0], 4, 4);
-            t.wait(() => !settingsDialog.visible);
-        },
-        "Appearance scrolls to its last section": function () {
-            settingsDialog.open(Quickshell.screens[0], "appearance");
-            t.wait(150);
-            const view = Array.from(root.dialog("AppearancePage").children).find(c => t.isType(c, "ScrollPill")).view;
-            t.ok(view.interactive && view.contentHeight > view.height, view.contentHeight + " in " + view.height);
-            const last = t.find(view.contentItem, i => t.isType(i, "SpeedSection"))[0];
-            const bottom = () => last.mapToItem(view, 0, last.height).y;
-            t.ok(bottom() > view.height, "it starts below the edge");
-            view.contentY = view.contentHeight - view.height;
-            t.eq(Math.round(bottom()), Math.round(view.height));
-            view.contentY = 0;
-        },
-        "a failed theme change shows the reason": function () {
-            settingsDialog.open(Quickshell.screens[0], "appearance");
-            settingsDialog.runApply(["--fail"]);
-            t.wait(() => settingsDialog.applyError === "Error: ValueError: bad theme");
-            t.textItem(settingsDialog.contentItem, "Error: ValueError: bad theme");
-        },
-        "Escape closes settings": function () {
-            root.pressEscape();
-            t.wait(() => !settingsDialog.visible);
-        },
-        "Escape closes the web app dialog, then settings": function () {
-            settingsDialog.openCreateWebApp(Quickshell.screens[0]);
-            t.wait(() => root.dialog("CreateWebAppDialog")?.isOpen);
-            t.wait(200);
-            root.pressEscape();
-            t.wait(() => !root.dialog("CreateWebAppDialog")?.isOpen);
-            t.eq(settingsDialog.visible, true);
-            root.pressEscape();
-            t.wait(() => !settingsDialog.visible);
-        },
-        "Escape still works after the web app dialog is cancelled": function () {
-            settingsDialog.openCreateWebApp(Quickshell.screens[0]);
-            t.wait(300);
-            t.clickText(root.dialog("CreateWebAppDialog"), "Cancel");
-            t.wait(100);
-            root.pressEscape();
-            t.wait(() => !settingsDialog.visible);
-        },
         "the launcher lists and walks through apps": function () {
             appLauncher.open(Quickshell.screens[0]);
             t.wait(() => appLauncher.filteredApps.length === 3);
@@ -220,7 +123,8 @@
             t.wait(100);
             root.openPower(Quickshell.screens[0]);
             t.wait(400);
-            t.eq([powerDialog.isOpen, settingsDialog.visible], [true, false]);
+            t.wait(() => !settingsDialog.visible);   // asked to close, and gone
+            t.eq(powerDialog.isOpen, true);
             powerDialog.close();
             appLauncher.open(Quickshell.screens[0]);
             t.wait(100);
@@ -247,34 +151,6 @@
             t.eq(input.text, "");
             root.pressEscape();
             t.wait(() => !appLauncher.visible);
-        },
-        "Settings has a Default Apps tab that reads the list each time it opens": function () {
-            const lists = () => t.calls("python3").filter(c => c.endsWith("default-apps.py list")).length;
-            const content = settingsDialog.contentItem;
-            settingsDialog.open(Quickshell.screens[0], "appearance");
-            t.wait(100);
-            const before = lists();
-            t.clickText(content, "Default Apps");
-            t.wait(() => lists() === before + 1);
-            t.wait(300);
-            t.textItem(content, "Which app opens what");
-            t.textItem(content, "Firefox");
-            settingsDialog.close();
-            t.wait(() => !settingsDialog.visible);
-            settingsDialog.open(Quickshell.screens[0]);
-            t.wait(() => lists() === before + 2);
-            settingsDialog.close();
-            t.wait(() => !settingsDialog.visible);
-        },
-        "an error on the Default Apps tab shows under its title": function () {
-            settingsDialog.open(Quickshell.screens[0], "apps");
-            t.wait(300);
-            const page = t.find(settingsDialog.contentItem, i => t.isType(i, "DefaultAppsPage"))[0];
-            page.choose("text", "fail.desktop");
-            t.wait(() => !page.saving);
-            t.eq(settingsDialog.tabSubtitle, "Error: another file decides this one");
-            settingsDialog.close();
-            t.wait(() => !settingsDialog.visible);
         },
         "the Bluetooth popover opens alone, and the others close it": function () {
             const screen = Quickshell.screens[0];
@@ -365,10 +241,13 @@
             t.eq([appLauncher.filteredApps[0].name, appLauncher.filteredApps.length], ["Settings", 1 + settingsDialog.tabs.length]);
             appLauncher.filterApps("trackpad");
             t.eq(appLauncher.filteredApps.map(a => a.name), ["Input"]);
+            const before = root.settingsStarts().length;
             appLauncher.launchCurrent();
             t.wait(() => settingsDialog.visible && !appLauncher.visible);
-            t.eq(settingsDialog.currentTab, "input");
+            t.wait(() => root.settingsStarts().length === before + 1);
+            t.eq(root.settingsStarts()[before].split(" ")[1], "tab=input");
             settingsDialog.close();
+            t.wait(() => !settingsDialog.visible);
         },
         "the audio analyzer listens only while sound plays": function () {
             t.wait(1200);   // a restart left from the case above would land here
@@ -461,5 +340,52 @@
             t.eq(bars.length, 4, "four bars");
             AudioSpectrum.active = false;
             t.wait(() => bars.every(b => b.height === 3));
+        },
+        "Settings runs as its own process, started with the screen and page, and told while it runs": function () {
+            const screen = Quickshell.screens[0];
+            t.wait(() => !settingsDialog.visible);
+            const starts = root.settingsStarts().length, calls = root.settingsCalls().length;
+            settingsDialog.open(screen, "display");
+            t.eq(settingsDialog.visible, true, "counts as open at once, for the dimming");
+            t.wait(() => root.settingsStarts().length === starts + 1);
+            t.eq(root.settingsStarts()[starts], "settings-app tab=display screen=" + screen.name + " webapp=");
+            settingsDialog.open(screen, "input");
+            settingsDialog.toggle("general");
+            settingsDialog.openCreateWebApp(screen);
+            t.wait(() => root.settingsCalls().length === calls + 3);
+            t.eq(root.settingsCalls().slice(calls), ["open input " + screen.name, "toggle general ", "createWebApp " + screen.name]);
+            t.eq(root.settingsStarts().length, starts + 1, "one app, not another");
+            settingsDialog.close();
+            t.wait(() => !settingsDialog.visible);
+            t.eq(root.settingsCalls().slice(-1), ["close"]);
+            settingsDialog.close();
+            t.wait(200);
+            t.eq(root.settingsCalls().length, calls + 4, "nothing to tell once it has gone");
+            settingsDialog.toggle(screen, "windows");
+            t.wait(() => root.settingsStarts().length === starts + 2);
+            t.eq(root.settingsStarts()[starts + 1], "settings-app tab=windows screen=" + screen.name + " webapp=");
+            settingsDialog.close();
+            t.wait(() => !settingsDialog.visible);
+            settingsDialog.openCreateWebApp(null);
+            t.wait(() => root.settingsStarts().length === starts + 3);
+            t.eq(root.settingsStarts()[starts + 2], "settings-app tab=webapps screen= webapp=1");
+            settingsDialog.close();
+            t.wait(() => !settingsDialog.visible);
+        },
+        "a settings change saved by the Settings app reaches the shell": function () {
+            t.wait(() => UserSettings.ready);
+            const now = UserSettings.values.clock_24h;
+            // The first save ever makes settings.json; the shell reads it when Settings exits.
+            t.run("python3", Quickshell.env("SETTINGS_PY"), "set", "clock_24h=" + (now ? "true" : "false"));
+            t.wait(() => t.read(".config/dotfiles/settings.json") !== "");
+            settingsDialog.open(Quickshell.screens[0], "general");
+            t.wait(() => settingsDialog.visible);
+            settingsDialog.close();
+            t.wait(() => !settingsDialog.visible);
+            t.wait(500);
+            t.run("python3", Quickshell.env("SETTINGS_PY"), "set", "clock_24h=" + (now ? "false" : "true"));
+            t.wait(() => UserSettings.values.clock_24h === !now);
+            t.run("python3", Quickshell.env("SETTINGS_PY"), "set", "clock_24h=" + (now ? "true" : "false"));
+            t.wait(() => UserSettings.values.clock_24h === now);
         }
     })

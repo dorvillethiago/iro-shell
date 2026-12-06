@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell.Io
 import "."
 import "general"
 import "settings"
@@ -7,7 +8,10 @@ import "settings"
 Item {
     id: page
     property var themeData: ({})
-    readonly property string statusMessage: UserSettings.error || (SystemServices.error ? "Error: " + SystemServices.error : "")
+    readonly property string statusMessage: UserSettings.error || (serviceError ? "Error: " + serviceError : "")
+    // swayidle and wlsunset run in the shell (SystemServices.qml), not in Settings: their
+    // error is asked for there, also a moment after a change, when they may fail.
+    property string serviceError: ""
     readonly property alias flickable: flick
     readonly property var minutes: [{ label: "Never", value: 0 }, { label: "5 min", value: 5 }, { label: "10 min", value: 10 }, { label: "15 min", value: 15 }, { label: "30 min", value: 30 }]
 
@@ -15,6 +19,28 @@ Item {
         footer.confirming = false;
         folder.show();
         UserSettings.load();
+        askServices();
+    }
+
+    function askServices(): void {
+        if (!servicesProc.running)
+            servicesProc.running = true;
+    }
+
+    Process {
+        id: servicesProc
+        command: ["qs", "ipc", "call", "services", "error"]
+        stdout: StdioCollector {
+            id: servicesOut
+        }
+        onExited: code => page.serviceError = code === 0 ? servicesOut.text.trim() : ""
+    }
+
+    Timer {
+        interval: 2000
+        repeat: true
+        running: page.visible
+        onTriggered: page.askServices()
     }
 
     Flickable {

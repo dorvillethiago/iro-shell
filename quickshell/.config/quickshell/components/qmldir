@@ -44,3 +44,5 @@ Service 1.0 Service.qml
 singleton SystemServices 1.0 SystemServices.qml
 GeneralPage 1.0 GeneralPage.qml
 singleton WallpaperFade 1.0 WallpaperFade.qml
+singleton SettingsTabs 1.0 SettingsTabs.qml
+SettingsApp 1.0 SettingsApp.qml

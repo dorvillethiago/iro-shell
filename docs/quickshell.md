@@ -248,6 +248,8 @@ quickshell/.config/quickshell/
 │   ├── MediaPlayer.qml     # Media capsule: previous, cover, the sound's four bars, next
 │   ├── ActionCluster.qml   # Bluetooth, network, volume, notifications, brightness and power buttons
 │   ├── SettingsDialog.qml  # Two-pane sidebar Settings modal dialog: tabs, pages, status line
+│   ├── SettingsApp.qml     # In the shell: starts settings.qml, or passes requests to it
+│   ├── SettingsTabs.qml    # Singleton: the pages of Settings, for its sidebar and the launcher
 │   ├── settings/           # Its sidebar and header
 │   ├── AppearancePage.qml  # Modular Appearance settings page (base, accents, radii)
 │   ├── WallpaperPage.qml   # Wallpaper settings: state and calls to wallpaper.py, gallery grid
@@ -386,7 +388,7 @@ The line is one dash of a dashed `ShapePath`: `dashPattern` counts in stroke wid
 Tests replace `BatteryState.device` with a plain object.
 
 ### Settings in the launcher
-The bar has no Settings button. Settings and its pages are launcher results while something is typed; each tab's `words` in `SettingsDialog.qml` are searched too.
+The bar has no Settings button. Settings and its pages are launcher results while something is typed; each tab's `words` in `SettingsTabs.qml` are searched too.
 
 ### 6.1 Audio Visualizer Architecture
 Rather than requiring heavyweight C++ plugins or unmaintained external packages, the audio visualizer utilizes GStreamer with PipeWire's default monitor audio sink:
@@ -429,6 +431,8 @@ To prevent duplicated animation magic numbers and ensure consistent physics acro
 - `Workspaces.qml`: Standardized pill height and color transitions.
 
 ### 6.3 Two-Pane Sidebar Dialog Framework (`SettingsDialog.qml`)
+**Settings is its own process.** `settings.qml`, next to `shell.qml`, runs the dialog and exits once it has closed, so the shell keeps none of it: with it inside, the dialog and its pages cost the shell about 45 MB all the time. The shell's `SettingsApp.qml` starts it (`qs -p settings.qml`, with `IRO_SETTINGS_SCREEN`, `IRO_SETTINGS_TAB` and `IRO_SETTINGS_WEBAPP`), or passes on what it's asked while it runs (`qs ipc -p settings.qml call settings …`, asked again until it answers in its first moments); `qs ipc call settings …` and the launcher work as before. Opening starts a process, about 0.3 s before the dialog's own animation. What only the shell may run, Settings asks of it: `qs ipc call wallpaper change` (the fade), `qs ipc call services error` (swayidle and wlsunset run in the shell, never twice) and `qs ipc call dimming raise` (it opened apart from the shell, so the brightness dimming is put above it). Each process reads `settings.json` again when the other saves it. Tests: `case_settings` runs inside a copy of `settings.qml`; in `tests/qml/run.py` a stand-in `qs` plays the app for the shell's tests.
+
 Modeled after modern GNOME Settings while adopting Iro Shell's chassis aesthetic, `SettingsDialog.qml` implements a two-pane sidebar modal window:
 - **Left Navigation Pane (~200px):** Category tabs with icons, labels and hover transitions. No heading: the page title is the only one, and the selected tab has a fill, strong text and an accent-colored icon. Driven by a `tabs` model (`[ { id: "appearance", name: "Appearance", icon: "󰏘" }, { id: "wallpaper", name: "Wallpaper", icon: "󰸉" } ]`).
 - **Center Divider (1px):** Vertical border token separation.

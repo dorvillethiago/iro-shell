@@ -93,6 +93,20 @@ case "$*" in *bluetooth-agent*)
 esac
 [ -e "$HOME/loopback.code" ] && exit "$(cat "$HOME/loopback.code")"
 while [ ! -e "$HOME/stop-loopback" ]; do sleep 0.05; done""",
+    # Settings as its own process (settings.qml): logged with what it was started with, and
+    # running until the shell asks it to close. `qs ipc` is logged; other uses are the real qs.
+    "qs": r"""case "$1" in
+  -p) case "$2" in */settings.qml)
+        echo "settings-app tab=$IRO_SETTINGS_TAB screen=$IRO_SETTINGS_SCREEN webapp=$IRO_SETTINGS_WEBAPP" >>"$HOME/calls.log"
+        while [ ! -e "$HOME/settings.closed" ]; do sleep 0.1; done   # also if asked before it got here
+        rm -f "$HOME/settings.closed"; exit 0 ;; esac ;;
+  ipc) log
+       case "$*" in *" call settings close") : >"$HOME/settings.closed" ;;
+                    *" call services error") cat "$HOME/services.error" 2>/dev/null ;; esac
+       exit 0 ;;
+esac
+exec /usr/bin/qs "$@"
+""",
     "busctl": r"""for v in br pc105 "" ""; do echo "{\"type\":\"s\",\"data\":\"$v\"}"; done""",
     **{name: "log" for name in ("wpctl", "systemctl", "nautilus", "swaybg", "playerctl")},
 }
@@ -242,10 +256,16 @@ def run_case(case, config):
         windows_to_plain(root)
         shutil.copy(HERE / "Harness.qml", root)
         entry = root / "shell.qml"
-        if case.stem == "case_shell":
-            s = entry.read_text()
+        if case.stem in ("case_shell", "case_settings"):
+            # Inserted into a copy of the entry file. Not named settings.qml: the stand-in qs
+            # plays the Settings app for that name.
+            app = case.stem == "case_settings"
+            s = (root / ("settings.qml" if app else "shell.qml")).read_text()
             end = s.rindex("}")
+            entry = root / ("settings-test.qml" if app else "shell.qml")
             entry.write_text(s[:end] + case.read_text() + s[end:])
+            if app:
+                env["IRO_SETTINGS_TAB"] = "general"
         else:
             entry = root / case.name
             shutil.copy(case, entry)

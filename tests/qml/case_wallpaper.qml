@@ -185,18 +185,20 @@ ShellRoot {
             root.clickCard("blue");
             t.eq(page.activePath, root.dir + "blue.png");
             t.wait(() => t.calls("python3").some(c => c.endsWith("wallpaper.py --set " + root.dir + "blue.png --shown")));
-            t.wait(() => t.calls("python3").some(c => c.endsWith("wallpaper.py --show " + root.dir + "blue.png")));   // the desktop changes too
+            // The shell fades the desktop to it; Settings runs apart from the shell.
+            t.wait(() => t.calls("qs ipc").includes("qs ipc call wallpaper change " + root.dir + "blue.png"));
         },
         "clicking the active card does nothing": function () {
             t.wait(200);
-            const n = t.calls("python3").length;
+            const calls = () => t.calls("python3").length + t.calls("qs ipc").length;
+            const n = calls();
             root.clickCard("red");
             t.wait(200);
-            const after = t.calls("python3").length;
+            const after = calls();
             t.eq(after, n + 2, "saved, and shown on the desktop");
             page.selectWallpaper(page.activePath);
             t.wait(200);
-            t.eq(t.calls("python3").length, after);
+            t.eq(calls(), after);
         },
         "picking a wallpaper doesn't move the gallery": function () {
             const view = t.find(page, i => t.isType(i, "QQuickFlickable"))[0];
