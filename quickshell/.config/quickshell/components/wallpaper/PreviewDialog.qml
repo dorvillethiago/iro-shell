@@ -194,7 +194,7 @@ Item {
                     Item {
                         id: tryBox
                         readonly property bool shown: preview.installedPath === "" && !preview.inUse
-                        width: shown ? tryButton.implicitWidth + 8 : 0
+                        width: shown ? tryButton.width + 8 : 0   // SettingsButton sets width, not implicitWidth
                         height: 32
                         clip: true
                         Behavior on width { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }

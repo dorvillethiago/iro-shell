@@ -182,8 +182,13 @@
             t.wait(() => preview.isOpen);
             const all = settingsDialog.contentItem;
             t.eq([preview.width, preview.height], [all.width, all.height]);
-            t.textItem(preview, "Try");
-            t.textItem(preview, "Download");
+            // Seen, not only there: the Try slot folds with a clip, so it must have the button's room.
+            for (const label of ["Close", "Try", "Download"]) {
+                const text = t.textItem(preview, label);
+                let box = text;
+                while (box.parent && !box.parent.clip && box.parent !== preview) box = box.parent;
+                t.ok(text.width > 0 && box.parent.width >= box.x + box.width, label + " fits in its place");
+            }
             t.textItem(preview, "3840 × 2160  ·  3.0 MB  ·  wallhaven.cc");
             t.eq(t.find(preview, i => i.text === "Star").length, 0, "no star for a picture you don't have");
             root.pressEscape();
