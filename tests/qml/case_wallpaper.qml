@@ -29,6 +29,18 @@ ShellRoot {
         sh('printf %s "$1" >"$HOME/wallhaven-page$2.json"', JSON.stringify({ items: ids.map(root.result), page: page, last_page: last, total: total }), String(page));
         t.wait(() => t.read("wallhaven-page" + page + ".json") !== "");
     }
+    // Waits until `text` in a menu stands still: its rows are laid out a moment after it opens,
+    // later on a busy machine.
+    function settled(view, text): void {
+        let last = "";
+        t.wait(() => {
+            let at;
+            try { const i = t.textItem(view, text); const p = i.mapToItem(view, 0, 0); at = p.x + "," + p.y; } catch (e) { return false; }
+            const same = at === last;
+            last = at;
+            return same;
+        });
+    }
     function onlineCard(id): var { return t.find(page, i => t.isType(i, "OnlineCard") && i.modelData.id === id)[0]; }
     function favoritesSaved(): var { try { return JSON.parse(t.read(".config/dotfiles/wallpaper-favorites.json")).favorites; } catch (e) { return null; } }
     function cards(): var { return t.find(page, i => t.isType(i, "WallpaperCard")); }
@@ -273,7 +285,7 @@ ShellRoot {
         "each filter is asked for, a menu at a time, and Reset undoes them all": function () {
             const view = root.child("SearchView");
             t.clickText(view, "Any category");
-            t.wait(50);   // its rows are laid out a moment after it opens
+            root.settled(view, "Mountains");
             t.eq(view.openMenu, "category");
             t.clickText(view, "Mountains");
             t.wait(() => root.lastSearch().includes("--tags mountains"));
@@ -281,23 +293,23 @@ ShellRoot {
             t.wait(() => root.lastSearch().includes("--tags mountains,night"));
             t.eq(view.openMenu, "category", "several at once: it stays open");
             t.clickText(view, "Top · this year");
-            t.wait(50);   // its rows are laid out a moment after it opens
+            root.settled(view, "Latest");
             t.eq(view.openMenu, "sort", "another chip opens its own menu instead");
             t.clickText(view, "Latest");
             t.eq(view.openMenu, "", "one choice: it closes");
             t.wait(() => root.lastSearch().includes("--sorting latest"));
             t.ok(!root.lastSearch().includes("--range"), "a range only for the top");
             t.clickText(view, "Any color");
-            t.wait(50);   // its rows are laid out a moment after it opens
+            root.settled(view, "Mostly this color");
             const swatch = t.find(view, i => i.modelData === "0066cc")[0];
             t.click(t.find(swatch, i => t.isType(i, "QQuickMouseArea"))[0]);
             t.wait(() => root.lastSearch().includes("--color 0066cc"));
             t.clickText(view, "Any shape");
-            t.wait(50);   // its rows are laid out a moment after it opens
+            root.settled(view, "Fits my screens");
             t.clickText(view, "Fits my screens");
             t.wait(() => root.lastSearch().includes("--ratios " + view.screenRatios));
             t.clickText(view, "All kinds");
-            t.wait(50);   // its rows are laid out a moment after it opens
+            root.settled(view, "People");
             t.clickText(view, "People");
             t.wait(() => root.lastSearch().includes("--kinds general,anime"));
             view.openMenu = "";
@@ -393,7 +405,7 @@ ShellRoot {
             t.ok(!root.lastSearch().includes("--query") && !root.lastSearch().includes("--tags"));
             t.textItem(view, "Like the picked one  ✕");
             t.clickText(view, "Any category");
-            t.wait(50);   // its rows are laid out a moment after it opens
+            root.settled(view, "Space");
             t.clickText(view, "Space");
             t.wait(() => root.lastSearch().includes("--tags space"));
             t.ok(!root.lastSearch().includes("--like"));
