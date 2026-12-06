@@ -352,5 +352,39 @@ i=0; while [ $i -lt 2304 ]; do printf "$px"; i=$((i+1)); done"""
         self.assertIn("anim_style", res.stderr)
 
 
+    def btop_colors(self):
+        link = self.home / ".config/btop/themes/iro.theme"
+        self.assertEqual(link.resolve(), (self.cache / "btop.theme").resolve(), "btop finds the theme as iro")
+        return dict(re.findall(r'^theme\[(\w+)\]="([^"]*)"$', link.read_text(), re.M))
+
+    def test_btop_follows_the_theme(self):
+        self.apply("--base", "oled", "--accent", "#00ff00")
+        colors = self.btop_colors()
+        catalog = json.loads((REPO / "theme/colors.json").read_text())
+        self.assertEqual(colors["main_bg"], "", "the terminal's background shows through")
+        self.assertEqual(colors["main_fg"], catalog["bases"]["oled"]["foreground"])
+        self.assertEqual((colors["hi_fg"], colors["used_mid"]), ("#00ff00", "#00ff00"))
+        self.assertEqual({colors[f"{g}_mid"] for g in ("cpu", "temp", "process", "free", "download")}, {"#00ff00"},
+                         "every graph ramps through the accent, CPU and temperatures too")
+        self.assertNotIn(catalog["ansi"]["normal"]["red"], colors.values())
+        self.apply("--base", "minimal", "--accent", "#0000ff")
+        colors = self.btop_colors()
+        self.assertEqual((colors["hi_fg"], colors["main_fg"]), ("#0000ff", catalog["bases"]["minimal"]["foreground"]))
+
+    def test_btop_theme_of_the_users_own_is_left_alone(self):
+        own = self.home / ".config/btop/themes/iro.theme"
+        own.parent.mkdir(parents=True)
+        own.write_text('theme[main_fg]="#123456"\n')
+        self.apply()
+        self.assertEqual(own.read_text(), 'theme[main_fg]="#123456"\n')
+        self.assertTrue((self.cache / "btop.theme").exists())
+
+    def test_running_btop_is_told_to_reload(self):
+        calls = self.home / "pkill-calls"
+        (self.home / "stubs/pkill").write_text(f'#!/bin/sh\necho "$*" >> "{calls}"\n')
+        self.apply("--accent", "#00ff00")
+        self.assertIn(f"-USR2 -x -u {os.getuid()} btop", calls.read_text().splitlines())
+
+
 if __name__ == "__main__":
     unittest.main()

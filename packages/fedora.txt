@@ -18,7 +18,7 @@ zsh
 zsh-autosuggestions
 zsh-syntax-highlighting
 fastfetch
-btop                    # system monitor; starts with a see-through background
+btop                    # system monitor; in the theme's colors, with a see-through background
 
 # Audio, media, brightness
 wireplumber

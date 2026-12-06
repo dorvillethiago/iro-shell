@@ -67,10 +67,33 @@ test_cursor_not_claimed_when_it_was_not_saved() {
 test_btop_seeded_only_if_missing() {
     setup; plan_configure; assert_contains "${PLAN[*]}" "btop"
     apply_configure >/dev/null 2>&1
-    assert_eq "$(cat "$HOME/.config/btop/btop.conf")" "theme_background = false"
+    assert_eq "$(cat "$HOME/.config/btop/btop.conf")" "$(printf '%s\n' 'color_theme = "iro"' 'theme_background = false')"
     echo 'theme_background = true' > "$HOME/.config/btop/btop.conf"
     apply_configure >/dev/null 2>&1
     assert_eq "$(cat "$HOME/.config/btop/btop.conf")" "theme_background = true"
+}
+test_btop_on_default_switched_once() {
+    setup; mkdir -p "$HOME/.config/btop"
+    printf '%s\n' 'color_theme = "Default"' 'update_ms = 2000' > "$HOME/.config/btop/btop.conf"
+    plan_configure; assert_contains "${PLAN[*]}" "btop"
+    apply_configure >/dev/null 2>&1
+    assert_eq "$(cat "$HOME/.config/btop/btop.conf")" "$(printf '%s\n' 'color_theme = "iro"' 'update_ms = 2000')"
+    assert_contains "$(cat "$STUB_LOG")" "pkill -USR2 -x -u $(id -u) btop"
+    sed -i 's/"iro"/"Default"/' "$HOME/.config/btop/btop.conf"
+    PLAN=(); plan_configure; apply_configure >/dev/null 2>&1
+    assert_eq "${PLAN[*]}" ""
+    assert_contains "$(cat "$HOME/.config/btop/btop.conf")" 'color_theme = "Default"'
+}
+test_btop_other_theme_left_alone() {
+    setup; mkdir -p "$HOME/.config/btop"; echo 'color_theme = "nord"' > "$HOME/.config/btop/btop.conf"
+    apply_configure >/dev/null 2>&1
+    assert_eq "$(cat "$HOME/.config/btop/btop.conf")" 'color_theme = "nord"'
+}
+test_btop_seed_counts_as_the_switch() {
+    setup; apply_configure >/dev/null 2>&1
+    sed -i 's/"iro"/"Default"/' "$HOME/.config/btop/btop.conf"
+    apply_configure >/dev/null 2>&1
+    assert_contains "$(cat "$HOME/.config/btop/btop.conf")" 'color_theme = "Default"'
 }
 test_second_configure_plans_nothing() {
     setup; apply_configure >/dev/null 2>&1; PLAN=(); plan_configure; assert_eq "${#PLAN[@]}" 0

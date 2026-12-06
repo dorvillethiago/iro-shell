@@ -5,6 +5,9 @@ NIRI_LOCAL="$HOME/.config/niri/local.kdl"
 # btop rewrites its whole config (on upgrades and from its menu), so it is seeded once
 # instead of linked into the repo. btop fills in the other options itself.
 BTOP_CONF="$HOME/.config/btop/btop.conf"
+# Installs from before btop had a theme are switched from btop's Default to it once; this
+# file remembers that, so someone who picks Default again keeps it.
+BTOP_SWITCHED="${XDG_STATE_HOME:-$HOME/.local/state}/iro/btop-theme-switched"
 
 # Libadwaita and Qt apps take dark mode from this key (through the portal), not from
 # gtk-3.0/gtk-4.0 settings.ini, and it starts as 'default', which means light.
@@ -53,8 +56,17 @@ plan_configure() {
     wallpapers_empty && plan_add configure "add the default wallpaper to ~/Wallpapers"
     apps_dark || plan_add configure "open apps in dark mode"
     apps_cursor || plan_add configure "use the Iro cursor in apps"
-    [ -f "$BTOP_CONF" ] || plan_add configure "make btop's background see-through"
+    [ -f "$BTOP_CONF" ] || plan_add configure "give btop the theme's colors and a see-through background"
+    btop_on_default && plan_add configure "give btop the theme's colors"
     return 0
+}
+
+btop_on_default() {
+    [ ! -e "$BTOP_SWITCHED" ] && [ -f "$BTOP_CONF" ] && grep -qx 'color_theme = "Default"' "$BTOP_CONF"
+}
+
+btop_remember_switch() {
+    mkdir -p "$(dirname "$BTOP_SWITCHED")" && : >"$BTOP_SWITCHED"
 }
 
 apply_configure() {
@@ -73,8 +85,15 @@ apply_configure() {
     fi
     if [ ! -f "$BTOP_CONF" ]; then
         mkdir -p "$(dirname "$BTOP_CONF")"
-        printf '%s\n' "theme_background = false" >"$BTOP_CONF"
-        ui_ok "btop shows the terminal's background"
+        printf '%s\n' 'color_theme = "iro"' "theme_background = false" >"$BTOP_CONF"
+        btop_remember_switch
+        ui_ok "btop uses the theme's colors and shows the terminal's background"
+    elif btop_on_default; then
+        sed -i 's/^color_theme = "Default"$/color_theme = "iro"/' "$BTOP_CONF"
+        btop_remember_switch
+        # A running btop writes its config back when it quits; told to reload, it keeps this.
+        pkill -USR2 -x -u "$(id -u)" btop 2>/dev/null
+        ui_ok "btop uses the theme's colors"
     fi
     if ! apps_dark; then
         set_apps_dark

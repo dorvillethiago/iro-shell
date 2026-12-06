@@ -26,13 +26,14 @@ flowchart TD
         Starship["starship.toml"]
         QuickShell["theme.json"]
         Fastfetch["fastfetch.jsonc"]
+        Btop["btop.theme"]
     end
 
     Catalog --> ApplyPy
     StateJson --> ApplyPy
     ApplyPy -->|Generates without git pollution| GeneratedTier
 
-    GeneratedTier -->|import / include / FileView| Apps["Running Apps (Alacritty, Niri, QuickShell, Starship, Fastfetch)"]
+    GeneratedTier -->|import / include / FileView| Apps["Running Apps (Alacritty, Niri, QuickShell, Starship, Fastfetch, btop)"]
 ```
 
 ### The Three Tiers:
@@ -105,6 +106,7 @@ Each application hooks into `~/.cache/theme/` through its native extension or in
 | **Folder icons** | `theme/folder_icons.py` | Recolored copies of Adwaita's icons in `~/.local/share/icons/Adwaita`, which GTK merges over the system's. Each is marked; the user's own files there are left alone | GTK looks for changed icons at most every 5 seconds, when it has to load one |
 | **Starship** | `zsh/.zshrc` | `export STARSHIP_CONFIG="$HOME/.cache/theme/starship.toml"` | Next shell prompt / new terminal |
 | **Fastfetch** | `~/.local/bin/fastfetch` | Wrapper script forces `-c ~/.cache/theme/fastfetch.jsonc` | Real-time ANSI palette re-indexing (instant GPU morphing) |
+| **btop** | `~/.config/btop/btop.conf` (seeded by the installer, not linked: btop rewrites it) | `color_theme = "iro"`; `apply.py` links `~/.config/btop/themes/iro.theme` to `~/.cache/theme/btop.theme`, and leaves a file or link of the user's own there alone. Every graph ramps from a dim accent through the accent to near-white (no yellow or red for heat: it clashed with cold accents) | `pkill -USR2 -x btop`: btop reads its config and theme again |
 
 ---
 
