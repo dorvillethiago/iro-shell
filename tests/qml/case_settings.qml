@@ -182,7 +182,8 @@
             t.wait(() => preview.isOpen);
             const all = settingsDialog.contentItem;
             t.eq([preview.width, preview.height], [all.width, all.height]);
-            t.textItem(preview, "Download & Install");
+            t.textItem(preview, "Try");
+            t.textItem(preview, "Download");
             t.textItem(preview, "3840 × 2160  ·  3.0 MB  ·  wallhaven.cc");
             t.eq(t.find(preview, i => i.text === "Star").length, 0, "no star for a picture you don't have");
             root.pressEscape();

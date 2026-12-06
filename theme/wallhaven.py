@@ -6,8 +6,10 @@
                       [--like ID] [--page N] [--seed S] [--atleast WxH]
       prints one JSON line: {"items": [...], "page": N, "last_page": N, "total": N, "seed": S},
       or {"error": "..."} when it can't search
-  wallhaven.py download ID
-      saves the picture in ~/Wallpapers as wallhaven-ID.EXT and prints its path
+  wallhaven.py download ID [--try]
+      saves the picture in ~/Wallpapers as wallhaven-ID.EXT and prints its path; one tried
+      before is moved there, not downloaded again. --try saves it in ~/.cache/theme/wallhaven-try
+      instead, to be shown without joining the gallery (wallpaper.py deletes it once replaced)
 
 Safe for work only: no API key is used, and a download is checked again before it's saved.
 Wallhaven allows 45 requests a minute: https://wallhaven.cc/help/api
@@ -16,6 +18,7 @@ import argparse
 import json
 import os
 import re
+import shutil
 import sys
 import urllib.error
 import urllib.parse
@@ -27,6 +30,7 @@ from fileio import atomic_write_bytes  # noqa: E402
 API = "https://wallhaven.cc/api/v1"
 PICTURE_HOST = "w.wallhaven.cc"
 WALLPAPER_DIR = os.path.expanduser("~/Wallpapers")
+TRY_DIR = os.path.expanduser("~/.cache/theme/wallhaven-try")   # also in wallpaper.py
 AGENT = "iro-shell-wallpapers/1.0"
 SORTING = {"top": "toplist", "latest": "date_added", "random": "random", "views": "views", "favorites": "favorites"}
 RANGES = {"week": "1w", "month": "1M", "year": "1y"}
@@ -118,21 +122,29 @@ def search(query: str = "", sorting: str = "top", page: int = 1, seed: str = "",
             "total": meta.get("total", len(items)), "seed": meta.get("seed") or ""}
 
 
-def saved_path(wallpaper_id: str):
-    """The picture, if it was downloaded before."""
+def saved_path(wallpaper_id: str, folder: str = ""):
+    """The picture, if it was downloaded before (into `folder`, ~/Wallpapers by default)."""
     for ext in TYPES.values():
-        path = os.path.join(WALLPAPER_DIR, f"wallhaven-{wallpaper_id}{ext}")
+        path = os.path.join(folder or WALLPAPER_DIR, f"wallhaven-{wallpaper_id}{ext}")
         if os.path.isfile(path):
             return path
     return None
 
 
-def download(wallpaper_id: str) -> str:
+def download(wallpaper_id: str, trying: bool = False) -> str:
     if not ID.match(wallpaper_id or ""):
         raise Failed("That isn't a Wallhaven picture")
     found = saved_path(wallpaper_id)
     if found:
         return found
+    tried = saved_path(wallpaper_id, TRY_DIR)
+    if tried and trying:
+        return tried
+    if tried:   # kept now: moved, not downloaded again
+        os.makedirs(WALLPAPER_DIR, exist_ok=True)
+        path = os.path.join(WALLPAPER_DIR, os.path.basename(tried))
+        shutil.move(tried, path)
+        return path
     info = _json(f"{API}/w/{wallpaper_id}").get("data") or {}
     if info.get("purity") != "sfw":
         raise Failed("Only safe-for-work pictures can be downloaded")
@@ -141,8 +153,9 @@ def download(wallpaper_id: str) -> str:
     if urllib.parse.urlparse(url).scheme != "https" or urllib.parse.urlparse(url).hostname != PICTURE_HOST or not ext:
         raise Failed("Wallhaven sent something unexpected")
     picture = _get(url, timeout=60)
-    os.makedirs(WALLPAPER_DIR, exist_ok=True)
-    path = os.path.join(WALLPAPER_DIR, f"wallhaven-{wallpaper_id}{ext}")
+    folder = TRY_DIR if trying else WALLPAPER_DIR
+    os.makedirs(folder, exist_ok=True)
+    path = os.path.join(folder, f"wallhaven-{wallpaper_id}{ext}")
     atomic_write_bytes(path, picture)   # the gallery never sees half a picture
     return path
 
@@ -164,13 +177,14 @@ def main() -> int:
     s.add_argument("--tags", default="", help="categories, comma separated")
     d = sub.add_parser("download")
     d.add_argument("id")
+    d.add_argument("--try", dest="trying", action="store_true", help="into the cache, not ~/Wallpapers")
     args = parser.parse_args()
     try:
         if args.command == "search":
             print(json.dumps(search(args.query, args.sorting, args.page, args.seed, args.atleast, args.range,
                                     args.kinds, args.color, args.ratios, args.like, args.tags)))
         else:
-            print(download(args.id))
+            print(download(args.id, args.trying))
     except Failed as e:
         if args.command == "search":
             print(json.dumps({"error": str(e)}))

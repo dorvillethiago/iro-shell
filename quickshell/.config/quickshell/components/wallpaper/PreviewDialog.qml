@@ -3,8 +3,9 @@ import QtQuick.Effects
 import ".."
 import "../settings"
 
-// A Wallhaven picture, big, before it's downloaded: Download & Install, or Cancel.
-// Over the whole Settings dialog; the Wallpaper page downloads it and switches to it.
+// A Wallhaven picture, big: Try shows it on the desktop from the cache, Download keeps it in
+// ~/Wallpapers (one being tried stays on screen), and a downloaded one has Use it.
+// Over the whole Settings dialog; the Wallpaper page downloads and switches.
 Item {
     id: preview
 
@@ -31,9 +32,6 @@ Item {
 
     Connections {
         target: preview.page
-        function onInstalled(id: string): void {
-            if (preview.item && id === preview.item.id) preview.isOpen = false;
-        }
         function onInstallFailed(id: string, message: string): void {
             if (preview.item && id === preview.item.id) preview.errorMessage = message;
         }
@@ -190,22 +188,47 @@ Item {
                 Row {
                     id: buttons
                     anchors.right: parent.right
-                    spacing: 8
-                    SettingsButton { theme: preview.theme; height: 32; text: "Cancel"; enabled: !preview.installing; onClicked: preview.close() }
+                    readonly property bool free: !preview.installing && preview.page.installingId === "" && !preview.page.changing
+                    SettingsButton { theme: preview.theme; height: 32; text: "Close"; enabled: !preview.installing; onClicked: preview.close() }
+                    // Try, until it's on the desktop or downloaded; then it folds away, gap and all.
+                    Item {
+                        id: tryBox
+                        readonly property bool shown: preview.installedPath === "" && !preview.inUse
+                        width: shown ? tryButton.implicitWidth + 8 : 0
+                        height: 32
+                        clip: true
+                        Behavior on width { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
+                        SettingsButton {
+                            id: tryButton
+                            x: 8
+                            theme: preview.theme
+                            height: 32
+                            opacity: tryBox.shown ? 1 : 0
+                            Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
+                            enabled: tryBox.shown && buttons.free
+                            text: preview.installing && preview.page.installTrying ? "Downloading" : "Try"
+                            onClicked: {
+                                preview.errorMessage = "";
+                                preview.page.install(preview.item, true);
+                            }
+                        }
+                    }
+                    Item { width: 8; height: 32 }
                     SettingsButton {
                         theme: preview.theme
                         height: 32
                         kind: "primary"
-                        // Installed already: only switched to. In use: nothing left to do.
-                        enabled: !preview.inUse && !preview.installing && preview.page.installingId === ""
-                        text: preview.inUse ? "In use" : preview.installedPath !== "" ? "Use it" : preview.installing ? "Downloading" : "Download & Install"
+                        // Downloaded already: only switched to. In use and downloaded: nothing left to do.
+                        enabled: !(preview.inUse && preview.installedPath !== "") && buttons.free
+                        text: preview.installedPath === "" ? (preview.installing && !preview.page.installTrying ? "Downloading" : "Download")
+                            : preview.inUse ? "In use" : "Use it"
                         onClicked: {
                             preview.errorMessage = "";
                             if (preview.installedPath !== "") {
                                 preview.page.selectWallpaper(preview.installedPath);
                                 preview.isOpen = false;
                             } else {
-                                preview.page.install(preview.item);
+                                preview.page.install(preview.item, false);
                             }
                         }
                     }

@@ -244,13 +244,29 @@ ShellRoot {
             t.eq(page.errorMessage, "Error: daemon unreachable");
             t.eq(page.optimisticPath, "");
         },
-        "a newer pick replaces a running one without an error": function () {
-            page.selectWallpaper(root.dir + "slow.png");
+        "a pick while a change runs is ignored, and the other cards fade back until it's done": function () {
+            t.wait(() => !page.changing);
+            const sets = () => t.calls("python3").filter(c => c.includes("wallpaper.py --set")).length;
+            page.selectWallpaper(root.dir + "slow.png");   // its save takes 3 s
             t.wait(200);
+            const n = sets();
+            t.ok(root.card("blue").locked && !root.card("slow").locked, "the others are locked, the picked one isn't");
+            t.wait(() => root.card("blue").opacity === 0.6);
+            root.clickCard("blue");
             page.selectWallpaper(root.dir + "blue.png");
-            t.wait(800);
+            t.wait(300);
+            t.eq([sets(), page.activePath], [n, root.dir + "slow.png"], "nothing new runs");
+            t.wait(() => !page.changing);
             t.eq(page.errorMessage, "");
+            t.wait(() => root.card("blue").opacity === 1);
+            const speed = Motion.speedFactor;
+            Motion.setSpeed(1.4);   // the fade lasts 1.4 s
+            page.selectWallpaper(root.dir + "blue.png");
             t.eq(page.optimisticPath, root.dir + "blue.png");
+            t.wait(() => !page.setting);
+            t.ok(page.changing, "a quick save still holds the lock while the desktop fades");
+            t.wait(() => !page.changing);
+            Motion.setSpeed(speed);
         },
         "the selection clears once the theme confirms it": function () {
             root.themeData = { wallpaper: root.dir + "blue.png" };
@@ -365,7 +381,7 @@ ShellRoot {
             t.ok(!star(root.onlineCard("bbbb22")).enabled);
             t.eq(star(root.onlineCard("aaaa11")).path, root.dir + "wallhaven-aaaa11.jpg");
         },
-        "Download & Install saves it, then switches to it": function () {
+        "Download only saves it, and the desktop stays": function () {
             let done = "";
             const installed = id => done = id;
             page.installed.connect(installed);
@@ -378,8 +394,9 @@ ShellRoot {
             const path = root.dir + "wallhaven-bbbb22.jpg";
             t.ok(t.calls("python3").some(c => c.endsWith("wallhaven.py download bbbb22")));
             t.ok(!t.calls("python3").some(c => c.endsWith("wallhaven.py download cccc33")), "the second waited for none: it was refused");
-            t.wait(() => t.calls("qs ipc").includes("qs ipc call wallpaper change " + path));
-            t.wait(() => t.calls("python3").some(c => c.endsWith("wallpaper.py --set " + path + " --shown")));
+            t.wait(300);
+            t.ok(!t.calls("qs ipc").includes("qs ipc call wallpaper change " + path), "not shown");
+            t.ok(!t.calls("python3").some(c => c.includes("wallpaper.py --set " + path)), "not saved as the wallpaper");
         },
         "a download that fails says why, and nothing switches": function () {
             let said = "";
@@ -442,6 +459,34 @@ ShellRoot {
             t.wait(() => page.errorMessage !== "");
             t.eq(page.errorMessage, "Error: gio: Unable to trash: Permission denied");
             t.run("rm", t.home + "/gio.fail");
+        },
+        "a wallpaper tried during a change is shown after it": function () {
+            t.wait(() => !page.changing);
+            const path = t.home + "/.cache/theme/wallhaven-try/wallhaven-dddd44.jpg";
+            const set = () => t.calls("python3").some(c => c.endsWith("wallpaper.py --set " + path + " --shown"));
+            page.selectWallpaper(root.dir + "slow.png");
+            t.wait(100);
+            page.install(root.result("dddd44"), true);
+            t.wait(() => page.installingId === "");
+            t.eq(page.afterChange, path);
+            t.ok(!set(), "not while slow.png's change runs");
+            t.wait(set);
+            t.eq(page.activePath, path);
+        },
+        "Try shows it from the cache, and Download then keeps it without fading again": function () {
+            t.wait(() => !page.changing);
+            const tried = t.home + "/.cache/theme/wallhaven-try/wallhaven-eeee55.jpg";
+            const kept = root.dir + "wallhaven-eeee55.jpg";
+            const saved = p => t.calls("python3").some(c => c.endsWith("wallpaper.py --set " + p + " --shown"));
+            page.install(root.result("eeee55"), true);
+            t.wait(() => saved(tried));
+            t.ok(t.calls("qs ipc").includes("qs ipc call wallpaper change " + tried), "the desktop fades to it");
+            t.ok(page.inUse("eeee55") && page.installedPath("eeee55") === "", "in use, not in the gallery");
+            t.wait(() => !page.changing);
+            page.install(root.result("eeee55"));
+            t.wait(() => saved(kept));
+            t.ok(!t.calls("qs ipc").includes("qs ipc call wallpaper change " + kept), "on screen already: no second fade");
+            t.eq(page.activePath, kept);
         }
     })
 }

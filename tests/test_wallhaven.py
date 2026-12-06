@@ -139,6 +139,27 @@ class DownloadTests(Case):
             self.assertEqual(self.mod.download("aaaa11"), str(have))
         self.assertEqual(self.asked, [])
 
+    def test_a_try_lands_in_the_cache_not_the_gallery(self):
+        self.answers["https://wallhaven.cc/api/v1/w/aaaa11"] = {"data": item("aaaa11")}
+        self.answers["https://w.wallhaven.cc/"] = b"picture"
+        with mock.patch("urllib.request.urlopen", self.fake):
+            path = self.mod.download("aaaa11", trying=True)
+        self.assertEqual(path, os.path.join(self.home, ".cache/theme/wallhaven-try/wallhaven-aaaa11.jpg"))
+        self.assertEqual(pathlib.Path(path).read_bytes(), b"picture")
+        self.assertFalse(os.path.exists(self.mod.WALLPAPER_DIR) and os.listdir(self.mod.WALLPAPER_DIR))
+
+    def test_a_tried_picture_is_moved_into_the_gallery_not_downloaded_again(self):
+        tried = pathlib.Path(self.mod.TRY_DIR, "wallhaven-aaaa11.png")
+        tried.parent.mkdir(parents=True)
+        tried.write_bytes(b"tried")
+        with mock.patch("urllib.request.urlopen", self.fake):
+            self.assertEqual(self.mod.download("aaaa11", trying=True), str(tried), "tried again: the same file")
+            path = self.mod.download("aaaa11")
+        self.assertEqual(self.asked, [])
+        self.assertEqual(path, os.path.join(self.mod.WALLPAPER_DIR, "wallhaven-aaaa11.png"))
+        self.assertEqual(pathlib.Path(path).read_bytes(), b"tried")
+        self.assertFalse(tried.exists())
+
     def test_it_checks_again_that_it_is_safe_for_work(self):
         self.answers["https://wallhaven.cc/api/v1/w/aaaa11"] = {"data": item("aaaa11", "nsfw")}
         self.answers["https://w.wallhaven.cc/"] = b"picture"   # it would come, if it were asked for

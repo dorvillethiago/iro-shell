@@ -98,7 +98,7 @@ Item {
     }
 
     Rectangle {
-        visible: card.installed
+        visible: card.installed || card.inUse   // a tried one is in use, not installed
         x: 8
         y: 8
         height: 22

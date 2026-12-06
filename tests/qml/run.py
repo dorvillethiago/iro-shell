@@ -51,7 +51,9 @@ case "$*" in
   *"wallhaven.py download"*)
     sleep 0.2
     [ -e "$HOME/wallhaven.fail" ] && { echo "Couldn't reach Wallhaven: check the connection" >&2; exit 1; }
-    f="$HOME/Wallpapers/wallhaven-$3.jpg"; : >"$f"; echo "$f" ;;
+    try="$HOME/.cache/theme/wallhaven-try"; f="$HOME/Wallpapers/wallhaven-$3.jpg"
+    if [ "$4" = --try ]; then mkdir -p "$try"; f="$try/wallhaven-$3.jpg"; else rm -f "$try/wallhaven-$3.jpg"; fi
+    : >"$f"; echo "$f" ;;
   *"default-apps.py list"*)
     cat "$HOME/default-apps.json" >"$HOME/default-apps.out.$$"
     [ -e "$HOME/default-apps.slow" ] && sleep 0.8

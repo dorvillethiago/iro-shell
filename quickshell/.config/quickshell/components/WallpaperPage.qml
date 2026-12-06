@@ -137,13 +137,21 @@ Item {
     signal installed(string id)
     signal installFailed(string id, string message)
     property string installingId: ""
+    property bool installTrying: false   // what the running download is for
 
-    // Downloads a Wallhaven picture into ~/Wallpapers and switches to it.
-    function install(item): void {
+    // Downloads a Wallhaven picture: into ~/Wallpapers, or with `trying` into the cache, to be
+    // shown at once without joining the gallery (wallpaper.py deletes it once replaced).
+    function install(item, trying): void {
         if (!item || installingId !== "") return;
         installingId = item.id;
-        downloadProc.command = ["python3", wallhaven, "download", item.id];
+        installTrying = trying === true;
+        downloadProc.command = ["python3", wallhaven, "download", item.id].concat(installTrying ? ["--try"] : []);
         downloadProc.running = true;
+    }
+
+    // A tried picture lives in the cache until it's downloaded or replaced.
+    function isTried(path): bool {
+        return path.startsWith(Quickshell.env("HOME") + "/.cache/theme/wallhaven-try/");
     }
 
     Process {
@@ -155,7 +163,14 @@ Item {
             wpPage.installingId = "";
             const path = downloadOut.text.trim();
             if (code === 0 && path !== "") {
-                wpPage.selectWallpaper(path);
+                // Tried: shown. Downloaded while tried: on screen already, only its new place is
+                // saved. Otherwise only downloaded.
+                const kept = !wpPage.installTrying && wpPage.isTried(wpPage.activePath)
+                    && wpPage.activePath.split("/").pop() === path.split("/").pop();
+                if ((wpPage.installTrying || kept) && wpPage.changing)
+                    wpPage.afterChange = path;   // once the running change is done
+                else if (wpPage.installTrying || kept)
+                    wpPage.selectWallpaper(path, !kept);
                 wpPage.scan();
                 wpPage.installed(id);
             } else {
@@ -177,7 +192,23 @@ Item {
     // -----------------------------------------------------------------------
     property string optimisticPath: ""
     property string errorMessage: ""
-    property bool superseding: false
+    // A change runs from the click until wallpaper.py --set has exited (saved, blurred,
+    // re-themed) and the shell's fade has had its time. New picks wait it out: the page
+    // ignores them, and a finished download's pick follows it.
+    readonly property bool changing: setting || settle.running
+    property bool setting: false   // our own flag: Process.running turns true late
+    property string afterChange: ""
+    onChangingChanged: {
+        if (!changing && afterChange !== "") {
+            const next = afterChange;
+            afterChange = "";
+            selectWallpaper(next);
+        }
+    }
+    Timer {
+        id: settle
+        interval: Motion.durWallpaper
+    }
 
     readonly property string activePath: {
         if (optimisticPath !== "") return optimisticPath;
@@ -221,10 +252,7 @@ Item {
             id: setErr
         }
         onExited: (code) => {
-            if (wpPage.superseding) {   // a newer pick killed this run
-                wpPage.superseding = false;
-                return;
-            }
+            wpPage.setting = false;
             if (code !== 0) {
                 wpPage.optimisticPath = "";
                 wpPage.errorMessage = "Error: " + (setErr.text.trim().split("\n").pop() || "couldn't switch wallpaper (exit " + code + ")");
@@ -290,16 +318,19 @@ Item {
         openFolderProc.running = true;
     }
 
-    function selectWallpaper(path): void {
-        if (!path || path === wpPage.activePath) return;
+    // fade false: the desktop shows this picture already (a tried one, now downloaded).
+    function selectWallpaper(path, fade): void {
+        if (!path || path === wpPage.activePath || wpPage.changing) return;
         wpPage.optimisticPath = path;  // Instant optimistic UI update
         wpPage.errorMessage = "";
-        wpPage.superseding = setProc.running;
+        wpPage.setting = true;
         // The shell fades the desktop at once, from the picture the scan prepared; --set only saves it.
-        const item = wpPage.wallpapersList.find(w => w.path === path);
-        Quickshell.execDetached(["qs", "ipc", "call", "wallpaper", "change", item?.display ?? path]);
+        if (fade !== false) {
+            settle.restart();
+            const item = wpPage.wallpapersList.find(w => w.path === path);
+            Quickshell.execDetached(["qs", "ipc", "call", "wallpaper", "change", item?.display ?? path]);
+        }
         setProc.command = ["python3", Quickshell.env("HOME") + "/dotfiles/theme/wallpaper.py", "--set", path, "--shown"];
-        setProc.running = false;
         setProc.running = true;
     }
 

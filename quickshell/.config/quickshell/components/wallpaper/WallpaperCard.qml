@@ -16,6 +16,11 @@ Item {
     property real nameOpacity: hovered ? 1 : 0
     Behavior on nameOpacity { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
 
+    // While a change runs the others can't be picked, and say so by fading back.
+    readonly property bool locked: page.changing && !isSelected
+    opacity: locked ? 0.6 : 1
+    Behavior on opacity { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
+
     readonly property bool isSelected: {
         const cur = wpCard.page.activePath;
         if (wpCard.modelData.path === cur) return true;
@@ -189,8 +194,8 @@ Item {
     MouseArea {
         id: cardMouse
         anchors.fill: parent
-        hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
+        hoverEnabled: !wpCard.page.changing
+        cursorShape: wpCard.page.changing ? Qt.ArrowCursor : Qt.PointingHandCursor
         onClicked: {
             wpCard.page.selectWallpaper(wpCard.modelData.path);
         }

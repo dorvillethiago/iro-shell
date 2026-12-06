@@ -276,6 +276,17 @@ i=0; while [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done
 """
 
 
+class TriedTests(FolderCase):
+    def test_a_tried_wallhaven_picture_goes_once_another_replaces_it(self):
+        tried = pathlib.Path(self.mod.TRY_DIR, "wallhaven-aaaa11.jpg")
+        tried.parent.mkdir(parents=True, exist_ok=True)
+        tried.write_bytes(b"x")
+        self.assertTrue(self.mod.set_wallpaper(str(tried), retheme=False, shown=True))
+        self.assertTrue(tried.exists(), "kept while it is the wallpaper")
+        self.assertTrue(self.mod.set_wallpaper(self.put("b.png"), retheme=False, shown=True))
+        self.assertFalse(tried.exists())
+
+
 class SwaybgCase(FolderCase):
     """A stand-in swaybg on PATH, and this test's own runtime folder."""
     def setUp(self):
