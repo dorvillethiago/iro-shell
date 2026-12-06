@@ -477,6 +477,8 @@ class ScreenCopyTests(FolderCase):
             self.assertTrue(any("--prepare" in c for c in spawned), "the missing copy is made afterwards")
             copy = self.mod._copy_name(big, (4000, 2250, 3840, 2160))
             pathlib.Path(copy).write_bytes(b"jpg")
+            for picture in (big, self.mod.WALLPAPER_DIR + "/small.png"):   # and the gallery's thumbnails
+                pathlib.Path(self.mod.still_thumb_name(picture)).write_bytes(b"jpg")
             spawned.clear()
             shown = {w["name"]: w["display"] for w in self.mod.list_wallpapers_data()["wallpapers"]}
             self.assertEqual(shown["big"], copy)
@@ -552,6 +554,42 @@ class ListCacheTests(FolderCase):
         measured = []
         self.assertEqual(self.listed(measured), ["a.png"])
         self.assertEqual(measured, ["a.png"])
+
+
+
+class StillThumbTests(FolderCase):
+    def test_the_gallery_gets_a_small_copy_once_it_is_made(self):
+        big = self.put("big.png")
+        self.assertEqual(self.mod.get_thumbnail(big), big, "the picture itself until then")
+        made = []
+
+        def fake(args, dest, timeout):
+            made.append((args, dest))
+            pathlib.Path(dest).write_bytes(b"jpg")
+            return True
+        with mock.patch.object(self.mod, "_ffmpeg_to_file", fake), \
+             mock.patch.object(self.mod, "_screens", return_value=[]), \
+             mock.patch.object(sys, "argv", ["wallpaper.py", "--prepare"]):
+            self.mod.main()
+        self.assertEqual([d for _, d in made], [self.mod.still_thumb_name(big)])
+        self.assertIn("scale=540:304:force_original_aspect_ratio=increase", " ".join(made[0][0]), "covers the card, keeping its shape")
+        self.assertEqual(self.mod.get_thumbnail(big), self.mod.still_thumb_name(big))
+
+    def test_a_changed_picture_gets_a_new_one(self):
+        big = self.put("big.png")
+        thumb = pathlib.Path(self.mod.still_thumb_name(big))
+        thumb.write_bytes(b"jpg")
+        os.utime(thumb, (time.time() - 100, time.time() - 100))
+        self.assertEqual(self.mod.get_thumbnail(big), big, "older than the picture: not used")
+
+    def test_listing_asks_for_missing_ones_in_the_background(self):
+        self.put("a.png")
+        spawned = []
+        with mock.patch.object(self.mod, "_screens", return_value=[]), \
+             mock.patch.object(self.mod.subprocess, "Popen", side_effect=lambda *a, **k: spawned.append(a[0])):
+            items = self.mod.list_wallpapers_data()["wallpapers"]
+        self.assertEqual(items[0]["thumb"], self.mod.WALLPAPER_DIR + "/a.png")
+        self.assertTrue(any("--prepare" in c for c in spawned))
 
 
 if __name__ == "__main__":

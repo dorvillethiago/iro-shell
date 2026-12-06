@@ -38,6 +38,7 @@ WALL_BIN = "swaybg"
 PID_FILE = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or CACHE_DIR, "iro-wallpaper.pid")
 # What swaybg reads as it is; anything else is shown as a still frame (see resolve_displayable_image).
 STILL_EXTS = {".png", ".jpg", ".jpeg"}
+THUMB_W, THUMB_H = 540, 304   # what the gallery's cards ask for (WallpaperCard.qml)
 
 VIDEO_EXTS = {".mp4", ".webm", ".mkv", ".mov"}
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
@@ -189,8 +190,11 @@ def get_thumbnail(path: str) -> str:
     base_name, ext = os.path.splitext(filename)
     ext = ext.lower()
 
-    if ext in {".png", ".jpg", ".jpeg"}:
-        return path
+    if ext in STILL_EXTS:
+        # A small copy once `--prepare` has made it: the gallery would otherwise unpack the
+        # full picture (up to tens of MB at 4K) for every card. Until then, the picture itself.
+        small = still_thumb_name(path)
+        return small if _is_fresh(small, path) else path
 
     thumb_file = os.path.join(WALLPAPER_CACHE, f"{filename}.jpg")
     if _is_fresh(thumb_file, path):
@@ -218,6 +222,17 @@ def get_thumbnail(path: str) -> str:
         if _ffmpeg_to_file(args, thumb_file, timeout=5):
             return thumb_file
     return path
+
+
+def still_thumb_name(path: str) -> str:
+    return os.path.join(WALLPAPER_CACHE, f"{os.path.basename(path)}.thumb.jpg")
+
+
+def make_still_thumb(path: str) -> bool:
+    """A 540 × 304 JPEG covering the card the gallery shows it in, keeping its shape."""
+    args = ["-i", path, "-vframes", "1", "-vf", f"scale={THUMB_W}:{THUMB_H}:force_original_aspect_ratio=increase",
+            "-q:v", "3", "-update", "1"]
+    return _ffmpeg_to_file(args, still_thumb_name(path), timeout=20)
 
 
 def _sample_pixels(path: str):
@@ -385,6 +400,7 @@ def list_wallpapers_data() -> dict:
         display_name = base_name.replace("-", " ").replace("_", " ")
 
         thumb = get_thumbnail(path)
+        missing = missing or (ext in STILL_EXTS and thumb == path)
         # What the fade can show at once: what's ready now. Missing copies are made afterwards.
         display = path
         if ext in STILL_EXTS:
@@ -880,8 +896,13 @@ def main():
         sys.exit(0 if show_wallpaper(args.show) else 1)
 
     if args.prepare:
+        files = list_available_files()
+        # Thumbnails first: the gallery shows them; the copies only matter once one is picked.
+        for path in files:
+            if os.path.splitext(path)[1].lower() in STILL_EXTS and not _is_fresh(still_thumb_name(path), path):
+                make_still_thumb(path)
         screens = _screens()
-        for path in list_available_files():
+        for path in files:
             resolve_displayable_image(path, screens=screens)
         return
 

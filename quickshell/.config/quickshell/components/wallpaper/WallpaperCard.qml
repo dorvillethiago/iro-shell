@@ -12,7 +12,8 @@ Item {
     required property var modelData
 
     // The name and the shade under it come together, on hover only.
-    property real nameOpacity: cardMouse.containsMouse ? 1 : 0
+    readonly property bool hovered: cardMouse.containsMouse || star.containsMouse || trash.containsMouse
+    property real nameOpacity: hovered ? 1 : 0
     Behavior on nameOpacity { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
 
     readonly property bool isSelected: {
@@ -58,6 +59,9 @@ Item {
         smooth: true
         sourceSize.width: 540
         sourceSize.height: 304
+        // Decoded in the background: it fades in once ready, instead of popping in.
+        opacity: status === Image.Ready ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
 
         layer.enabled: true
         layer.effect: MultiEffect {
@@ -167,8 +171,8 @@ Item {
         color: "transparent"
         border.width: wpCard.isSelected ? 2 : 1.5
         border.color: wpCard.isSelected ? (wpCard.page.themeData.accent ?? Defaults.accent)
-                     : (cardMouse.containsMouse ? (wpCard.page.themeData.accent ?? Defaults.accent) : Qt.rgba(1, 1, 1, 0.2))
-        opacity: wpCard.isSelected ? 1.0 : (cardMouse.containsMouse ? 0.8 : 0.0)
+                     : (wpCard.hovered ? (wpCard.page.themeData.accent ?? Defaults.accent) : Qt.rgba(1, 1, 1, 0.2))
+        opacity: wpCard.isSelected ? 1.0 : (wpCard.hovered ? 0.8 : 0.0)
 
         Behavior on radius {
             NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
@@ -190,5 +194,23 @@ Item {
         onClicked: {
             wpCard.page.selectWallpaper(wpCard.modelData.path);
         }
+    }
+
+    StarButton {
+        id: star
+        page: wpCard.page // qmllint disable incompatible-type
+        path: wpCard.modelData.path
+        cardHovered: wpCard.hovered
+    }
+
+    TrashButton {
+        id: trash
+        page: wpCard.page // qmllint disable incompatible-type
+        path: wpCard.modelData.path
+        cardHovered: wpCard.hovered
+        anchors.top: parent.top
+        anchors.right: star.left
+        anchors.margins: 8
+        anchors.rightMargin: 6
     }
 }

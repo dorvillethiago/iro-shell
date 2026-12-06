@@ -4,6 +4,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import "."
 import "settings"
+import "wallpaper"
 
 // Appearance & Settings Dialog with Two-Pane Sidebar Navigation
 PanelWindow {
@@ -226,6 +227,10 @@ PanelWindow {
             onActivated: {
                 if (createWebAppModal.isOpen) {
                     createWebAppModal.close();
+                } else if (wallpaperPreview.isOpen) {
+                    wallpaperPreview.close();
+                } else if (dialogRoot.currentTab === "wallpaper" && wallpaperPage.dismiss()) {
+                    // a filter menu closed
                 } else {
                     dialogRoot.close();
                 }
@@ -414,6 +419,7 @@ PanelWindow {
                             anchors.fill: parent
                             anchors.rightMargin: 12
                             themeData: dialogRoot.themeData
+                            onPreviewRequested: (item) => wallpaperPreview.open(item)
                         }
                     }
 
@@ -625,6 +631,13 @@ PanelWindow {
                 }
             }
         }
+    }
+
+    // A Wallhaven picture before it's downloaded (the Wallpaper page's Search tab)
+    PreviewDialog {
+        id: wallpaperPreview
+        anchors.fill: parent
+        page: wallpaperPage // qmllint disable incompatible-type
     }
 
     // Nested Modal: Create Web Application Dialog

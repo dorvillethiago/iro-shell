@@ -4,6 +4,16 @@
     function pressEscape(): void { t.input.keyClick(Qt.Key_Escape); }
     function dialog(type: string): var { return t.find(settingsDialog.contentItem, i => t.isType(i, type))[0]; }
     function ipcCalls(): var { return t.calls("qs ipc"); }
+    // One level down, in whichever child is shown; hidden ones included (find skips them).
+    function shownChild(item, type): var {
+        for (let i = 0; i < item.children.length; i++) {
+            const c = item.children[i];
+            if (!c.visible) continue;
+            for (let j = 0; j < c.children.length; j++)
+                if (t.isType(c.children[j], type)) return c.children[j];
+        }
+        return null;
+    }
     property var testCases: ({
         "it opens on the page the shell asked for, and stays for these tests": function () {
             root.exitOnClose = false;
@@ -48,7 +58,9 @@
                 t.wait(150);
                 const page = root.dialog(type);
                 // opacity hides the marker when nothing scrolls, so look through all children
-                const pill = Array.from(page.children).find(c => t.isType(c, "ScrollPill"));
+                // the page's own, or the one of the tab it shows (Wallpaper)
+                const pill = Array.from(page.children).find(c => t.isType(c, "ScrollPill"))
+                    ?? root.shownChild(page, "ScrollPill");
                 t.ok(pill, tab + " has no scroll marker");
                 const right = i => i.mapToItem(settingsDialog.contentItem, i.width, 0).x;
                 const left = pill.mapToItem(settingsDialog.contentItem, 0, 0).x;
@@ -160,5 +172,47 @@
             t.eq(settingsDialog.tabSubtitle, "Error: another file decides this one");
             settingsDialog.close();
             t.wait(() => !settingsDialog.visible);
+        },
+        "a Wallhaven picture opens big over all of Settings, and Escape closes only that": function () {
+            settingsDialog.open(Quickshell.screens[0], "wallpaper");
+            t.wait(() => settingsDialog.visible && root.dialog("WallpaperPage") !== undefined);
+            const page = root.dialog("WallpaperPage");
+            page.previewRequested({ id: "aaaa11", thumb: "", picture: "", resolution: "3840x2160", size: 3 * 1048576, type: "image/jpeg" });
+            const preview = t.find(settingsDialog.contentItem, i => t.isType(i, "PreviewDialog"))[0];
+            t.wait(() => preview.isOpen);
+            const all = settingsDialog.contentItem;
+            t.eq([preview.width, preview.height], [all.width, all.height]);
+            t.textItem(preview, "Download & Install");
+            t.textItem(preview, "3840 × 2160  ·  3.0 MB  ·  wallhaven.cc");
+            t.eq(t.find(preview, i => i.text === "Star").length, 0, "no star for a picture you don't have");
+            root.pressEscape();
+            t.wait(() => !preview.isOpen);
+            t.ok(settingsDialog.visible, "Settings stays");
+        },
+        "a picture you have offers Use it, and switches to it": function () {
+            const page = root.dialog("WallpaperPage");
+            const path = Quickshell.env("HOME") + "/Wallpapers/wallhaven-aaaa11.jpg";
+            page.wallpapersList = page.wallpapersList.concat([{ name: "wallhaven aaaa11", filename: "wallhaven-aaaa11.jpg", path: path, thumb: "", display: path }]);
+            page.previewRequested({ id: "aaaa11", thumb: "", picture: "", resolution: "3840x2160", size: 1, type: "image/jpeg" });
+            const preview = t.find(settingsDialog.contentItem, i => t.isType(i, "PreviewDialog"))[0];
+            t.wait(() => preview.isOpen);
+            t.textItem(preview, "Star");
+            t.clickText(preview, "Use it");
+            t.wait(() => !preview.isOpen);
+            t.wait(() => root.ipcCalls().includes("qs ipc call wallpaper change " + path));
+            t.ok(!t.calls("python3").some(c => c.includes("wallhaven.py download")), "nothing downloaded");
+        },
+        "Escape closes an open filter menu before Settings": function () {
+            const page = root.dialog("WallpaperPage");
+            page.tab = "search";
+            let view = null;
+            for (let i = 0; i < page.children.length; i++)
+                if (t.isType(page.children[i], "SearchView")) view = page.children[i];
+            t.wait(() => view.visible);
+            view.toggleMenu("sort");
+            root.pressEscape();
+            t.eq(view.openMenu, "");
+            t.ok(settingsDialog.visible, "Settings stays");
+            page.tab = "downloaded";
         }
     })

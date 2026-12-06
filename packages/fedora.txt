@@ -40,6 +40,7 @@ fontconfig
 
 # Tooling the installer and scripts rely on
 dconf                   # where apps read dark mode from (gsettings)
+glib2                   # gio trash: the wallpaper gallery's trash button
 dbus-daemon             # dbus-run-session: saves dark mode when installing without a session bus
 stow
 python3

@@ -1,0 +1,216 @@
+import QtQuick
+import QtQuick.Effects
+import ".."
+import "../settings"
+
+// A Wallhaven picture, big, before it's downloaded: Download & Install, or Cancel.
+// Over the whole Settings dialog; the Wallpaper page downloads it and switches to it.
+Item {
+    id: preview
+
+    required property WallpaperPage page
+    readonly property var theme: page.themeData
+    property var item: null
+    property bool isOpen: false
+    property string errorMessage: ""
+    readonly property bool installing: item !== null && page.installingId === item.id
+    readonly property string installedPath: item ? page.installedPath(item.id) : ""
+    readonly property bool inUse: item !== null && page.inUse(item.id)
+    readonly property bool starred: installedPath !== "" && page.isFavorite(installedPath)
+    readonly property int containerRadius: theme.container_radius ?? ((theme.border_radius ?? 16) === 0 ? 0 : 16)
+
+    function open(it): void {
+        item = it;
+        errorMessage = "";
+        isOpen = true;
+    }
+
+    function close(): void {
+        if (!installing) isOpen = false;
+    }
+
+    Connections {
+        target: preview.page
+        function onInstalled(id: string): void {
+            if (preview.item && id === preview.item.id) preview.isOpen = false;
+        }
+        function onInstallFailed(id: string, message: string): void {
+            if (preview.item && id === preview.item.id) preview.errorMessage = message;
+        }
+    }
+
+    visible: opacity > 0.001
+    opacity: isOpen ? 1 : 0
+    Behavior on opacity {
+        NumberAnimation { duration: preview.isOpen ? Motion.durNormal : Motion.durFast; easing.type: Motion.easeStandard }
+    }
+
+    Scrim {
+        dim: 0.65
+        onClicked: preview.close()
+    }
+
+    Rectangle {
+        id: card
+        width: Math.min(preview.width - 80, 960)
+        height: content.implicitHeight + 40
+        anchors.centerIn: parent
+        radius: preview.containerRadius
+        color: preview.theme.surface ?? Defaults.surface
+        border.width: 1
+        border.color: preview.theme.border ?? Defaults.border
+        scale: preview.isOpen ? 1 : 0.94
+        Behavior on scale {
+            NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeSpring; easing.overshoot: Motion.overshootBounce }
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            onClicked: (mouse) => { mouse.accepted = true; }
+        }
+
+        Column {
+            id: content
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.margins: 20
+            spacing: 14
+
+            Item {
+                id: frame
+                width: parent.width
+                height: Math.round(width * 9 / 16)
+
+                Rectangle {
+                    id: mask
+                    anchors.fill: parent
+                    radius: preview.page.cardRadius
+                    visible: false
+                    layer.enabled: true
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: preview.page.cardRadius
+                    color: preview.theme.surface_variant ?? Defaults.surfaceVariant
+                }
+
+                // The small picture at once, the full one over it once it has come.
+                Item {
+                    anchors.fill: parent
+                    layer.enabled: true
+                    layer.effect: MultiEffect {
+                        maskEnabled: true
+                        maskSource: mask
+                        maskThresholdMin: 0.5
+                        maskSpreadAtMin: 1.0
+                    }
+
+                    Image {
+                        anchors.fill: parent
+                        source: preview.item?.thumb ?? ""
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
+                    }
+
+                    Image {
+                        id: full
+                        anchors.fill: parent
+                        source: preview.isOpen ? (preview.item?.picture ?? "") : ""
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
+                        sourceSize.width: frame.width * 2
+                        opacity: status === Image.Ready ? 1 : 0
+                        Behavior on opacity { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
+                    }
+                }
+
+                Rectangle {
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    anchors.margins: 10
+                    visible: full.status === Image.Loading
+                    height: 20
+                    width: loading.implicitWidth + 14
+                    radius: (preview.theme.border_radius ?? 16) === 0 ? 0 : 6
+                    color: Qt.rgba(0, 0, 0, 0.65)
+                    Label { id: loading; theme: preview.theme; role: "badge"; color: Defaults.white; anchors.centerIn: parent; text: "Loading the full picture " + Math.round(full.progress * 100) + "%" }
+                }
+            }
+
+            Label {
+                theme: preview.theme
+                width: parent.width
+                visible: preview.errorMessage !== ""
+                color: preview.theme.urgent ?? Defaults.urgent
+                wrapMode: Text.Wrap
+                text: "Error: " + preview.errorMessage
+            }
+
+            Label {
+                theme: preview.theme
+                face: "mono"
+                muted: true
+                text: {
+                    const it = preview.item;
+                    if (!it) return "";
+                    const mb = (it.size ?? 0) / 1048576;
+                    return (it.resolution ?? "").replace("x", " × ") + "  ·  " + (mb >= 10 ? Math.round(mb) : mb.toFixed(1)) + " MB  ·  wallhaven.cc";
+                }
+            }
+
+            Item {
+                width: parent.width
+                height: buttons.height
+
+                Row {
+                    spacing: 8
+                    SettingsButton {
+                        theme: preview.theme
+                        height: 32
+                        visible: preview.installedPath !== ""   // only wallpapers you have
+                        icon: preview.starred ? "󰓎" : "󰓒"
+                        text: preview.starred ? "Starred" : "Star"
+                        onClicked: preview.page.toggleFavorite(preview.installedPath)
+                    }
+                    SettingsButton {
+                        theme: preview.theme
+                        height: 32
+                        icon: "󰋩"
+                        text: "More like this"
+                        enabled: !preview.installing
+                        onClicked: {
+                            preview.page.moreLike(preview.item);
+                            preview.close();
+                        }
+                    }
+                }
+
+                Row {
+                    id: buttons
+                    anchors.right: parent.right
+                    spacing: 8
+                    SettingsButton { theme: preview.theme; height: 32; text: "Cancel"; enabled: !preview.installing; onClicked: preview.close() }
+                    SettingsButton {
+                        theme: preview.theme
+                        height: 32
+                        kind: "primary"
+                        // Installed already: only switched to. In use: nothing left to do.
+                        enabled: !preview.inUse && !preview.installing && preview.page.installingId === ""
+                        text: preview.inUse ? "In use" : preview.installedPath !== "" ? "Use it" : preview.installing ? "Downloading" : "Download & Install"
+                        onClicked: {
+                            preview.errorMessage = "";
+                            if (preview.installedPath !== "") {
+                                preview.page.selectWallpaper(preview.installedPath);
+                                preview.isOpen = false;
+                            } else {
+                                preview.page.install(preview.item);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

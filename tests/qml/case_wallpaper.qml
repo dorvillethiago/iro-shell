@@ -16,6 +16,21 @@ ShellRoot {
         }
     }
     readonly property string dir: Quickshell.env("HOME") + "/Wallpapers/"
+    // The Search and Favorites tabs; found among the page's own children, hidden or not.
+    function child(type): var {
+        for (let i = 0; i < page.children.length; i++)
+            if (t.isType(page.children[i], type)) return page.children[i];
+        return null;
+    }
+    function searches(): var { return t.calls("python3").filter(c => c.includes("wallhaven.py search")); }
+    function lastSearch(): string { const all = searches(); return all[all.length - 1] ?? ""; }
+    function result(id): var { return { id: id, thumb: "", picture: "", resolution: "3840x2160", size: 2097152, type: "image/jpeg" }; }
+    function answer(page, ids, last, total): void {
+        sh('printf %s "$1" >"$HOME/wallhaven-page$2.json"', JSON.stringify({ items: ids.map(root.result), page: page, last_page: last, total: total }), String(page));
+        t.wait(() => t.read("wallhaven-page" + page + ".json") !== "");
+    }
+    function onlineCard(id): var { return t.find(page, i => t.isType(i, "OnlineCard") && i.modelData.id === id)[0]; }
+    function favoritesSaved(): var { try { return JSON.parse(t.read(".config/dotfiles/wallpaper-favorites.json")).favorites; } catch (e) { return null; } }
     function cards(): var { return t.find(page, i => t.isType(i, "WallpaperCard")); }
     function card(name): var { return cards().find(c => c.modelData.name === name); }
     function clickCard(name): void { t.click(t.find(card(name), i => t.isType(i, "QQuickMouseArea"))[0]); }
@@ -229,6 +244,192 @@ ShellRoot {
             root.themeData = { wallpaper: root.dir + "blue.png" };
             t.eq(page.optimisticPath, "");
             t.eq(page.activePath, root.dir + "blue.png");
+        },
+        "three tabs, the downloaded and favorites counted": function () {
+            const tabs = t.find(page, i => t.isType(i, "Tabs"))[0];
+            t.eq(tabs.model.map(m => [m.name, m.count]), [["Downloaded", page.wallpapersList.length], ["Search", -1], ["Favorites", 0]]);
+            t.eq(page.tab, "downloaded");
+            t.clickText(tabs, "Favorites");
+            t.eq(page.tab, "favorites");
+            t.textItem(page, "No favorites yet");
+            t.clickText(tabs, "Downloaded");
+            t.eq(page.tab, "downloaded");
+        },
+        "Search looks once it is first shown, for pictures as big as the biggest screen, a page at a time": function () {
+            root.answer(1, ["aaaa11", "bbbb22"], 2, 30);
+            root.answer(2, ["cccc33", "bbbb22"], 2, 30);   // a picture can come again on the next page
+            t.eq(root.searches(), [], "not before it is shown");
+            page.tab = "search";
+            t.wait(() => root.child("SearchView").results.length === 3);
+            const first = root.searches()[0];
+            t.ok(first.includes("--sorting top --page 1 --range year"), first);
+            t.ok(/--atleast \d+x\d+/.test(first), "the biggest screen: " + first);
+            t.ok(root.lastSearch().includes("--page 2"), "the first page didn't fill the view, so the next came");
+            t.eq(t.find(page, i => t.isType(i, "OnlineCard")).length, 3);
+            t.textItem(page, "30 pictures");
+            t.wait(300);
+            t.eq(root.searches().length, 2, "no page after the last");
+        },
+        "each filter is asked for, a menu at a time, and Reset undoes them all": function () {
+            const view = root.child("SearchView");
+            t.clickText(view, "Any category");
+            t.wait(50);   // its rows are laid out a moment after it opens
+            t.eq(view.openMenu, "category");
+            t.clickText(view, "Mountains");
+            t.wait(() => root.lastSearch().includes("--tags mountains"));
+            t.clickText(view, "Night");
+            t.wait(() => root.lastSearch().includes("--tags mountains,night"));
+            t.eq(view.openMenu, "category", "several at once: it stays open");
+            t.clickText(view, "Top · this year");
+            t.wait(50);   // its rows are laid out a moment after it opens
+            t.eq(view.openMenu, "sort", "another chip opens its own menu instead");
+            t.clickText(view, "Latest");
+            t.eq(view.openMenu, "", "one choice: it closes");
+            t.wait(() => root.lastSearch().includes("--sorting latest"));
+            t.ok(!root.lastSearch().includes("--range"), "a range only for the top");
+            t.clickText(view, "Any color");
+            t.wait(50);   // its rows are laid out a moment after it opens
+            const swatch = t.find(view, i => i.modelData === "0066cc")[0];
+            t.click(t.find(swatch, i => t.isType(i, "QQuickMouseArea"))[0]);
+            t.wait(() => root.lastSearch().includes("--color 0066cc"));
+            t.clickText(view, "Any shape");
+            t.wait(50);   // its rows are laid out a moment after it opens
+            t.clickText(view, "Fits my screens");
+            t.wait(() => root.lastSearch().includes("--ratios " + view.screenRatios));
+            t.clickText(view, "All kinds");
+            t.wait(50);   // its rows are laid out a moment after it opens
+            t.clickText(view, "People");
+            t.wait(() => root.lastSearch().includes("--kinds general,anime"));
+            view.openMenu = "";
+            t.clickText(view, "Reset");
+            t.wait(() => !root.lastSearch().includes("--tags"));
+            const now = root.lastSearch();
+            for (const gone of ["--tags", "--color", "--ratios", "--kinds", "--sorting latest"])
+                t.ok(!now.includes(gone), gone + " still in: " + now);
+        },
+        "typing searches once it pauses, not at every key": function () {
+            const view = root.child("SearchView");
+            const n = root.searches().length;
+            const field = t.find(view, i => t.isType(i, "Field"))[0];
+            field.text = "night";
+            t.wait(200);
+            field.text = "night -snow";
+            t.wait(() => root.lastSearch().includes("--query night -snow"));
+            t.eq(root.searches().filter(c => c.includes("--page 1")).length - root.searches().slice(0, n).filter(c => c.includes("--page 1")).length, 1);
+            field.text = "";
+            t.wait(() => !root.lastSearch().includes("--query"));
+        },
+        "a search that fails says why, and nothing found says so": function () {
+            const view = root.child("SearchView");
+            root.sh('echo x >"$HOME/wallhaven.error"');
+            t.wait(() => t.read("wallhaven.error") !== "");
+            view.search();
+            t.wait(() => view.errorMessage !== "");
+            t.textItem(page, "Couldn't search");
+            t.textItem(page, "Couldn't reach Wallhaven: check the connection");
+            t.run("rm", t.home + "/wallhaven.error", t.home + "/wallhaven-page1.json", t.home + "/wallhaven-page2.json");
+            t.wait(() => t.read("wallhaven-page1.json") === "");
+            view.search();
+            t.wait(() => !view.searching && view.errorMessage === "");
+            t.textItem(page, "Nothing found");
+        },
+        "a picture you have says so, and the one in use too": function () {
+            const old = page.wallpapersList;
+            listing(old.concat([{ name: "wallhaven aaaa11", filename: "wallhaven-aaaa11.jpg", path: root.dir + "wallhaven-aaaa11.jpg", thumb: "", display: root.dir + "wallhaven-aaaa11.jpg" }]));
+            page.scan();
+            idle();
+            root.answer(1, ["aaaa11", "bbbb22"], 1, 2);
+            root.child("SearchView").search();
+            t.wait(() => root.onlineCard("aaaa11") !== undefined && root.onlineCard("bbbb22") !== undefined);
+            t.ok(root.onlineCard("aaaa11").installed && !root.onlineCard("bbbb22").installed);
+            t.textItem(root.onlineCard("aaaa11"), "Installed");
+            root.themeData = { wallpaper: root.dir + "wallhaven-aaaa11.jpg" };
+            t.textItem(root.onlineCard("aaaa11"), "In use");
+            root.themeData = { wallpaper: root.dir + "red.png" };
+        },
+        "stars are only for pictures you have": function () {
+            const star = c => t.find(c, i => t.isType(i, "StarButton"))[0];
+            t.eq(star(root.onlineCard("bbbb22")).path, "", "not downloaded: no star");
+            t.ok(!star(root.onlineCard("bbbb22")).enabled);
+            t.eq(star(root.onlineCard("aaaa11")).path, root.dir + "wallhaven-aaaa11.jpg");
+        },
+        "Download & Install saves it, then switches to it": function () {
+            let done = "";
+            const installed = id => done = id;
+            page.installed.connect(installed);
+            page.install(root.result("bbbb22"));
+            t.eq(page.installingId, "bbbb22");
+            page.install(root.result("cccc33"));   // one at a time
+            t.wait(() => done === "bbbb22");
+            page.installed.disconnect(installed);
+            t.eq(page.installingId, "");
+            const path = root.dir + "wallhaven-bbbb22.jpg";
+            t.ok(t.calls("python3").some(c => c.endsWith("wallhaven.py download bbbb22")));
+            t.ok(!t.calls("python3").some(c => c.endsWith("wallhaven.py download cccc33")), "the second waited for none: it was refused");
+            t.wait(() => t.calls("qs ipc").includes("qs ipc call wallpaper change " + path));
+            t.wait(() => t.calls("python3").some(c => c.endsWith("wallpaper.py --set " + path + " --shown")));
+        },
+        "a download that fails says why, and nothing switches": function () {
+            let said = "";
+            const failed = (id, message) => said = message;
+            page.installFailed.connect(failed);
+            root.sh('echo x >"$HOME/wallhaven.fail"');
+            t.wait(() => t.read("wallhaven.fail") !== "");
+            const before = t.calls("qs ipc").length;
+            page.install(root.result("dddd44"));
+            t.wait(() => said !== "");
+            page.installFailed.disconnect(failed);
+            t.run("rm", t.home + "/wallhaven.fail");
+            t.wait(() => t.read("wallhaven.fail") === "");
+            t.eq(said, "Couldn't reach Wallhaven: check the connection");
+            t.eq(t.calls("qs ipc").length, before);
+        },
+        "More like this searches from that picture alone, until a category is picked": function () {
+            const view = root.child("SearchView");
+            page.tab = "downloaded";
+            page.moreLike(root.result("aaaa11"));
+            t.eq(page.tab, "search");
+            t.wait(() => root.lastSearch().includes("--like aaaa11"));
+            t.ok(!root.lastSearch().includes("--query") && !root.lastSearch().includes("--tags"));
+            t.textItem(view, "Like the picked one  ✕");
+            t.clickText(view, "Any category");
+            t.wait(50);   // its rows are laid out a moment after it opens
+            t.clickText(view, "Space");
+            t.wait(() => root.lastSearch().includes("--tags space"));
+            t.ok(!root.lastSearch().includes("--like"));
+            view.openMenu = "";
+            view.reset();
+        },
+        "a star keeps a wallpaper in Favorites, newest first, and is saved": function () {
+            page.tab = "downloaded";
+            page.toggleFavorite(root.dir + "blue.png");
+            page.toggleFavorite(root.dir + "red.png");
+            t.ok(page.isFavorite(root.dir + "blue.png"), "at once");
+            t.wait(() => JSON.stringify(root.favoritesSaved()) === JSON.stringify(["red.png", "blue.png"]));
+            t.eq(t.find(page, i => t.isType(i, "Tabs"))[0].model[2].count, 2);
+            page.tab = "favorites";
+            t.wait(() => t.find(root.child("FavoritesView"), i => t.isType(i, "WallpaperCard")).length === 2);
+            t.eq(t.find(root.child("FavoritesView"), i => t.isType(i, "WallpaperCard")).map(c => c.modelData.filename), ["red.png", "blue.png"]);
+            page.toggleFavorite(root.dir + "red.png");
+            t.wait(() => JSON.stringify(root.favoritesSaved()) === JSON.stringify(["blue.png"]));
+            page.tab = "downloaded";
+        },
+        "the trash takes a wallpaper and its star, but never the one in use": function () {
+            const n = t.calls("gio").length;
+            page.trash(page.activePath);
+            t.wait(100);
+            t.eq(t.calls("gio").length, n, "in use: kept");
+            page.trash(root.dir + "blue.png");
+            t.ok(!page.wallpapersList.some(w => w.filename === "blue.png"), "gone from the gallery at once");
+            t.ok(!page.isFavorite(root.dir + "blue.png"), "and from the favorites");
+            t.wait(() => t.calls("gio").includes("gio trash -- " + root.dir + "blue.png"));
+            t.wait(() => JSON.stringify(root.favoritesSaved()) === "[]");
+            root.sh('echo x >"$HOME/gio.fail"');
+            t.wait(() => t.read("gio.fail") !== "");
+            page.trash(root.dir + "wallhaven-aaaa11.jpg");
+            t.wait(() => page.errorMessage !== "");
+            t.eq(page.errorMessage, "Error: gio: Unable to trash: Permission denied");
+            t.run("rm", t.home + "/gio.fail");
         }
     })
 }

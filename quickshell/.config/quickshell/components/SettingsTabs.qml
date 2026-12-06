@@ -8,7 +8,7 @@ import Quickshell
 Singleton {
     readonly property var list: [
         { id: "appearance", words: "theme accent corners animation dark light", about: "Colors, corners and motion", name: "Appearance", icon: "󰏘" },
-        { id: "wallpaper", words: "background picture", about: "Pick the desktop background", name: "Wallpaper", icon: "󰸉" },
+        { id: "wallpaper", words: "background picture wallhaven download search online", about: "Pick the desktop background", name: "Wallpaper", icon: "󰸉" },
         { id: "webapps", words: "website pwa", about: "Websites that run as apps", name: "Web Apps", icon: "󰖟" },
         { id: "apps", words: "browser email terminal files", about: "Which app opens what", name: "Default Apps", icon: "󰀻" },
         { id: "display", words: "screen resolution", about: "Monitor resolution, scale and arrangement", name: "Display", icon: "󰍹" },

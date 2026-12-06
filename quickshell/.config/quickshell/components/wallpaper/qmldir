@@ -1,1 +1,10 @@
 WallpaperCard 1.0 WallpaperCard.qml
+OnlineCard 1.0 OnlineCard.qml
+SearchView 1.0 SearchView.qml
+PreviewDialog 1.0 PreviewDialog.qml
+Tabs 1.0 Tabs.qml
+FilterChip 1.0 FilterChip.qml
+ResultGrid 1.0 ResultGrid.qml
+FavoritesView 1.0 FavoritesView.qml
+StarButton 1.0 StarButton.qml
+TrashButton 1.0 TrashButton.qml

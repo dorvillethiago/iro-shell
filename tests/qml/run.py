@@ -42,6 +42,16 @@ case "$*" in
     if [ -e "$HOME/brightness.json" ]; then cat "$HOME/brightness.json"; else echo '[{"id":"ddc:4:100","output":"HDMI-A-1","value":40},{"id":"panel:x","output":"","value":80}]'; fi ;;
   *"brightness.py set"*) sleep 0.3; if [ -e "$HOME/brightness.fail" ]; then echo "Error: DDC failed" >&2; exit 1; fi ;;
   *"wallpaper.py --list"*) sleep 0.1; [ -e "$HOME/list.json" ] && cat "$HOME/list.json" ;;
+  # Wallhaven: canned answers, never the network. One page per file: wallhaven-pageN.json.
+  *"wallhaven.py search"*)
+    sleep 0.1
+    page=$(echo "$*" | sed -n 's/.*--page \([0-9]*\).*/\1/p')
+    if [ -e "$HOME/wallhaven.error" ]; then echo '{"error": "Couldn'"'"'t reach Wallhaven: check the connection"}'
+    else cat "$HOME/wallhaven-page$page.json" 2>/dev/null || echo '{"items": [], "page": 1, "last_page": 1, "total": 0}'; fi ;;
+  *"wallhaven.py download"*)
+    sleep 0.2
+    [ -e "$HOME/wallhaven.fail" ] && { echo "Couldn't reach Wallhaven: check the connection" >&2; exit 1; }
+    f="$HOME/Wallpapers/wallhaven-$3.jpg"; : >"$f"; echo "$f" ;;
   *"default-apps.py list"*)
     cat "$HOME/default-apps.json" >"$HOME/default-apps.out.$$"
     [ -e "$HOME/default-apps.slow" ] && sleep 0.8
@@ -107,6 +117,11 @@ while [ ! -e "$HOME/stop-loopback" ]; do sleep 0.05; done""",
 esac
 exec /usr/bin/qs "$@"
 """,
+    # The wallpaper gallery's trash: logged; gio.fail makes it fail.
+    "gio": r"""log
+[ -e "$HOME/gio.fail" ] && { echo "gio: Unable to trash: Permission denied" >&2; exit 1; }
+[ "$1" = trash ] && rm -f "$3"
+exit 0""",
     "busctl": r"""for v in br pc105 "" ""; do echo "{\"type\":\"s\",\"data\":\"$v\"}"; done""",
     **{name: "log" for name in ("wpctl", "systemctl", "nautilus", "swaybg", "playerctl")},
 }

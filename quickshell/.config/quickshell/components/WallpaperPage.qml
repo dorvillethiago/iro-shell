@@ -22,6 +22,147 @@ Item {
     readonly property int cardRadius: themeRadius === 0 ? 0 : Math.max(4, Math.round(themeRadius * 0.70))
 
     property var wallpapersList: []
+    property string tab: "downloaded"   // "search" and "favorites" are Wallhaven's
+    readonly property string wallhaven: Quickshell.env("HOME") + "/dotfiles/theme/wallhaven.py"
+
+    // Starred wallpapers, by their name in ~/Wallpapers. A star shows at once; the file follows.
+    property var favorites: []
+    readonly property var favoriteWallpapers: wallpapersList.filter(w => favorites.includes(w.filename))
+    readonly property string favoritesPath: Quickshell.env("HOME") + "/.config/dotfiles/wallpaper-favorites.json"
+    FileView {
+        id: favoritesFile
+        path: wpPage.favoritesPath
+        watchChanges: true
+        printErrors: false   // none until the first star
+        onFileChanged: reload()
+        onLoaded: {
+            if (wpPage.savingFavorites) return;   // ours, and older than what is shown
+            try {
+                const list = JSON.parse(text()).favorites;
+                wpPage.favorites = Array.isArray(list) ? list.filter(n => typeof n === "string") : [];
+            } catch (e) {}
+        }
+    }
+
+    function isFavorite(path): bool {
+        return favorites.includes(path.split("/").pop());
+    }
+
+    function toggleFavorite(path): void {
+        const name = (path ?? "").split("/").pop();
+        if (name === "") return;
+        favorites = favorites.includes(name) ? favorites.filter(n => n !== name) : [name].concat(favorites);
+        saveFavorites();
+    }
+
+    // One save at a time; stars clicked meanwhile are saved right after.
+    property bool savingFavorites: false
+    property bool favoritesDirty: false
+    function saveFavorites(): void {
+        if (savingFavorites) {
+            favoritesDirty = true;
+            return;
+        }
+        savingFavorites = true;
+        favoritesProc.command = ["sh", "-c", 'mkdir -p "$(dirname "$1")" && printf "%s\\n" "$2" >"$1.new" && mv "$1.new" "$1"',
+                                 "sh", favoritesPath, JSON.stringify({ favorites: favorites }, null, 2)];
+        favoritesProc.running = true;
+    }
+    Process {
+        id: favoritesProc
+        onExited: {
+            wpPage.savingFavorites = false;
+            if (wpPage.favoritesDirty) {
+                wpPage.favoritesDirty = false;
+                wpPage.saveFavorites();
+            }
+        }
+    }
+
+    // To the trash, not deleted: the file manager can bring it back. Gone from the
+    // gallery and the favorites at once; the folder's scan follows.
+    function trash(path): void {
+        if (!path || path === activePath) return;
+        const name = path.split("/").pop();
+        wallpapersList = wallpapersList.filter(w => w.path !== path);
+        if (favorites.includes(name)) toggleFavorite(path);
+        errorMessage = "";
+        trashQueue = trashQueue.concat([path]);
+        trashNext();
+    }
+    property var trashQueue: []
+    property bool trashing: false   // our own flag: Process.running turns true late
+    function trashNext(): void {
+        if (trashing || trashQueue.length === 0) return;
+        trashing = true;
+        trashProc.command = ["gio", "trash", "--", trashQueue[0]];
+        trashQueue = trashQueue.slice(1);
+        trashProc.running = true;
+    }
+    Process {
+        id: trashProc
+        stderr: StdioCollector { id: trashErr }
+        onExited: (code) => {
+            wpPage.trashing = false;
+            if (code !== 0) {
+                wpPage.errorMessage = "Error: " + (trashErr.text.trim().split("\n").pop() || "couldn't move it to the trash");
+            }
+            if (wpPage.trashQueue.length > 0) wpPage.trashNext();
+            else wpPage.scan();
+        }
+    }
+
+    // A Wallhaven picture downloaded before is in the gallery as wallhaven-ID.jpg or .png.
+    function installedPath(id): string {
+        const w = wallpapersList.find(w => (w.filename ?? "").startsWith("wallhaven-" + id + "."));
+        return w ? w.path : "";
+    }
+
+    function inUse(id): bool {
+        return activePath.split("/").pop().startsWith("wallhaven-" + id + ".");
+    }
+
+    function moreLike(item): void {
+        tab = "search";
+        searchView.moreLike(item);
+    }
+
+    // Escape closes an open filter menu first.
+    function dismiss(): bool {
+        return searchView.closeMenu();
+    }
+
+    // A search result to preview, over the whole dialog (SettingsDialog shows it).
+    signal previewRequested(var item)
+    signal installed(string id)
+    signal installFailed(string id, string message)
+    property string installingId: ""
+
+    // Downloads a Wallhaven picture into ~/Wallpapers and switches to it.
+    function install(item): void {
+        if (!item || installingId !== "") return;
+        installingId = item.id;
+        downloadProc.command = ["python3", wallhaven, "download", item.id];
+        downloadProc.running = true;
+    }
+
+    Process {
+        id: downloadProc
+        stdout: StdioCollector { id: downloadOut }
+        stderr: StdioCollector { id: downloadErr }
+        onExited: (code) => {
+            const id = wpPage.installingId;
+            wpPage.installingId = "";
+            const path = downloadOut.text.trim();
+            if (code === 0 && path !== "") {
+                wpPage.selectWallpaper(path);
+                wpPage.scan();
+                wpPage.installed(id);
+            } else {
+                wpPage.installFailed(id, downloadErr.text.trim().split("\n").pop() || "couldn't download it (exit " + code + ")");
+            }
+        }
+    }
 
     // -----------------------------------------------------------------------
     // Active path: reactive from themeData.wallpaper (ground truth from
@@ -203,74 +344,114 @@ Item {
         galleryFlickable.contentY = Math.max(0, Math.min(top - (galleryFlickable.height - row) / 2, all - galleryFlickable.height));
     }
 
-    SettingsSection {
-        id: header
+    Tabs {
+        id: tabs
+        width: parent.width
         theme: wpPage.themeData
-        title: "Gallery"
-        description: "Images and GIFs from ~/Wallpapers"
-        action: Row {
-            spacing: 8
-            SettingsButton { theme: wpPage.themeData; icon: "󰉋"; text: "Open folder"; onClicked: wpPage.openFolder() }
-            SettingsButton { theme: wpPage.themeData; icon: "󰑐"; text: wpPage.isRefreshing ? "Scanning" : "Rescan"; onClicked: wpPage.refresh() }
-        }
+        current: wpPage.tab
+        model: [{ id: "downloaded", name: "Downloaded", count: wpPage.wallpapersList.length },
+                { id: "search", name: "Search", count: -1 },
+                { id: "favorites", name: "Favorites", count: wpPage.favoriteWallpapers.length }]
+        onChosen: (id) => wpPage.tab = id
     }
 
-    Flickable {
-        id: galleryFlickable
-        anchors.top: header.bottom
-        anchors.topMargin: 10
+    Item {
+        id: downloadedView
+        anchors.top: tabs.bottom
+        anchors.topMargin: 16
         anchors.bottom: parent.bottom
         anchors.left: parent.left
         anchors.right: parent.right
-        flickableDirection: Flickable.VerticalFlick
-        contentWidth: width
-        contentHeight: galleryFlow.implicitHeight
-        clip: true
-        boundsBehavior: Flickable.StopAtBounds
+        opacity: wpPage.tab === "downloaded" ? 1 : 0
+        visible: opacity > 0.001
+        Behavior on opacity { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
 
-        Flow {
-            id: galleryFlow
-            readonly property int columns: 2
-            readonly property int cardWidth: Math.floor((width - spacing * (columns - 1)) / columns)
-            readonly property int cardHeight: Math.round(cardWidth * 9 / 16)
-            width: parent.width
-            spacing: 10
-            add: Transition {
-                NumberAnimation { properties: "opacity"; from: 0; to: 1; duration: Motion.durNormal }
-                NumberAnimation { properties: "scale"; from: 0.94; to: 1; duration: Motion.durNormal; easing.type: Motion.easeEmphasized }
+        SettingsSection {
+            id: header
+            theme: wpPage.themeData
+            title: "Gallery"
+            description: "Images and GIFs from ~/Wallpapers"
+            action: Row {
+                spacing: 8
+                SettingsButton { theme: wpPage.themeData; icon: "󰉋"; text: "Open folder"; onClicked: wpPage.openFolder() }
+                SettingsButton { theme: wpPage.themeData; icon: "󰑐"; text: wpPage.isRefreshing ? "Scanning" : "Rescan"; onClicked: wpPage.refresh() }
             }
-            move: Transition {
-                NumberAnimation { properties: "x,y"; duration: Motion.durNormal; easing.type: Motion.easeEmphasized }
-            }
+        }
 
-            Repeater {
-                model: ScriptModel {
-                    values: wpPage.wallpapersList
-                    objectProp: "path"   // keeps the cards that are still there
+        Flickable {
+            id: galleryFlickable
+            anchors.top: header.bottom
+            anchors.topMargin: 10
+            anchors.bottom: parent.bottom
+            anchors.left: parent.left
+            anchors.right: parent.right
+            flickableDirection: Flickable.VerticalFlick
+            contentWidth: width
+            contentHeight: galleryFlow.implicitHeight
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+
+            Flow {
+                id: galleryFlow
+                readonly property int columns: 2
+                readonly property int cardWidth: Math.floor((width - spacing * (columns - 1)) / columns)
+                readonly property int cardHeight: Math.round(cardWidth * 9 / 16)
+                width: parent.width
+                spacing: 10
+                add: Transition {
+                    NumberAnimation { properties: "opacity"; from: 0; to: 1; duration: Motion.durNormal }
+                    NumberAnimation { properties: "scale"; from: 0.94; to: 1; duration: Motion.durNormal; easing.type: Motion.easeEmphasized }
+                }
+                move: Transition {
+                    NumberAnimation { properties: "x,y"; duration: Motion.durNormal; easing.type: Motion.easeEmphasized }
                 }
 
-                WallpaperCard {
-                    page: wpPage // qmllint disable incompatible-type
-                    width: galleryFlow.cardWidth
-                    height: galleryFlow.cardHeight
+                Repeater {
+                    model: ScriptModel {
+                        values: wpPage.wallpapersList
+                        objectProp: "path"   // keeps the cards that are still there
+                    }
+
+                    WallpaperCard {
+                        page: wpPage // qmllint disable incompatible-type
+                        width: galleryFlow.cardWidth
+                        height: galleryFlow.cardHeight
+                    }
                 }
             }
         }
+
+        ScrollPill {
+            anchors.right: parent.right
+            anchors.rightMargin: -12   // in the dialog's gutter
+            view: galleryFlickable
+            theme: wpPage.themeData
+        }
+
+        Column {
+            anchors.centerIn: parent
+            spacing: 6
+            visible: wpPage.wallpapersList.length === 0 && !wpPage.isRefreshing
+
+            Label { theme: wpPage.themeData; role: "heading"; text: "No wallpapers yet"; anchors.horizontalCenter: parent.horizontalCenter }
+            Label { theme: wpPage.themeData; role: "caption"; text: "Put images or GIFs in ~/Wallpapers"; anchors.horizontalCenter: parent.horizontalCenter }
+        }
     }
 
-    ScrollPill {
-        anchors.right: parent.right
-        anchors.rightMargin: -12   // in the dialog's gutter
-        view: galleryFlickable
-        theme: wpPage.themeData
+    SearchView {
+        id: searchView
+        page: wpPage // qmllint disable incompatible-type
+        anchors.fill: downloadedView
+        opacity: wpPage.tab === "search" ? 1 : 0
+        visible: opacity > 0.001
+        Behavior on opacity { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
     }
 
-    Column {
-        anchors.centerIn: parent
-        spacing: 6
-        visible: wpPage.wallpapersList.length === 0 && !wpPage.isRefreshing
-
-        Label { theme: wpPage.themeData; role: "heading"; text: "No wallpapers yet"; anchors.horizontalCenter: parent.horizontalCenter }
-        Label { theme: wpPage.themeData; role: "caption"; text: "Put images or GIFs in ~/Wallpapers"; anchors.horizontalCenter: parent.horizontalCenter }
+    FavoritesView {
+        page: wpPage // qmllint disable incompatible-type
+        anchors.fill: downloadedView
+        opacity: wpPage.tab === "favorites" ? 1 : 0
+        visible: opacity > 0.001
+        Behavior on opacity { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
     }
 }
