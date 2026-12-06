@@ -553,6 +553,23 @@ def generate_blurred_backdrop(path: str) -> str:
     return BLUR_WALLPAPER
 
 
+def _pids(name: str) -> list:
+    """This user's processes called `name`, read from /proc (pgrep isn't always installed)."""
+    pids = []
+    for entry in os.listdir("/proc"):
+        if not entry.isdigit():
+            continue
+        try:
+            if os.stat(f"/proc/{entry}").st_uid != os.getuid():
+                continue
+            with open(f"/proc/{entry}/comm") as f:
+                if f.read().strip() == name:
+                    pids.append(int(entry))
+        except OSError:   # gone meanwhile
+            continue
+    return pids
+
+
 def _alive(pid: int) -> bool:
     """Whether `pid` is a running swaybg, not one that has exited."""
     try:
@@ -619,9 +636,8 @@ def _ours(pid: int) -> bool:
 
 def _stop_other_swaybgs(keep: int) -> None:
     """Stops every swaybg we started but `keep`: a stray one from a race can't outlive a change."""
-    res = subprocess.run(["pgrep", "-x", "-u", str(os.getuid()), WALL_BIN], capture_output=True, text=True)
-    for pid in res.stdout.split():
-        if int(pid) != keep and _ours(int(pid)):
+    for pid in _pids(WALL_BIN):
+        if pid != keep and _ours(pid):
             try:
                 os.kill(int(pid), signal.SIGTERM)
             except OSError:
@@ -667,11 +683,10 @@ def _fade_to(picture: str, how: str = "change") -> bool:
 
 def _stop_awww() -> None:
     """Stops the wallpaper daemon Iro used before swaybg, if it's still running from an old setup."""
-    res = subprocess.run(["pgrep", "-x", "awww-daemon"], capture_output=True, text=True)
-    for pid in res.stdout.split():
+    for pid in _pids("awww-daemon"):
         try:
-            os.kill(int(pid), signal.SIGTERM)
-        except (OSError, ValueError):
+            os.kill(pid, signal.SIGTERM)
+        except OSError:
             pass
 
 

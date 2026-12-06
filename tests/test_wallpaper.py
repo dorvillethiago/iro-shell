@@ -311,8 +311,7 @@ class SwaybgCase(FolderCase):
         return p
 
     def ours_running(self):
-        res = subprocess.run(["pgrep", "-x", "swaybg"], capture_output=True, text=True)
-        return [int(p) for p in res.stdout.split() if self.mod._alive(int(p)) and self.mod._ours(int(p))]
+        return [p for p in self.mod._pids("swaybg") if self.mod._alive(p) and self.mod._ours(p)]
 
 
 class SwaybgTests(SwaybgCase):
@@ -389,6 +388,18 @@ class SwaybgTests(SwaybgCase):
         self.stop(self.mod._swaybg_pid())
         log = pathlib.Path(self.home, "niri.log")
         self.assertNotIn("spawn", log.read_text() if log.exists() else "", "started by us, not through niri")
+
+
+class ProcessTests(unittest.TestCase):
+    def test_finds_this_users_processes_by_name_without_pgrep(self):
+        mod = load(tempfile.mkdtemp())
+        child = subprocess.Popen(["sleep", "5"])
+        self.addCleanup(child.wait)
+        self.addCleanup(child.kill)
+        with mock.patch.dict(os.environ, {"PATH": "/nonexistent"}):
+            self.assertIn(child.pid, mod._pids("sleep"))
+            self.assertNotIn(os.getpid(), mod._pids("sleep"))
+            self.assertEqual(mod._pids("no-such-program"), [])
 
 
 class LoginTests(SwaybgCase):
