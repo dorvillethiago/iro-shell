@@ -4,7 +4,8 @@
     "accent": "#e0e0e0",
     "auto_accent": false,
     "folder_icons": "muted",
-    "anim_speed": 1.0
+    "anim_speed": 1.0,
+    "anim_style": "grow"
   },
   "geometry": {
     "border_radius": 16,

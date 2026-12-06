@@ -22,6 +22,7 @@ Item {
     property int draftRadius: themeData.border_radius ?? 16
     property int draftPadding: themeData.internal_padding ?? 12
     property real draftSpeed: typeof themeData.anim_speed === "number" ? themeData.anim_speed : 1.0
+    property string draftStyle: themeData.anim_style ?? "grow"
     property bool draftAutoAccent: Boolean(themeData.auto_accent)
     property string draftFolderIcons: themeData.folder_icons ?? "muted"
     property bool isApplying: false
@@ -32,6 +33,7 @@ Item {
         if (draftRadius !== (themeData.border_radius ?? 16)) return true;
         if (draftPadding !== (themeData.internal_padding ?? 12)) return true;
         if (Math.abs(draftSpeed - (themeData.anim_speed ?? 1.0)) > 0.05) return true;
+        if (draftStyle !== (themeData.anim_style ?? "grow")) return true;
         if (draftAutoAccent !== Boolean(themeData.auto_accent)) return true;
         if (draftFolderIcons !== (themeData.folder_icons ?? "muted")) return true;
         return false;
@@ -43,6 +45,7 @@ Item {
         draftRadius = themeData.border_radius ?? 16;
         draftPadding = themeData.internal_padding ?? 12;
         draftSpeed = typeof themeData.anim_speed === "number" ? themeData.anim_speed : 1.0;
+        draftStyle = themeData.anim_style ?? "grow";
         draftAutoAccent = Boolean(themeData.auto_accent);
         draftFolderIcons = themeData.folder_icons ?? "muted";
     }
@@ -68,6 +71,7 @@ Item {
             "--radius", String(draftRadius),
             "--internal-padding", String(draftPadding),
             "--anim-speed", String(draftSpeed),
+            "--anim-style", draftStyle,
             "--auto-accent", draftAutoAccent ? "on" : "off",
             "--folder-icons", draftFolderIcons
         ];
@@ -142,6 +146,18 @@ Item {
                 choices: [6, 8, 10, 12, 14, 16].map(n => ({ label: String(n), value: n }))
                 current: appearanceRoot.draftPadding
                 onChosen: v => appearanceRoot.draftPadding = v
+            }
+
+            // niri doesn't animate at all when the speed is Off, so the style folds away.
+            Unfold {
+                open: appearanceRoot.draftSpeed > 0
+                gap: 0
+                StyleSection {
+                    theme: appearanceRoot.themeData
+                    speed: appearanceRoot.draftSpeed
+                    current: appearanceRoot.draftStyle
+                    onChosen: v => appearanceRoot.draftStyle = v
+                }
             }
 
             SpeedSection {

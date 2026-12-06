@@ -82,6 +82,10 @@ python3 ~/dotfiles/theme/apply.py --radius-mode concentric # Outer radius = inne
 # Folder icons in Files and other GTK apps (neutral | muted | accent | original, which turns it off)
 python3 ~/dotfiles/theme/apply.py --folder-icons neutral
 
+# How niri opens, closes and moves windows (grow | slide | ink | bounce; see theme/niri_animations.py)
+# and how fast (0 turns animations off, whatever the style)
+python3 ~/dotfiles/theme/apply.py --anim-style slide --anim-speed 0.6
+
 # Reset all runtime overrides back to colors.json template defaults
 python3 ~/dotfiles/theme/apply.py --reset
 ```

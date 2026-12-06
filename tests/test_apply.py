@@ -316,6 +316,41 @@ i=0; while [ $i -lt 2304 ]; do printf "$px"; i=$((i+1)); done"""
         self.apply("--accent", "#ffffff")
         self.assertFalse(log.exists(), "the setting is unknown")
 
+    def niri_animations(self):
+        text = (self.cache / "niri.kdl").read_text()
+        return text[text.index("animations {"):]
+
+    def test_window_animation_style_is_kept_and_reaches_niri(self):
+        blocks = {}
+        for style in ("grow", "slide", "ink", "bounce"):
+            self.apply("--anim-style", style, "--anim-speed", "0.6", "--accent", "#ff0000")
+            self.assertEqual(self.saved()["anim_style"], style)
+            self.assertEqual(json.loads((self.cache / "theme.json").read_text())["anim_style"], style)
+            blocks[style] = self.niri_animations()
+            self.assertIn("slowdown 0.6", blocks[style], style)
+            self.assertIn("window-open", blocks[style], style)
+            self.assertIn("window-close", blocks[style], style)
+        self.assertEqual(len(set(blocks.values())), 4, "each style is its own")
+        self.assertIn("resize_color", blocks["slide"], "slide resizes without stretching")
+        self.assertIn("vec3(1.000, 0.000, 0.000)", blocks["ink"], "ink uses the accent")
+        self.apply("--anim-style", "ink", "--accent", "#0000ff")
+        self.assertIn("vec3(0.000, 0.000, 1.000)", self.niri_animations(), "and follows it")
+        self.assertIn("damping-ratio=0.8", blocks["bounce"], "bounce springs overshoot")
+        self.assertNotIn("damping-ratio=0.8", blocks["grow"], "grow's don't")
+
+    def test_speed_off_turns_off_every_style(self):
+        self.apply("--anim-style", "ink", "--anim-speed", "0")
+        self.assertEqual(self.niri_animations().split("}")[0].split(), ["animations", "{", "off"])
+        self.assertEqual(self.saved()["anim_style"], "ink", "the style is kept for when animations come back")
+
+    def test_unknown_style_is_refused_and_a_saved_one_falls_back(self):
+        res = self.apply("--anim-style", "wobble", ok=False)
+        self.assertNotEqual(res.returncode, 0)
+        self.write_state(json.dumps({"anim_style": "wobble", "base": "oled"}))
+        res = self.apply()
+        self.assertEqual((self.saved()["anim_style"], self.saved()["base"]), ("grow", "oled"))
+        self.assertIn("anim_style", res.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

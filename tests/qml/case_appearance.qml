@@ -9,18 +9,18 @@ ShellRoot {
     property var applied: []
     FloatingWindow {
         implicitWidth: 720
-        implicitHeight: 800
+        implicitHeight: 1000
         Item {
             anchors.fill: parent
-            AppearancePage { id: page; width: 700; height: 760; themeData: root.themeData; onApplyRequested: args => root.applied.push(args.join(" ")) }
+            AppearancePage { id: page; width: 700; height: 960; themeData: root.themeData; onApplyRequested: args => root.applied.push(args.join(" ")) }
             Harness { id: t; cases: root.cases }
         }
     }
     function selected() { return t.find(page, i => t.isType(i, "OptionButton") && i.selected).map(i => i.text); }
     property var cases: ({
         "shows the current theme": function () {
-            t.wait(() => root.selected().length === 5);
-            t.eq(root.selected(), ["Minimal", "Muted", "16", "12", "Normal"]);
+            t.wait(() => root.selected().length === 6);
+            t.eq(root.selected(), ["Minimal", "Muted", "16", "12", "Grow", "Normal"]);
             t.eq(page.hasChanges, false);
         },
         "Save does nothing without changes": function () {
@@ -32,7 +32,7 @@ ShellRoot {
                 t.clickText(page, label);
                 t.eq(page[prop], want);
             }
-            t.eq(root.selected(), ["OLED", "Gray", "20", "14", "Fast"]);
+            t.eq(root.selected(), ["OLED", "Gray", "20", "14", "Grow", "Fast"]);
             t.eq(page.hasChanges, true);
             t.eq(root.applied, []);
         },
@@ -57,7 +57,7 @@ ShellRoot {
         "Reset goes back to the saved theme": function () {
             t.wait(60);
             t.clickText(page, "Reset");
-            t.eq(root.selected(), ["Minimal", "Muted", "16", "12", "Normal"]);
+            t.eq(root.selected(), ["Minimal", "Muted", "16", "12", "Grow", "Normal"]);
             t.eq(page.hasChanges, false);
         },
         "a swatch sets the accent": function () {
@@ -71,7 +71,7 @@ ShellRoot {
             t.clickText(page, "0");
             t.wait(60);
             t.clickText(page, "Save Changes");
-            t.eq(root.applied, ["--base minimal --radius 0 --internal-padding 12 --anim-speed 0 --auto-accent off --folder-icons accent --accent #4ade80"]);
+            t.eq(root.applied, ["--base minimal --radius 0 --internal-padding 12 --anim-speed 0 --anim-style grow --auto-accent off --folder-icons accent --accent #4ade80"]);
         },
         "matching the wallpaper locks the swatches and drops the accent": function () {
             page.resetDraft();
@@ -82,12 +82,12 @@ ShellRoot {
             t.eq(page.draftAccent, "#90d5ff");
             t.wait(60);
             t.clickText(page, "Save Changes");
-            t.eq(root.applied[1], "--base minimal --radius 16 --internal-padding 12 --anim-speed 1 --auto-accent on --folder-icons muted");
+            t.eq(root.applied[1], "--base minimal --radius 16 --internal-padding 12 --anim-speed 1 --anim-style grow --auto-accent on --folder-icons muted");
         },
         "saved values the page doesn't list still show": function () {
             root.themeData = Object.assign({}, root.saved, { border_radius: 13, anim_speed: 0.9 });
             t.wait(60);
-            t.eq(root.selected(), ["Minimal", "Muted", "12"]);
+            t.eq(root.selected(), ["Minimal", "Muted", "12", "Grow"]);
             t.textItem(page, "13 px");
             t.textItem(page, "216 ms");
         },
@@ -102,6 +102,36 @@ ShellRoot {
             page.draftAccent = "#90d5ff";
             t.eq(colors().map(c => c.split(" ")[1]), ["#65676b", "#6d7d88", "#afe1ff", "#a4caee"]);
             page.resetDraft();
+        },
+        "a style is drafted, described and played in the preview": function () {
+            t.wait(60);
+            const opening = t.find(page, i => i.shift !== undefined && i.restX !== undefined)[0];
+            const saves = root.applied.length;
+            t.clickText(page, "Slide");
+            t.eq(page.draftStyle, "slide");
+            t.eq(page.hasChanges, true);
+            t.textItem(page, "Windows slide in from the side they open on");
+            t.ok(opening.shift > 0, "the window starts to the side, at " + opening.shift);
+            t.wait(() => opening.shift === 0 && opening.opacity === 1);
+            t.clickText(page, "Bounce");
+            t.ok(opening.scale < 1, "the window starts small, at " + opening.scale);
+            t.wait(() => opening.scale === 1);
+            t.eq(root.applied.length, saves, "choosing a style doesn't save it");
+        },
+        "the style folds away while the speed is Off": function () {
+            const fold = t.find(page, i => t.isType(i, "StyleSection"))[0].parent.parent;
+            t.find(page, i => t.isType(i, "OptionButton") && i.text === "Off")[1].clicked();
+            t.eq(fold.open, false);
+            t.wait(() => !fold.visible);
+            t.clickText(page, "Normal");
+            t.wait(() => fold.visible && fold.height === fold.fullHeight);
+        },
+        "Save sends the style": function () {
+            page.resetDraft();
+            t.clickText(page, "Ink");
+            t.wait(60);
+            t.clickText(page, "Save Changes");
+            t.eq(root.applied.pop(), "--base minimal --radius 16 --internal-padding 12 --anim-speed 1 --anim-style ink --auto-accent off --folder-icons muted --accent #90d5ff");
         }
     })
 }

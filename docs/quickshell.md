@@ -430,6 +430,8 @@ To prevent duplicated animation magic numbers and ensure consistent physics acro
 - `KanjiLauncher.qml`: Spring hover scale and click bounce.
 - `Workspaces.qml`: Standardized pill height and color transitions.
 
+**Windows:** niri's own animations are chosen under Appearance → Window animation (`appearance/StyleSection.qml`) and written by `theme/niri_animations.py`. Its small desktop imitates each style in QML, so keep its numbers in step with that file; Ink's shader can only be hinted at. The speed applies to both the shell and niri, and when it is Off the style folds away.
+
 ### 6.3 Two-Pane Sidebar Dialog Framework (`SettingsDialog.qml`)
 **Settings is its own process.** `settings.qml`, next to `shell.qml`, runs the dialog and exits once it has closed, so the shell keeps none of it: with it inside, the dialog and its pages cost the shell about 45 MB all the time. The shell's `SettingsApp.qml` starts it (`qs -p settings.qml`, with `IRO_SETTINGS_SCREEN`, `IRO_SETTINGS_TAB` and `IRO_SETTINGS_WEBAPP`), or passes on what it's asked while it runs (`qs ipc -p settings.qml call settings …`, asked again until it answers in its first moments); `qs ipc call settings …` and the launcher work as before. Opening starts a process, about 0.3 s before the dialog's own animation. What only the shell may run, Settings asks of it: `qs ipc call wallpaper change` (the fade), `qs ipc call services error` (swayidle and wlsunset run in the shell, never twice) and `qs ipc call dimming raise` (it opened apart from the shell, so the brightness dimming is put above it). Each process reads `settings.json` again when the other saves it. Tests: `case_settings` runs inside a copy of `settings.qml`; in `tests/qml/run.py` a stand-in `qs` plays the app for the shell's tests.
 

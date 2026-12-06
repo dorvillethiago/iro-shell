@@ -35,6 +35,15 @@ if command -v niri >/dev/null 2>&1; then
     if [ -f "$HOME/.cache/theme/niri.kdl" ]; then cp "$HOME/.cache/theme/niri.kdl" "$home/.cache/theme/"; else echo 'layout {}' > "$home/.cache/theme/niri.kdl"; fi
     cp "$cfg" "$home/niri/config.kdl"; : > "$home/niri/local.kdl"
     check "niri validate (temp HOME)" 'HOME="$home" niri validate -c "$home/niri/config.kdl" >/dev/null 2>&1'
+    # Every window animation style, at a speed that is and isn't 1, with the theme's block swapped for it.
+    styles_ok() {
+        local style speed
+        for style in grow slide ink bounce; do for speed in 1.0 0.6; do
+            python3 -B -c 'import sys; sys.path.insert(0, "theme"); import niri_animations as n; print(n.block(sys.argv[1], float(sys.argv[2]), "#90d5ff"))' "$style" "$speed" > "$home/.cache/theme/niri.kdl" || return 1
+            HOME="$home" niri validate -c "$home/niri/config.kdl" >/dev/null 2>&1 || { echo "  $style at $speed"; return 1; }
+        done; done
+    }
+    check "niri validates every window animation style" 'styles_ok'
     rm -rf "$tmp"
 else
     echo "SKIP niri validate (niri not installed)"
