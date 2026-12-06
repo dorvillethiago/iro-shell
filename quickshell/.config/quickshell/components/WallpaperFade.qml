@@ -12,7 +12,8 @@ import Quickshell.Wayland
 // 1. fades the cover in over the old swaybg  2. starts a swaybg with the same picture, which
 // stops the old one  3. closes the cover. Each handover is between identical pictures.
 // The Wallpaper page starts it on a click; wallpaper.py asks over IPC (`wallpaper change`).
-// At login (`wallpaper start`) there's no swaybg yet: the cover starts black.
+// At login (`wallpaper start`) there's no swaybg yet: the picture fades in over niri's own
+// background, quicker, once the shell's chassis has arrived (chassisArriving).
 // While the shell runs it alone starts swaybg, so changes can't race: one asked for during
 // a fade follows it.
 Singleton {
@@ -24,21 +25,26 @@ Singleton {
     property bool covering: false
     property bool started: false
     property bool faded: false
-    property bool fromBlack: false
+    property bool loginFade: false
+    // The shell's chassis is still coming in; a login fade follows it.
+    property bool chassisArriving: false
+    onChassisArrivingChanged: checkLoaded()
+    readonly property int duration: loginFade ? Motion.durShellFade : Motion.durWallpaper
     property bool showing: false   // our own flag: Process.running turns true late
     readonly property bool busy: covering || showing
     readonly property var covers: perScreen.instances.map(l => l.item).filter(w => w)
     readonly property string script: Quickshell.env("HOME") + "/dotfiles/theme/wallpaper.py"
     onCoversChanged: checkLoaded()
 
-    // At login, before any swaybg: the picture fades in from black.
+    // At login, before any swaybg.
     function start(picture: string): void {
         if (busy || picture === "")
             return;
-        fromBlack = true;
         shown = "";
+        loginFade = true;
         change(picture);
     }
+
 
     function change(picture: string): void {
         if (picture === "" || (busy ? picture === to : picture === shown))
@@ -66,7 +72,7 @@ Singleton {
 
     // Status, not events: an image reloads once its window has its size, and says Ready again.
     function checkLoaded(): void {
-        if (!covering || started || covers.length !== Quickshell.screens.length || !covers.every(w => w.loaded && w.drawn))
+        if (!covering || started || (loginFade && chassisArriving) || covers.length !== Quickshell.screens.length || !covers.every(w => w.loaded && w.drawn))
             return;
         started = true;
         giveUp.stop();
@@ -81,13 +87,13 @@ Singleton {
         started = true;
         giveUp.stop();
         covering = false;
-        fromBlack = false;
+        loginFade = false;
         show();
     }
 
     function finish(): void {
         covering = false;
-        fromBlack = false;
+        loginFade = false;
         if (pending !== "") {
             const next = pending;
             pending = "";
@@ -103,7 +109,7 @@ Singleton {
     // 2. A swaybg with the picture the cover now shows; it stops the old one.
     Timer {
         id: afterFade
-        interval: Motion.durWallpaper + 50
+        interval: fade.duration + 50
         onTriggered: fade.show()
     }
     Process {
@@ -143,7 +149,7 @@ Singleton {
                 readonly property bool broken: picture.status === Image.Error
                 onBrokenChanged: if (broken) fade.abandon()
                 screen: loader.modelData
-                color: fade.fromBlack ? "black" : "transparent"
+                color: "transparent"
                 exclusionMode: ExclusionMode.Ignore
                 WlrLayershell.layer: WlrLayer.Background
                 WlrLayershell.namespace: "iro-wallpaper-fade"
@@ -175,7 +181,7 @@ Singleton {
                     opacity: fade.faded ? 1 : 0
                     Behavior on opacity {
                         NumberAnimation {
-                            duration: Motion.durWallpaper
+                            duration: fade.duration
                             easing.type: Motion.easeStandard
                         }
                     }

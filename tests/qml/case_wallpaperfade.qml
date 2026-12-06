@@ -98,24 +98,28 @@ ShellRoot {
             t.wait(() => root.steps().length === before + 2);
             t.eq(root.steps().slice(before), ["--show " + root.dir + "slow.png", "--show " + root.dir + "a.png"]);
         },
-        "at login the picture fades in from black, once the cover is on screen": function () {
+        "at login the picture fades in after the chassis, over what's there, quicker": function () {
             Motion.setSpeed(1.4);
             t.wait(() => !fade.busy);
             const before = root.steps().length;
+            fade.chassisArriving = true;
             fade.start(root.dir + "b.png");
-            t.eq(fade.fromBlack, true);
-            t.wait(() => fade.covers.length > 0);
-            t.eq(String(fade.covers[0].color), "#000000", "black where no swaybg is yet");
+            t.wait(() => fade.covers.length > 0 && fade.covers.every(w => w.loaded && w.drawn));
+            t.eq(String(fade.covers[0].color), "#00000000", "no black: niri's background shows until the picture fades in");
+            t.wait(300);
+            t.eq(fade.faded, false, "waits for the chassis");
+            t.eq(fade.duration, Motion.durShellFade, "quicker than a change");
+            fade.chassisArriving = false;
             t.wait(() => fade.faded);
-            t.eq(fade.covers.every(w => w.drawn), true, "the fade starts only once it can be seen");
             t.wait(() => root.steps().length === before + 1);
             t.eq(root.steps()[before], "--show " + root.dir + "b.png");
             t.wait(() => !fade.busy);
-            t.eq(fade.fromBlack, false);
+            t.eq(fade.duration, Motion.durWallpaper, "a later change takes its usual time");
+            fade.chassisArriving = true;
             fade.change(root.dir + "c.png");
-            t.wait(() => fade.covers.length > 0);
-            t.eq(String(fade.covers[0].color), "#00000000", "a change fades over swaybg");
+            t.wait(() => fade.faded);   // only a login fade waits for the chassis
             t.wait(() => !fade.busy);
+            fade.chassisArriving = false;
             Motion.setSpeed(0);
         }
     })

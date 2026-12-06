@@ -653,7 +653,7 @@ def show_wallpaper(path: str) -> bool:
 
 
 def _fade_to(picture: str, how: str = "change") -> bool:
-    """Asks the shell to fade to `picture` ("start": in from black); it then starts swaybg.
+    """Asks the shell to fade to `picture` ("start": at login, with no swaybg yet); it then starts swaybg.
 
     False if there's no shell to ask.
     """
@@ -760,7 +760,7 @@ def _show_wallpaper(path: str, shown: bool = False):
 
 
 def start_daemon(wait: float = 3.0):
-    """At login: the shell fades the saved wallpaper in from black.
+    """At login: the shell fades the saved wallpaper in, with its chassis.
 
     The shell starts alongside this, so it's asked again until it answers, for up to `wait`
     seconds; with no shell, or with a swaybg already showing one, swaybg shows it directly.

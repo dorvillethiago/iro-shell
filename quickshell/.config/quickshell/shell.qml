@@ -508,19 +508,34 @@ ShellRoot {
                 }
             }
 
-            // 2. Animated Shell Canvas: fades in on startup and reload, once the window has
-            // been drawn. Started on load, the fade could end before the screen showed it.
+            // 2. Animated Shell Canvas: on startup and reload, once the window has been drawn,
+            // it fades in while settling from a little larger to its size. At login the
+            // wallpaper fades in after it (WallpaperFade.chassisArriving).
             Item {
                 id: shellCanvas
                 property bool drawn: false
                 anchors.fill: parent
                 opacity: drawn ? 1.0 : 0.0
+                scale: drawn ? 1.0 : Motion.scaleIntro
+                Component.onCompleted: WallpaperFade.chassisArriving = true
+                onDrawnChanged: arrived.start()
 
                 Behavior on opacity {
                     NumberAnimation {
                         duration: Motion.durShellFade
                         easing.type: Motion.easeStandard
                     }
+                }
+                Behavior on scale {
+                    NumberAnimation {
+                        duration: Motion.durShellFade
+                        easing.type: Motion.easeEmphasized
+                    }
+                }
+                Timer {
+                    id: arrived
+                    interval: Motion.durShellFade
+                    onTriggered: WallpaperFade.chassisArriving = false
                 }
 
                 Connections {
