@@ -1,4 +1,5 @@
 # Iro Shell
+<img width="1456" height="819" alt="image" src="https://github.com/user-attachments/assets/3687fa54-4353-4cb7-bbe5-b310ed299b8a" />
 
 **Iro** (色, "color") is a polished desktop for **Fedora Linux** that takes its colors from your wallpaper. Every part of the UI can be customized, and the defaults look right before you touch a setting. Built on **Niri** (scrollable tiling Wayland compositor), **QuickShell** and **Alacritty**.
 
