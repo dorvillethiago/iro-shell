@@ -27,12 +27,24 @@ Rectangle {
     Behavior on opacity { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
 
     Label {
+        id: glyph
         theme: star.page.themeData
         face: "glyphs"
         anchors.centerIn: parent
         text: star.starred ? "󰓎" : "󰓒"
         color: star.starred ? (star.page.themeData.accent ?? Defaults.accent) : Defaults.white
+        Behavior on color { ColorAnimation { duration: Motion.durNormal } }
         font.pixelSize: Type.icon
+    }
+
+    // Given a star, it springs: up quickly, then settles with a bounce.
+    property bool ready: false
+    Component.onCompleted: ready = true
+    onStarredChanged: if (ready && starred && Motion.durFast > 0) pop.restart()
+    SequentialAnimation {
+        id: pop
+        NumberAnimation { target: glyph; property: "scale"; to: 1.4; duration: Motion.durFast; easing.type: Motion.easeSnappy }
+        NumberAnimation { target: glyph; property: "scale"; to: 1; duration: Motion.durSlow; easing.type: Motion.easeSpring; easing.overshoot: Motion.overshootBounce }
     }
 
     MouseArea {

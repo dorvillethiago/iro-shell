@@ -15,13 +15,16 @@ Item {
     property bool isOpen: false
     property string errorMessage: ""
     readonly property bool installing: item !== null && page.installingId === item.id
-    readonly property string installedPath: item ? page.installedPath(item.id) : ""
+    // Downloaded: in the gallery, or just now (before the gallery's rescan has it).
+    property string fetchedPath: ""
+    readonly property string installedPath: !item ? "" : page.installedPath(item.id) || fetchedPath
     readonly property bool inUse: item !== null && page.inUse(item.id)
     readonly property bool starred: installedPath !== "" && page.isFavorite(installedPath)
     readonly property int containerRadius: theme.container_radius ?? ((theme.border_radius ?? 16) === 0 ? 0 : 16)
 
     function open(it): void {
         item = it;
+        fetchedPath = "";
         errorMessage = "";
         isOpen = true;
     }
@@ -32,6 +35,9 @@ Item {
 
     Connections {
         target: preview.page
+        function onInstalled(id: string, path: string): void {
+            if (preview.item && id === preview.item.id && !preview.page.installTrying) preview.fetchedPath = path;
+        }
         function onInstallFailed(id: string, message: string): void {
             if (preview.item && id === preview.item.id) preview.errorMessage = message;
         }
@@ -163,14 +169,30 @@ Item {
                 height: buttons.height
 
                 Row {
-                    spacing: 8
-                    SettingsButton {
-                        theme: preview.theme
+                    // Star, only for wallpapers you have: it folds in once this one is, gap and all.
+                    Item {
+                        id: starBox
+                        readonly property bool shown: preview.installedPath !== ""
+                        width: shown ? starButton.width + 8 : 0
                         height: 32
-                        visible: preview.installedPath !== ""   // only wallpapers you have
-                        icon: preview.starred ? "󰓎" : "󰓒"
-                        text: preview.starred ? "Starred" : "Star"
-                        onClicked: preview.page.toggleFavorite(preview.installedPath)
+                        clip: true
+                        Behavior on width { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
+                        SettingsButton {
+                            id: starButton
+                            theme: preview.theme
+                            height: 32
+                            opacity: starBox.shown ? 1 : 0
+                            enabled: starBox.shown
+                            icon: preview.starred ? "󰓎" : "󰓒"
+                            text: preview.starred ? "Starred" : "Star"
+                            onClicked: preview.page.toggleFavorite(preview.installedPath)
+                            Connections {
+                                target: preview
+                                function onStarredChanged(): void {
+                                    if (preview.starred && preview.isOpen) starButton.pop();
+                                }
+                            }
+                        }
                     }
                     SettingsButton {
                         theme: preview.theme
@@ -194,7 +216,8 @@ Item {
                     Item {
                         id: tryBox
                         readonly property bool shown: preview.installedPath === "" && !preview.inUse
-                        width: shown ? tryButton.width + 8 : 0   // SettingsButton sets width, not implicitWidth
+                        onShownChanged: if (shown) tryButton.text = tryButton.label
+                        width: shown ? tryButton.width + 8 : 0
                         height: 32
                         clip: true
                         Behavior on width { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
@@ -203,10 +226,12 @@ Item {
                             x: 8
                             theme: preview.theme
                             height: 32
-                            opacity: tryBox.shown ? 1 : 0
-                            Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
+                            opacity: tryBox.shown ? (enabled ? 1 : 0.45) : 0
                             enabled: tryBox.shown && buttons.free
-                            text: preview.installing && preview.page.installTrying ? "Downloading" : "Try"
+                            // Folding away it keeps the label it has, so it doesn't flash "Try" again.
+                            readonly property string label: preview.installing && preview.page.installTrying ? "Downloading" : "Try"
+                            onLabelChanged: if (tryBox.shown) text = label
+                            text: "Try"
                             onClicked: {
                                 preview.errorMessage = "";
                                 preview.page.install(preview.item, true);

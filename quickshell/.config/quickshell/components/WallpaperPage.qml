@@ -134,7 +134,7 @@ Item {
 
     // A search result to preview, over the whole dialog (SettingsDialog shows it).
     signal previewRequested(var item)
-    signal installed(string id)
+    signal installed(string id, string path)
     signal installFailed(string id, string message)
     property string installingId: ""
     property bool installTrying: false   // what the running download is for
@@ -160,7 +160,6 @@ Item {
         stderr: StdioCollector { id: downloadErr }
         onExited: (code) => {
             const id = wpPage.installingId;
-            wpPage.installingId = "";
             const path = downloadOut.text.trim();
             if (code === 0 && path !== "") {
                 // Tried: shown. Downloaded while tried: on screen already, only its new place is
@@ -172,10 +171,12 @@ Item {
                 else if (wpPage.installTrying || kept)
                     wpPage.selectWallpaper(path, !kept);
                 wpPage.scan();
-                wpPage.installed(id);
+                wpPage.installed(id, path);
             } else {
                 wpPage.installFailed(id, downloadErr.text.trim().split("\n").pop() || "couldn't download it (exit " + code + ")");
             }
+            // Last, so a tried picture is in use before its button stops saying Downloading.
+            wpPage.installingId = "";
         }
     }
 

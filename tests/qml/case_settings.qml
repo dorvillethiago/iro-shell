@@ -190,7 +190,8 @@
                 t.ok(text.width > 0 && box.parent.width >= box.x + box.width, label + " fits in its place");
             }
             t.textItem(preview, "3840 × 2160  ·  3.0 MB  ·  wallhaven.cc");
-            t.eq(t.find(preview, i => i.text === "Star").length, 0, "no star for a picture you don't have");
+            const folded = i => { for (let p = i.parent; p && p !== preview; p = p.parent) if (p.clip) return p.width === 0; return false; };
+            t.ok(t.find(preview, i => i.text === "Star").every(folded), "no star for a picture you don't have");
             root.pressEscape();
             t.wait(() => !preview.isOpen);
             t.ok(settingsDialog.visible, "Settings stays");
@@ -264,5 +265,36 @@
             t.eq(Math.round(view.contentY), Math.round(view.originY + view.contentHeight + view.bottomMargin - view.height));
             t.input.mouseRelease(all, start.x, start.y + 4000);
             view.contentY = 0;
+        },
+        "the preview's buttons change without jumps: Try never shows Try again once downloading, Download goes straight to Use it": function () {
+            settingsDialog.open(Quickshell.screens[0], "wallpaper");
+            t.wait(() => settingsDialog.visible && root.dialog("WallpaperPage") !== undefined);
+            const page = root.dialog("WallpaperPage");
+            const speed = Motion.speedFactor;
+            Motion.setSpeed(1.4);
+            page.previewRequested({ id: "ffff66", thumb: "", picture: "", resolution: "3840x2160", size: 1048576, type: "image/jpeg" });
+            let preview;
+            t.wait(() => (preview = t.find(settingsDialog.contentItem, i => t.isType(i, "PreviewDialog"))[0])?.isOpen);
+            const buttons = () => t.find(preview, i => t.isType(i, "SettingsButton"));
+            const tryButton = buttons().find(b => b.shownText === "Try");
+            const download = buttons().find(b => b.shownText === "Download");
+            // Every label Try shows, from the click until it has folded away.
+            const seen = ["Try"];
+            const note = () => { if (seen[seen.length - 1] !== tryButton.shownText) seen.push(tryButton.shownText); };
+            page.install(preview.item, true);
+            t.ok(tryButton.shownText === "Try", "the new label cross-fades in, not at once");
+            t.wait(() => { note(); return page.installingId === "" && tryButton.parent.width === 0; });
+            t.wait(() => { note(); return !page.changing; });
+            t.eq(seen, ["Try", "Downloading"]);
+            t.wait(() => download.enabled);
+            page.install(preview.item, false);
+            t.wait(() => page.installingId === "");
+            t.eq(page.installedPath("ffff66"), "", "the gallery hasn't scanned it yet");
+            t.wait(() => download.shownText === "In use" || download.shownText === "Use it");
+            Motion.setSpeed(speed);
+            preview.close();
+            t.wait(() => !preview.isOpen);
+            settingsDialog.close();
+            t.wait(() => !settingsDialog.visible);
         }
     })

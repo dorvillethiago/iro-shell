@@ -487,6 +487,23 @@ ShellRoot {
             t.wait(() => saved(kept));
             t.ok(!t.calls("qs ipc").includes("qs ipc call wallpaper change " + kept), "on screen already: no second fade");
             t.eq(page.activePath, kept);
+        },
+        "a star given springs, one taken away doesn't": function () {
+            const speed = Motion.speedFactor;
+            Motion.setSpeed(1.4);
+            const star = t.find(root.card("blue"), i => t.isType(i, "StarButton"))[0];
+            const glyph = t.find(star, i => t.isType(i, "Label"))[0];
+            if (star.starred) page.toggleFavorite(root.dir + "blue.png");
+            t.wait(() => !star.starred);
+            t.wait(400);
+            let biggest = 1;
+            page.toggleFavorite(root.dir + "blue.png");
+            t.wait(() => { biggest = Math.max(biggest, glyph.scale); return star.starred && biggest > 1.2 && glyph.scale === 1; });
+            page.toggleFavorite(root.dir + "blue.png");
+            biggest = 1;
+            for (let i = 0; i < 20; i++) { biggest = Math.max(biggest, glyph.scale); t.wait(20); }
+            t.eq(biggest, 1);
+            Motion.setSpeed(speed);
         }
     })
 }
