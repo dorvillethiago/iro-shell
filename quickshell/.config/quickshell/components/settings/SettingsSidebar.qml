@@ -51,7 +51,9 @@ Rectangle {
                     }
 
                     readonly property bool isActive: sidebarPane.page.currentTab === modelData.id
-                    color: isActive ? (sidebarPane.page.themeData.surface_variant ?? Defaults.surfaceVariant) : (tabMouse.containsMouse ? (sidebarPane.page.themeData.surface ?? Defaults.surface) : "transparent")
+                    readonly property color hoverFill: sidebarPane.page.themeData.surface ?? Defaults.surface
+                    // Not "transparent" (black): fading from it would pass through a darker shade.
+                    color: isActive ? (sidebarPane.page.themeData.surface_variant ?? Defaults.surfaceVariant) : (tabMouse.containsMouse ? hoverFill : Qt.rgba(hoverFill.r, hoverFill.g, hoverFill.b, 0))
 
                     Behavior on color {
                         ColorAnimation { duration: Motion.durFast }
