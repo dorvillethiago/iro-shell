@@ -408,6 +408,12 @@ ShellRoot {
         themeData: root.themeData
     }
 
+    // Asks for the password when an app wants an admin action (the polkit agent)
+    PolkitDialog {
+        id: polkitDialog
+        themeData: root.themeData
+    }
+
     // Sidebar Popovers (Calendar, Notifications, Audio, Bluetooth, Brightness & Internet) Overlay
     SidebarPopovers {
         id: sidebarPopovers
@@ -421,7 +427,7 @@ ShellRoot {
     }
 
     // What opens lies above the dimming, so that has to be put on top again.
-    readonly property string overlays: [settingsDialog, appLauncher, powerDialog, sidebarPopovers, notificationToasts]
+    readonly property string overlays: [settingsDialog, appLauncher, powerDialog, polkitDialog, sidebarPopovers, notificationToasts]
         .map(w => w.visible ? "open " + (w.screen?.name ?? "") : "").join()
     onOverlaysChanged: if (overlays.includes("open")) BrightnessState.surfaceOpened()
 

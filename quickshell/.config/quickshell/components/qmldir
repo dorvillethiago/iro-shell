@@ -15,6 +15,7 @@ singleton Motion 1.0 Motion.qml
 singleton Defaults 1.0 Defaults.qml
 Backdrop 1.0 Backdrop.qml
 PowerDialog 1.0 PowerDialog.qml
+PolkitDialog 1.0 PolkitDialog.qml
 CalendarPopover 1.0 CalendarPopover.qml
 SidebarPopovers 1.0 SidebarPopovers.qml
 NotificationPopover 1.0 NotificationPopover.qml

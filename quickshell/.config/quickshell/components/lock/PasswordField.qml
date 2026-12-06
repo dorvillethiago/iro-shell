@@ -8,7 +8,7 @@ import ".."
 Rectangle {
     id: field
     required property var themeData
-    required property LockAuth auth
+    required property var auth    // LockAuth, or anything with its password, message, checking and failed()
     property bool capsLock: false
     readonly property color accent: themeData.accent ?? Defaults.accent
     readonly property color urgent: themeData.urgent ?? Defaults.urgent

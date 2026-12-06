@@ -261,6 +261,7 @@ quickshell/.config/quickshell/
 │   ├── display/            # Its sections: monitor cards, scale, layout offset, details
 │   ├── CalendarPopover.qml # Glassmorphic interactive calendar popover
 │   ├── PowerDialog.qml     # Lock, log out, restart, shut down; what can lose work asks first
+│   ├── PolkitDialog.qml    # The polkit agent: asks for the password when an app wants an admin action
 │   ├── power/              # Its tiles
 │   ├── SidebarPopovers.qml # Popover manager with mutual exclusion and blur
 │   ├── NotificationPopover.qml # Notification Center popover panel
@@ -318,6 +319,14 @@ Super+B, Super+E and Super+Return run `default-apps.py open`. Super+Return skips
 - Try every change against a real compositor with a real password, killing each process on the way, before using it: a mistake locks the user out.
 
 If it ever hangs, `pkill -9 -f lock.qml` from a text console (Ctrl+Alt+F3) hands over to swaylock.
+
+### Asking for the password (polkit)
+`PolkitDialog.qml` is the session's polkit agent, through QuickShell's `PolkitAgent`. When an app asks for an admin action (mounting a disk, `pkexec`), it blurs and dims the screen with niri's focused workspace and shows polkit's message, the lock screen's `PasswordField` and "Enter to allow, Escape to cancel". Escape or a click outside cancels; a click on the message or the field doesn't.
+- polkit queues requests and shows one at a time. A wrong password doesn't end a request: polkit starts a new attempt, and the field shakes and says so.
+- The password is sent once and dropped at once; the typing goes to a hidden `TextInput` with `NoEcho`, as on the lock screen.
+- Only one agent can serve a session. Without one (QuickShell not running), apps that need a password fail or wait.
+- Tests turn the system bus off, so the agent never registers there; `case_polkit` hands the dialog a stand-in `flow`.
+- `pkexec` refuses to run when `$SHELL` isn't listed in `/etc/shells`, before polkit is asked. `/usr/sbin/zsh` isn't, though it's the same file as `/usr/bin/zsh`.
 
 ### List delegates
 Every file with a delegate (`Repeater`, `delegate:`, `Variants`) starts with `pragma ComponentBehavior: Bound`; without it `qmllint` doesn't check references to outer ids inside the delegate. Under that pragma a delegate only gets list data it declares:
