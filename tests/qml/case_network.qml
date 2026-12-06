@@ -302,6 +302,23 @@ ShellRoot {
             pop.close();
             t.wait(100);
             t.eq([pop.height, pop.wiredCard.y], [tall, 0]);
+        },
+        "a list too long for the popover gets a scroll marker in the card's padding, a short one none": function () {
+            root.reset([radio]);
+            const list = t.find(pop, i => t.isType(i, "QQuickFlickable"))[0];
+            const pill = Array.from(list.parent.children).find(c => t.isType(c, "ScrollPill"));
+            t.ok(!pill.scrollable && !pill.visible, "everything fits: no marker");
+            pop.maxHeight = 380;
+            t.wait(() => pill.scrollable && pill.visible);
+            const x = (i, at) => i.mapToItem(pop, at, 0).x;
+            t.ok(x(pill, 0) - x(list, list.width) >= 4, "beside the list: " + (x(pill, 0) - x(list, list.width)));
+            t.ok(x(pill, pill.width) <= pop.width - 4, "inside the card");
+            const grab = Array.from(pill.children)[0];
+            t.ok(x(grab, 0) >= x(list, list.width), "its grip covers no network");
+            t.wait(600);   // the list has unfolded
+            for (let c = pill.parent; c && c !== pop; c = c.parent)
+                if (c.clip) t.ok(x(pill, pill.width) <= x(c, c.width), "cut off by " + c);
+            pop.maxHeight = 700;
         }
     })
 }

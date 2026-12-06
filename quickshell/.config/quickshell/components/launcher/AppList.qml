@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import ".."
+import "../settings"
 
 Item {
     id: listRoot
@@ -102,5 +103,15 @@ Item {
             font.pixelSize: Type.body
             color: listRoot.mutedColor
         }
+    }
+
+    // In the list's margin, so it never covers an app.
+    ScrollPill {
+        anchors.right: parent.right
+        anchors.rightMargin: 1
+        wideWidth: 4
+        grabWidth: 8
+        view: listView
+        theme: ({ accent: listRoot.accentColor })
     }
 }

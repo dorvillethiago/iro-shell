@@ -130,49 +130,63 @@ Item {
             }
 
             Unfold {
+                clipOpen: false
                 open: BluetoothState.on && (BluetoothState.paired.length > 0 || BluetoothState.adding)
                 gap: 10
-                Flickable {
-                    id: flick
+                Item {
                     width: parent?.width ?? 0
-                    height: Math.min(contentHeight, Math.max(120, popover.maxHeight - 320))
-                    contentHeight: lists.implicitHeight
-                    boundsBehavior: Flickable.StopAtBounds
-                    clip: true
+                    height: Math.min(flick.contentHeight, Math.max(120, popover.maxHeight - 320))
 
-                    Column {
-                        id: lists
-                        width: flick.width
+                    Flickable {
+                        id: flick
+                        width: parent.width
+                        height: parent.height
+                        contentHeight: lists.implicitHeight
+                        boundsBehavior: Flickable.StopAtBounds
+                        clip: true
 
-                        DeviceList {
-                            page: popover // qmllint disable incompatible-type
-                            devices: BluetoothState.paired
-                        }
-                        Unfold {
-                            open: BluetoothState.adding
-                            Column {
-                                width: parent?.width ?? 0
-                                spacing: 6
-                                Item {
-                                    width: parent.width
-                                    height: 24
-                                    Title { text: "Nearby" }
-                                    Note {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        horizontalAlignment: Text.AlignRight
-                                        text: "Looking…"
+                        Column {
+                            id: lists
+                            width: flick.width
+
+                            DeviceList {
+                                page: popover // qmllint disable incompatible-type
+                                devices: BluetoothState.paired
+                            }
+                            Unfold {
+                                open: BluetoothState.adding
+                                Column {
+                                    width: parent?.width ?? 0
+                                    spacing: 6
+                                    Item {
+                                        width: parent.width
+                                        height: 24
+                                        Title { text: "Nearby" }
+                                        Note {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            horizontalAlignment: Text.AlignRight
+                                            text: "Looking…"
+                                        }
                                     }
-                                }
-                                DeviceList {
-                                    page: popover // qmllint disable incompatible-type
-                                    devices: BluetoothState.nearby
-                                }
-                                Note {
-                                    visible: BluetoothState.nearby.length === 0
-                                    text: "Put the device in pairing mode."
+                                    DeviceList {
+                                        page: popover // qmllint disable incompatible-type
+                                        devices: BluetoothState.nearby
+                                    }
+                                    Note {
+                                        visible: BluetoothState.nearby.length === 0
+                                        text: "Put the device in pairing mode."
+                                    }
                                 }
                             }
                         }
+                    }
+
+                    ScrollPill {
+                        anchors.right: parent.right
+                        anchors.rightMargin: -Math.round(popover.internalPadding / 2 + 1.5)   // in the card's padding
+                        grabWidth: popover.internalPadding - 2
+                        view: flick
+                        theme: popover.theme
                     }
                 }
             }

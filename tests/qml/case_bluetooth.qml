@@ -312,6 +312,26 @@ ShellRoot {
             t.input.keyClick(Qt.Key_Escape);
             t.wait(() => !pop.visible);
             t.eq(bt.open, false);
+        },
+        "a list too long for the popover gets a scroll marker in the card's padding, a short one none": function () {
+            root.reset();
+            const list = t.find(pop, i => t.isType(i, "QQuickFlickable"))[0];
+            const pill = Array.from(list.parent.children).find(c => t.isType(c, "ScrollPill"));
+            t.ok(!pill.scrollable && !pill.visible, "everything fits: no marker");
+            stranger.paired = true;
+            nameless.paired = true;
+            pop.maxHeight = 440;   // room for three devices
+            t.wait(() => pill.scrollable && pill.visible);
+            const x = (i, at) => i.mapToItem(pop, at, 0).x;
+            t.ok(x(pill, 0) - x(list, list.width) >= 4, "beside the list: " + (x(pill, 0) - x(list, list.width)));
+            t.ok(x(pill, pill.width) <= pop.width - 4, "inside the card");
+            t.ok(x(Array.from(pill.children)[0], 0) >= x(list, list.width), "its grip covers no device");
+            t.wait(600);   // the list has unfolded
+            for (let c = pill.parent; c && c !== pop; c = c.parent)
+                if (c.clip) t.ok(x(pill, pill.width) <= x(c, c.width), "cut off by " + c);
+            stranger.paired = false;
+            nameless.paired = false;
+            pop.maxHeight = 700;
         }
     })
 }

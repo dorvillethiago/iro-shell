@@ -96,26 +96,40 @@ Item {
                 Note { page: popover; text: "Wi-Fi is blocked by a switch or airplane mode." } // qmllint disable incompatible-type
             }
             Unfold {
+                clipOpen: false
                 open: NetworkState.networks.length > 0
                 gap: 10
-                Flickable {
-                    id: flick
+                Item {
                     width: parent?.width ?? 0
-                    height: Math.min(contentHeight, Math.max(120, Math.min(400, popover.maxHeight - 260)))
-                    contentHeight: list.implicitHeight
-                    boundsBehavior: Flickable.StopAtBounds
-                    clip: true
+                    height: Math.min(flick.contentHeight, Math.max(120, Math.min(400, popover.maxHeight - 260)))
 
-                    Column {
-                        id: list
-                        width: flick.width
-                        spacing: 4
-                        add: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Motion.durNormal; easing.type: Motion.easeStandard } }
-                        move: Transition { NumberAnimation { property: "y"; duration: Motion.durNormal; easing.type: Motion.easeEmphasized } }
-                        Repeater {
-                            model: ScriptModel { values: NetworkState.networks }
-                            NetworkRow { page: popover } // qmllint disable incompatible-type
+                    Flickable {
+                        id: flick
+                        width: parent.width
+                        height: parent.height
+                        contentHeight: list.implicitHeight
+                        boundsBehavior: Flickable.StopAtBounds
+                        clip: true
+
+                        Column {
+                            id: list
+                            width: flick.width
+                            spacing: 4
+                            add: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Motion.durNormal; easing.type: Motion.easeStandard } }
+                            move: Transition { NumberAnimation { property: "y"; duration: Motion.durNormal; easing.type: Motion.easeEmphasized } }
+                            Repeater {
+                                model: ScriptModel { values: NetworkState.networks }
+                                NetworkRow { page: popover } // qmllint disable incompatible-type
+                            }
                         }
+                    }
+
+                    ScrollPill {
+                        anchors.right: parent.right
+                        anchors.rightMargin: -Math.round(popover.internalPadding / 2 + 1.5)   // in the card's padding
+                        grabWidth: popover.internalPadding - 2
+                        view: flick
+                        theme: popover.theme
                     }
                 }
             }

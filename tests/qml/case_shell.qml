@@ -387,5 +387,41 @@
             t.wait(() => UserSettings.values.clock_24h === !now);
             t.run("python3", Quickshell.env("SETTINGS_PY"), "set", "clock_24h=" + (now ? "true" : "false"));
             t.wait(() => UserSettings.values.clock_24h === now);
+        },
+        "a long app list gets a scroll marker in its margin, a short one none": function () {
+            appLauncher.open(Quickshell.screens[0]);
+            t.wait(() => appLauncher.filteredApps.length === 3);
+            const list = t.find(appLauncher.contentItem, i => t.isType(i, "AppList"))[0];
+            const pill = Array.from(list.children).find(c => t.isType(c, "ScrollPill"));
+            t.ok(!pill.scrollable && !pill.visible, "three apps fit: no marker");
+            const apps = appLauncher.filteredApps;
+            appLauncher.filteredApps = [].concat(apps, apps, apps, apps);
+            t.wait(() => pill.scrollable && pill.visible);
+            const view = pill.view, right = i => i.mapToItem(list, i.width, 0).x;
+            t.ok(pill.mapToItem(list, 0, 0).x >= right(view), "beside the rows, not over them");
+            t.ok(right(pill) <= list.width, "inside the launcher");
+            appLauncher.close();
+        },
+        "a long notification list gets a scroll marker in the card's padding, a short one none": function () {
+            Notifications.dismissAll();
+            const send = n => t.run("gdbus", "call", "--session", "--dest", "org.freedesktop.Notifications", "--object-path", "/org/freedesktop/Notifications",
+                "--method", "org.freedesktop.Notifications.Notify", "app", "0", "", "summary " + n, "body", "[]", "{}", "0");
+            send(1);
+            t.wait(() => Notifications.count === 1);
+            sidebarPopovers.openNotifications(Quickshell.screens[0]);
+            const pop = t.find(sidebarPopovers.contentItem, i => t.isType(i, "NotificationPopover"))[0];
+            const list = t.find(pop, i => t.isType(i, "QQuickListView"))[0];
+            const pill = Array.from(list.parent.children).find(c => t.isType(c, "ScrollPill"));
+            t.wait(300);
+            t.ok(!pill.scrollable && !pill.visible, "one fits: no marker");
+            for (let n = 2; n <= 10; n++) send(n);
+            t.wait(() => Notifications.count === 10);
+            t.wait(() => pill.scrollable && pill.visible);
+            const x = (i, at) => i.mapToItem(pop, at, 0).x;
+            t.ok(x(pill, 0) - x(list, list.width) >= 4, "beside the list: " + (x(pill, 0) - x(list, list.width)));
+            t.ok(x(Array.from(pill.children)[0], 0) >= x(list, list.width), "its grip covers no notification");
+            t.ok(x(pill, pill.width) <= x(pop.cardItem ?? pop, (pop.cardItem ?? pop).width) - 4, "inside the card");
+            sidebarPopovers.close();
+            Notifications.dismissAll();
         }
     })

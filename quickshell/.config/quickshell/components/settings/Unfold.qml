@@ -7,6 +7,7 @@ Item {
     id: unfold
     property bool open: false
     property int gap: 8
+    property bool clipOpen: true   // false: clipped only while it moves, so what sits beside the content shows
     default property alias content: inner.data
 
     width: parent?.width ?? 0
@@ -15,7 +16,7 @@ Item {
     height: open ? fullHeight : 0
     visible: open || height > 0   // at once, so it can take focus
     enabled: open   // also takes the focus away, so it can't keep the keys
-    clip: true
+    clip: clipOpen || height !== fullHeight
     Behavior on height { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeEmphasized } }
 
     Item {

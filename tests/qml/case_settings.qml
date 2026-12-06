@@ -214,5 +214,49 @@
             t.eq(view.openMenu, "");
             t.ok(settingsDialog.visible, "Settings stays");
             page.tab = "downloaded";
+        },
+        "the scroll marker can be grabbed and dragged, and its grip covers no content": function () {
+            settingsDialog.open(Quickshell.screens[0], "appearance");
+            t.wait(150);
+            const page = root.dialog("AppearancePage");
+            const pill = Array.from(page.children).find(c => t.isType(c, "ScrollPill"));
+            const view = pill.view, all = settingsDialog.contentItem;
+            const grab = Array.from(pill.children).find(c => t.isType(c, "QQuickMouseArea"));
+            const content = Array.from(view.contentItem.children).find(c => c.width > 100);
+            const gripLeft = grab.mapToItem(all, 0, 0).x, contentRight = content.mapToItem(all, content.width, 0).x;
+            t.ok(gripLeft >= contentRight, "the grip starts " + (gripLeft - contentRight) + "px from the content");
+            view.contentY = 0;
+            t.eq(pill.width, 3);
+            const at = () => grab.mapToItem(all, grab.width / 2, grab.height / 2);
+            const start = at();
+            t.input.mouseMove(all, start.x, start.y);
+            t.wait(() => pill.width === pill.wideWidth);   // it widens under the pointer
+            t.input.mousePress(all, start.x, start.y);
+            t.input.mouseMove(all, start.x, start.y + 40);
+            // the marker moves by view.height for every contentHeight of content
+            t.ok(Math.abs(view.contentY - 40 * view.contentHeight / view.height) < 2, "scrolled to " + view.contentY);
+            t.input.mouseMove(all, start.x, start.y + 4000);
+            t.eq(Math.round(view.contentY), Math.round(view.contentHeight - view.height), "it stops at the end");
+            t.input.mouseMove(all, start.x, start.y - 4000);
+            t.eq(view.contentY, 0, "and at the start");
+            t.input.mouseRelease(all, start.x, start.y - 4000);
+            t.input.mouseMove(all, 5, 5);
+            t.wait(() => pill.width === 3);
+        },
+        "dragging the marker reaches the same end as the wheel, the room above the footer included": function () {
+            settingsDialog.open(Quickshell.screens[0], "input");
+            t.wait(150);
+            const page = root.dialog("InputPage"), all = settingsDialog.contentItem;
+            const pill = Array.from(page.children).find(c => t.isType(c, "ScrollPill"));
+            const view = pill.view;
+            t.ok(view.bottomMargin > 0 && pill.scrollable, "Input keeps room under its last row, and scrolls");
+            view.contentY = 0;
+            const grab = Array.from(pill.children).find(c => t.isType(c, "QQuickMouseArea"));
+            const start = grab.mapToItem(all, grab.width / 2, grab.height / 2);
+            t.input.mousePress(all, start.x, start.y);
+            t.input.mouseMove(all, start.x, start.y + 4000);
+            t.eq(Math.round(view.contentY), Math.round(view.originY + view.contentHeight + view.bottomMargin - view.height));
+            t.input.mouseRelease(all, start.x, start.y + 4000);
+            view.contentY = 0;
         }
     })
