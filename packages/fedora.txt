@@ -4,7 +4,7 @@
 # Desktop
 niri
 quickshell              # COPR lionheartp/Hyprland
-awww                    # COPR lionheartp/Hyprland (wallpaper daemon, formerly swww)
+swaybg                  # wallpaper: one still picture per screen; the shell fades between them
 xwayland-satellite
 alacritty
 swaylock                # takes over if the lock screen fails, and its PAM file

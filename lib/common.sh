@@ -85,7 +85,7 @@ preflight() {
     fi
     if [ "$id" != fedora ]; then
         ui_error "Fedora only for now (detected: ${id:-unknown})."
-        ui_info "Needed on other distros: niri, quickshell, alacritty, stow, awww, starship, zsh, Nerd Fonts."
+        ui_info "Needed on other distros: niri, quickshell, alacritty, stow, swaybg, starship, zsh, Nerd Fonts."
         return 1
     fi
     if [[ "$version" =~ ^[0-9]+$ ]] && [ "$version" -lt "$DOTS_MIN_FEDORA" ]; then

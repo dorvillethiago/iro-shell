@@ -62,8 +62,8 @@ print(json.dumps(d))' "$HOME/default-apps.json" "$3" "$4" ;;
     esac
     shift; exec /usr/bin/python3 -B "$SETTINGS_PY" "$@" ;;
   *--fail*) printf 'Traceback\nValueError: bad theme\n' >&2; exit 1 ;;
-  *fail.png) echo "daemon unreachable" >&2; exit 1 ;;
-  *slow.png) trap 'exit 143' TERM; i=0; while [ $i -lt 30 ]; do sleep 0.1; i=$((i+1)); done ;;
+  *fail.png*) echo "daemon unreachable" >&2; exit 1 ;;
+  *slow.png*) trap 'exit 143' TERM; i=0; while [ $i -lt 30 ]; do sleep 0.1; i=$((i+1)); done ;;
 esac""",
     "webapp": r"""log
 case "$1 $2" in
@@ -94,7 +94,7 @@ esac
 [ -e "$HOME/loopback.code" ] && exit "$(cat "$HOME/loopback.code")"
 while [ ! -e "$HOME/stop-loopback" ]; do sleep 0.05; done""",
     "busctl": r"""for v in br pc105 "" ""; do echo "{\"type\":\"s\",\"data\":\"$v\"}"; done""",
-    **{name: "log" for name in ("wpctl", "systemctl", "nautilus", "awww", "playerctl")},
+    **{name: "log" for name in ("wpctl", "systemctl", "nautilus", "swaybg", "playerctl")},
 }
 
 

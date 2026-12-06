@@ -25,7 +25,7 @@ Welcome to the internal engineering documentation for **Iro Shell**. This docume
 flowchart TD
     subgraph CompositorTier ["Compositor & Display Layer"]
         Niri["Niri (Scrollable Tiling Compositor)\nOutputs from ~/.config/niri/local.kdl"]
-        LiveWallpaper["awww, formerly swww (WlrLayer.Background)\nSmooth 60fps animated & static wallpaper transitions"]
+        LiveWallpaper["swaybg (WlrLayer.Background)\nOne still picture per screen; the shell fades between them"]
     end
 
     subgraph ShellTier ["Desktop Shell & Framing Layer"]

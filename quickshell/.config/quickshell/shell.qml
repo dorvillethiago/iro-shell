@@ -42,6 +42,20 @@ ShellRoot {
         }
     }
 
+    // wallpaper.py asks for the fade to a picture; see WallpaperFade.qml
+    IpcHandler {
+        target: "wallpaper"
+
+        function change(picture: string): void {
+            WallpaperFade.change(picture);
+        }
+
+        // At login, before any swaybg: fades in from black.
+        function start(picture: string): void {
+            WallpaperFade.start(picture);
+        }
+    }
+
     // For the lock screen, which is another process: who sent notifications, never their text.
     IpcHandler {
         target: "lock"
@@ -494,17 +508,28 @@ ShellRoot {
                 }
             }
 
-            // 2. Animated Shell Canvas (Fade-in on startup/reload)
+            // 2. Animated Shell Canvas: fades in on startup and reload, once the window has
+            // been drawn. Started on load, the fade could end before the screen showed it.
             Item {
                 id: shellCanvas
+                property bool drawn: false
                 anchors.fill: parent
-                opacity: 0.0
+                opacity: drawn ? 1.0 : 0.0
 
-                NumberAnimation on opacity { // qmllint disable duplicate-property-binding
-                    from: 0.0
-                    to: 1.0
-                    duration: Motion.durShellFade
-                    easing.type: Motion.easeStandard
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: Motion.durShellFade
+                        easing.type: Motion.easeStandard
+                    }
+                }
+
+                Connections {
+                    target: shellCanvas.Window.window
+                    enabled: !shellCanvas.drawn
+                    ignoreUnknownSignals: true
+                    function onFrameSwapped() {
+                        shellCanvas.drawn = true;
+                    }
                 }
 
                 // The Solid Chassis with the Hollow Desktop Cutout

@@ -90,32 +90,18 @@ Item {
         }
     }
 
-    // The wallpaper daemon draws images only, so a video shows as one frame.
+    // The desktop shows still pictures, so a video, GIF or animated WebP shows as one frame.
     Rectangle {
         anchors.top: parent.top
         anchors.right: parent.right
         anchors.margins: 8
-        visible: wpCard.modelData.type === "video"
+        visible: wpCard.modelData.still ?? false
         height: 18
         width: stillText.implicitWidth + 12
         radius: wpCard.page.themeRadius === 0 ? 0 : 5
         color: Qt.rgba(0, 0, 0, 0.65)
 
         Label { id: stillText; theme: wpCard.page.themeData; role: "badge"; text: "Still frame"; color: Defaults.white; anchors.centerIn: parent }
-    }
-
-    // Something that moves: a GIF or an animated WebP
-    Rectangle {
-        anchors.top: parent.top
-        anchors.right: parent.right
-        anchors.margins: 6
-        visible: wpCard.modelData.animated ?? false
-        width: 20
-        height: 20
-        radius: wpCard.page.themeRadius === 0 ? 0 : 10
-        color: Qt.rgba(0, 0, 0, 0.65)
-
-        Label { theme: wpCard.page.themeData; role: "body"; face: "glyphs"; text: "󰐊"; color: Defaults.white; anchors.centerIn: parent }
     }
 
     // Top-Left Active Checkmark Badge with smooth spring animation

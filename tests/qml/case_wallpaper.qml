@@ -35,13 +35,15 @@ ShellRoot {
             const marked = t.find(page, i => t.isType(i, "WallpaperCard") && i.isSelected).map(c => c.modelData.name);
             t.eq(marked, ["red"]);
         },
-        "videos say they are a still frame, images say nothing": function () {
+        "what moves says it shows a still frame, the rest says nothing": function () {
             const said = t.find(page, i => t.isType(i, "WallpaperCard") && t.find(i, x => x.text === "Still frame").length > 0);
             t.eq(said.map(c => c.modelData.name), []);
-            page.wallpapersList = page.wallpapersList.map(w => w.name === "blue" ? Object.assign({}, w, { type: "video" }) : w);
+            const before = page.wallpapersList;
+            page.wallpapersList = before.map(w => w.name === "blue" ? Object.assign({}, w, { type: "video", still: true }) : w);
             t.wait(60);
             const now = t.find(page, i => t.isType(i, "WallpaperCard") && t.find(i, x => x.text === "Still frame").length > 0);
             t.eq(now.map(c => c.modelData.name), ["blue"]);
+            page.wallpapersList = before;
         },
         "the header buttons open the folder and rescan": function () {
             t.clickText(page, "Open folder");
@@ -63,13 +65,12 @@ ShellRoot {
             t.wait(() => c.nameOpacity === 0);
             t.eq(names(), []);
         },
-        "only what moves has a play badge": function () {
+        "nothing has a play badge, as the desktop shows still pictures": function () {
             const played = () => cards().filter(c => t.find(c, i => i.text === "󰐊").length > 0).map(c => c.modelData.name);
-            t.eq(played(), []);
             const before = page.wallpapersList;
-            page.wallpapersList = before.map(w => w.name === "blue" ? Object.assign({}, w, { animated: true }) : w);
+            page.wallpapersList = before.map(w => w.name === "blue" ? Object.assign({}, w, { still: true }) : w);
             t.wait(60);
-            t.eq(played(), ["blue"]);
+            t.eq(played(), []);
             page.wallpapersList = before;
             t.textItem(page, "Images and GIFs from ~/Wallpapers");
         },
@@ -100,13 +101,13 @@ ShellRoot {
         },
         "a changed wallpaper updates its card": function () {
             const old = page.wallpapersList, kept = card("blue");
-            listing(old.map(w => w.name === "blue" ? Object.assign({}, w, { animated: true }) : w));
+            listing(old.map(w => w.name === "blue" ? Object.assign({}, w, { still: true }) : w));
             t.clickText(page, "Rescan");
-            t.wait(() => card("blue").modelData.animated === true);
+            t.wait(() => card("blue").modelData.still === true);
             idle();
             listing(old);
             t.clickText(page, "Rescan");
-            t.wait(() => !card("blue").modelData.animated);
+            t.wait(() => !card("blue").modelData.still);
             t.ok(card("blue") === kept, "in place, without rebuilding it");
             idle();
         },
@@ -183,7 +184,8 @@ ShellRoot {
         "clicking a card switches to it": function () {
             root.clickCard("blue");
             t.eq(page.activePath, root.dir + "blue.png");
-            t.wait(() => t.calls("python3").some(c => c.endsWith("wallpaper.py --set " + root.dir + "blue.png")));
+            t.wait(() => t.calls("python3").some(c => c.endsWith("wallpaper.py --set " + root.dir + "blue.png --shown")));
+            t.wait(() => t.calls("python3").some(c => c.endsWith("wallpaper.py --show " + root.dir + "blue.png")));   // the desktop changes too
         },
         "clicking the active card does nothing": function () {
             t.wait(200);
@@ -191,7 +193,7 @@ ShellRoot {
             root.clickCard("red");
             t.wait(200);
             const after = t.calls("python3").length;
-            t.eq(after, n + 1);
+            t.eq(after, n + 2, "saved, and shown on the desktop");
             page.selectWallpaper(page.activePath);
             t.wait(200);
             t.eq(t.calls("python3").length, after);

@@ -20,7 +20,9 @@ class ApplyStateTests(unittest.TestCase):
         stubs.mkdir()
         # ffmpeg answers with a solid 48x48 frame, blue for a "blue" input and red otherwise.
         # For a "slow" input it first creates a marker file, then takes a second.
-        scripts = {n: "exit 0" for n in ("qs", "niri", "alacritty", "awww", "awww-daemon", "pkill")}
+        scripts = {n: "exit 0" for n in ("qs", "niri", "alacritty", "pkill")}
+        # swaybg stays up for a while, then ends by itself so no test leaves it behind
+        scripts["swaybg"] = "trap 'exit 0' TERM\ni=0; while [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done"
         scripts["ffmpeg"] = """case "$*" in *slow*) : >"$HOME/ffmpeg-running"; sleep 1 ;; esac
 case "$*" in *blue*) px='\\036\\036\\310' ;; *) px='\\310\\036\\036' ;; esac
 i=0; while [ $i -lt 2304 ]; do printf "$px"; i=$((i+1)); done"""
@@ -105,7 +107,8 @@ i=0; while [ $i -lt 2304 ]; do printf "$px"; i=$((i+1)); done"""
         self.write_state(json.dumps({"auto_accent": True, "wallpaper": old}))
         self.apply("--wallpaper", old)
         (self.cache / "wallpapers.json").write_text(json.dumps({"active": old, "wallpapers": []}))
-        (self.home / "stubs/awww").write_text('#!/bin/sh\n[ "$1" != img ]\n')
+        (self.home / "stubs/swaybg").write_text('#!/bin/sh\nexit 1\n')
+        (self.home / "stubs/qs").write_text('#!/bin/sh\nexit 1\n')   # no shell: --set shows it itself and can tell
 
         def snapshot():
             files = {f.name: f.read_bytes() for f in self.cache.iterdir() if f.is_file() and f.suffix != ".lock"}

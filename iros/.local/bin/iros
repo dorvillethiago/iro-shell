@@ -110,7 +110,7 @@ cmd_doctor() {
     ui_header "iros doctor"
     check "Niri session available" "install the niri package" test -f "${DOTS_SESSIONS_DIR:-/usr/share/wayland-sessions}/niri.desktop"
     check "QuickShell installed" "install quickshell (COPR lionheartp/Hyprland)" command -v qs
-    check "Wallpaper daemon (awww) installed" "sudo dnf install awww (COPR lionheartp/Hyprland)" bash -c 'command -v awww || command -v swww'
+    check "Wallpaper (swaybg) installed" "sudo dnf install swaybg" bash -c 'command -v swaybg'
     check "$NERD_FONT_FAMILY installed" "run ~/dotfiles/install.sh" nerd_font_installed
     check "CJK font installed" "sudo dnf install google-noto-sans-cjk-vf-fonts" bash -c 'fc-list | grep -F "Noto Sans CJK" >/dev/null'
     check "Config files linked" "run ~/dotfiles/install.sh to relink" links_ok

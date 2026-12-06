@@ -15,7 +15,7 @@ curl -fsSL https://raw.githubusercontent.com/dorvillethiago/iro-shell/main/boots
 It downloads this repo to `~/dotfiles`, shows exactly what it will change, and only starts after you confirm. Then log out and pick **Niri** at your login screen.
 
 - **Preview first:** `... | bash -s -- --dry-run`
-- **What it changes:** installs packages with dnf, enables community COPR repos for QuickShell and awww, and for Zen Browser if you pick it (asked first), asks which web browser you want (keep yours, Firefox, Zen Browser or none), installs JetBrainsMono Nerd Font and starship for your user, links the configs into `$HOME` (anything in the way is backed up to `~/.dotfiles-backup/`), and optionally makes zsh your login shell (asked). Your display manager and login screen are left alone.
+- **What it changes:** installs packages with dnf, enables community COPR repos for QuickShell, and for Zen Browser if you pick it (asked first), asks which web browser you want (keep yours, Firefox, Zen Browser or none), installs JetBrainsMono Nerd Font and starship for your user, links the configs into `$HOME` (anything in the way is backed up to `~/.dotfiles-backup/`), and optionally makes zsh your login shell (asked). Your display manager and login screen are left alone.
 - **Afterwards:** `iros update` to get the latest version, `iros doctor` to check the setup, `iros uninstall` to remove it and restore your backups.
 - **Monitors:** none are hard-coded. Niri arranges your screens automatically; adjust them in Settings → Display. Those settings are saved in `~/.config/niri/local.kdl`, which stays on your machine.
 
@@ -30,7 +30,7 @@ Details: [docs/installer.md](docs/installer.md).
 - **Desktop Shell:** [QuickShell](https://github.com/quickshell-mirror/quickshell) (Custom hardware chassis & sidebar)
 - **Terminal:** [Alacritty](https://github.com/alacritty/alacritty) (GPU-accelerated, borderless)
 - **App Launcher:** [QuickShell](https://github.com/quickshell-mirror/quickshell) (Custom modern application launcher)
-- **Wallpaper:** `awww` (formerly swww) with animated transitions; wallpapers live in `~/Wallpapers` (a default is provided)
+- **Wallpaper:** `swaybg`, with a fade between wallpapers drawn by the shell; wallpapers live in `~/Wallpapers` (a default is provided)
 
 ---
 

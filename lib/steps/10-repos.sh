@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Step: enable the community COPR repositories some parts come from.
-# lionheartp/Hyprland (QuickShell, awww) is required; sneexy/zen-browser only
+# lionheartp/Hyprland (QuickShell) is required; sneexy/zen-browser only
 # when Zen Browser is picked. One question covers them all; each keeps its own answer.
 
 COPR_REQUIRED=(lionheartp/Hyprland)
 ZEN_COPR="sneexy/zen-browser"
 
 copr_key() { [ "$1" = "$ZEN_COPR" ] && printf copr_zen || printf copr_repos; }
-copr_purpose() { [ "$1" = "$ZEN_COPR" ] && printf 'Zen Browser' || printf 'QuickShell and awww (required)'; }
+copr_purpose() { [ "$1" = "$ZEN_COPR" ] && printf 'Zen Browser' || printf 'QuickShell (required)'; }
 
 copr_enabled() { dnf copr list 2>/dev/null | grep -x "copr.fedorainfracloud.org/$1" >/dev/null; }  # no grep -q: SIGPIPE + pipefail
 

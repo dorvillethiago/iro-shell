@@ -16,7 +16,7 @@ all_coprs() { printf 'copr.fedorainfracloud.org/%s\n' "${COPR_REQUIRED[@]}" > "$
 
 test_package_list_has_core_and_no_comments() {
     setup; local l; l="$(read_package_list "$REPO_DIR/packages/fedora.txt")"
-    assert_contains "$l" "niri"; assert_contains "$l" "quickshell"; assert_contains "$l" "awww"
+    assert_contains "$l" "niri"; assert_contains "$l" "quickshell"; assert_contains "$l" "swaybg"
     assert_not_contains "$l" "#"; assert_not_contains "$l" "mpvpaper"
 }
 test_all_installed_plans_nothing() {

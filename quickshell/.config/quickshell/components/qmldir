@@ -43,3 +43,4 @@ WindowsPage 1.0 WindowsPage.qml
 Service 1.0 Service.qml
 singleton SystemServices 1.0 SystemServices.qml
 GeneralPage 1.0 GeneralPage.qml
+singleton WallpaperFade 1.0 WallpaperFade.qml

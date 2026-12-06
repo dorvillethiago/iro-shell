@@ -34,7 +34,7 @@ Order (`STEPS` in `install.sh`): `repos → packages → binaries → fonts → 
 
 | Step | What it does |
 | :--- | :--- |
-| `10-repos` | Enables COPR `lionheartp/Hyprland` (QuickShell and awww, consent `copr_repos`, required: declining aborts) and, when Zen is picked, `sneexy/zen-browser` (consent `copr_zen`, declining just skips Zen). One question covers both; `ask_system_many` saves each answer separately. |
+| `10-repos` | Enables COPR `lionheartp/Hyprland` (QuickShell, consent `copr_repos`, required: declining aborts) and, when Zen is picked, `sneexy/zen-browser` (consent `copr_zen`, declining just skips Zen). One question covers both; `ask_system_many` saves each answer separately. |
 | `20-packages` | `dnf install` whatever in `packages/fedora.txt` isn't installed (`rpm -q`). |
 | `30-binaries` | starship via its official installer into `~/.local/bin` (not packaged in Fedora). |
 | `40-fonts` | JetBrainsMono Nerd Font into `~/.local/share/fonts/JetBrainsMonoNF` (see [fonts-and-glyphs.md](fonts-and-glyphs.md)). |
@@ -116,4 +116,4 @@ gh api repos/starship/starship/releases/tags/v1.27.0 -q '.assets[] | .name + " "
 
 ## Package sources
 
-Official Fedora repos first. Exceptions: QuickShell (COPR `lionheartp/Hyprland`, which sets the Fedora 44 minimum), awww, the renamed swww (same COPR; its build has no `swww` compatibility binaries, so `theme/wallpaper.py` prefers `awww` and falls back to `swww`), starship (pinned release archive, unpacked into `~/.local`), Zen Browser (COPR `sneexy/zen-browser`). `ffmpeg-free` is used, so RPM Fusion isn't needed.
+Official Fedora repos first. Exceptions: QuickShell (COPR `lionheartp/Hyprland`, which sets the Fedora 44 minimum), starship (pinned release archive, unpacked into `~/.local`), Zen Browser (COPR `sneexy/zen-browser`). `ffmpeg-free` is used, so RPM Fusion isn't needed.

@@ -18,7 +18,7 @@
 │ │  Work-    │               HOLLOW CENTER CUTOUT                     │ │
 │ │  space    │        (Region.Subtract passes mouse clicks)           │ │
 │ │  Pills    │                                                        │ │
-│ │           │    • swww Animated / Static Wallpaper underneath     │ │
+│ │           │    • swaybg Wallpaper underneath (shell fades)       │ │
 │ │  Focused  │    • Tiled windows scroll and maximize inside frame    │ │
 │ │  App icon │    • Zero input latency to underlying apps             │ │
 │ │  + name   │                                                        │ │
@@ -251,6 +251,7 @@ quickshell/.config/quickshell/
 │   ├── settings/           # Its sidebar and header
 │   ├── AppearancePage.qml  # Modular Appearance settings page (base, accents, radii)
 │   ├── WallpaperPage.qml   # Wallpaper settings: state and calls to wallpaper.py, gallery grid
+│   ├── WallpaperFade.qml   # The fade between wallpapers over swaybg (asked for by wallpaper.py)
 │   ├── wallpaper/          # Its gallery card
 │   ├── WebAppsPage.qml     # Web app settings: state and calls to `webapp`
 │   ├── webapps/            # Its card
@@ -415,6 +416,7 @@ To prevent duplicated animation magic numbers and ensure consistent physics acro
 | `Motion.durNormal` | 240ms | Workspace pill morphs, geometry shifts, dividers |
 | `Motion.durSlow` | 350ms | Modal dialog entrances, drawer reveals |
 | `Motion.durExit` | 200ms | Modal dismissals & unmapping |
+| `Motion.durWallpaper` | 1000ms | One wallpaper fading into the next (`WallpaperFade.qml`) |
 | `Motion.easeSpring` | `Easing.OutBack` | Tactile overshoot pop (`overshootBounce: 1.30`, `overshootSubtle: 1.12`) |
 | `Motion.easeStandard` | `Easing.OutCubic` | Natural deceleration for dimensions and positions |
 | `Motion.easeExit` | `Easing.InQuad` | Clean swift exit without lingering |
@@ -434,11 +436,12 @@ Modeled after modern GNOME Settings while adopting Iro Shell's chassis aesthetic
 - **Dynamic Header:** Header title softly fades upon tab changes.
 
 ### 6.4 Wallpaper Layer Architecture (`theme/wallpaper.py` & `WallpaperPage.qml`)
-The wallpaper subsystem manages animated and image backgrounds on Wayland without hardcoded paths or git pollution:
+The wallpaper subsystem shows still wallpapers on Wayland, without hardcoded paths or git pollution:
 - **Backend Orchestrator (`theme/wallpaper.py`):**
-  - **Dynamic Media Discovery:** Finds images (`.png`, `.jpg`, `.webp`) and GIFs in `~/Wallpapers`. GIFs and animated WebPs play and are listed with `animated: true`. Videos (`.mp4`, `.webm`, `.mkv`) are listed too, but awww can't play them, so one frame is shown. `--list --wait` first waits until files being copied have stopped changing.
-  - **Smooth Transition Animations:** Drives the high-performance `swww-daemon`, rendering transitions (`wipe`, `fade`, `grow`, `wave`, etc.) at 60fps with custom cubic-bezier easing curves.
-  - **Smart Format Resolution:** Transparently maps video/heavy animated files to high-fidelity static counterparts or thumbnails for instant, flicker-free transitions.
+  - **Dynamic Media Discovery:** Finds images (`.png`, `.jpg`, `.webp`), GIFs and videos (`.mp4`, `.webm`, `.mkv`) in `~/Wallpapers`. The desktop shows still pictures: PNG and JPEG as they are, one full-size frame of anything else (cached as `~/.cache/theme/wallpapers/NAME.still.jpg`). What moves is listed with `still: true` and badged "Still frame". `--list --wait` first waits until files being copied have stopped changing.
+  - **Showing it:** `swaybg` draws one picture per screen and nothing more, which costs far less memory than a daemon that keeps frames for transitions (about 45 MB against 300 MB on a 4K screen and an ultrawide). `wallpaper.py` starts it through `niri msg action spawn`, so a shell reload never touches it, and keeps its PID in `$XDG_RUNTIME_DIR/iro-wallpaper.pid` to replace it. At login `--start` asks the shell to fade the saved wallpaper in from black (`qs ipc call wallpaper start PICTURE`), asking again for up to 3 s while the shell loads; with no shell, or a swaybg already running, it shows it directly. Both this fade and the shell's own fade-in start only once their windows have been drawn, so they aren't spent before the screens show anything.
+  - **The fade (`WallpaperFade.qml`, a singleton):** swaybg can't fade. On a click the Wallpaper page starts the fade itself and saves with `wallpaper.py --set PATH --shown`; `--set` from anywhere else asks the shell (`qs ipc call wallpaper change PICTURE`). The shell opens a cover with the new picture on each screen on the **background** layer, above the old swaybg, fades it in over `Motion.durWallpaper`, starts a swaybg with the same picture (`--show`, which stops every other swaybg it started) and then closes the cover. Every handoff is between identical pictures, so none can flash, and since niri's blur reads only the background layer, blurred windows fade along. While the shell runs, only it starts swaybg, so changes can't race: one asked for during a fade follows it. Without a shell, `--set` swaps directly.
+  - **Copies cut to the screens:** a picture bigger than what "fill" shows on the screens (read from niri) is shown from a JPEG cut and scaled to that, `~/.cache/theme/wallpapers/NAME.WxH.screen.jpg`, so it decodes quickly. The scan lists it as `display`; missing copies are made afterwards in the background (`--prepare`), and until then the original is shown.
   - **Smart Thumbnail Caching:** Auto-generates video frame thumbnails via `ffmpeg` into `~/.cache/theme/wallpapers/`.
   - **Dominant Accent Color Extraction:** `extract_accent_color(path)` extracts the dominant vibrant hue via lightweight `ffmpeg` RGB sampling and perceptual hue clustering.
   - **Auto-Retheming Integration:** When `auto_accent` is active in `state.json`, `set_wallpaper(path)` triggers desktop-wide re-theming (`apply.py --extract-accent --keep-auto-accent`) once the wallpaper is shown. If it can't be shown, nothing is saved or re-themed.

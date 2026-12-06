@@ -72,7 +72,7 @@ Item {
 
     // Subprocess execution for live wallpaper switching
     // Intentionally DOES NOT reload the gallery list on exit:
-    // Wallpaper switching is an instant local state change + swww transition animation.
+    // Wallpaper switching is an instant local state change; the shell fades the desktop (WallpaperFade.qml).
     // Preserving the card delegates in place guarantees ZERO visual flickering and NO bouncing.
     Process {
         id: setProc
@@ -154,7 +154,10 @@ Item {
         wpPage.optimisticPath = path;  // Instant optimistic UI update
         wpPage.errorMessage = "";
         wpPage.superseding = setProc.running;
-        setProc.command = ["python3", Quickshell.env("HOME") + "/dotfiles/theme/wallpaper.py", "--set", path];
+        // The desktop fades at once, from the picture the scan prepared; --set only saves it.
+        const item = wpPage.wallpapersList.find(w => w.path === path);
+        WallpaperFade.change(item?.display ?? path);
+        setProc.command = ["python3", Quickshell.env("HOME") + "/dotfiles/theme/wallpaper.py", "--set", path, "--shown"];
         setProc.running = false;
         setProc.running = true;
     }

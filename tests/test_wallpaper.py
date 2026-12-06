@@ -2,7 +2,10 @@
 import importlib.util
 import os
 import pathlib
+import subprocess
+import sys
 import tempfile
+import time
 import unittest
 from unittest import mock
 
@@ -10,7 +13,8 @@ SCRIPT = pathlib.Path(__file__).resolve().parent.parent / "theme/wallpaper.py"
 
 
 def load(home):
-    with mock.patch.dict(os.environ, {"HOME": home}):
+    # Never the desktop's runtime folder: its PID file and lock belong to the real wallpaper.
+    with mock.patch.dict(os.environ, {"HOME": home, "XDG_RUNTIME_DIR": home}):
         spec = importlib.util.spec_from_file_location("wallpaper_mod", SCRIPT)
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
@@ -42,32 +46,6 @@ class WallpaperDefaultTests(unittest.TestCase):
 
     def test_no_tree_mp4_reference(self):
         self.assertNotIn('"Tree.mp4"', SCRIPT.read_text())  # no hard-coded fallback literal
-
-
-class WallpaperBinaryTests(unittest.TestCase):
-    def _load_with_path(self, names):
-        home = tempfile.mkdtemp(prefix="user name ")
-        bindir = pathlib.Path(home, "bin")
-        bindir.mkdir()
-        for n in names:
-            f = bindir / n
-            f.write_text("#!/bin/sh\n")
-            f.chmod(0o755)
-        with mock.patch.dict(os.environ, {"PATH": str(bindir)}):
-            return load(home)
-
-    def test_prefers_awww(self):
-        mod = self._load_with_path(["awww", "awww-daemon", "swww", "swww-daemon"])
-        self.assertEqual((mod.WALL_BIN, mod.WALL_DAEMON), ("awww", "awww-daemon"))
-
-    def test_falls_back_to_swww(self):
-        mod = self._load_with_path(["swww", "swww-daemon"])
-        self.assertEqual((mod.WALL_BIN, mod.WALL_DAEMON), ("swww", "swww-daemon"))
-
-    def test_no_hardcoded_swww_commands(self):
-        src = SCRIPT.read_text()
-        self.assertNotIn('["swww"', src)
-        self.assertNotIn('"swww-daemon", "--no-cache"', src)
 
 
 class ThemeScriptSourceTests(unittest.TestCase):
@@ -203,18 +181,15 @@ class AnimationTests(FolderCase):
             self.assertIs(self.animated(name, gif(3)), False, name)
         self.assertIs(self.mod.is_animated("/does/not/exist.gif"), False)
 
-    def test_one_shown_as_a_still_is_not(self):
-        big = webp(0x02) + b"\0" * (6 * 1024 * 1024)
-        self.assertIs(self.animated("a.webp", big), True)
-        self.put("a-Still.png")
-        self.assertIs(self.animated("a.webp", big), False)
-
-    def test_the_list_says_what_is_animated(self):
+    def test_the_list_marks_what_moves_but_shows_still(self):
         self.put("moves.gif", gif(2))
-        self.put("still.gif", gif(1))
+        self.put("one.gif", gif(1))
+        self.put("film.mp4")
+        self.put("photo.png")
         with mock.patch.object(self.mod, "_ffmpeg_to_file", return_value=False):
             items = self.mod.list_wallpapers_data()["wallpapers"]
-        self.assertEqual({w["name"]: w["animated"] for w in items}, {"moves": True, "still": False})
+        self.assertEqual({w["name"]: w["still"] for w in items},
+                         {"moves": True, "one": False, "film": True, "photo": False})
 
 
 class ThumbnailTests(FolderCase):
@@ -290,6 +265,231 @@ class SettleTests(FolderCase):
         settled, pauses = self.wait(grow, limit=7.0)
         self.assertIs(settled, False)
         self.assertLessEqual(pauses, 11)
+
+
+# Stands in for swaybg: notes its arguments, ends on TERM, and by itself after 5 s.
+FAKE_SWAYBG = """#!/bin/sh
+echo "$*" >> "$HOME/swaybg.log"
+trap 'exit 0' TERM
+i=0; while [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done
+"""
+
+
+class SwaybgCase(FolderCase):
+    """A stand-in swaybg on PATH, and this test's own runtime folder."""
+    def setUp(self):
+        super().setUp()
+        self.bin = pathlib.Path(self.home, "bin")
+        self.bin.mkdir()
+        self.swaybg(FAKE_SWAYBG)
+        env = mock.patch.dict(os.environ, {"PATH": f"{self.bin}:/usr/bin:/bin", "HOME": self.home, "XDG_RUNTIME_DIR": self.home})
+        env.start()
+        self.addCleanup(env.stop)
+        os.environ.pop("NIRI_SOCKET", None)
+
+    def swaybg(self, script):
+        f = self.bin / "swaybg"
+        f.write_text(script)
+        f.chmod(0o755)
+
+    def shown(self):
+        log = pathlib.Path(self.home, "swaybg.log")
+        return log.read_text().splitlines() if log.exists() else []
+
+    def stop(self, pid):
+        self.addCleanup(lambda: os.kill(pid, 15) if self.mod._alive(pid) else None)
+
+    def started(self, *marker):
+        """A swaybg we didn't start through show_wallpaper; `marker` makes it look like ours."""
+        p = subprocess.Popen([*marker, str(self.bin / "swaybg")], env={**os.environ, **dict(m.split("=", 1) for m in marker[1:])})
+        self.addCleanup(p.wait)
+        self.addCleanup(lambda: p.poll() is None and p.terminate())
+        for _ in range(40):
+            if self.mod._alive(p.pid):
+                break
+            time.sleep(0.05)
+        return p
+
+    def ours_running(self):
+        res = subprocess.run(["pgrep", "-x", "swaybg"], capture_output=True, text=True)
+        return [int(p) for p in res.stdout.split() if self.mod._alive(int(p)) and self.mod._ours(int(p))]
+
+
+class SwaybgTests(SwaybgCase):
+    def test_never_the_desktops_pid_file(self):
+        self.assertTrue(self.mod.PID_FILE.startswith(self.home), self.mod.PID_FILE)
+
+    def test_shows_the_picture_and_replaces_the_one_before(self):
+        a, b = self.put("a.png"), self.put("b.jpg")
+        self.assertTrue(self.mod.show_wallpaper(a))
+        first = self.mod._swaybg_pid()
+        self.stop(first)
+        self.assertEqual(self.shown(), [f"-o * -m fill -i {a}"])
+        self.assertTrue(self.mod.show_wallpaper(b))
+        second = self.mod._swaybg_pid()
+        self.stop(second)
+        self.assertNotEqual(first, second)
+        for _ in range(20):
+            if not self.mod._alive(first):
+                break
+            time.sleep(0.05)
+        self.assertFalse(self.mod._alive(first), "the old one is stopped")
+        self.assertTrue(self.mod._alive(second))
+
+    def test_one_that_exits_at_once_is_not_shown(self):
+        self.swaybg("#!/bin/sh\nexit 1\n")
+        self.assertFalse(self.mod.show_wallpaper(self.put("a.png")))
+        self.assertIsNone(self.mod._swaybg_pid())
+
+    def test_a_stray_one_of_ours_is_stopped(self):
+        stray = self.started("env", f"IRO_WALLPAPER={self.mod.PID_FILE}")
+        self.assertTrue(self.mod.show_wallpaper(self.put("a.png")))
+        self.stop(self.mod._swaybg_pid())
+        stray.wait(3)
+        self.assertEqual(self.ours_running(), [self.mod._swaybg_pid()])
+
+    def test_someone_elses_swaybg_is_left_alone(self):
+        theirs = self.started()
+        other_home = self.started("env", "IRO_WALLPAPER=/elsewhere/iro-wallpaper.pid")
+        self.assertTrue(self.mod.show_wallpaper(self.put("a.png")))
+        self.stop(self.mod._swaybg_pid())
+        time.sleep(0.2)
+        self.assertIsNone(theirs.poll(), "a swaybg we didn't start")
+        self.assertIsNone(other_home.poll(), "another wallpaper.py's, such as the desktop's while tests run")
+
+    def test_two_at_once_leave_one(self):
+        env = {**os.environ}
+        runs = [subprocess.Popen([sys.executable, str(SCRIPT), "--show", self.put(n)], env=env) for n in ("a.png", "b.png")]
+        for r in runs:
+            r.wait(20)
+        self.addCleanup(lambda: [os.kill(p, 15) for p in self.ours_running()])
+        for _ in range(40):   # the stopped one ends within its 0.1 s sleep
+            if len(self.ours_running()) == 1:
+                break
+            time.sleep(0.05)
+        self.assertEqual(len(self.ours_running()), 1)
+        self.assertEqual(self.ours_running(), [self.mod._swaybg_pid()])
+
+    def test_a_pid_that_is_not_swaybg_is_left_alone(self):
+        other = subprocess.Popen(["sleep", "5"])
+        self.addCleanup(other.wait)
+        self.addCleanup(other.kill)
+        pathlib.Path(self.mod.PID_FILE).write_text(f"{other.pid}\n")
+        self.assertIsNone(self.mod._swaybg_pid())
+        self.assertTrue(self.mod.show_wallpaper(self.put("a.png")))
+        self.stop(self.mod._swaybg_pid())
+        time.sleep(0.1)
+        self.assertIsNone(other.poll(), "a reused PID isn't stopped")
+
+    def test_outside_niri_it_never_asks_niri(self):
+        niri = self.bin / "niri"
+        niri.write_text('#!/bin/sh\necho "$*" >> "$HOME/niri.log"\n')
+        niri.chmod(0o755)
+        self.assertTrue(self.mod.show_wallpaper(self.put("a.png")))
+        self.stop(self.mod._swaybg_pid())
+        log = pathlib.Path(self.home, "niri.log")
+        self.assertNotIn("spawn", log.read_text() if log.exists() else "", "started by us, not through niri")
+
+
+class LoginTests(SwaybgCase):
+    """--start: the shell fades the saved wallpaper in from black; without one, swaybg shows it."""
+
+    def setUp(self):
+        super().setUp()
+        self.picture = self.put("saved.png")
+        for name, value in (("get_active_wallpaper", self.picture), ("_screens", []), ("generate_blurred_backdrop", None)):
+            patch = mock.patch.object(self.mod, name, return_value=value)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def shell(self, answers_after):
+        """A `qs` that fails its first `answers_after` calls, as a shell still loading does."""
+        f = self.bin / "qs"
+        f.write_text(f'''#!/bin/sh
+echo "$*" >> "$HOME/qs.log"
+[ "$(wc -l < "$HOME/qs.log")" -gt {answers_after} ]
+''')
+        f.chmod(0o755)
+
+    def asked(self):
+        log = pathlib.Path(self.home, "qs.log")
+        return log.read_text().splitlines() if log.exists() else []
+
+    def test_the_shell_fades_it_in_once_it_answers(self):
+        self.shell(answers_after=3)
+        self.mod.start_daemon()
+        self.assertEqual(self.asked(), [f"ipc call wallpaper start {self.picture}"] * 4)
+        self.assertEqual(self.shown(), [], "the shell starts swaybg after its fade")
+
+    def test_without_a_shell_swaybg_shows_it(self):
+        self.shell(answers_after=1000)
+        self.mod.start_daemon(wait=0.3)
+        self.stop(self.mod._swaybg_pid())
+        self.assertGreater(len(self.asked()), 1, "asked again while it might still be loading")
+        self.assertEqual(self.shown(), [f"-o * -m fill -i {self.picture}"])
+
+    def test_with_a_swaybg_already_showing_the_shell_isnt_asked(self):
+        self.shell(answers_after=0)
+        self.assertTrue(self.mod.show_wallpaper(self.picture))
+        self.stop(self.mod._swaybg_pid())
+        self.mod.start_daemon()
+        self.stop(self.mod._swaybg_pid())
+        self.assertEqual(self.asked(), [], "fading in from black would blank what's shown")
+        self.assertEqual(len(self.shown()), 2)
+
+
+class ScreenCopyTests(FolderCase):
+    SCREENS = [(2560, 1080), (3840, 2160)]
+
+    def test_plans_keep_what_fill_shows_at_each_screens_size(self):
+        plan = self.mod.screen_copy_plan
+        self.assertEqual(plan((4000, 4000), self.SCREENS), (4000, 2250, 3840, 2160), "square: the 16:9 band")
+        self.assertEqual(plan((4000, 6000), self.SCREENS), (4000, 2250, 3840, 2160), "tall: the same band")
+        self.assertEqual(plan((9600, 5400), self.SCREENS), (9600, 5400, 3840, 2160), "wide enough: only scaled")
+        self.assertEqual(plan((7680, 1080), [(2560, 1080)]), (2560, 1080, 2560, 1080), "a panorama: the middle")
+        for small in ((3440, 1440), (3840, 2160), (1920, 1080)):
+            self.assertIsNone(plan(small, self.SCREENS), small)
+        self.assertIsNone(plan((4000, 4000), []), "no screens known")
+
+    def test_the_list_shows_a_copy_once_it_is_made(self):
+        big = self.put("big.png")
+        self.put("small.png")
+        sizes = {big: (4000, 4000)}
+        spawned = []
+        with mock.patch.object(self.mod, "_screens", return_value=self.SCREENS), \
+             mock.patch.object(self.mod, "_picture_size", side_effect=lambda p: sizes.get(p, (1920, 1080))), \
+             mock.patch.object(self.mod, "_ffmpeg_to_file", return_value=False), \
+             mock.patch.object(self.mod.subprocess, "Popen", side_effect=lambda *a, **k: spawned.append(a[0])):
+            shown = {w["name"]: w["display"] for w in self.mod.list_wallpapers_data()["wallpapers"]}
+            self.assertEqual(shown, {"big": big, "small": self.mod.WALLPAPER_DIR + "/small.png"})
+            self.assertTrue(any("--prepare" in c for c in spawned), "the missing copy is made afterwards")
+            copy = self.mod._copy_name(big, (4000, 2250, 3840, 2160))
+            pathlib.Path(copy).write_bytes(b"jpg")
+            spawned.clear()
+            shown = {w["name"]: w["display"] for w in self.mod.list_wallpapers_data()["wallpapers"]}
+            self.assertEqual(shown["big"], copy)
+            self.assertEqual(spawned, [], "nothing left to make")
+
+
+class StillFrameTests(FolderCase):
+    def test_png_and_jpeg_are_shown_as_they_are(self):
+        for name in ("a.png", "b.jpg", "c.JPEG"):
+            path = self.put(name)
+            self.assertEqual(self.mod.resolve_displayable_image(path), path)
+
+    def test_anything_else_is_one_full_size_frame(self):
+        calls = []
+
+        def fake(args, dest, timeout):
+            calls.append(args)
+            pathlib.Path(dest).write_bytes(b"jpg")
+            return True
+        with mock.patch.object(self.mod, "_ffmpeg_to_file", fake):
+            for name in ("a.gif", "b.webp", "c.mp4"):
+                still = self.mod.resolve_displayable_image(self.put(name))
+                self.assertTrue(still.endswith(f"{name}.still.jpg"), still)
+            self.mod.resolve_displayable_image(self.put("a.gif", b"x"))   # newer than its still? same second: kept
+        self.assertFalse(any("scale" in " ".join(c) for c in calls), "not a thumbnail")
 
 
 if __name__ == "__main__":
