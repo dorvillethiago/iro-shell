@@ -1,5 +1,6 @@
 """Tests for theme/wallpaper.py default-wallpaper fallback."""
 import importlib.util
+import json
 import os
 import pathlib
 import subprocess
@@ -501,6 +502,56 @@ class StillFrameTests(FolderCase):
                 self.assertTrue(still.endswith(f"{name}.still.jpg"), still)
             self.mod.resolve_displayable_image(self.put("a.gif", b"x"))   # newer than its still? same second: kept
         self.assertFalse(any("scale" in " ".join(c) for c in calls), "not a thumbnail")
+
+
+
+class ListCacheTests(FolderCase):
+    SCREENS = [(2560, 1080), (3840, 2160)]
+
+    def listed(self, measured):
+        def size(path):
+            measured.append(os.path.basename(path))
+            return (1920, 1080)
+        with mock.patch.object(self.mod, "_screens", return_value=self.SCREENS), \
+             mock.patch.object(self.mod, "_picture_size", side_effect=size), \
+             mock.patch.object(self.mod, "_ffmpeg_to_file", return_value=False), \
+             mock.patch.object(self.mod.subprocess, "Popen"):
+            return [w["filename"] for w in self.mod.list_wallpapers_data()["wallpapers"]]
+
+    def saved(self):
+        return [w["filename"] for w in json.loads(pathlib.Path(self.mod.WALLPAPERS_JSON).read_text())["wallpapers"]]
+
+    def test_the_saved_list_has_every_picture_found(self):
+        self.put("a.png")
+        self.listed([])
+        self.assertEqual(self.saved(), ["a.png"])
+        self.put("b.png")   # nothing left to make for it: small pictures need no copy
+        self.listed([])
+        self.assertEqual(self.saved(), ["a.png", "b.png"], "Settings opens with it, not after a scan")
+
+    def test_a_size_is_measured_once_for_each_version_of_a_file(self):
+        a = self.put("a.png")
+        self.put("b.png")
+        measured = []
+        self.listed(measured)
+        self.assertEqual(sorted(measured), ["a.png", "b.png"])
+        measured.clear()
+        self.listed(measured)
+        self.assertEqual(measured, [], "known already")
+        pathlib.Path(a).write_bytes(b"a different picture")
+        self.listed(measured)
+        self.assertEqual(measured, ["a.png"], "replaced, so measured again")
+        os.remove(a)
+        self.listed([])
+        self.assertEqual(list(json.loads(pathlib.Path(self.mod.SIZES_JSON).read_text())), [self.mod.WALLPAPER_DIR + "/b.png"],
+                         "a picture that is gone is forgotten")
+
+    def test_a_damaged_size_file_is_measured_again(self):
+        self.put("a.png")
+        pathlib.Path(self.mod.SIZES_JSON).write_text("{not json")
+        measured = []
+        self.assertEqual(self.listed(measured), ["a.png"])
+        self.assertEqual(measured, ["a.png"])
 
 
 if __name__ == "__main__":
