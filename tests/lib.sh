@@ -29,6 +29,28 @@ with_stubs() {
     export STUB_GSETTINGS; STUB_GSETTINGS="$(mktemp)"
 }
 
+# fake_release: the pinned downloads (starship, yazi) as small fakes shaped like the
+# real ones, served by the curl stub under their real names, with the checksums
+# pointed at them. Yazi's programs sit in a folder named after the build, with
+# their exec bits, beside a README.
+fake_release() {
+    local d s; d="$(mktemp -d)"; s="$(mktemp -d)"
+    printf '#!/bin/sh\n' > "$s/starship"; chmod +x "$s/starship"
+    tar -czf "$d/starship-x86_64-unknown-linux-musl.tar.gz" -C "$s" starship
+    python3 - "$d/yazi-x86_64-unknown-linux-musl.zip" <<'EOF'
+import sys, zipfile
+with zipfile.ZipFile(sys.argv[1], "w") as z:
+    for name, mode in (("yazi", 0o755), ("ya", 0o755), ("README.md", 0o644)):
+        info = zipfile.ZipInfo("yazi-x86_64-unknown-linux-musl/" + name)
+        info.create_system, info.external_attr = 3, (0o100000 | mode) << 16
+        z.writestr(info, "#!/bin/sh\n")
+EOF
+    export STUB_CURL_DIR="$d" DOTS_ARCH=x86_64
+    STARSHIP_SHA256_x86_64="$(sha256sum "$d/starship-x86_64-unknown-linux-musl.tar.gz" | cut -d' ' -f1)"
+    YAZI_SHA256_x86_64="$(sha256sum "$d/yazi-x86_64-unknown-linux-musl.zip" | cut -d' ' -f1)"
+    export STARSHIP_SHA256_x86_64 YAZI_SHA256_x86_64
+}
+
 run_tests() {
     local t failed=0 total=0
     for t in $(declare -F | awk '{print $3}' | grep '^test_'); do

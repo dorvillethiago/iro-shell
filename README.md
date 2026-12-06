@@ -103,6 +103,7 @@ The installer above does this for you. To link the configurations by hand instea
 ```bash
 cd ~/dotfiles
 stow --target="$HOME" niri alacritty fastfetch gtk quickshell zsh iros
+stow --no-folding --target="$HOME" yazi        # file manager colors (Yazi itself: see docs/installer.md)
 touch ~/.config/niri/local.kdl                 # required: niri refuses its config if this include is missing
 python3 theme/apply.py                         # generate theme files niri/alacritty/quickshell read
 stow --no-folding --target="$HOME" apps        # default apps

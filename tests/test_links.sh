@@ -5,7 +5,7 @@ setup() {
     export HOME; HOME="$(mk_home)"
     with_stubs
     export DOTFILES_DIR="$HOME/dotfiles"; mkdir -p "$DOTFILES_DIR"
-    local p; for p in alacritty fastfetch gtk niri quickshell zsh iros apps webapps cursors; do
+    local p; for p in alacritty fastfetch gtk niri quickshell zsh iros apps webapps cursors yazi; do
         [ -d "$REPO_DIR/$p" ] && cp -R "$REPO_DIR/$p" "$DOTFILES_DIR/"
     done
     rm -f "$DOTFILES_DIR/niri/.config/niri/local.kdl" "$DOTFILES_DIR/gtk/.config/gtk-3.0/bookmarks"   # git-ignored, machine-local
@@ -23,7 +23,7 @@ all_linked() {
 test_fresh_home_links_everything_without_backups() {
     setup; plan_links; apply_links >/dev/null 2>&1; assert_status $? 0
     all_linked; assert_eq "$(backups)" 0
-    assert_eq "$(choices_get stowed)" "alacritty,fastfetch,gtk,niri,quickshell,zsh,iros,apps,cursors"
+    assert_eq "$(choices_get stowed)" "alacritty,fastfetch,gtk,niri,quickshell,zsh,iros,apps,cursors,yazi"
 }
 test_existing_real_files_are_backed_up() {
     setup; echo "mine" > "$HOME/.zshrc"; mkdir -p "$HOME/.config/niri"; echo "my niri" > "$HOME/.config/niri/config.kdl"
@@ -77,6 +77,13 @@ test_app_defaults_linked_unfolded_on_a_fresh_home() {
     assert_link "$dir/niri-mimeapps.list" "dotfiles/apps"
     echo x > "$dir/other.desktop"   # what another app would write
     assert_no_file "$DOTFILES_DIR/apps/.local/share/applications/other.desktop"
+}
+test_yazi_linked_unfolded_so_its_plugins_stay_out_of_the_repo() {
+    setup; apply_links >/dev/null 2>&1; assert_status $? 0
+    assert_link "$HOME/.config/yazi/theme.toml" "dotfiles/yazi"
+    [ ! -L "$HOME/.config/yazi" ] || _fail "the yazi folder should not be folded"
+    mkdir -p "$HOME/.config/yazi/plugins"; echo x > "$HOME/.config/yazi/package.toml"   # what ya pkg writes
+    assert_no_file "$DOTFILES_DIR/yazi/.config/yazi/package.toml"
 }
 test_linked_applications_folder_is_not_moved() {
     setup; mkdir -p "$HOME/.local/share" "$HOME/other"; ln -s "$HOME/other" "$HOME/.local/share/applications"

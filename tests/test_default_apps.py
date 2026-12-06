@@ -1,4 +1,5 @@
 """default-apps.py, with a stand-in for Gio and notify-send."""
+import configparser
 import json
 import os
 import subprocess
@@ -197,3 +198,20 @@ class DefaultAppsTest(unittest.TestCase):
         self.change("zen.desktop", uncached=True)
         self.assertEqual(self.kind("browser"), ("fox.desktop", ["fox.desktop", "zen.desktop"]))
         self.assertEqual(self.kind("browser", "set", "browser", "zen.desktop")[0], "zen.desktop")
+
+    def test_the_shipped_yazi_is_a_files_choice_beside_nautilus_and_the_default(self):
+        """Super+E opens the Files choice. Yazi runs in Alacritty itself, so it is offered even without a GLib terminal."""
+        repo = Path(__file__).parent.parent
+        entry = configparser.ConfigParser(interpolation=None)
+        entry.read(repo / "apps/.local/share/applications/yazi.desktop")
+        d = entry["Desktop Entry"]
+        yazi = {"name": d["Name"], "cat": d["Categories"], "types": d["MimeType"].strip(";").split(";"),
+                "Terminal": d.getboolean("Terminal")}
+        nautilus = {"name": "Files", "cat": "GNOME;Utility;Core;FileManager;", "types": ["inode/directory"]}
+        (self.root / "apps.json").write_text(json.dumps({**APPS, "yazi.desktop": yazi, "org.gnome.Nautilus.desktop": nautilus}))
+        shipped = (repo / "apps/.local/share/applications/niri-mimeapps.list").read_text()
+        self.assertIn("inode/directory=yazi.desktop", shipped.splitlines())
+        # Offered while Nautilus is the default (the current app is always listed, so not the other way round).
+        self.defaults(**{"inode/directory": "org.gnome.Nautilus.desktop"})
+        self.assertEqual(self.kind("files"), ("org.gnome.Nautilus.desktop", ["org.gnome.Nautilus.desktop", "yazi.desktop"]))
+        self.assertEqual(self.kind("files", "set", "files", "yazi.desktop")[0], "yazi.desktop")

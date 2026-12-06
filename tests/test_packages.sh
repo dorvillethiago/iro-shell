@@ -54,27 +54,35 @@ test_copr_enabled_once_and_skipped_when_present() {
     assert_contains "$(cat "$STUB_LOG")" "lionheartp/Hyprland"
     all_coprs; PLAN=(); plan_repos; assert_eq "${#PLAN[@]}" 0
 }
-test_starship_on_path_plans_nothing() {
-    setup; mkdir -p "$HOME/bin"; printf '#!/bin/sh\n' > "$HOME/bin/starship"; chmod +x "$HOME/bin/starship"
+test_tools_on_path_plan_nothing() {
+    setup; mkdir -p "$HOME/bin"; local t
+    for t in starship yazi; do printf '#!/bin/sh\n' > "$HOME/bin/$t"; chmod +x "$HOME/bin/$t"; done
     PATH="$HOME/bin:$PATH" plan_binaries; assert_eq "${#PLAN[@]}" 0
-}
-# fake_release: a tarball shaped like the real downloads, served by the curl stub,
-# with the pinned checksums pointed at it.
-fake_release() {
-    local d; d="$(mktemp -d)"
-    printf '#!/bin/sh\n' > "$d/starship"; chmod +x "$d/starship"
-    tar -czf "$d.tar.gz" -C "$d" starship
-    export STUB_CURL_FILE="$d.tar.gz"
-    local sum; sum="$(sha256sum "$d.tar.gz" | cut -d' ' -f1)"
-    STARSHIP_SHA256_x86_64="$sum"; STARSHIP_SHA256_aarch64="$sum"
 }
 stub_path() { PATH="$TESTS_DIR/stubs:/usr/bin:/bin"; }
 test_starship_missing_installs_to_local_bin() {
     setup; fake_release; stub_path
-    plan_binaries; assert_eq "${#PLAN[@]}" 1
+    plan_binaries; assert_contains "${PLAN[*]}" "starship"
     apply_binaries >/dev/null 2>&1; assert_status $? 0
     assert_file "$HOME/.local/bin/starship"
     assert_contains "$(cat "$STUB_LOG")" "releases/download/$STARSHIP_VERSION/starship-"
+}
+test_yazi_missing_installs_both_programs_and_nothing_else() {
+    setup; fake_release; stub_path
+    plan_binaries; assert_contains "${PLAN[*]}" "yazi $YAZI_VERSION"
+    apply_binaries >/dev/null 2>&1; assert_status $? 0
+    [ -x "$HOME/.local/bin/yazi" ] || _fail "yazi isn't installed as a program"
+    [ -x "$HOME/.local/bin/ya" ] || _fail "ya isn't installed as a program"
+    assert_no_file "$HOME/.local/bin/README.md"
+    assert_contains "$(cat "$STUB_LOG")" "sxyazi/yazi/releases/download/$YAZI_VERSION/yazi-x86_64-unknown-linux-musl.zip"
+}
+test_yazi_checksum_mismatch_installs_nothing() {
+    setup; fake_release; stub_path
+    # shellcheck disable=SC2034  # read through ${!sum}
+    YAZI_SHA256_x86_64="$(printf '%064d' 0)"
+    local out; out="$(apply_binaries 2>&1)"; assert_status $? 1
+    assert_contains "$out" "checksum"
+    assert_no_file "$HOME/.local/bin/yazi"
 }
 test_starship_checksum_mismatch_installs_nothing() {
     setup; fake_release; stub_path
@@ -93,7 +101,7 @@ test_unsupported_architecture_downloads_nothing() {
 test_pins_are_complete() {
     setup; source "$REPO_DIR/lib/steps/40-fonts.sh"
     local v
-    for v in STARSHIP_SHA256_x86_64 STARSHIP_SHA256_aarch64 NERD_FONT_SHA256; do
+    for v in STARSHIP_SHA256_x86_64 STARSHIP_SHA256_aarch64 YAZI_SHA256_x86_64 YAZI_SHA256_aarch64 NERD_FONT_SHA256; do
         [[ "${!v}" =~ ^[0-9a-f]{64}$ ]] || _fail "$v is not a SHA-256: ${!v}"
     done
     ! grep -rnE 'releases/latest|install\.sh \||starship\.rs/install' "$REPO_DIR/lib" || _fail "an unpinned download is back"

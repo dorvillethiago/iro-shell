@@ -1,3 +1,12 @@
 #!/usr/bin/env bash
+# Serves $STUB_CURL_DIR/<the URL's file name> when there is one, else $STUB_CURL_FILE.
 echo "$(basename "$0") $*" >> "${STUB_LOG:-/dev/null}"
-if [ -n "${STUB_CURL_FILE:-}" ]; then out=""; while [ $# -gt 0 ]; do [ "$1" = -o ] && out="$2"; shift; done; if [ -n "$out" ]; then cp "$STUB_CURL_FILE" "$out"; else cat "$STUB_CURL_FILE"; fi; fi; exit "${STUB_CURL_EXIT:-0}"
+out=""; url=""
+while [ $# -gt 0 ]; do
+    case "$1" in -o) out="$2"; shift ;; -*) ;; *) url="$1" ;; esac
+    shift
+done
+file="${STUB_CURL_FILE:-}"
+[ -n "${STUB_CURL_DIR:-}" ] && [ -n "$url" ] && [ -f "$STUB_CURL_DIR/${url##*/}" ] && file="$STUB_CURL_DIR/${url##*/}"
+if [ -n "$file" ]; then if [ -n "$out" ]; then cp "$file" "$out"; else cat "$file"; fi; fi
+exit "${STUB_CURL_EXIT:-0}"

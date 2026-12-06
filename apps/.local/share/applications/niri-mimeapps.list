@@ -1,7 +1,7 @@
 # What opens which files under Niri. ~/.config/mimeapps.list, where apps save
 # the user's own choices, comes before this file.
 [Default Applications]
-inode/directory=org.gnome.Nautilus.desktop
+inode/directory=yazi.desktop
 image/apng=org.gnome.Loupe.desktop
 image/avif=org.gnome.Loupe.desktop
 image/bmp=org.gnome.Loupe.desktop

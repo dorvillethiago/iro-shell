@@ -36,9 +36,9 @@ Order (`STEPS` in `install.sh`): `repos → packages → binaries → fonts → 
 | :--- | :--- |
 | `10-repos` | Enables COPR `lionheartp/Hyprland` (QuickShell, consent `copr_repos`, required: declining aborts) and, when Zen is picked, `sneexy/zen-browser` (consent `copr_zen`, declining just skips Zen). One question covers both; `ask_system_many` saves each answer separately. |
 | `20-packages` | `dnf install` whatever in `packages/fedora.txt` isn't installed (`rpm -q`). |
-| `30-binaries` | starship via its official installer into `~/.local/bin` (not packaged in Fedora). |
+| `30-binaries` | starship and Yazi (`yazi`, `ya`), from pinned release archives into `~/.local/bin` (neither is packaged in Fedora). |
 | `40-fonts` | JetBrainsMono Nerd Font into `~/.local/share/fonts/JetBrainsMonoNF` (see [fonts-and-glyphs.md](fonts-and-glyphs.md)). |
-| `50-links` | Stow packages `alacritty fastfetch gtk niri quickshell zsh iros`, and with `--no-folding` `apps` (which app opens which files; images open in Loupe, folders in Files) and `webapps` if chosen. |
+| `50-links` | Stow packages `alacritty fastfetch gtk niri quickshell zsh iros`, and with `--no-folding` `apps` (which app opens which files; images open in Loupe, folders in Yazi), `yazi` (`ya pkg` writes plugins into its folder) and `webapps` if chosen. |
 | `60-configure` | Creates `~/.config/niri/local.kdl` (niri rejects the whole config if an include is missing), runs `theme/apply.py`, seeds `~/Wallpapers` with `theme/default-wallpaper.png` if empty, and writes `~/.config/btop/btop.conf` with `color_theme = "iro"` and `theme_background = false` if there is none, or once switches an existing one from btop's `Default` theme to `iro` (remembered in `~/.local/state/iro/btop-theme-switched`, so a later choice of Default is kept) (btop rewrites that file itself, so it isn't linked). |
 | `70-optional` | Asks for a web browser: keep the one there (offered and preselected when one is installed), Firefox (preselected otherwise), Zen Browser (`dnf`, from the COPR above) or none. The picked one becomes the default only when no default is set. Saved `opt_zen` answers carry over. Nothing is uninstalled when the answer changes. Web apps (Chromium + `webapp sync`) are off by default. `iros doctor` fails when Firefox or Zen was picked and there is no browser, and only warns otherwise. |
 | `80-shell` | `chsh` to zsh (consent `chsh_zsh`). |
@@ -99,11 +99,12 @@ CI (`.github/workflows/ci.yml`): shellcheck (`-S warning`) and ruff, the test su
 
 ## Pinned downloads
 
-Two things come from GitHub releases. Each is pinned to a version and a SHA-256, no remote install script is run, and a file that doesn't match is discarded and fails the step. Only x86_64 and aarch64 are covered for the binaries.
+Three things come from GitHub releases. Each is pinned to a version and a SHA-256, no remote install script is run, and a file that doesn't match is discarded and fails the step. Only x86_64 and aarch64 are covered for the binaries.
 
 | What | Constants | File | Release assets |
 |---|---|---|---|
 | starship | `STARSHIP_VERSION`, `STARSHIP_SHA256_<arch>` | `lib/steps/30-binaries.sh` | `starship-<arch>-unknown-linux-musl.tar.gz` |
+| Yazi | `YAZI_VERSION`, `YAZI_SHA256_<arch>` | `lib/steps/30-binaries.sh` | `yazi-<arch>-unknown-linux-musl.zip` (only `yazi` and `ya` are unpacked) |
 | Nerd Font | `NERD_FONT_VERSION`, `NERD_FONT_SHA256` | `lib/steps/40-fonts.sh` | `JetBrainsMono.zip` |
 
 To update one, print the digests GitHub publishes for a release, then change the version and checksums together:
@@ -112,8 +113,8 @@ To update one, print the digests GitHub publishes for a release, then change the
 gh api repos/starship/starship/releases/tags/v1.27.0 -q '.assets[] | .name + " " + .digest'
 ```
 
-(`ryanoasis/nerd-fonts` for the font.) `tests/container.sh`, which CI runs, downloads the real files, so a wrong pin fails there. Starship and the font stay at the pinned version, and the installer skips them once present. The checksum variables accept an environment override for the tests.
+(`sxyazi/yazi` for Yazi, `ryanoasis/nerd-fonts` for the font.) `tests/container.sh`, which CI runs, downloads the real files, so a wrong pin fails there. Starship, Yazi and the font stay at the pinned version, and the installer skips them once present. The checksum variables accept an environment override for the tests.
 
 ## Package sources
 
-Official Fedora repos first. Exceptions: QuickShell (COPR `lionheartp/Hyprland`, which sets the Fedora 44 minimum), starship (pinned release archive, unpacked into `~/.local`), Zen Browser (COPR `sneexy/zen-browser`). `ffmpeg-free` is used, so RPM Fusion isn't needed.
+Official Fedora repos first. Exceptions: QuickShell (COPR `lionheartp/Hyprland`, which sets the Fedora 44 minimum), starship and Yazi (pinned release archives, unpacked into `~/.local`), Zen Browser (COPR `sneexy/zen-browser`). `ffmpeg-free` is used, so RPM Fusion isn't needed.

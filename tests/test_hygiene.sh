@@ -10,6 +10,7 @@ check "gtk bookmarks untracked"       '[ -z "$(git ls-files gtk/.config/gtk-3.0/
 check "gtk bookmarks ignored"         'git check-ignore -q gtk/.config/gtk-3.0/bookmarks'
 check "niri local.kdl ignored"        'git check-ignore -q niri/.config/niri/local.kdl'
 check "zshrc has no owner name"       '[ "$(grep -c dorville zsh/.zshrc)" = 0 ]'
+check "yazi uses only terminal colors" '! grep -qE "#[0-9a-fA-F]{6}\b" yazi/.config/yazi/theme.toml'
 check "zshrc parses"                  'zsh -n zsh/.zshrc'
 check "fastfetch is a zsh function"   '[ "$(HOME=$(mktemp -d) zsh -c "source zsh/.zshrc >/dev/null 2>&1; whence -w fastfetch")" = "fastfetch: function" ]'
 export manual; manual="$(sed -n '/Manual install with GNU Stow/,/^## /p' README.md)"

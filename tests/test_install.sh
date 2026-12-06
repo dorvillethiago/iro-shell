@@ -12,14 +12,7 @@ setup() {
     export STUB_COPR_ENABLED; STUB_COPR_ENABLED="$(mktemp)"
     export STUB_FONTS="x: JetBrainsMono Nerd Font:style=Regular"
     export STUB_LOGIN_SHELL=/bin/bash
-    # One fake release tarball (the curl stub serves it for starship),
-    # with the pinned checksums pointed at it.
-    local d; d="$(mktemp -d)"
-    printf '#!/bin/sh\n' > "$d/starship"; chmod +x "$d/starship"
-    tar -czf "$d.tar.gz" -C "$d" starship
-    export STUB_CURL_FILE="$d.tar.gz"
-    local sum; sum="$(sha256sum "$d.tar.gz" | cut -d' ' -f1)"
-    export STARSHIP_SHA256_x86_64="$sum" STARSHIP_SHA256_aarch64="$sum"
+    fake_release
     export DOTS_APP_DIRS="$HOME/apps"
     unset DOTS_ASSUME_DEFAULTS DOTS_ACCEPT_SYSTEM DOTS_DRY_RUN DOTS_LOG DOTS_STATE_DIR
 }

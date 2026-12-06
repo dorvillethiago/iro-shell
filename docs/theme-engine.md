@@ -33,7 +33,7 @@ flowchart TD
     StateJson --> ApplyPy
     ApplyPy -->|Generates without git pollution| GeneratedTier
 
-    GeneratedTier -->|import / include / FileView| Apps["Running Apps (Alacritty, Niri, QuickShell, Starship, Fastfetch, btop)"]
+    GeneratedTier -->|import / include / FileView| Apps["Running Apps (Alacritty, Niri, QuickShell, Starship, Fastfetch, btop, Yazi through Alacritty)"]
 ```
 
 ### The Three Tiers:
@@ -106,6 +106,7 @@ Each application hooks into `~/.cache/theme/` through its native extension or in
 | **Folder icons** | `theme/folder_icons.py` | Recolored copies of Adwaita's icons in `~/.local/share/icons/Adwaita`, which GTK merges over the system's. Each is marked; the user's own files there are left alone | GTK looks for changed icons at most every 5 seconds, when it has to load one |
 | **Starship** | `zsh/.zshrc` | `export STARSHIP_CONFIG="$HOME/.cache/theme/starship.toml"` | Next shell prompt / new terminal |
 | **Fastfetch** | `~/.local/bin/fastfetch` | Wrapper script forces `-c ~/.cache/theme/fastfetch.jsonc` | Real-time ANSI palette re-indexing (instant GPU morphing) |
+| **Yazi** | `yazi/.config/yazi/theme.toml` (linked) | Not generated: it uses only terminal color names, which Alacritty's generated colors fill in (`cyan` is the accent, `darkgray` the muted gray, `black` the raised surface). Its icons are Yazi's own without their fixed colors: folders in the accent, the rest the color of their name. `tests/test_hygiene.sh` refuses a hex color there | Alacritty's own reload |
 | **btop** | `~/.config/btop/btop.conf` (seeded by the installer, not linked: btop rewrites it) | `color_theme = "iro"`; `apply.py` links `~/.config/btop/themes/iro.theme` to `~/.cache/theme/btop.theme`, and leaves a file or link of the user's own there alone. Every graph ramps from a dim accent through the accent to near-white (no yellow or red for heat: it clashed with cold accents) | `pkill -USR2 -x btop`: btop reads its config and theme again |
 
 ---

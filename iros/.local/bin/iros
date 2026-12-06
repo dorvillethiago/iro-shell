@@ -122,7 +122,9 @@ cmd_doctor() {
     case "$(choices_get opt_browser)" in firefox|zen) browser_check=check ;; esac
     "$browser_check" "Default browser (Super+B)" "install a browser, or run ~/dotfiles/install.sh --reconfigure" \
         python3 "$DOTFILES_DIR/quickshell/.config/quickshell/scripts/default-apps.py" check browser
-    warn_check "Nautilus (Super+E)" "not installed" command -v nautilus
+    warn_check "File manager (Super+E)" "install one, or pick one in Settings, Default Apps" \
+        python3 "$DOTFILES_DIR/quickshell/.config/quickshell/scripts/default-apps.py" check files
+    warn_check "Yazi installed" "run ~/dotfiles/install.sh" command -v yazi
     warn_check "Image viewer (Loupe)" "sudo dnf install loupe" command -v loupe
     warn_check "fastfetch uses the themed config" "~/.local/bin/fastfetch shadows the system fastfetch; remove it" fastfetch_not_shadowed
     if [ $no_session = 0 ]; then
