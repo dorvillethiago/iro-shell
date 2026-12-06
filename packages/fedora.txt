@@ -9,6 +9,7 @@ xwayland-satellite
 alacritty
 swaylock                # takes over if the lock screen fails, and its PAM file
 swayidle                # locks the screen and turns it off when idle
+gnome-keyring-pam       # the login password unlocks the keyring, so apps don't ask for it again
 wlsunset                # night light
 nautilus
 loupe                   # image viewer
