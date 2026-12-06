@@ -423,5 +423,25 @@
             t.ok(x(pill, pill.width) <= x(pop.cardItem ?? pop, (pop.cardItem ?? pop).width) - 4, "inside the card");
             sidebarPopovers.close();
             Notifications.dismissAll();
+        },
+        "reloading the overview backdrop never leaves it blank, and ends on the newest picture": function () {
+            // A one-pixel picture under the name the shell reads (Qt finds the format by content).
+            t.run("sh", "-c", "printf 'P3 1 1 255 0 0 0' > $HOME/.cache/theme/wallpaper_blur.jpg");
+            t.wait(300);
+            const images = t.find(backdrops.instances[0].contentItem, i => t.isType(i, "QQuickImage"));
+            const onScreen = () => images.filter(i => i.status === Image.Ready && i.opacity === 1 && i.visible);
+            root.reloadBackdrop();
+            t.wait(() => onScreen().length === 1);
+            const speed = Motion.speedFactor;
+            Motion.setSpeed(1.4);
+            for (let n = 0; n < 3; n++) {
+                root.reloadBackdrop();   // what state.json, wallpaper.py and theme.json each do
+                t.ok(onScreen().length === 1, "something shown right after reload " + (n + 1));
+                t.wait(30);
+                t.ok(onScreen().length >= 1, "something shown while it loads, reload " + (n + 1));
+            }
+            t.wait(() => onScreen().length === 1 && String(onScreen()[0].source) === root.backdropSource
+                         && images.filter(i => String(i.source) !== "").length === 1);
+            Motion.setSpeed(speed);
         }
     })

@@ -448,6 +448,7 @@ ShellRoot {
 
     // 0.1 Static Blurred Wallpaper Backdrop for Niri Overview (Mod+O) and workspace transitions
     Variants {
+        id: backdrops
         model: Quickshell.screens
 
         Backdrop {
