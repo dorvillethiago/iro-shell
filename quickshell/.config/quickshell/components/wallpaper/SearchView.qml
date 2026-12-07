@@ -35,6 +35,8 @@ Item {
     property bool searchAgain: false
     property bool searched: false
     property string openMenu: ""
+    property bool restoring: false  // words put back in the field aren't typing
+    property real restoreY: -1      // where the restored results were scrolled to, once they're laid out
 
     readonly property var colors: ["660000", "990000", "cc0000", "cc3333", "ea4c88", "993399", "663399", "333399", "0066cc",
         "0099cc", "66cccc", "77cc33", "669900", "336600", "666600", "999900", "cccc33", "ffff00", "ffcc33", "ff9900", "ff6600",
@@ -128,9 +130,59 @@ Item {
         search();
     }
 
+    // What the page saves when Settings closes, to come back to: the words, the filters and,
+    // unless it failed, what was found and how far down it was looked at.
+    function snapshot(): var {
+        const found = searched && errorMessage === "" && results.length > 0;
+        return { words: field.text, sorting: sorting, topRange: topRange, kinds: kinds, categories: categories,
+                 color: color, shape: shape, like: like, seed: found ? seed : "",
+                 results: found ? results : [], loadedPage: found ? loadedPage : 0, lastPage: found ? lastPage : 1,
+                 total: found ? total : 0, y: found ? grid.view.contentY : 0 };
+    }
+
+    function restore(s): void {
+        if (!s || typeof s !== "object") return;
+        restoring = true;
+        field.text = typeof s.words === "string" ? s.words : "";
+        restoring = false;
+        if (typeof s.sorting === "string") sorting = s.sorting;
+        if (typeof s.topRange === "string") topRange = s.topRange;
+        if (Array.isArray(s.kinds) && s.kinds.length > 0) kinds = s.kinds;
+        if (Array.isArray(s.categories)) categories = s.categories;
+        if (typeof s.color === "string") color = s.color;
+        if (typeof s.shape === "string") shape = s.shape;
+        like = s.like ?? null;
+        if (!Array.isArray(s.results) || s.results.length === 0) return;   // searches again once shown
+        results = s.results;
+        loadedPage = s.loadedPage ?? 1;
+        lastPage = s.lastPage ?? loadedPage;
+        total = s.total ?? results.length;
+        seed = s.seed ?? "";
+        searched = true;
+        restoreY = s.y ?? 0;
+        scrollBack();
+    }
+
+    // The results come back before they're laid out: scroll as far as there is, until there's enough.
+    function scrollBack(): void {
+        const list = grid.view;
+        if (restoreY < 0 || list.height <= 0) return;
+        const room = Math.max(0, list.contentHeight - list.height);
+        list.contentY = Math.min(restoreY, room);
+        if (room >= restoreY) restoreY = -1;
+    }
+
+    Connections {
+        target: grid.view
+        function onContentHeightChanged(): void { view.scrollBack(); }
+        function onHeightChanged(): void { view.scrollBack(); }
+        function onMovementStarted(): void { view.restoreY = -1; }   // scrolled by hand: that wins
+    }
+
     // A new search starts over; one asked during another runs once that ends.
     function search(): void {
         searched = true;
+        restoreY = -1;
         results = [];
         loadedPage = 0;
         lastPage = 1;
@@ -220,6 +272,7 @@ Item {
         width: parent.width - 2
         placeholder: view.like ? "Pictures like the one you picked" : "Search, like mountains or city night; -word leaves it out"
         onTextChanged: {
+            if (view.restoring) return;
             if (text !== "") view.like = null;
             pause.restart();
         }

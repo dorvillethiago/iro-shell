@@ -132,6 +132,43 @@ Item {
         return searchView.closeMenu();
     }
 
+    // Where you were, for an hour: Settings exits once closed, so the page saves its tab, the
+    // search and the open preview then, and the next Settings comes back to them.
+    readonly property string resumePath: Quickshell.env("HOME") + "/.cache/theme/wallpaper-page.json"
+    readonly property int resumeFor: 60 * 60 * 1000
+    property var resumed: undefined   // read once: null when there's nothing to come back to
+
+    FileView {
+        id: resumeFile
+        path: wpPage.resumePath
+        blockLoading: true
+        blockWrites: true   // written as Settings closes, and it exits right after
+        printErrors: false
+    }
+
+    // onPage: Settings was showing this page. preview: the picture open in the preview, if any.
+    function remember(onPage, preview): void {
+        resumeFile.setText(JSON.stringify({ at: Date.now(), onPage: onPage === true, tab: tab,
+                                            preview: preview ?? null, search: searchView.snapshot() }) + "\n");
+    }
+
+    // Puts back what was saved and says what it was; only the first time it's asked.
+    function resume(): var {
+        if (resumed !== undefined) return null;
+        resumed = null;
+        let saved;
+        try {
+            saved = JSON.parse(resumeFile.text());
+        } catch (e) {
+            return null;
+        }
+        if (!saved || typeof saved.at !== "number" || Date.now() - saved.at > resumeFor || Date.now() < saved.at) return null;
+        searchView.restore(saved.search);   // before its tab shows it, or it would search afresh
+        if (["downloaded", "search", "favorites"].includes(saved.tab)) tab = saved.tab;
+        resumed = saved;
+        return saved;
+    }
+
     // A search result to preview, over the whole dialog (SettingsDialog shows it).
     signal previewRequested(var item)
     signal installed(string id, string path)

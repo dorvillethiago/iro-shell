@@ -141,8 +141,12 @@ PanelWindow {
             scr = null;
         }
         if (scr) targetScreen = scr;
+        // Closed from the Wallpaper page within the hour: back to it, unless asked for another.
+        const back = wallpaperPage.resume();
         if (tab) {
             currentTab = tab;
+        } else if (back?.onPage) {
+            currentTab = "wallpaper";
         } else if (!currentTab) {
             currentTab = "appearance";
         }
@@ -153,6 +157,7 @@ PanelWindow {
         windowsPage.refresh();
         generalPage.refresh();
         if (currentTab === "apps") defaultAppsPage.refresh();
+        if (currentTab === "wallpaper" && back?.onPage && back.preview) wallpaperPreview.open(back.preview);
         if (Motion.speedFactor === 0) {
             backdrop.opacity = 1.0;
             card.opacity = 1.0;
@@ -164,6 +169,7 @@ PanelWindow {
 
     function close(): void {
         if (!dialogState.isOpen && !openAnim.running) return;
+        wallpaperPage.remember(currentTab === "wallpaper", wallpaperPreview.isOpen ? wallpaperPreview.item : null);
         openAnim.stop();
         if (Motion.speedFactor === 0) {
             backdrop.opacity = 0.0;

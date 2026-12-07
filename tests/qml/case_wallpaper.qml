@@ -504,6 +504,51 @@ ShellRoot {
             for (let i = 0; i < 20; i++) { biggest = Math.max(biggest, glyph.scale); t.wait(20); }
             t.eq(biggest, 1);
             Motion.setSpeed(speed);
+        },
+        "closing saves the search, and the next Settings comes back to it once, scrolled where it was": function () {
+            const ids = Array.from({ length: 24 }, (_, i) => "rr" + String(i).padStart(4, "0"));
+            root.answer(1, ids, 3, 72);
+            page.tab = "search";
+            const sv = root.child("SearchView");
+            t.type(t.inputs(sv)[0], "lake");
+            sv.choose(() => { sv.color = "336600"; sv.shape = "21x9"; sv.sorting = "random"; });
+            t.wait(800);   // the search after typing pauses
+            t.wait(() => !sv.searching && sv.results.length >= 24);
+            sv.seed = "abc123";
+            const list = t.find(sv, i => t.isType(i, "ResultGrid"))[0].view;
+            list.contentY = 900;
+            t.ok(list.contentY === 900, "room to scroll");
+            const was = [sv.total, sv.loadedPage, sv.lastPage, sv.results.map(r => r.id)];
+            const preview = root.result("rr0005");
+            page.remember(true, preview);
+            t.wait(() => t.read(".cache/theme/wallpaper-page.json").includes("rr0023"));
+
+            const next = pageMaker.createObject(stage, { width: 700, height: 560 });
+            const sv2 = Array.from(next.children).find(c => t.isType(c, "SearchView"));
+            const n = root.searches().length;
+            const back = next.resume();
+            t.eq(back.onPage, true);
+            t.eq(back.preview.id, "rr0005");
+            t.eq(next.tab, "search");
+            t.eq([sv2.color, sv2.shape, sv2.sorting, sv2.seed], ["336600", "21x9", "random", "abc123"]);
+            t.eq([sv2.total, sv2.loadedPage, sv2.lastPage, sv2.results.map(r => r.id)], was);
+            t.eq(t.inputs(sv2)[0].text, "lake");
+            const list2 = t.find(sv2, i => t.isType(i, "ResultGrid"))[0].view;
+            t.wait(() => list2.contentY === 900);
+            t.wait(900);   // past the pause after typing
+            t.eq(root.searches().length, n, "put back without asking Wallhaven again");
+            t.eq(next.resume(), null, "only once");
+            next.destroy();
+
+            // An hour later it's forgotten: a fresh search, on the first tab.
+            root.sh('printf %s "$1" >"$HOME/.cache/theme/wallpaper-page.json"', JSON.stringify({ at: Date.now() - 61 * 60 * 1000, onPage: true, tab: "search", search: sv.snapshot() }));
+            t.wait(() => t.read(".cache/theme/wallpaper-page.json").includes('"onPage":true'));
+            const late = pageMaker.createObject(stage, { width: 700, height: 560 });
+            t.eq(late.resume(), null);
+            t.eq(late.tab, "downloaded");
+            late.destroy();
+            page.tab = "downloaded";
         }
     })
+    Component { id: pageMaker; WallpaperPage { themeData: root.themeData } }
 }

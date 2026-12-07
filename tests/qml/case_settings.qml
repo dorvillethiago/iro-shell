@@ -296,5 +296,49 @@
             t.wait(() => !preview.isOpen);
             settingsDialog.close();
             t.wait(() => !settingsDialog.visible);
+        },
+        "closed on the Wallpaper page with a picture open, Settings comes back to both; closed elsewhere, it doesn't": function () {
+            const item = { id: "gggg77", thumb: "", picture: "", resolution: "3840x2160", size: 1048576, type: "image/jpeg" };
+            settingsDialog.open(Quickshell.screens[0], "wallpaper");
+            t.wait(() => settingsDialog.visible && root.dialog("WallpaperPage") !== undefined);
+            const page = root.dialog("WallpaperPage");
+            let shown;   // found while it shows: find skips hidden items
+            const preview = () => shown;
+            page.tab = "search";
+            page.previewRequested(item);
+            t.wait(() => (shown = t.find(settingsDialog.contentItem, i => t.isType(i, "PreviewDialog"))[0])?.isOpen);
+            settingsDialog.close();
+            t.wait(() => !settingsDialog.visible);
+            const saved = JSON.parse(t.read(".cache/theme/wallpaper-page.json"));
+            t.eq([saved.onPage, saved.tab, saved.preview.id], [true, "search", "gggg77"]);
+
+            // A new Settings: as this process would be, had it exited.
+            page.resumed = undefined;
+            page.tab = "downloaded";
+            settingsDialog.currentTab = "general";
+            preview().isOpen = false;
+            settingsDialog.open(Quickshell.screens[0], "");
+            t.wait(() => settingsDialog.visible);
+            t.eq(settingsDialog.currentTab, "wallpaper");
+            t.eq(page.tab, "search");
+            t.wait(() => preview()?.isOpen && preview().item.id === "gggg77");
+            preview().close();
+            t.wait(() => !preview().isOpen);
+            settingsDialog.close();
+            t.wait(() => !settingsDialog.visible);
+            settingsDialog.open(Quickshell.screens[0], "");
+            t.wait(() => settingsDialog.visible);
+            t.ok(!preview().isOpen, "once: opening again in the same run doesn't bring it back");
+
+            // Closed from another page: the search is kept, but Settings opens as usual.
+            settingsDialog.currentTab = "general";
+            settingsDialog.close();
+            t.wait(() => !settingsDialog.visible);
+            page.resumed = undefined;
+            settingsDialog.open(Quickshell.screens[0], "");
+            t.wait(() => settingsDialog.visible);
+            t.eq(settingsDialog.currentTab, "general");
+            settingsDialog.close();
+            t.wait(() => !settingsDialog.visible);
         }
     })
