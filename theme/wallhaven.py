@@ -9,7 +9,7 @@
   wallhaven.py download ID [--try]
       saves the picture in ~/Wallpapers as wallhaven-ID.EXT and prints its path; one tried
       before is moved there, not downloaded again. --try saves it in ~/.cache/theme/wallhaven-try
-      instead, to be shown without joining the gallery (wallpaper.py deletes it once replaced)
+      instead, to be shown without joining the gallery (wallpaper.py keeps the last few)
 
 Safe for work only: no API key is used, and a download is checked again before it's saved.
 Wallhaven allows 45 requests a minute: https://wallhaven.cc/help/api
@@ -139,6 +139,7 @@ def download(wallpaper_id: str, trying: bool = False) -> str:
         return found
     tried = saved_path(wallpaper_id, TRY_DIR)
     if tried and trying:
+        os.utime(tried)   # tried again: the newest of the recently tried
         return tried
     if tried:   # kept now: moved, not downloaded again
         os.makedirs(WALLPAPER_DIR, exist_ok=True)

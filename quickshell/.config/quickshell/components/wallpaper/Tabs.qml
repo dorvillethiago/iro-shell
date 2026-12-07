@@ -9,7 +9,9 @@ Item {
     id: tabs
 
     required property var theme
-    property var model: []        // [{ id, name, count }]; a count below 0 isn't shown
+    // [{ id, name, count, hidden }]; a count below 0 isn't shown, and a hidden tab folds away.
+    // The tabs stay the same items while their counts change, so one can fold in and out.
+    property var model: []
     property string current: ""
     signal chosen(string id)
 
@@ -25,22 +27,31 @@ Item {
     Row {
         id: row
         height: parent.height
-        spacing: 26
 
         Repeater {
-            model: tabs.model
+            model: tabs.model.length
 
             Item {
                 id: tab
-                required property var modelData
+                required property int index
+                readonly property var modelData: tabs.model[index] ?? ({})
                 readonly property bool chosen: tabs.current === modelData.id
-                width: name.implicitWidth + (count.visible ? count.width + 8 : 0)
+                readonly property bool hidden: modelData.hidden === true
+                readonly property int gap: index > 0 ? 26 : 0   // before it, folding with it
+                readonly property int full: gap + name.implicitWidth + (count.visible ? count.width + 8 : 0)
+                width: hidden ? 0 : full
                 height: row.height
+                clip: true
+                visible: width > 0
+                Behavior on width { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
 
                 Label {
                     id: name
                     theme: tabs.theme
+                    x: tab.gap
                     y: 7
+                    opacity: tab.hidden ? 0 : 1
+                    Behavior on opacity { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
                     text: tab.modelData.name
                     muted: !tab.chosen && !mouse.containsMouse
                     font.weight: tab.chosen ? Type.strong : Font.Normal
@@ -49,7 +60,8 @@ Item {
                 Rectangle {
                     id: count
                     visible: (tab.modelData.count ?? -1) >= 0
-                    x: name.implicitWidth + 8
+                    x: tab.gap + name.implicitWidth + 8
+                    opacity: name.opacity
                     y: 8
                     height: 18
                     width: countText.implicitWidth + 12
@@ -61,6 +73,7 @@ Item {
                 MouseArea {
                     id: mouse
                     anchors.fill: parent
+                    anchors.leftMargin: tab.gap
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: tabs.chosen(tab.modelData.id)
@@ -71,7 +84,7 @@ Item {
 
     // One line under the chosen tab, moving to the next one.
     Rectangle {
-        readonly property Item target: {
+        readonly property var target: {   // a tab, with its gap
             for (let i = 0; i < row.children.length; i++) {
                 const c = row.children[i];
                 if (c.chosen) return c;
@@ -80,8 +93,8 @@ Item {
         }
         visible: target !== null
         anchors.bottom: parent.bottom
-        x: target?.x ?? 0
-        width: target?.width ?? 0
+        x: (target?.x ?? 0) + (target?.gap ?? 0)
+        width: (target?.width ?? 0) - (target?.gap ?? 0)
         height: 2
         radius: 1
         color: tabs.theme.accent ?? Defaults.accent

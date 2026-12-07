@@ -164,7 +164,7 @@ Item {
         }
         if (!saved || typeof saved.at !== "number" || Date.now() - saved.at > resumeFor || Date.now() < saved.at) return null;
         searchView.restore(saved.search);   // before its tab shows it, or it would search afresh
-        if (["downloaded", "search", "favorites"].includes(saved.tab)) tab = saved.tab;
+        if (["downloaded", "search", "seen", "favorites"].includes(saved.tab) && (saved.tab !== "seen" || seen.length > 0)) tab = saved.tab;
         resumed = saved;
         return saved;
     }
@@ -177,7 +177,7 @@ Item {
     property bool installTrying: false   // what the running download is for
 
     // Downloads a Wallhaven picture: into ~/Wallpapers, or with `trying` into the cache, to be
-    // shown at once without joining the gallery (wallpaper.py deletes it once replaced).
+    // shown at once without joining the gallery (wallpaper.py keeps the last few).
     function install(item, trying): void {
         if (!item || installingId !== "") return;
         installingId = item.id;
@@ -186,7 +186,37 @@ Item {
         downloadProc.running = true;
     }
 
-    // A tried picture lives in the cache until it's downloaded or replaced.
+    // Every picture opened in the preview, newest first, as the search described it: the Seen
+    // tab, and the last few in the preview to step between.
+    readonly property int seenKept: 30
+    property var seen: []
+    FileView {
+        id: seenFile
+        path: Quickshell.env("HOME") + "/.cache/theme/wallhaven-seen.json"
+        blockLoading: true
+        blockWrites: true   // Settings may exit right after
+        printErrors: false
+        onLoaded: {
+            try {
+                const list = JSON.parse(text()).seen;
+                wpPage.seen = Array.isArray(list) ? list.filter(t => t && typeof t.id === "string") : [];
+            } catch (e) {
+                wpPage.seen = [];
+            }
+        }
+    }
+
+    function see(item): void {
+        if (!item || typeof item.id !== "string") return;
+        seen = [item].concat(seen.filter(t => t.id !== item.id)).slice(0, seenKept);
+        seenFile.setText(JSON.stringify({ seen: seen }) + "\n");
+    }
+    onPreviewRequested: (item) => see(item)
+
+    // Seen pictures all gone (the file removed): nothing to show there.
+    onSeenChanged: if (seen.length === 0 && tab === "seen") tab = "search"
+
+    // A tried picture lives in the cache until it's downloaded or one of many tried.
     function isTried(path): bool {
         return path.startsWith(Quickshell.env("HOME") + "/.cache/theme/wallhaven-try/");
     }
@@ -420,6 +450,7 @@ Item {
         current: wpPage.tab
         model: [{ id: "downloaded", name: "Downloaded", count: wpPage.wallpapersList.length },
                 { id: "search", name: "Search", count: -1 },
+                { id: "seen", name: "Seen", count: wpPage.seen.length, hidden: wpPage.seen.length === 0 },
                 { id: "favorites", name: "Favorites", count: wpPage.favoriteWallpapers.length }]
         onChosen: (id) => wpPage.tab = id
     }
@@ -512,6 +543,17 @@ Item {
         page: wpPage // qmllint disable incompatible-type
         anchors.fill: downloadedView
         opacity: wpPage.tab === "search" ? 1 : 0
+        visible: opacity > 0.001
+        Behavior on opacity { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
+    }
+
+    // The Seen tab: every picture opened in the preview, newest first, as Search shows them.
+    ResultGrid {
+        id: seenView
+        page: wpPage // qmllint disable incompatible-type
+        anchors.fill: downloadedView
+        items: wpPage.seen
+        opacity: wpPage.tab === "seen" ? 1 : 0
         visible: opacity > 0.001
         Behavior on opacity { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
     }

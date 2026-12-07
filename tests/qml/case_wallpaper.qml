@@ -273,9 +273,9 @@ ShellRoot {
             t.eq(page.optimisticPath, "");
             t.eq(page.activePath, root.dir + "blue.png");
         },
-        "three tabs, the downloaded and favorites counted": function () {
+        "three tabs, the downloaded and favorites counted, and Seen hidden until something is seen": function () {
             const tabs = t.find(page, i => t.isType(i, "Tabs"))[0];
-            t.eq(tabs.model.map(m => [m.name, m.count]), [["Downloaded", page.wallpapersList.length], ["Search", -1], ["Favorites", 0]]);
+            t.eq(tabs.model.map(m => [m.name, m.count, m.hidden === true]), [["Downloaded", page.wallpapersList.length, false], ["Search", -1, false], ["Seen", 0, true], ["Favorites", 0, false]]);
             t.eq(page.tab, "downloaded");
             t.clickText(tabs, "Favorites");
             t.eq(page.tab, "favorites");
@@ -435,7 +435,7 @@ ShellRoot {
             page.toggleFavorite(root.dir + "red.png");
             t.ok(page.isFavorite(root.dir + "blue.png"), "at once");
             t.wait(() => JSON.stringify(root.favoritesSaved()) === JSON.stringify(["red.png", "blue.png"]));
-            t.eq(t.find(page, i => t.isType(i, "Tabs"))[0].model[2].count, 2);
+            t.eq(t.find(page, i => t.isType(i, "Tabs"))[0].model.find(m => m.id === "favorites").count, 2);
             page.tab = "favorites";
             t.wait(() => t.find(root.child("FavoritesView"), i => t.isType(i, "WallpaperCard")).length === 2);
             t.eq(t.find(root.child("FavoritesView"), i => t.isType(i, "WallpaperCard")).map(c => c.modelData.filename), ["red.png", "blue.png"]);
@@ -547,6 +547,27 @@ ShellRoot {
             t.eq(late.resume(), null);
             t.eq(late.tab, "downloaded");
             late.destroy();
+            page.tab = "downloaded";
+        },
+        "a picture opened is seen: newest first, once, at most 30, saved, and the Seen tab folds in": function () {
+            const tabs = t.find(page, i => t.isType(i, "Tabs"))[0];
+            const seenTab = () => t.find(tabs, i => i.modelData?.id === "seen")[0];
+            page.seen = [];
+            t.wait(() => !seenTab() || seenTab().width === 0);
+            page.previewRequested(root.result("ss0001"));
+            page.previewRequested(root.result("ss0002"));
+            page.previewRequested(root.result("ss0001"));
+            t.eq(page.seen.map(s => s.id), ["ss0001", "ss0002"]);
+            t.wait(() => seenTab()?.width > 0);
+            t.wait(() => JSON.parse(t.read(".cache/theme/wallhaven-seen.json")).seen.map(s => s.id).join() === "ss0001,ss0002");
+            page.tab = "seen";
+            const grid = Array.from(page.children).find(c => t.isType(c, "ResultGrid"));
+            t.wait(() => t.find(grid, i => t.isType(i, "OnlineCard")).length === 2);
+            for (let i = 0; i < 32; i++) page.previewRequested(root.result("sm" + String(i).padStart(4, "0")));
+            t.eq(page.seen.length, 30);
+            t.eq(page.seen[0].id, "sm0031");
+            page.seen = [];
+            t.eq(page.tab, "search", "nothing left to show there");
             page.tab = "downloaded";
         }
     })

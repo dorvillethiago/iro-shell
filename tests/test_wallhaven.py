@@ -153,7 +153,9 @@ class DownloadTests(Case):
         tried.parent.mkdir(parents=True)
         tried.write_bytes(b"tried")
         with mock.patch("urllib.request.urlopen", self.fake):
+            os.utime(tried, (1_700_000_000, 1_700_000_000))
             self.assertEqual(self.mod.download("aaaa11", trying=True), str(tried), "tried again: the same file")
+            self.assertGreater(tried.stat().st_mtime, 1_700_000_000, "and now the newest tried")
             path = self.mod.download("aaaa11")
         self.assertEqual(self.asked, [])
         self.assertEqual(path, os.path.join(self.mod.WALLPAPER_DIR, "wallhaven-aaaa11.png"))

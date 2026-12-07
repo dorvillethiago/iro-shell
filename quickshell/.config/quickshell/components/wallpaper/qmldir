@@ -8,3 +8,4 @@ ResultGrid 1.0 ResultGrid.qml
 FavoritesView 1.0 FavoritesView.qml
 StarButton 1.0 StarButton.qml
 TrashButton 1.0 TrashButton.qml
+SeenTile 1.0 SeenTile.qml

@@ -151,6 +151,7 @@ PanelWindow {
             currentTab = "appearance";
         }
         closeAnim.stop();
+        peeking = false;
         dialogState.isOpen = true;
         appearancePage.resetDraft();
         inputPage.refresh();
@@ -231,7 +232,9 @@ PanelWindow {
             sequence: "Escape"
             enabled: dialogState.isOpen
             onActivated: {
-                if (createWebAppModal.isOpen) {
+                if (dialogRoot.peeking) {
+                    dialogRoot.unpeek();
+                } else if (createWebAppModal.isOpen) {
                     createWebAppModal.close();
                 } else if (wallpaperPreview.isOpen) {
                     wallpaperPreview.close();
@@ -244,101 +247,81 @@ PanelWindow {
         }
     }
 
-    // Dimmed Backdrop
-    Scrim {
-        id: backdrop
-        dim: 0.4
-        opacity: 0.0
-        onClicked: dialogRoot.close()
-    }
+    // Full screen: a wallpaper's picture over the whole screen, cropped as the desktop would show
+    // it, with one quiet line; a click or Escape brings Settings back. It covers everything, so
+    // it works before the picture is tried, and windows and blur don't get in the way.
+    property bool peeking: false
+    property var peekItem: null
+    function peek(item): void { peekItem = item; peeking = true; }
+    function unpeek(): void { peeking = false; }
 
-    // Central Two-Pane Card
-    Rectangle {
-        id: card
-        property real yOffset: 0
+    Item {
+        id: veil
+        anchors.fill: parent
+        opacity: dialogRoot.peeking ? 0 : 1
+        visible: opacity > 0
+        Behavior on opacity { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
 
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: Math.round((parent.height - height) / 2 + yOffset)
-        width: 780
-        height: 620
-        radius: dialogRoot.themeData.container_radius ?? 16
-        color: dialogRoot.themeData.surface ?? Defaults.surface
-        border.color: dialogRoot.themeData.border ?? Defaults.border
-        border.width: 1
-        clip: true
-        opacity: 0.0
-
-        Behavior on color {
-            ColorAnimation { duration: Motion.durFast }
-        }
-        Behavior on border.color {
-            ColorAnimation { duration: Motion.durFast }
-        }
-        Behavior on radius {
-            NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
+        // Dimmed Backdrop
+        Scrim {
+            id: backdrop
+            dim: 0.4
+            opacity: 0.0
+            onClicked: dialogRoot.close()
         }
 
-        MouseArea {
-            anchors.fill: parent
-            onClicked: (mouse) => { mouse.accepted = true; }
-        }
+        // Central Two-Pane Card
+        Rectangle {
+            id: card
+            property real yOffset: 0
 
-        Row {
-            anchors.fill: parent
-            anchors.margins: 1
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: Math.round((parent.height - height) / 2 + yOffset)
+            width: 780
+            height: 620
+            radius: dialogRoot.themeData.container_radius ?? 16
+            color: dialogRoot.themeData.surface ?? Defaults.surface
+            border.color: dialogRoot.themeData.border ?? Defaults.border
+            border.width: 1
+            clip: true
+            opacity: 0.0
 
-            // ---------------------------------------------------------
-            // Left Pane: Navigation Sidebar (~180px)
-            // ---------------------------------------------------------
-            SettingsSidebar {
-                id: sidebarPane
-                page: dialogRoot // qmllint disable incompatible-type
-                cardRadius: card.radius
-                width: 200
-                height: parent.height
+            Behavior on color {
+                ColorAnimation { duration: Motion.durFast }
+            }
+            Behavior on border.color {
+                ColorAnimation { duration: Motion.durFast }
+            }
+            Behavior on radius {
+                NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
             }
 
-            // ---------------------------------------------------------
-            // Center Divider (1px)
-            // ---------------------------------------------------------
-            Rectangle {
-                width: 1
-                height: parent.height
-                color: dialogRoot.themeData.border ?? Defaults.border
-
-                Behavior on color {
-                    ColorAnimation { duration: Motion.durFast }
-                }
+            MouseArea {
+                anchors.fill: parent
+                onClicked: (mouse) => { mouse.accepted = true; }
             }
 
-            // ---------------------------------------------------------
-            // Right Pane: Active Content Area
-            // ---------------------------------------------------------
-            Item {
-                id: contentPane
-                width: parent.width - sidebarPane.width - 1
-                height: parent.height
+            Row {
+                anchors.fill: parent
+                anchors.margins: 1
 
-                // Top Header Bar with Integrated Title, Subtitle, and Contextual Actions
-                SettingsHeader {
-                    id: contentHeader
+                // ---------------------------------------------------------
+                // Left Pane: Navigation Sidebar (~180px)
+                // ---------------------------------------------------------
+                SettingsSidebar {
+                    id: sidebarPane
                     page: dialogRoot // qmllint disable incompatible-type
-                    anchors.top: parent.top
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.margins: dialogRoot.internalPad + 4
+                    cardRadius: card.radius
+                    width: 200
+                    height: parent.height
                 }
 
-                // Header Divider
+                // ---------------------------------------------------------
+                // Center Divider (1px)
+                // ---------------------------------------------------------
                 Rectangle {
-                    id: headerDivider
-                    anchors.top: contentHeader.bottom
-                    anchors.topMargin: 10
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.leftMargin: dialogRoot.internalPad + 4
-                    anchors.rightMargin: dialogRoot.internalPad + 4
-                    height: 1
+                    width: 1
+                    height: parent.height
                     color: dialogRoot.themeData.border ?? Defaults.border
 
                     Behavior on color {
@@ -346,315 +329,399 @@ PanelWindow {
                     }
                 }
 
-                // Child Page Container with Smooth Cross-Fade & Vertical Lift Transition
+                // ---------------------------------------------------------
+                // Right Pane: Active Content Area
+                // ---------------------------------------------------------
                 Item {
-                    id: pageContainer
-                    anchors.top: headerDivider.bottom
-                    anchors.bottom: parent.bottom
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.margins: dialogRoot.internalPad + 4
-                    anchors.rightMargin: dialogRoot.internalPad - 8
-                    clip: true
+                    id: contentPane
+                    width: parent.width - sidebarPane.width - 1
+                    height: parent.height
 
-                    // =========================================================
-                    // Tab 1: Appearance Page Wrapper
-                    // =========================================================
-                    Item {
-                        id: appearancePageWrapper
-                        anchors.fill: parent
-                        readonly property bool isCurrent: dialogRoot.currentTab === "appearance"
-                        visible: opacity > 0.001
-                        enabled: isCurrent
-                        opacity: isCurrent ? 1.0 : 0.0
+                    // Top Header Bar with Integrated Title, Subtitle, and Contextual Actions
+                    SettingsHeader {
+                        id: contentHeader
+                        page: dialogRoot // qmllint disable incompatible-type
+                        anchors.top: parent.top
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.margins: dialogRoot.internalPad + 4
+                    }
 
-                        property real yShift: isCurrent ? 0 : 8
-                        transform: Translate { y: appearancePageWrapper.yShift }
+                    // Header Divider
+                    Rectangle {
+                        id: headerDivider
+                        anchors.top: contentHeader.bottom
+                        anchors.topMargin: 10
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.leftMargin: dialogRoot.internalPad + 4
+                        anchors.rightMargin: dialogRoot.internalPad + 4
+                        height: 1
+                        color: dialogRoot.themeData.border ?? Defaults.border
 
-                        Behavior on opacity {
-                            NumberAnimation {
-                                duration: appearancePageWrapper.isCurrent ? Motion.durNormal : Motion.durFast
-                                easing.type: Motion.easeStandard
-                            }
-                        }
-                        Behavior on yShift {
-                            NumberAnimation {
-                                duration: Motion.durNormal
-                                easing.type: Motion.easeStandard
-                            }
-                        }
-
-                        AppearancePage {
-                            id: appearancePage
-                            anchors.fill: parent
-                            themeData: dialogRoot.themeData
-                            isApplying: applyProc.running
-                            onApplyRequested: (args) => dialogRoot.runApply(args)
+                        Behavior on color {
+                            ColorAnimation { duration: Motion.durFast }
                         }
                     }
 
-                    // =========================================================
-                    // Tab 2: Wallpaper Page Wrapper
-                    // =========================================================
+                    // Child Page Container with Smooth Cross-Fade & Vertical Lift Transition
                     Item {
-                        id: wallpaperPageWrapper
-                        anchors.fill: parent
-                        readonly property bool isCurrent: dialogRoot.currentTab === "wallpaper"
-                        visible: opacity > 0.001
-                        enabled: isCurrent
-                        opacity: isCurrent ? 1.0 : 0.0
+                        id: pageContainer
+                        anchors.top: headerDivider.bottom
+                        anchors.bottom: parent.bottom
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.margins: dialogRoot.internalPad + 4
+                        anchors.rightMargin: dialogRoot.internalPad - 8
+                        clip: true
 
-                        property real yShift: isCurrent ? 0 : 8
-                        transform: Translate { y: wallpaperPageWrapper.yShift }
-
-                        Behavior on opacity {
-                            NumberAnimation {
-                                duration: wallpaperPageWrapper.isCurrent ? Motion.durNormal : Motion.durFast
-                                easing.type: Motion.easeStandard
-                            }
-                        }
-                        Behavior on yShift {
-                            NumberAnimation {
-                                duration: Motion.durNormal
-                                easing.type: Motion.easeStandard
-                            }
-                        }
-
-                        WallpaperPage {
-                            id: wallpaperPage
+                        // =========================================================
+                        // Tab 1: Appearance Page Wrapper
+                        // =========================================================
+                        Item {
+                            id: appearancePageWrapper
                             anchors.fill: parent
-                            anchors.rightMargin: 12
-                            themeData: dialogRoot.themeData
-                            onPreviewRequested: (item) => wallpaperPreview.open(item)
-                        }
-                    }
+                            readonly property bool isCurrent: dialogRoot.currentTab === "appearance"
+                            visible: opacity > 0.001
+                            enabled: isCurrent
+                            opacity: isCurrent ? 1.0 : 0.0
 
-                    // =========================================================
-                    // Tab 3: Web Apps Page Wrapper
-                    // =========================================================
-                    Item {
-                        id: webappsPageWrapper
-                        anchors.fill: parent
-                        readonly property bool isCurrent: dialogRoot.currentTab === "webapps"
-                        visible: opacity > 0.001
-                        enabled: isCurrent
-                        opacity: isCurrent ? 1.0 : 0.0
+                            property real yShift: isCurrent ? 0 : 8
+                            transform: Translate { y: appearancePageWrapper.yShift }
 
-                        property real yShift: isCurrent ? 0 : 8
-                        transform: Translate { y: webappsPageWrapper.yShift }
-
-                        Behavior on opacity {
-                            NumberAnimation {
-                                duration: webappsPageWrapper.isCurrent ? Motion.durNormal : Motion.durFast
-                                easing.type: Motion.easeStandard
+                            Behavior on opacity {
+                                NumberAnimation {
+                                    duration: appearancePageWrapper.isCurrent ? Motion.durNormal : Motion.durFast
+                                    easing.type: Motion.easeStandard
+                                }
                             }
-                        }
-                        Behavior on yShift {
-                            NumberAnimation {
-                                duration: Motion.durNormal
-                                easing.type: Motion.easeStandard
+                            Behavior on yShift {
+                                NumberAnimation {
+                                    duration: Motion.durNormal
+                                    easing.type: Motion.easeStandard
+                                }
+                            }
+
+                            AppearancePage {
+                                id: appearancePage
+                                anchors.fill: parent
+                                themeData: dialogRoot.themeData
+                                isApplying: applyProc.running
+                                onApplyRequested: (args) => dialogRoot.runApply(args)
                             }
                         }
 
-                        WebAppsPage {
-                            id: webappsPage
+                        // =========================================================
+                        // Tab 2: Wallpaper Page Wrapper
+                        // =========================================================
+                        Item {
+                            id: wallpaperPageWrapper
                             anchors.fill: parent
-                            anchors.rightMargin: 12
-                            themeData: dialogRoot.themeData
-                            onRequestCreate: createWebAppModal.open()
-                        }
-                    }
+                            readonly property bool isCurrent: dialogRoot.currentTab === "wallpaper"
+                            visible: opacity > 0.001
+                            enabled: isCurrent
+                            opacity: isCurrent ? 1.0 : 0.0
 
-                    // =========================================================
-                    // Tab 4: Default Apps Page Wrapper
-                    // =========================================================
-                    Item {
-                        id: defaultAppsPageWrapper
-                        anchors.fill: parent
-                        readonly property bool isCurrent: dialogRoot.currentTab === "apps"
-                        visible: opacity > 0.001
-                        enabled: isCurrent
-                        opacity: isCurrent ? 1.0 : 0.0
+                            property real yShift: isCurrent ? 0 : 8
+                            transform: Translate { y: wallpaperPageWrapper.yShift }
 
-                        property real yShift: isCurrent ? 0 : 8
-                        transform: Translate { y: defaultAppsPageWrapper.yShift }
-
-                        Behavior on opacity {
-                            NumberAnimation {
-                                duration: defaultAppsPageWrapper.isCurrent ? Motion.durNormal : Motion.durFast
-                                easing.type: Motion.easeStandard
+                            Behavior on opacity {
+                                NumberAnimation {
+                                    duration: wallpaperPageWrapper.isCurrent ? Motion.durNormal : Motion.durFast
+                                    easing.type: Motion.easeStandard
+                                }
                             }
-                        }
-                        Behavior on yShift {
-                            NumberAnimation {
-                                duration: Motion.durNormal
-                                easing.type: Motion.easeStandard
+                            Behavior on yShift {
+                                NumberAnimation {
+                                    duration: Motion.durNormal
+                                    easing.type: Motion.easeStandard
+                                }
+                            }
+
+                            WallpaperPage {
+                                id: wallpaperPage
+                                anchors.fill: parent
+                                anchors.rightMargin: 12
+                                themeData: dialogRoot.themeData
+                                onPreviewRequested: (item) => wallpaperPreview.open(item)
                             }
                         }
 
-                        DefaultAppsPage {
-                            id: defaultAppsPage
+                        // =========================================================
+                        // Tab 3: Web Apps Page Wrapper
+                        // =========================================================
+                        Item {
+                            id: webappsPageWrapper
                             anchors.fill: parent
-                            themeData: dialogRoot.themeData
-                        }
-                    }
+                            readonly property bool isCurrent: dialogRoot.currentTab === "webapps"
+                            visible: opacity > 0.001
+                            enabled: isCurrent
+                            opacity: isCurrent ? 1.0 : 0.0
 
-                    // =========================================================
-                    // Tab 5: Display Page Wrapper
-                    // =========================================================
-                    Item {
-                        id: displayPageWrapper
-                        anchors.fill: parent
-                        readonly property bool isCurrent: dialogRoot.currentTab === "display"
-                        visible: opacity > 0.001
-                        enabled: isCurrent
-                        opacity: isCurrent ? 1.0 : 0.0
+                            property real yShift: isCurrent ? 0 : 8
+                            transform: Translate { y: webappsPageWrapper.yShift }
 
-                        property real yShift: isCurrent ? 0 : 8
-                        transform: Translate { y: displayPageWrapper.yShift }
+                            Behavior on opacity {
+                                NumberAnimation {
+                                    duration: webappsPageWrapper.isCurrent ? Motion.durNormal : Motion.durFast
+                                    easing.type: Motion.easeStandard
+                                }
+                            }
+                            Behavior on yShift {
+                                NumberAnimation {
+                                    duration: Motion.durNormal
+                                    easing.type: Motion.easeStandard
+                                }
+                            }
 
-                        Behavior on opacity {
-                            NumberAnimation {
-                                duration: displayPageWrapper.isCurrent ? Motion.durNormal : Motion.durFast
-                                easing.type: Motion.easeStandard
+                            WebAppsPage {
+                                id: webappsPage
+                                anchors.fill: parent
+                                anchors.rightMargin: 12
+                                themeData: dialogRoot.themeData
+                                onRequestCreate: createWebAppModal.open()
                             }
                         }
-                        Behavior on yShift {
-                            NumberAnimation {
-                                duration: Motion.durNormal
-                                easing.type: Motion.easeStandard
-                            }
-                        }
 
-                        DisplayPage {
-                            id: displayPage
+                        // =========================================================
+                        // Tab 4: Default Apps Page Wrapper
+                        // =========================================================
+                        Item {
+                            id: defaultAppsPageWrapper
                             anchors.fill: parent
-                            themeData: dialogRoot.themeData
-                        }
-                    }
+                            readonly property bool isCurrent: dialogRoot.currentTab === "apps"
+                            visible: opacity > 0.001
+                            enabled: isCurrent
+                            opacity: isCurrent ? 1.0 : 0.0
 
-                    // =========================================================
-                    // Tab 6: Input Page Wrapper
-                    // =========================================================
-                    Item {
-                        id: inputPageWrapper
-                        anchors.fill: parent
-                        readonly property bool isCurrent: dialogRoot.currentTab === "input"
-                        visible: opacity > 0.001
-                        enabled: isCurrent
-                        opacity: isCurrent ? 1.0 : 0.0
+                            property real yShift: isCurrent ? 0 : 8
+                            transform: Translate { y: defaultAppsPageWrapper.yShift }
 
-                        property real yShift: isCurrent ? 0 : 8
-                        transform: Translate { y: inputPageWrapper.yShift }
-
-                        Behavior on opacity {
-                            NumberAnimation {
-                                duration: inputPageWrapper.isCurrent ? Motion.durNormal : Motion.durFast
-                                easing.type: Motion.easeStandard
+                            Behavior on opacity {
+                                NumberAnimation {
+                                    duration: defaultAppsPageWrapper.isCurrent ? Motion.durNormal : Motion.durFast
+                                    easing.type: Motion.easeStandard
+                                }
                             }
-                        }
-                        Behavior on yShift {
-                            NumberAnimation {
-                                duration: Motion.durNormal
-                                easing.type: Motion.easeStandard
+                            Behavior on yShift {
+                                NumberAnimation {
+                                    duration: Motion.durNormal
+                                    easing.type: Motion.easeStandard
+                                }
+                            }
+
+                            DefaultAppsPage {
+                                id: defaultAppsPage
+                                anchors.fill: parent
+                                themeData: dialogRoot.themeData
                             }
                         }
 
-                        InputPage {
-                            id: inputPage
+                        // =========================================================
+                        // Tab 5: Display Page Wrapper
+                        // =========================================================
+                        Item {
+                            id: displayPageWrapper
                             anchors.fill: parent
-                            themeData: dialogRoot.themeData
-                        }
-                    }
+                            readonly property bool isCurrent: dialogRoot.currentTab === "display"
+                            visible: opacity > 0.001
+                            enabled: isCurrent
+                            opacity: isCurrent ? 1.0 : 0.0
 
-                    // =========================================================
-                    // Tab 7: Windows Page Wrapper
-                    // =========================================================
-                    Item {
-                        id: windowsPageWrapper
-                        anchors.fill: parent
-                        readonly property bool isCurrent: dialogRoot.currentTab === "windows"
-                        visible: opacity > 0.001
-                        enabled: isCurrent
-                        opacity: isCurrent ? 1.0 : 0.0
+                            property real yShift: isCurrent ? 0 : 8
+                            transform: Translate { y: displayPageWrapper.yShift }
 
-                        property real yShift: isCurrent ? 0 : 8
-                        transform: Translate { y: windowsPageWrapper.yShift }
-
-                        Behavior on opacity {
-                            NumberAnimation {
-                                duration: windowsPageWrapper.isCurrent ? Motion.durNormal : Motion.durFast
-                                easing.type: Motion.easeStandard
+                            Behavior on opacity {
+                                NumberAnimation {
+                                    duration: displayPageWrapper.isCurrent ? Motion.durNormal : Motion.durFast
+                                    easing.type: Motion.easeStandard
+                                }
                             }
-                        }
-                        Behavior on yShift {
-                            NumberAnimation {
-                                duration: Motion.durNormal
-                                easing.type: Motion.easeStandard
+                            Behavior on yShift {
+                                NumberAnimation {
+                                    duration: Motion.durNormal
+                                    easing.type: Motion.easeStandard
+                                }
+                            }
+
+                            DisplayPage {
+                                id: displayPage
+                                anchors.fill: parent
+                                themeData: dialogRoot.themeData
                             }
                         }
 
-                        WindowsPage {
-                            id: windowsPage
+                        // =========================================================
+                        // Tab 6: Input Page Wrapper
+                        // =========================================================
+                        Item {
+                            id: inputPageWrapper
                             anchors.fill: parent
-                            themeData: dialogRoot.themeData
-                        }
-                    }
+                            readonly property bool isCurrent: dialogRoot.currentTab === "input"
+                            visible: opacity > 0.001
+                            enabled: isCurrent
+                            opacity: isCurrent ? 1.0 : 0.0
 
-                    // =========================================================
-                    // Tab 8: General Page Wrapper
-                    // =========================================================
-                    Item {
-                        id: generalPageWrapper
-                        anchors.fill: parent
-                        readonly property bool isCurrent: dialogRoot.currentTab === "general"
-                        visible: opacity > 0.001
-                        enabled: isCurrent
-                        opacity: isCurrent ? 1.0 : 0.0
+                            property real yShift: isCurrent ? 0 : 8
+                            transform: Translate { y: inputPageWrapper.yShift }
 
-                        property real yShift: isCurrent ? 0 : 8
-                        transform: Translate { y: generalPageWrapper.yShift }
-
-                        Behavior on opacity {
-                            NumberAnimation {
-                                duration: generalPageWrapper.isCurrent ? Motion.durNormal : Motion.durFast
-                                easing.type: Motion.easeStandard
+                            Behavior on opacity {
+                                NumberAnimation {
+                                    duration: inputPageWrapper.isCurrent ? Motion.durNormal : Motion.durFast
+                                    easing.type: Motion.easeStandard
+                                }
                             }
-                        }
-                        Behavior on yShift {
-                            NumberAnimation {
-                                duration: Motion.durNormal
-                                easing.type: Motion.easeStandard
+                            Behavior on yShift {
+                                NumberAnimation {
+                                    duration: Motion.durNormal
+                                    easing.type: Motion.easeStandard
+                                }
+                            }
+
+                            InputPage {
+                                id: inputPage
+                                anchors.fill: parent
+                                themeData: dialogRoot.themeData
                             }
                         }
 
-                        GeneralPage {
-                            id: generalPage
+                        // =========================================================
+                        // Tab 7: Windows Page Wrapper
+                        // =========================================================
+                        Item {
+                            id: windowsPageWrapper
                             anchors.fill: parent
-                            themeData: dialogRoot.themeData
+                            readonly property bool isCurrent: dialogRoot.currentTab === "windows"
+                            visible: opacity > 0.001
+                            enabled: isCurrent
+                            opacity: isCurrent ? 1.0 : 0.0
+
+                            property real yShift: isCurrent ? 0 : 8
+                            transform: Translate { y: windowsPageWrapper.yShift }
+
+                            Behavior on opacity {
+                                NumberAnimation {
+                                    duration: windowsPageWrapper.isCurrent ? Motion.durNormal : Motion.durFast
+                                    easing.type: Motion.easeStandard
+                                }
+                            }
+                            Behavior on yShift {
+                                NumberAnimation {
+                                    duration: Motion.durNormal
+                                    easing.type: Motion.easeStandard
+                                }
+                            }
+
+                            WindowsPage {
+                                id: windowsPage
+                                anchors.fill: parent
+                                themeData: dialogRoot.themeData
+                            }
+                        }
+
+                        // =========================================================
+                        // Tab 8: General Page Wrapper
+                        // =========================================================
+                        Item {
+                            id: generalPageWrapper
+                            anchors.fill: parent
+                            readonly property bool isCurrent: dialogRoot.currentTab === "general"
+                            visible: opacity > 0.001
+                            enabled: isCurrent
+                            opacity: isCurrent ? 1.0 : 0.0
+
+                            property real yShift: isCurrent ? 0 : 8
+                            transform: Translate { y: generalPageWrapper.yShift }
+
+                            Behavior on opacity {
+                                NumberAnimation {
+                                    duration: generalPageWrapper.isCurrent ? Motion.durNormal : Motion.durFast
+                                    easing.type: Motion.easeStandard
+                                }
+                            }
+                            Behavior on yShift {
+                                NumberAnimation {
+                                    duration: Motion.durNormal
+                                    easing.type: Motion.easeStandard
+                                }
+                            }
+
+                            GeneralPage {
+                                id: generalPage
+                                anchors.fill: parent
+                                themeData: dialogRoot.themeData
+                            }
                         }
                     }
                 }
             }
         }
-    }
 
-    // A Wallhaven picture before it's downloaded (the Wallpaper page's Search tab)
-    PreviewDialog {
-        id: wallpaperPreview
-        anchors.fill: parent
-        page: wallpaperPage // qmllint disable incompatible-type
-    }
+        // A Wallhaven picture before it's downloaded (the Wallpaper page's Search tab)
+        PreviewDialog {
+            id: wallpaperPreview
+            anchors.fill: parent
+            page: wallpaperPage // qmllint disable incompatible-type
+            onPeekRequested: (item) => dialogRoot.peek(item)
+        }
 
-    // Nested Modal: Create Web Application Dialog
-    CreateWebAppDialog {
-        id: createWebAppModal
-        anchors.fill: parent
-        themeData: dialogRoot.themeData
-        onAppCreated: (name) => {
-            if (webappsPage) {
-                webappsPage.refresh();
+        // Nested Modal: Create Web Application Dialog
+        CreateWebAppDialog {
+            id: createWebAppModal
+            anchors.fill: parent
+            themeData: dialogRoot.themeData
+            onAppCreated: (name) => {
+                if (webappsPage) {
+                    webappsPage.refresh();
+                }
             }
         }
+    }
+
+    // The small picture at once, the full one over it once it has come.
+    Item {
+        id: peekView
+        anchors.fill: parent
+        opacity: dialogRoot.peeking ? 1 : 0
+        visible: opacity > 0
+        Behavior on opacity { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
+        Rectangle { anchors.fill: parent; color: "black" }
+        Image {
+            anchors.fill: parent
+            source: dialogRoot.peekItem?.thumb ?? ""
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+        }
+        Image {
+            id: peekFull
+            anchors.fill: parent
+            source: peekView.visible ? (dialogRoot.peekItem?.picture ?? "") : ""
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+            sourceSize.width: width * (dialogRoot.screen?.devicePixelRatio ?? 1)
+            opacity: status === Image.Ready ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
+        }
+    }
+
+    Rectangle {
+        id: peekLine
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 48
+        width: peekText.implicitWidth + 28
+        height: 34
+        radius: height / 2
+        color: Qt.rgba(0, 0, 0, 0.55)
+        opacity: dialogRoot.peeking ? 1 : 0
+        visible: opacity > 0
+        Behavior on opacity { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
+        Label { id: peekText; anchors.centerIn: parent; theme: dialogRoot.themeData; color: Defaults.white; text: "Click or press Esc to come back" }
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        visible: dialogRoot.peeking
+        onClicked: dialogRoot.unpeek()
     }
 }

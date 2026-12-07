@@ -340,5 +340,39 @@
             t.eq(settingsDialog.currentTab, "general");
             settingsDialog.close();
             t.wait(() => !settingsDialog.visible);
+        },
+        "the preview steps between the last seen without reordering them, and shows one full screen until a click or Escape": function () {
+            const it = id => ({ id: id, thumb: "file://" + Quickshell.env("HOME") + "/Wallpapers/red.png", picture: "", resolution: "3840x2160", size: 1048576, type: "image/jpeg" });
+            settingsDialog.open(Quickshell.screens[0], "wallpaper");
+            t.wait(() => settingsDialog.visible && root.dialog("WallpaperPage") !== undefined);
+            const page = root.dialog("WallpaperPage");
+            page.seen = [];
+            page.previewRequested(it("hhhh01"));
+            page.previewRequested(it("hhhh02"));
+            let preview;
+            t.wait(() => (preview = root.dialog("PreviewDialog"))?.isOpen && preview.item.id === "hhhh02");
+            let tiles;
+            t.wait(() => (tiles = t.find(preview, i => t.isType(i, "SeenTile"))).length === 2);
+            t.eq(tiles.filter(x => x.marked).map(x => x.entry.id), ["hhhh02"], "the one shown is outlined");
+            t.click(t.find(tiles.find(x => x.entry.id === "hhhh01"), i => t.isType(i, "QQuickMouseArea"))[0]);
+            t.wait(() => preview.item.id === "hhhh01");
+            t.eq(page.seen.map(s => s.id), ["hhhh02", "hhhh01"], "stepping doesn't reorder");
+
+            t.clickText(preview, "See it full screen");
+            t.wait(() => settingsDialog.peeking);
+            t.eq(settingsDialog.peekItem.id, "hhhh01");
+            t.textItem(settingsDialog.contentItem, "Click or press Esc to come back");
+            root.pressEscape();
+            t.wait(() => !settingsDialog.peeking);
+            t.ok(preview.isOpen, "Escape ends full screen first, the preview stays");
+            t.clickText(preview, "See it full screen");
+            t.wait(() => settingsDialog.peeking);
+            const catcher = t.find(settingsDialog.contentItem, i => t.isType(i, "QQuickMouseArea") && i.parent === settingsDialog.contentItem && i.visible)[0];
+            t.click(catcher);
+            t.wait(() => !settingsDialog.peeking);
+            preview.close();
+            t.wait(() => !preview.isOpen);
+            settingsDialog.close();
+            t.wait(() => !settingsDialog.visible);
         }
     })

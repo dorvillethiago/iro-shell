@@ -277,14 +277,28 @@ i=0; while [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done
 
 
 class TriedTests(FolderCase):
-    def test_a_tried_wallhaven_picture_goes_once_another_replaces_it(self):
-        tried = pathlib.Path(self.mod.TRY_DIR, "wallhaven-aaaa11.jpg")
-        tried.parent.mkdir(parents=True, exist_ok=True)
-        tried.write_bytes(b"x")
+    def tried(self, n: int, age: int) -> pathlib.Path:
+        p = pathlib.Path(self.mod.TRY_DIR, f"wallhaven-t{n:05}.jpg")
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(b"x")
+        os.utime(p, (1_700_000_000 - age, 1_700_000_000 - age))
+        return p
+
+    def test_the_last_few_tried_stay_after_another_replaces_them(self):
+        tried = self.tried(0, 0)
         self.assertTrue(self.mod.set_wallpaper(str(tried), retheme=False, shown=True))
-        self.assertTrue(tried.exists(), "kept while it is the wallpaper")
         self.assertTrue(self.mod.set_wallpaper(self.put("b.png"), retheme=False, shown=True))
-        self.assertFalse(tried.exists())
+        self.assertTrue(tried.exists(), "replaced, but still among the last tried")
+
+    def test_beyond_the_last_few_the_oldest_tried_go_but_never_the_one_shown(self):
+        kept = self.mod.TRIED_KEPT
+        pictures = [self.tried(n, n * 10) for n in range(kept + 2)]   # t00000 the newest
+        shown = pictures[-1]   # the oldest, shown again from the cache
+        self.assertTrue(self.mod.set_wallpaper(str(shown), retheme=False, shown=True))
+        left = sorted(os.listdir(self.mod.TRY_DIR))
+        self.assertEqual(len(left), kept)
+        self.assertIn(shown.name, left)
+        self.assertEqual(left[:-1], [p.name for p in pictures[:kept - 1]], "the newest stay")
 
 
 class SwaybgCase(FolderCase):

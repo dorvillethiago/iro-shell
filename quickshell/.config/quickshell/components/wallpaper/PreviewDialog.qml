@@ -1,5 +1,8 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Effects
+import Quickshell
 import ".."
 import "../settings"
 
@@ -14,6 +17,7 @@ Item {
     property var item: null
     property bool isOpen: false
     property string errorMessage: ""
+    signal peekRequested(var item)   // Settings shows it over the whole screen
     readonly property bool installing: item !== null && page.installingId === item.id
     // Downloaded: in the gallery, or just now (before the gallery's rescan has it).
     property string fetchedPath: ""
@@ -152,6 +156,43 @@ Item {
                 text: "Error: " + preview.errorMessage
             }
 
+            // The last pictures seen, to step between without reordering them; this one outlined.
+            Item {
+                id: strip
+                readonly property bool shown: preview.page.seen.length > 1
+                width: parent.width
+                height: shown ? stripColumn.implicitHeight : 0
+                opacity: shown ? 1 : 0
+                visible: height > 0
+                clip: true
+                Behavior on height { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
+                Behavior on opacity { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
+
+                Column {
+                    id: stripColumn
+                    width: parent.width
+                    spacing: 8
+                    Label { theme: preview.theme; role: "caption"; muted: true; text: "Recently seen" }
+                    Row {
+                        spacing: 8
+                        Repeater {
+                            model: ScriptModel {
+                                values: preview.page.seen.slice(0, 6)
+                                objectProp: "id"
+                            }
+                            SeenTile {
+                                required property var modelData
+                                page: preview.page // qmllint disable incompatible-type
+                                entry: modelData
+                                width: 96
+                                marked: preview.item !== null && preview.item.id === modelData.id
+                                onPicked: (e) => preview.open(e)
+                            }
+                        }
+                    }
+                }
+            }
+
             Label {
                 theme: preview.theme
                 face: "mono"
@@ -204,6 +245,15 @@ Item {
                             preview.page.moreLike(preview.item);
                             preview.close();
                         }
+                    }
+                    Item { width: 8; height: 32 }
+                    // Over the whole screen, as it would look on the desktop; before it's tried too.
+                    SettingsButton {
+                        theme: preview.theme
+                        height: 32
+                        icon: "󰊓"
+                        text: "See it full screen"
+                        onClicked: preview.peekRequested(preview.item)
                     }
                 }
 
