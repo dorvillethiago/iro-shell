@@ -6,7 +6,7 @@ import Quickshell.Io
 import ".."
 import "../settings"
 
-// The Search tab: safe-for-work pictures from Wallhaven, at least as big as the biggest screen.
+// The Search tab: safe-for-work pictures from Wallhaven, by default at least as big as the biggest screen.
 // Each filter is a chip; the ones with choices open a small menu, one at a time. More pictures
 // load as the end comes into view. Clicking one asks the page to preview it.
 Item {
@@ -17,11 +17,12 @@ Item {
     property string script: Quickshell.env("HOME") + "/dotfiles/theme/wallhaven.py"
 
     // The filters. Their defaults narrow nothing but the size.
-    property string sorting: "top"
+    property string sorting: "favorites"
     property string topRange: "year"
     property var kinds: ["general", "anime", "people"]
     property string color: ""
     property string shape: "any"
+    property string size: "screens"   // "screens": big enough for the biggest one; "any"
     property var like: null        // "More like this": the picture it started from
     property var categories: []    // Wallhaven tags; a picture needs all of them
     property int total: 0
@@ -42,12 +43,14 @@ Item {
         "0099cc", "66cccc", "77cc33", "669900", "336600", "666600", "999900", "cccc33", "ffff00", "ffcc33", "ff9900", "ff6600",
         "cc6633", "996633", "663300", "000000", "999999", "cccccc", "ffffff", "424153"]
     readonly property var sorts: [
+        { id: "favorites", name: "Most liked" }, { id: "latest", name: "Latest" }, { id: "relevance", name: "Relevance" },
         { id: "top/week", name: "Top · this week" }, { id: "top/month", name: "Top · this month" },
-        { id: "top/year", name: "Top · this year" }, { id: "latest", name: "Latest" }, { id: "random", name: "Random" },
-        { id: "views", name: "Most viewed" }, { id: "favorites", name: "Most liked" }]
+        { id: "top/year", name: "Top · this year" }, { id: "random", name: "Random" },
+        { id: "views", name: "Most viewed" }]
     readonly property var shapes: [
         { id: "any", name: "Any shape" }, { id: "screens", name: "Fits my screens" }, { id: "16x9", name: "16:9" },
         { id: "21x9", name: "21:9" }, { id: "32x9", name: "32:9" }, { id: "portrait", name: "Portrait" }]
+    readonly property var sizes: [{ id: "screens", name: "Big enough for my screens" }, { id: "any", name: "Any size" }]
     readonly property var kindNames: ({ general: "General", anime: "Anime", people: "People" })
     // Each is one Wallhaven tag, with hundreds or thousands of pictures at 4K.
     readonly property var subjects: [
@@ -70,17 +73,7 @@ Item {
     }
 
     readonly property string sortId: sorting === "top" ? "top/" + topRange : sorting
-    readonly property bool narrowed: sortId !== "top/year" || kinds.length !== 3 || categories.length > 0 || color !== "" || shape !== "any" || like !== null
-
-    // Smaller pictures would look soft on the biggest screen.
-    readonly property string atleast: {
-        let best = null;
-        for (const s of Quickshell.screens) {
-            const w = Math.round(s.width * (s.devicePixelRatio ?? 1)), h = Math.round(s.height * (s.devicePixelRatio ?? 1));
-            if (!best || w * h > best[0] * best[1]) best = [w, h];
-        }
-        return best ? best[0] + "x" + best[1] : "";
-    }
+    readonly property bool narrowed: sortId !== "favorites" || kinds.length !== 3 || categories.length > 0 || color !== "" || shape !== "any" || size !== "screens" || like !== null
 
     // The shapes of the screens, as Wallhaven names them (2560 × 1080 is 21:9).
     readonly property string screenRatios: {
@@ -120,12 +113,13 @@ Item {
     }
 
     function reset(): void {
-        sorting = "top";
+        sorting = "favorites";
         topRange = "year";
         kinds = ["general", "anime", "people"];
         categories = [];
         color = "";
         shape = "any";
+        size = "screens";
         like = null;
         search();
     }
@@ -135,7 +129,7 @@ Item {
     function snapshot(): var {
         const found = searched && errorMessage === "" && results.length > 0;
         return { words: field.text, sorting: sorting, topRange: topRange, kinds: kinds, categories: categories,
-                 color: color, shape: shape, like: like, seed: found ? seed : "",
+                 color: color, shape: shape, size: size, like: like, seed: found ? seed : "",
                  results: found ? results : [], loadedPage: found ? loadedPage : 0, lastPage: found ? lastPage : 1,
                  total: found ? total : 0, y: found ? grid.view.contentY : 0 };
     }
@@ -151,6 +145,7 @@ Item {
         if (Array.isArray(s.categories)) categories = s.categories;
         if (typeof s.color === "string") color = s.color;
         if (typeof s.shape === "string") shape = s.shape;
+        if (s.size === "any" || s.size === "screens") size = s.size;
         like = s.like ?? null;
         if (!Array.isArray(s.results) || s.results.length === 0) return;   // searches again once shown
         results = s.results;
@@ -211,7 +206,8 @@ Item {
         const ratios = shape === "screens" ? screenRatios : shape === "any" ? "" : shape;
         if (ratios !== "") args.push("--ratios", ratios);
         if (seed !== "") args.push("--seed", seed);
-        if (atleast !== "") args.push("--atleast", atleast);
+        // Smaller pictures would look soft on the biggest screen; wallhaven.py knows its real pixels.
+        if (size === "screens") args.push("--atleast", "screens");
         proc.command = args;
         proc.running = true;
     }
@@ -295,7 +291,7 @@ Item {
             id: sortChip
             theme: view.theme
             text: view.sorts.find(s => s.id === view.sortId)?.name ?? ""
-            active: view.sortId !== "top/year"
+            active: view.sortId !== "favorites"
             open: view.openMenu === "sort"
             onClicked: view.toggleMenu("sort")
         }
@@ -331,6 +327,14 @@ Item {
             active: view.shape !== "any"
             open: view.openMenu === "shape"
             onClicked: view.toggleMenu("shape")
+        }
+        FilterChip {
+            id: sizeChip
+            theme: view.theme
+            text: view.size === "any" ? "Any size" : "Big enough"
+            active: view.size !== "screens"
+            open: view.openMenu === "size"
+            onClicked: view.toggleMenu("size")
         }
         FilterChip {
             theme: view.theme
@@ -405,7 +409,7 @@ Item {
     Rectangle {
         id: menu
         z: 3
-        readonly property Item chip: ({ sort: sortChip, category: categoryChip, kind: kindChip, color: colorChip, shape: shapeChip })[view.openMenu] ?? null
+        readonly property Item chip: ({ sort: sortChip, category: categoryChip, kind: kindChip, color: colorChip, shape: shapeChip, size: sizeChip })[view.openMenu] ?? null
         visible: opacity > 0.001
         opacity: chip ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
@@ -430,13 +434,14 @@ Item {
 
             Repeater {
                 model: view.openMenu === "sort" ? view.sorts : view.openMenu === "kind" ? ["general", "anime", "people"].map(k => ({ id: k, name: view.kindNames[k] }))
-                     : view.openMenu === "shape" ? view.shapes : []
+                     : view.openMenu === "shape" ? view.shapes : view.openMenu === "size" ? view.sizes : []
 
                 Rectangle {
                     id: option
                     required property var modelData
                     readonly property bool chosen: view.openMenu === "sort" ? view.sortId === modelData.id
                         : view.openMenu === "kind" ? view.kinds.includes(modelData.id)
+                        : view.openMenu === "size" ? view.size === modelData.id
                         : view.shape === modelData.id
                     width: Math.max(164, optionText.implicitWidth + 44)
                     height: 32
@@ -467,6 +472,8 @@ Item {
                                     view.sorting = s;
                                     if (r) view.topRange = r;
                                 });
+                            } else if (view.openMenu === "size") {
+                                view.choose(() => view.size = id);
                             } else {
                                 view.choose(() => view.shape = id);
                             }

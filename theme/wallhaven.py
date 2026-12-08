@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Wallhaven search and download, for the Search tab of the Wallpaper page.
 
-  wallhaven.py search [--query Q] [--tags mountains,night] [--sorting top|latest|random|views|favorites] [--range week|month|year]
+  wallhaven.py search [--query Q] [--tags mountains,night] [--sorting top|relevance|latest|random|views|favorites] [--range week|month|year]
                       [--kinds general,anime,people] [--color HEX] [--ratios 16x9,21x9|portrait]
-                      [--like ID] [--page N] [--seed S] [--atleast WxH]
+                      [--like ID] [--page N] [--seed S] [--atleast WxH|screens]
       prints one JSON line: {"items": [...], "page": N, "last_page": N, "total": N, "seed": S},
       or {"error": "..."} when it can't search
   wallhaven.py download ID [--try]
@@ -32,7 +32,7 @@ PICTURE_HOST = "w.wallhaven.cc"
 WALLPAPER_DIR = os.path.expanduser("~/Wallpapers")
 TRY_DIR = os.path.expanduser("~/.cache/theme/wallhaven-try")   # also in wallpaper.py
 AGENT = "iro-shell-wallpapers/1.0"
-SORTING = {"top": "toplist", "latest": "date_added", "random": "random", "views": "views", "favorites": "favorites"}
+SORTING = {"top": "toplist", "relevance": "relevance", "latest": "date_added", "random": "random", "views": "views", "favorites": "favorites"}
 RANGES = {"week": "1w", "month": "1M", "year": "1y"}
 KINDS = ("general", "anime", "people")
 # Wallhaven's own palette: it searches by these colors only.
@@ -94,6 +94,8 @@ def search(query: str = "", sorting: str = "top", page: int = 1, seed: str = "",
         params["topRange"] = RANGES.get(top_range, "1y")
     if params["sorting"] == "random" and re.fullmatch(r"[a-zA-Z0-9]{6}", seed or ""):
         params["seed"] = seed
+    if atleast == "screens":
+        atleast = biggest_screen()
     if re.fullmatch(r"\d{3,5}x\d{3,5}", atleast or ""):
         params["atleast"] = atleast
     if color.lstrip("#").lower() in COLORS:
@@ -120,6 +122,24 @@ def search(query: str = "", sorting: str = "top", page: int = 1, seed: str = "",
     meta = data.get("meta") or {}
     return {"items": items, "page": meta.get("current_page", page), "last_page": meta.get("last_page", page),
             "total": meta.get("total", len(items)), "seed": meta.get("seed") or ""}
+
+
+def _screen_sizes() -> list:
+    here = os.path.dirname(os.path.realpath(__file__))
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    from wallpaper import _screens
+    return _screens()
+
+
+def biggest_screen() -> str:
+    """The biggest screen in real pixels, as WxH, from niri's modes: Qt can round a scale
+    like 1.75 up to 2 and ask for more than the screen has. Empty outside niri."""
+    sizes = _screen_sizes()
+    if not sizes:
+        return ""
+    w, h = max(sizes, key=lambda s: s[0] * s[1])
+    return f"{w}x{h}"
 
 
 def saved_path(wallpaper_id: str, folder: str = ""):

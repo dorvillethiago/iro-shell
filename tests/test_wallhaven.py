@@ -91,6 +91,19 @@ class SearchTests(Case):
         self.assertEqual((self.params()["ratios"], self.params()["sorting"]), ("9x16,10x16,9x18", "date_added"))
         self.assertNotIn("topRange", self.params(), "only for the top")
 
+    def test_screens_asks_for_the_biggest_screen_in_real_pixels(self):
+        with mock.patch.object(self.mod, "_screen_sizes", return_value=[(2560, 1080), (3840, 2160)]):
+            self.search(atleast="screens")
+        self.assertEqual(self.params()["atleast"], "3840x2160")
+        with mock.patch.object(self.mod, "_screen_sizes", return_value=[]):
+            self.search(atleast="screens")
+        self.assertNotIn("atleast", self.params(), "no screens known: no size asked for")
+
+    def test_relevance_is_wallhavens_own(self):
+        self.search(sorting="relevance", query="lake")
+        self.assertEqual(self.params()["sorting"], "relevance")
+        self.assertNotIn("topRange", self.params())
+
     def test_what_wallhaven_wouldnt_take_is_left_out(self):
         self.search(color="123456", ratios="wide; rm", atleast="huge", kinds="nope", seed="abc")
         p = self.params()

@@ -290,8 +290,8 @@ ShellRoot {
             page.tab = "search";
             t.wait(() => root.child("SearchView").results.length === 3);
             const first = root.searches()[0];
-            t.ok(first.includes("--sorting top --page 1 --range year"), first);
-            t.ok(/--atleast \d+x\d+/.test(first), "the biggest screen: " + first);
+            t.ok(first.includes("--sorting favorites --page 1") && !first.includes("--range"), first);
+            t.ok(first.includes("--atleast screens"), "the biggest screen: " + first);
             t.ok(root.lastSearch().includes("--page 2"), "the first page didn't fill the view, so the next came");
             t.eq(t.find(page, i => t.isType(i, "OnlineCard")).length, 3);
             t.textItem(page, "30 pictures");
@@ -308,13 +308,12 @@ ShellRoot {
             t.clickText(view, "Night");
             t.wait(() => root.lastSearch().includes("--tags mountains,night"));
             t.eq(view.openMenu, "category", "several at once: it stays open");
-            t.clickText(view, "Top · this year");
-            root.settled(view, "Latest");
+            t.clickText(view, "Most liked");
+            root.settled(view, "Top · this year");
             t.eq(view.openMenu, "sort", "another chip opens its own menu instead");
-            t.clickText(view, "Latest");
+            t.clickText(view, "Top · this year");
             t.eq(view.openMenu, "", "one choice: it closes");
-            t.wait(() => root.lastSearch().includes("--sorting latest"));
-            t.ok(!root.lastSearch().includes("--range"), "a range only for the top");
+            t.wait(() => root.lastSearch().includes("--sorting top") && root.lastSearch().includes("--range year"));
             t.clickText(view, "Any color");
             root.settled(view, "Mostly this color");
             const swatch = t.find(view, i => i.modelData === "0066cc")[0];
@@ -332,7 +331,7 @@ ShellRoot {
             t.clickText(view, "Reset");
             t.wait(() => !root.lastSearch().includes("--tags"));
             const now = root.lastSearch();
-            for (const gone of ["--tags", "--color", "--ratios", "--kinds", "--sorting latest"])
+            for (const gone of ["--tags", "--color", "--ratios", "--kinds", "--sorting top", "--range"])
                 t.ok(!now.includes(gone), gone + " still in: " + now);
         },
         "typing searches once it pauses, not at every key": function () {
@@ -511,7 +510,7 @@ ShellRoot {
             page.tab = "search";
             const sv = root.child("SearchView");
             t.type(t.inputs(sv)[0], "lake");
-            sv.choose(() => { sv.color = "336600"; sv.shape = "21x9"; sv.sorting = "random"; });
+            sv.choose(() => { sv.color = "336600"; sv.shape = "21x9"; sv.size = "any"; sv.sorting = "random"; });
             t.wait(800);   // the search after typing pauses
             t.wait(() => !sv.searching && sv.results.length >= 24);
             sv.seed = "abc123";
@@ -530,7 +529,7 @@ ShellRoot {
             t.eq(back.onPage, true);
             t.eq(back.preview.id, "rr0005");
             t.eq(next.tab, "search");
-            t.eq([sv2.color, sv2.shape, sv2.sorting, sv2.seed], ["336600", "21x9", "random", "abc123"]);
+            t.eq([sv2.color, sv2.shape, sv2.size, sv2.sorting, sv2.seed], ["336600", "21x9", "any", "random", "abc123"]);
             t.eq([sv2.total, sv2.loadedPage, sv2.lastPage, sv2.results.map(r => r.id)], was);
             t.eq(t.inputs(sv2)[0].text, "lake");
             const list2 = t.find(sv2, i => t.isType(i, "ResultGrid"))[0].view;
@@ -568,6 +567,28 @@ ShellRoot {
             t.eq(page.seen[0].id, "sm0031");
             page.seen = [];
             t.eq(page.tab, "search", "nothing left to show there");
+            page.tab = "downloaded";
+        },
+        "any size drops the screen's size, Relevance sorts by the words, and Reset brings back the size and Most liked": function () {
+            page.tab = "search";
+            const view = root.child("SearchView");
+            view.reset();
+            t.wait(() => !view.searching);
+            t.clickText(view, "Big enough");
+            root.settled(view, "Any size");
+            t.eq(view.openMenu, "size");
+            t.clickText(view, "Any size");
+            t.eq(view.openMenu, "", "one choice: it closes");
+            t.wait(() => !view.searching && !root.lastSearch().includes("--atleast"));
+            t.textItem(view, "Reset");
+            t.clickText(view, "Most liked");
+            root.settled(view, "Relevance");
+            t.clickText(view, "Relevance");
+            t.wait(() => root.lastSearch().includes("--sorting relevance"));
+            t.ok(!root.lastSearch().includes("--range"), "a range only for the top");
+            t.wait(() => !view.searching);
+            t.clickText(view, "Reset");
+            t.wait(() => root.lastSearch().includes("--atleast screens") && root.lastSearch().includes("--sorting favorites"));
             page.tab = "downloaded";
         }
     })
