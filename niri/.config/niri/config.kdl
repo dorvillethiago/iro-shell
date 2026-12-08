@@ -209,12 +209,7 @@ screenshot-path "~/Pictures/Screenshots/Screenshot from %Y-%m-%d %H-%M-%S.png"
 
 // Animation settings: dynamically managed by theme engine via ~/.cache/theme/niri.kdl
 
-// Global background blur settings for transparent surfaces.
-blur {
-    passes 3
-    offset 3.0
-    noise 0.02
-}
+// Background blur strength: set under Appearance, written by the theme engine to ~/.cache/theme/niri.kdl
 
 // Window rules let you adjust behavior for individual windows.
 // Find more information on the wiki:

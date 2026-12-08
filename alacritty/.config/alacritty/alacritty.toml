@@ -8,7 +8,6 @@ program = "/bin/zsh"
 
 [window]
 decorations = "None"
-opacity = 0.80
 blur = true
 
 [window.padding]

@@ -27,6 +27,8 @@ Item {
     property string draftFolderIcons: themeData.folder_icons ?? "muted"
     property string draftFrameShadow: themeData.frame_shadow ?? "off"
     property string draftWindowShadow: themeData.window_shadow ?? "off"
+    property int draftBlur: typeof themeData.blur === "number" ? themeData.blur : 50
+    property real draftWindowOpacity: typeof themeData.window_opacity === "number" ? themeData.window_opacity : 0.8
     readonly property var shadowChoices: ["off", "faint", "soft", "deep"].map(v => ({ label: v[0].toUpperCase() + v.slice(1), value: v }))
     property bool isApplying: false
 
@@ -41,6 +43,8 @@ Item {
         if (draftFolderIcons !== (themeData.folder_icons ?? "muted")) return true;
         if (draftFrameShadow !== (themeData.frame_shadow ?? "off")) return true;
         if (draftWindowShadow !== (themeData.window_shadow ?? "off")) return true;
+        if (draftBlur !== (typeof themeData.blur === "number" ? themeData.blur : 50)) return true;
+        if (Math.abs(draftWindowOpacity - (themeData.window_opacity ?? 0.8)) > 0.005) return true;
         return false;
     }
 
@@ -55,6 +59,8 @@ Item {
         draftFolderIcons = themeData.folder_icons ?? "muted";
         draftFrameShadow = themeData.frame_shadow ?? "off";
         draftWindowShadow = themeData.window_shadow ?? "off";
+        draftBlur = typeof themeData.blur === "number" ? themeData.blur : 50;
+        draftWindowOpacity = typeof themeData.window_opacity === "number" ? themeData.window_opacity : 0.8;
     }
 
     onThemeDataChanged: {
@@ -82,7 +88,9 @@ Item {
             "--auto-accent", draftAutoAccent ? "on" : "off",
             "--folder-icons", draftFolderIcons,
             "--frame-shadow", draftFrameShadow,
-            "--window-shadow", draftWindowShadow
+            "--window-shadow", draftWindowShadow,
+            "--blur", String(draftBlur),
+            "--window-opacity", String(draftWindowOpacity)
         ];
         if (!draftAutoAccent && draftAccent) {
             args.push("--accent", draftAccent);
@@ -152,6 +160,30 @@ Item {
                 choices: appearanceRoot.shadowChoices
                 current: appearanceRoot.draftWindowShadow
                 onChosen: v => appearanceRoot.draftWindowShadow = v
+            }
+
+            SliderSection {
+                theme: appearanceRoot.themeData
+                title: "Window opacity"
+                description: "The background of the terminal and Files"
+                value: shown >= 1 ? "Solid" : Math.round(shown * 100) + "%"
+                from: 0.5
+                to: 1
+                step: 0.05
+                current: appearanceRoot.draftWindowOpacity
+                onChosen: v => appearanceRoot.draftWindowOpacity = v
+            }
+
+            SliderSection {
+                theme: appearanceRoot.themeData
+                title: "Blur"
+                description: "Behind see-through windows, the frame and popovers"
+                value: shown <= 0 ? "Off" : Math.round(shown) + "%"
+                from: 0
+                to: 100
+                step: 10
+                current: appearanceRoot.draftBlur
+                onChosen: v => appearanceRoot.draftBlur = Math.round(v)
             }
 
             ChoiceSection {

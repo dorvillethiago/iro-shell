@@ -4,6 +4,7 @@ import os
 import pathlib
 import re
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
@@ -339,6 +340,51 @@ i=0; while [ $i -lt 2304 ]; do printf "$px"; i=$((i+1)); done"""
         self.write_state('{"frame_shadow": "sideways", "window_shadow": "faint"}')
         self.apply()
         self.assertEqual([theme()["frame_shadow"], theme()["window_shadow"]], ["off", "faint"])
+
+    def test_blur_and_window_opacity_are_kept_and_reach_niri_alacritty_and_files(self):
+        def read(name):
+            return (self.cache / name).read_text()
+
+        def theme():
+            return json.loads(read("theme.json"))
+
+        self.apply()
+        self.assertEqual([theme()["blur"], theme()["window_opacity"]], [50, 0.8])
+        self.assertRegex(read("niri.kdl"), r"blur \{\s*passes 3\s*offset 3.0\s*noise 0.02\s*\}", "niri's own default")
+        self.assertRegex(read("alacritty.toml"), r"\[window\]\nopacity = 0.8\n")
+        self.assertIn(", 0.8);", read("gtk-4.css"))
+        self.apply("--blur", "100", "--window-opacity", "0.65")
+        self.assertEqual([self.saved()["blur"], self.saved()["window_opacity"]], [100, 0.65])
+        self.assertRegex(read("niri.kdl"), r"blur \{\s*passes 4\s*offset 3.0")
+        self.assertIn("opacity = 0.65\n", read("alacritty.toml"))
+        self.assertIn(", 0.65);", read("gtk-4.css"))
+        self.apply("--accent", "#ff0000")
+        self.assertEqual([theme()["blur"], theme()["window_opacity"]], [100, 0.65], "kept by later changes")
+        self.apply("--blur", "0")
+        self.assertRegex(read("niri.kdl"), r"blur \{\s*off\s*\}")
+        self.assertEqual(theme()["window_opacity"], 0.65, "each on its own")
+        for bad in (("--blur", "101"), ("--window-opacity", "0.3")):
+            self.assertNotEqual(self.apply(*bad, ok=False).returncode, 0, bad)
+        self.write_state('{"blur": "foggy", "window_opacity": 0.3}')
+        self.apply()
+        self.assertEqual([theme()["blur"], theme()["window_opacity"]], [50, 0.8])
+
+    def test_more_blur_reaches_further_and_the_offset_stays_clean(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("iro_apply", APPLY)
+        apply_mod = importlib.util.module_from_spec(spec)
+        sys.path.insert(0, str(APPLY.parent))
+        try:
+            spec.loader.exec_module(apply_mod)
+        finally:
+            sys.path.remove(str(APPLY.parent))
+        reach = 0
+        for strength in range(10, 101, 10):
+            passes, offset = apply_mod.blur_params(strength)
+            self.assertTrue(2.0 <= offset <= 4.0, (strength, offset))
+            self.assertGreater(offset * 2 ** passes, reach, strength)
+            reach = offset * 2 ** passes
+        self.assertIsNone(apply_mod.blur_params(0))
 
     def niri_animations(self):
         text = (self.cache / "niri.kdl").read_text()

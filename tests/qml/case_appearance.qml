@@ -9,10 +9,10 @@ ShellRoot {
     property var applied: []
     FloatingWindow {
         implicitWidth: 720
-        implicitHeight: 1240
+        implicitHeight: 1440
         Item {
             anchors.fill: parent
-            AppearancePage { id: page; width: 700; height: 1200; themeData: root.themeData; onApplyRequested: args => root.applied.push(args.join(" ")) }
+            AppearancePage { id: page; width: 700; height: 1400; themeData: root.themeData; onApplyRequested: args => root.applied.push(args.join(" ")) }
             Harness { id: t; cases: root.cases }
         }
     }
@@ -72,7 +72,7 @@ ShellRoot {
             t.clickText(page, "0");
             t.wait(60);
             t.clickText(page, "Save Changes");
-            t.eq(root.applied, ["--base minimal --radius 0 --internal-padding 12 --anim-speed 0 --anim-style grow --auto-accent off --folder-icons accent --frame-shadow off --window-shadow off --accent #4ade80"]);
+            t.eq(root.applied, ["--base minimal --radius 0 --internal-padding 12 --anim-speed 0 --anim-style grow --auto-accent off --folder-icons accent --frame-shadow off --window-shadow off --blur 50 --window-opacity 0.8 --accent #4ade80"]);
         },
         "matching the wallpaper locks the swatches and drops the accent": function () {
             page.resetDraft();
@@ -83,7 +83,7 @@ ShellRoot {
             t.eq(page.draftAccent, "#90d5ff");
             t.wait(60);
             t.clickText(page, "Save Changes");
-            t.eq(root.applied[1], "--base minimal --radius 16 --internal-padding 12 --anim-speed 1 --anim-style grow --auto-accent on --folder-icons muted --frame-shadow off --window-shadow off");
+            t.eq(root.applied[1], "--base minimal --radius 16 --internal-padding 12 --anim-speed 1 --anim-style grow --auto-accent on --folder-icons muted --frame-shadow off --window-shadow off --blur 50 --window-opacity 0.8");
         },
         "saved values the page doesn't list still show": function () {
             root.themeData = Object.assign({}, root.saved, { border_radius: 13, anim_speed: 0.9 });
@@ -133,7 +133,7 @@ ShellRoot {
             t.clickText(page, "Ink");
             t.wait(60);
             t.clickText(page, "Save Changes");
-            t.eq(root.applied.pop(), "--base minimal --radius 16 --internal-padding 12 --anim-speed 1 --anim-style ink --auto-accent off --folder-icons muted --frame-shadow off --window-shadow off --accent #90d5ff");
+            t.eq(root.applied.pop(), "--base minimal --radius 16 --internal-padding 12 --anim-speed 1 --anim-style ink --auto-accent off --folder-icons muted --frame-shadow off --window-shadow off --blur 50 --window-opacity 0.8 --accent #90d5ff");
         },
         "each shadow has its own select, and Save sends both": function () {
             page.resetDraft();
@@ -145,6 +145,24 @@ ShellRoot {
             t.eq([page.draftFrameShadow, page.draftWindowShadow, page.hasChanges], ["soft", "deep", true]);
             t.clickText(page, "Save Changes");
             t.ok(root.applied.pop().includes("--frame-shadow soft --window-shadow deep"), "both are sent");
+        },
+        "blur and window opacity are sliders whose drafts Save sends": function () {
+            page.resetDraft();
+            root.applied = [];
+            const slider = title => t.find(page, i => t.isType(i, "SliderSection") && i.title === title)[0];
+            t.eq([slider("Blur").value, slider("Window opacity").value], ["50%", "80%"]);
+            slider("Blur").chosen(80);
+            slider("Window opacity").chosen(1);
+            t.eq([page.draftBlur, page.draftWindowOpacity, page.hasChanges], [80, 1, true]);
+            t.eq([slider("Blur").value, slider("Window opacity").value], ["80%", "Solid"]);
+            t.eq(root.applied, []);
+            t.clickText(page, "Save Changes");
+            t.ok(root.applied.pop().includes("--blur 80 --window-opacity 1"), "both are sent");
+            slider("Blur").chosen(0);
+            t.eq(slider("Blur").value, "Off");
+            root.themeData = Object.assign({}, root.saved, { blur: 20, window_opacity: 0.65 });
+            t.eq([slider("Blur").current, slider("Window opacity").current, slider("Window opacity").value, page.hasChanges], [20, 0.65, "65%", false]);
+            root.themeData = root.saved;
         }
     })
 }

@@ -27,7 +27,6 @@ STATE_JSON = os.path.join(CACHE_DIR, "state.json")
 DEFAULT_WALLPAPER = os.path.join(os.path.dirname(os.path.realpath(__file__)), "default-wallpaper.png")
 
 
-GLASS_OPACITY = 0.8  # of the Files window; the same as Alacritty's
 
 # btop only lists themes from its own folders, so the generated theme is linked into one.
 BTOP_THEME_LINK = os.path.expanduser("~/.config/btop/themes/iro.theme")
@@ -156,6 +155,51 @@ def window_shadow_block(strength: str) -> str:
             f"        offset x=0 y={down}\n        color \"#000000{alpha:02x}\"\n    }}")
 
 
+# niri's blur behind see-through windows and the shell's frame, one strength for all, 0 to 100.
+# 50 is niri's own default: 3 dual kawase passes with offset 3, a reach of 3 * 2^3 = 24.
+# The reach grows with the strength; niri advises raising the offset first and adding a pass
+# only when the offset gets big enough to show artifacts (past 4 here).
+BLUR_DEFAULT = 50
+
+
+def blur_params(strength: int) -> tuple[int, float] | None:
+    """niri's passes and offset for a strength; None when blur is off."""
+    if strength <= 0:
+        return None
+    reach = 24 * strength / BLUR_DEFAULT
+    passes = 1
+    while reach / 2 ** passes > 4.0:
+        passes += 1
+    return passes, round(reach / 2 ** passes, 1)
+
+
+def blur_block(strength: int) -> str:
+    """niri's blur section for a strength."""
+    params = blur_params(strength)
+    if params is None:
+        return "blur {\n    off\n}"
+    return f"blur {{\n    passes {params[0]}\n    offset {params[1]}\n    noise 0.02\n}}"
+
+
+def _blur(val) -> int:
+    if isinstance(val, bool) or not isinstance(val, int) or not 0 <= val <= 100:
+        raise ValueError(val)
+    return val
+
+
+# The background of the terminal and the Files window, which draw their own see-through background.
+WINDOW_OPACITY_DEFAULT = 0.8
+
+
+def _window_opacity(val) -> float:
+    if isinstance(val, bool):
+        raise ValueError(val)
+    num = float(val)
+    if not 0.5 <= num <= 1.0:
+        raise ValueError(val)
+    return round(num, 2)
+
+
 def valid_state(saved: dict, bases: dict) -> dict:
     """Returns the usable saved overrides. Each bad value is skipped on its own."""
     checks = {
@@ -165,6 +209,8 @@ def valid_state(saved: dict, bases: dict) -> dict:
         "folder_icons": lambda v: _one_of(v, folder_icons.STYLES),
         "frame_shadow": lambda v: _one_of(v, SHADOWS),
         "window_shadow": lambda v: _one_of(v, SHADOWS),
+        "blur": _blur,
+        "window_opacity": _window_opacity,
         "border_radius": _pixels,
         "internal_padding": _pixels,
         "radius_mode": lambda v: _one_of(v, ("shared", "concentric")),
@@ -262,6 +308,16 @@ def main():
         help="A soft shadow under windows: off, faint, soft or deep",
     )
     parser.add_argument(
+        "--blur",
+        type=int,
+        help="How strongly niri blurs what is behind see-through windows and the shell's frame, 0 (off) to 100 (default: 50)",
+    )
+    parser.add_argument(
+        "--window-opacity",
+        type=float,
+        help="Background opacity of the terminal and the Files window, 0.5 to 1.0 (default: 0.8)",
+    )
+    parser.add_argument(
         "--wallpaper",
         type=str,
         help="Path to wallpaper file to set as active (mp4, webp, png, jpg)",
@@ -348,7 +404,7 @@ def write_theme(args):
     else:
         saved = valid_state(load_json_object(STATE_JSON), bases)
         for key in ("base", "accent", "auto_accent", "anim_speed", "anim_style", "folder_icons",
-                    "frame_shadow", "window_shadow"):
+                    "frame_shadow", "window_shadow", "blur", "window_opacity"):
             if key in saved:
                 active[key] = saved[key]
         for key in ("border_radius", "internal_padding", "radius_mode", "chassis_opacity"):
@@ -418,6 +474,18 @@ def write_theme(args):
     if args.window_shadow:
         active["window_shadow"] = args.window_shadow
 
+    if args.blur is not None:
+        if not 0 <= args.blur <= 100:
+            print("Error: Blur must be between 0 and 100.", file=sys.stderr)
+            sys.exit(1)
+        active["blur"] = args.blur
+
+    if args.window_opacity is not None:
+        if not 0.5 <= args.window_opacity <= 1.0:
+            print("Error: Window opacity must be between 0.5 and 1.0.", file=sys.stderr)
+            sys.exit(1)
+        active["window_opacity"] = round(args.window_opacity, 2)
+
     if args.radius is not None:
         if args.radius < 0:
             print("Error: Radius must be non-negative.", file=sys.stderr)
@@ -479,6 +547,8 @@ def write_theme(args):
         "folder_icons": active.get("folder_icons", "muted"),
         "frame_shadow": active.get("frame_shadow", "off"),
         "window_shadow": active.get("window_shadow", "off"),
+        "blur": active.get("blur", BLUR_DEFAULT),
+        "window_opacity": active.get("window_opacity", WINDOW_OPACITY_DEFAULT),
         "wallpaper": active.get("wallpaper", DEFAULT_WALLPAPER),
     })
     atomic_write_text(STATE_JSON, json.dumps(state, indent=2) + "\n")
@@ -510,9 +580,14 @@ def write_theme(args):
 
     os.makedirs(CACHE_DIR, exist_ok=True)
 
+    window_opacity = active.get("window_opacity", WINDOW_OPACITY_DEFAULT)
+
     # 1. Alacritty (TOML)
     alacritty_toml = f"""# Generated by the Iro Shell theme engine - DO NOT EDIT MANUALLY
 # Base: {base.get('name')} | Accent: {accent}
+
+[window]
+opacity = {window_opacity}
 
 [colors.primary]
 background = "{base['background']}"
@@ -579,6 +654,8 @@ window-rule {{
     clip-to-geometry true
 }}
 
+{blur_block(active.get("blur", BLUR_DEFAULT))}
+
 {anim_kdl_block}
 """
     atomic_write_text(os.path.join(CACHE_DIR, "niri.kdl"), niri_kdl)
@@ -607,7 +684,7 @@ window-rule {{
         f"/* Generated by the Iro Shell theme engine - DO NOT EDIT MANUALLY\n   Base: {base.get('name')} | Accent: {accent} */\n\n"
         + css_block(":root", gtk_vars)
         + css_block("window, popover", ['font-family: "Geist";'])
-        + css_block("window.view", clear + [f"background-color: alpha({base['background']}, {GLASS_OPACITY});"])
+        + css_block("window.view", clear + [f"background-color: alpha({base['background']}, {window_opacity});"])
         + css_block("window.view dialog, window.view popover, window.view .floating-bar", solid)
     )
     atomic_write_text(os.path.join(CACHE_DIR, "gtk-4.css"), gtk_css)
@@ -662,6 +739,8 @@ format = "[$all_status$ahead_behind]($style)"
         "folder_icons": active.get("folder_icons", "muted"),
         "frame_shadow": active.get("frame_shadow", "off"),
         "window_shadow": active.get("window_shadow", "off"),
+        "blur": active.get("blur", BLUR_DEFAULT),
+        "window_opacity": active.get("window_opacity", WINDOW_OPACITY_DEFAULT),
         "urgent": ansi_norm.get("red", "#e06c75"),
         "border_radius": base_radius,
         "radius_mode": radius_mode,
