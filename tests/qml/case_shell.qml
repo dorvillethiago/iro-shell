@@ -443,5 +443,14 @@
             t.wait(() => onScreen().length === 1 && String(onScreen()[0].source) === root.backdropSource
                          && images.filter(i => String(i.source) !== "").length === 1);
             Motion.setSpeed(speed);
+        },
+        "a popover's blur is there only while its card can be seen": function () {
+            const card = (opacity, visible, animating) => ({ visible: visible, animating: animating, cardItem: { opacity: opacity } });
+            t.ok(!sidebarPopovers.seen(card(0, true, true)), "fading in, not drawn yet: no blur on its own");
+            t.ok(sidebarPopovers.seen(card(0.5, true, true)), "fading in");
+            t.ok(sidebarPopovers.seen(card(1, true, false)), "open");
+            t.ok(sidebarPopovers.seen(card(0.3, false, true)), "fading out");
+            t.ok(!sidebarPopovers.seen(card(0.005, false, true)), "faded out, still animating: the blur is gone with it");
+            t.ok(!sidebarPopovers.seen(card(1, false, false)), "closed");
         }
     })

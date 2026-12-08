@@ -412,6 +412,11 @@ The right frame of each screen, which widens into a bar the width of the left on
 - **Toasts** share the corner: while the hub is open on their screen they move left of the bar (`hubShift`), and below the card while it is out (`hubPush`).
 - **Tests:** `case_hub.qml` puts the bar in a window as big as a screen, with stand-in tray items (no session bus there); a stand-in's menu lists its entries in `children`.
 
+### Sidebar popovers: motion and blur
+The popovers move as the hub's cards do: each card fades in over `Motion.durFast` while sliding 8 px out of the sidebar (`x: -8 * (1 - opacity)`), and fades out the same way with `easeStandard`. Don't set `card.x` in code: that replaces the binding and the card stops sliding.
+- **Blur:** blur can't fade, so `SidebarPopovers.seen()` gives a card its blur only while it can be seen (opacity above 0.01); otherwise it would show on its own at the start of a fade-in and linger after a fade-out. The audio and network panels are placed by position, with the card's `x`, so their blur slides along.
+- **Never empty:** an empty blur region on the popovers' full-screen window made the whole screen blink, so the region always holds one pixel on the frame's corner.
+
 ### 6.1 Audio Visualizer Architecture
 Rather than requiring heavyweight C++ plugins or unmaintained external packages, the audio visualizer utilizes GStreamer with PipeWire's default monitor audio sink:
 

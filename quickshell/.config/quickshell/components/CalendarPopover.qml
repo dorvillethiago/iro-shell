@@ -188,11 +188,9 @@ Item {
         visible = true;
         goToToday();
         card.opacity = 0.0;
-        card.x = 0;
         card.forceActiveFocus();
         if (Motion.speedFactor === 0) {
             card.opacity = 1.0;
-            card.x = 0;
         } else {
             openAnim.restart();
         }
@@ -201,7 +199,6 @@ Item {
     function close(): void {
         if (!visible || closeAnim.running) return;
         if (Motion.speedFactor === 0) {
-            card.x = 0;
             visible = false;
             return;
         }
@@ -212,7 +209,6 @@ Item {
     function closeInstant(): void {
         openAnim.stop();
         closeAnim.stop();
-        card.x = 0;
         visible = false;
     }
 
@@ -239,12 +235,11 @@ Item {
             property: "opacity"
             from: 1.0
             to: 0.0
-            duration: Motion.durExit
-            easing.type: Motion.easeExit
+            duration: Motion.durFast
+            easing.type: Motion.easeStandard
         }
 
         onFinished: {
-            card.x = 0;
             popoverCard.visible = false;
         }
     }
@@ -281,6 +276,7 @@ Item {
     // Main Floating Calendar Card
     Rectangle {
         id: card
+        x: -8 * (1 - opacity)   // out of the sidebar as it fades in, back as it fades out (as the hub's card)
         width: 290
         height: cardCol.implicitHeight + (popoverCard.internalPadding * 2)
         radius: popoverCard.cornerRadius

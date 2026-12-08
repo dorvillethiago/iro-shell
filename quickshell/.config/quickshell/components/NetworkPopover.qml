@@ -67,13 +67,14 @@ Item {
         target: card
         property: "opacity"
         to: 0
-        duration: Motion.durExit
-        easing.type: Motion.easeExit
+        duration: Motion.durFast
+        easing.type: Motion.easeStandard
         onFinished: popover.visible = false
     }
 
     Column {
         id: card
+        x: -8 * (1 - opacity)   // out of the sidebar as it fades in, back as it fades out (as the hub's card)
         width: 320
         spacing: 10
         Keys.onEscapePressed: popover.requestClose()

@@ -254,6 +254,17 @@ ShellRoot {
             root.clickBoost();
             t.eq(speakers.audio.volume, 0.4);
             t.wait(() => !UserSettings.saving);
+        },
+        "the card slides with its fade, also after it has been closed once": function () {
+            const card = pop.cardItem;
+            for (let n = 0; n < 2; n++) {
+                pop.open();
+                pop.close();
+            }
+            for (const o of [0, 0.5, 1]) {
+                card.opacity = o;
+                t.eq(card.x, -8 * (1 - o), "at opacity " + o);
+            }
         }
     })
 }

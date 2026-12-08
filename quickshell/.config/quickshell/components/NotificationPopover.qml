@@ -34,11 +34,9 @@ Item {
         closeAnim.stop();
         visible = true;
         card.opacity = 0.0;
-        card.x = 0;
         card.forceActiveFocus();
         if (Motion.speedFactor === 0) {
             card.opacity = 1.0;
-            card.x = 0;
         } else {
             openAnim.restart();
         }
@@ -47,7 +45,6 @@ Item {
     function close(): void {
         if (!visible || closeAnim.running) return;
         if (Motion.speedFactor === 0) {
-            card.x = 0;
             visible = false;
             return;
         }
@@ -58,7 +55,6 @@ Item {
     function closeInstant(): void {
         openAnim.stop();
         closeAnim.stop();
-        card.x = 0;
         visible = false;
     }
 
@@ -85,18 +81,18 @@ Item {
             property: "opacity"
             from: 1.0
             to: 0.0
-            duration: Motion.durExit
-            easing.type: Motion.easeExit
+            duration: Motion.durFast
+            easing.type: Motion.easeStandard
         }
 
         onFinished: {
-            card.x = 0;
             popoverCard.visible = false;
         }
     }
 
     Rectangle {
         id: card
+        x: -8 * (1 - opacity)   // out of the sidebar as it fades in, back as it fades out (as the hub's card)
         width: 350
         height: Notifications.count === 0 ? 180 : Math.min(480, 58 + notifList.contentHeight + 16)
         radius: popoverCard.cornerRadius

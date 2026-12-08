@@ -74,13 +74,14 @@ Item {
         target: card
         property: "opacity"
         to: 0
-        duration: Motion.durExit
-        easing.type: Motion.easeExit
+        duration: Motion.durFast
+        easing.type: Motion.easeStandard
         onFinished: popover.visible = false
     }
 
     Rectangle {
         id: card
+        x: -8 * (1 - opacity)   // out of the sidebar as it fades in, back as it fades out (as the hub's card)
         width: 320
         height: col.implicitHeight + popover.internalPadding * 2
         radius: popover.cornerRadius

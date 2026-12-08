@@ -57,48 +57,71 @@ PanelWindow {
         return Math.max(pad, unifiedBottomY - itemHeight);
     }
 
-    // Background blur effect matching the chassis
+    // Background blur effect matching the chassis. Only while a card can be seen: blur can't
+    // fade, so at the start of a fade-in and the end of a fade-out it would show on its own.
+    function seen(popover): bool {
+        return (popover.visible || popover.animating) && popover.cardItem.opacity > 0.01;
+    }
     BackgroundEffect.blurRegion: Region {
-        // By position: a region doesn't notice its item moving along with a parent.
+        // Never empty while the window is up: with no card seen, the whole screen blinked (an
+        // empty blur region seems to count as none set, which blurs all of this full-screen
+        // window). One pixel on the frame's corner, under the chassis, keeps it non-empty.
         Region {
-            x: networkCard.x + networkCard.wifiCard.x
+            x: 0
+            y: 0
+            width: 1
+            height: 1
+        }
+        // By position: a region doesn't notice its item moving along with a parent, and the
+        // panels move with their card as it slides.
+        Region {
+            x: networkCard.x + networkCard.cardItem.x + networkCard.wifiCard.x
             y: networkCard.y + networkCard.wifiCard.y
-            width: networkCard.wifiCard.visible ? networkCard.wifiCard.width : 0
-            height: networkCard.wifiCard.visible ? networkCard.wifiCard.height : 0
+            width: overlayRoot.seen(networkCard) && networkCard.wifiCard.visible ? networkCard.wifiCard.width : 0
+            height: overlayRoot.seen(networkCard) && networkCard.wifiCard.visible ? networkCard.wifiCard.height : 0
             radius: overlayRoot.cornerRadius
         }
         Region {
-            x: networkCard.x + networkCard.wiredCard.x
+            x: networkCard.x + networkCard.cardItem.x + networkCard.wiredCard.x
             y: networkCard.y + networkCard.wiredCard.y
-            width: networkCard.wiredCard.visible ? networkCard.wiredCard.width : 0
-            height: networkCard.wiredCard.visible ? networkCard.wiredCard.height : 0
+            width: overlayRoot.seen(networkCard) && networkCard.wiredCard.visible ? networkCard.wiredCard.width : 0
+            height: overlayRoot.seen(networkCard) && networkCard.wiredCard.visible ? networkCard.wiredCard.height : 0
             radius: overlayRoot.cornerRadius
         }
         Region {
-            x: networkCard.x + networkCard.noteCard.x
+            x: networkCard.x + networkCard.cardItem.x + networkCard.noteCard.x
             y: networkCard.y + networkCard.noteCard.y
-            width: networkCard.noteCard.visible ? networkCard.noteCard.width : 0
-            height: networkCard.noteCard.visible ? networkCard.noteCard.height : 0
+            width: overlayRoot.seen(networkCard) && networkCard.noteCard.visible ? networkCard.noteCard.width : 0
+            height: overlayRoot.seen(networkCard) && networkCard.noteCard.visible ? networkCard.noteCard.height : 0
             radius: overlayRoot.cornerRadius
         }
         Region {
-            item: (audioCard.visible || audioCard.animating) ? audioCard.volCard : null
+            x: audioCard.x + audioCard.cardItem.x + audioCard.volCard.x
+            y: audioCard.y + audioCard.volCard.y
+            width: overlayRoot.seen(audioCard) ? audioCard.volCard.width : 0
+            height: overlayRoot.seen(audioCard) ? audioCard.volCard.height : 0
             radius: overlayRoot.cornerRadius
         }
         Region {
-            item: (audioCard.visible || audioCard.animating) ? audioCard.outCard : null
+            x: audioCard.x + audioCard.cardItem.x + audioCard.outCard.x
+            y: audioCard.y + audioCard.outCard.y
+            width: overlayRoot.seen(audioCard) ? audioCard.outCard.width : 0
+            height: overlayRoot.seen(audioCard) ? audioCard.outCard.height : 0
             radius: overlayRoot.cornerRadius
         }
         Region {
-            item: ((audioCard.visible || audioCard.animating) && audioCard.inCard && audioCard.inCard.visible) ? audioCard.inCard : null
+            x: audioCard.x + audioCard.cardItem.x + audioCard.inCard.x
+            y: audioCard.y + audioCard.inCard.y
+            width: overlayRoot.seen(audioCard) && audioCard.inCard.visible ? audioCard.inCard.width : 0
+            height: overlayRoot.seen(audioCard) && audioCard.inCard.visible ? audioCard.inCard.height : 0
             radius: overlayRoot.cornerRadius
         }
         Region {
             item: {
-                if (calendarCard.visible || calendarCard.animating) return calendarCard.cardItem;
-                if (notificationsCard.visible || notificationsCard.animating) return notificationsCard.cardItem;
-                if (bluetoothCard.visible || bluetoothCard.animating) return bluetoothCard.cardItem;
-                if (brightnessCard.visible || brightnessCard.animating) return brightnessCard.cardItem;
+                if (overlayRoot.seen(calendarCard)) return calendarCard.cardItem;
+                if (overlayRoot.seen(notificationsCard)) return notificationsCard.cardItem;
+                if (overlayRoot.seen(bluetoothCard)) return bluetoothCard.cardItem;
+                if (overlayRoot.seen(brightnessCard)) return brightnessCard.cardItem;
                 return null;
             }
             radius: overlayRoot.cornerRadius
