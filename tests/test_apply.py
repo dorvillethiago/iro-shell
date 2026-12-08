@@ -369,6 +369,34 @@ i=0; while [ $i -lt 2304 ]; do printf "$px"; i=$((i+1)); done"""
         self.apply()
         self.assertEqual([theme()["blur"], theme()["window_opacity"]], [50, 0.8])
 
+    def test_grain_is_kept_and_becomes_niris_blur_noise(self):
+        def read(name):
+            return (self.cache / name).read_text()
+
+        def theme():
+            return json.loads(read("theme.json"))
+
+        self.apply()
+        self.assertEqual(theme()["grain"], 20)
+        self.assertRegex(read("niri.kdl"), r"blur \{\s*passes 3\s*offset 3.0\s*noise 0.02\s*\}")
+        self.apply("--grain", "60")
+        self.assertEqual(self.saved()["grain"], 60)
+        self.assertRegex(read("niri.kdl"), r"blur \{\s*passes 3\s*offset 3.0\s*noise 0.06\s*\}")
+        self.apply("--grain", "0")
+        self.assertRegex(read("niri.kdl"), r"noise 0\s*\}")
+        self.apply("--grain", "100", "--blur", "100")
+        self.assertRegex(read("niri.kdl"), r"passes 4\s*offset 3.0\s*noise 0.1\s*\}")
+        self.apply("--accent", "#ff0000")
+        self.assertEqual([theme()["blur"], theme()["grain"]], [100, 100], "kept by later changes")
+        self.apply("--blur", "0")
+        self.assertRegex(read("niri.kdl"), r"blur \{\s*off\s*\}")
+        self.assertEqual(theme()["grain"], 100, "kept while the blur is off")
+        for bad in (("--grain", "101"), ("--grain", "-1")):
+            self.assertNotEqual(self.apply(*bad, ok=False).returncode, 0, bad)
+        self.write_state('{"grain": "sandy"}')
+        self.apply()
+        self.assertEqual(theme()["grain"], 20)
+
     def test_more_blur_reaches_further_and_the_offset_stays_clean(self):
         import importlib.util
         spec = importlib.util.spec_from_file_location("iro_apply", APPLY)

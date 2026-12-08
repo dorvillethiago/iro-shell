@@ -96,6 +96,10 @@ python3 ~/dotfiles/theme/apply.py --frame-shadow soft --window-shadow faint
 # opacity of the terminal and the Files window, 0.5 to 1.0
 python3 ~/dotfiles/theme/apply.py --blur 70 --window-opacity 0.85
 
+# Grain over the blur, 0 (none) to 100, niri's blur noise from 0 to 0.1 (default 20, 0.02):
+# fine noise that also hides the blur's banding. Kept while the blur is off
+python3 ~/dotfiles/theme/apply.py --grain 50
+
 # Reset all runtime overrides back to colors.json template defaults
 python3 ~/dotfiles/theme/apply.py --reset
 ```

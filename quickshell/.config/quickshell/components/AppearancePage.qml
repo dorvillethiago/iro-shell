@@ -28,6 +28,7 @@ Item {
     property string draftFrameShadow: themeData.frame_shadow ?? "off"
     property string draftWindowShadow: themeData.window_shadow ?? "off"
     property int draftBlur: typeof themeData.blur === "number" ? themeData.blur : 50
+    property int draftGrain: typeof themeData.grain === "number" ? themeData.grain : 20
     property real draftWindowOpacity: typeof themeData.window_opacity === "number" ? themeData.window_opacity : 0.8
     readonly property var shadowChoices: ["off", "faint", "soft", "deep"].map(v => ({ label: v[0].toUpperCase() + v.slice(1), value: v }))
     property bool isApplying: false
@@ -44,6 +45,7 @@ Item {
         if (draftFrameShadow !== (themeData.frame_shadow ?? "off")) return true;
         if (draftWindowShadow !== (themeData.window_shadow ?? "off")) return true;
         if (draftBlur !== (typeof themeData.blur === "number" ? themeData.blur : 50)) return true;
+        if (draftGrain !== (typeof themeData.grain === "number" ? themeData.grain : 20)) return true;
         if (Math.abs(draftWindowOpacity - (themeData.window_opacity ?? 0.8)) > 0.005) return true;
         return false;
     }
@@ -60,6 +62,7 @@ Item {
         draftFrameShadow = themeData.frame_shadow ?? "off";
         draftWindowShadow = themeData.window_shadow ?? "off";
         draftBlur = typeof themeData.blur === "number" ? themeData.blur : 50;
+        draftGrain = typeof themeData.grain === "number" ? themeData.grain : 20;
         draftWindowOpacity = typeof themeData.window_opacity === "number" ? themeData.window_opacity : 0.8;
     }
 
@@ -90,6 +93,7 @@ Item {
             "--frame-shadow", draftFrameShadow,
             "--window-shadow", draftWindowShadow,
             "--blur", String(draftBlur),
+            "--grain", String(draftGrain),
             "--window-opacity", String(draftWindowOpacity)
         ];
         if (!draftAutoAccent && draftAccent) {
@@ -184,6 +188,23 @@ Item {
                 step: 10
                 current: appearanceRoot.draftBlur
                 onChosen: v => appearanceRoot.draftBlur = Math.round(v)
+            }
+
+            // The grain is part of niri's blur, so it folds away when the blur is off.
+            Unfold {
+                open: appearanceRoot.draftBlur > 0
+                gap: 0
+                SliderSection {
+                    theme: appearanceRoot.themeData
+                    title: "Grain"
+                    description: "Fine noise over the blur, which also hides its banding"
+                    value: shown <= 0 ? "None" : Math.round(shown) + "%"
+                    from: 0
+                    to: 100
+                    step: 10
+                    current: appearanceRoot.draftGrain
+                    onChosen: v => appearanceRoot.draftGrain = Math.round(v)
+                }
             }
 
             ChoiceSection {

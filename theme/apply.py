@@ -183,12 +183,17 @@ def blur_params(strength: int) -> tuple[int, float] | None:
     return passes, round(reach / 2 ** passes, 1)
 
 
-def blur_block(strength: int) -> str:
-    """niri's blur section for a strength."""
+# The grain niri adds to the blur, 0 to 100, as its noise from 0 to 0.1. 20 is niri's own example,
+# 0.02, about enough to hide the blur's banding; its window rules example uses 0.05.
+GRAIN_DEFAULT = 20
+
+
+def blur_block(strength: int, grain: int = GRAIN_DEFAULT) -> str:
+    """niri's blur section for a strength and a grain."""
     params = blur_params(strength)
     if params is None:
         return "blur {\n    off\n}"
-    return f"blur {{\n    passes {params[0]}\n    offset {params[1]}\n    noise 0.02\n}}"
+    return f"blur {{\n    passes {params[0]}\n    offset {params[1]}\n    noise {grain / 1000:g}\n}}"
 
 
 def _blur(val) -> int:
@@ -220,6 +225,7 @@ def valid_state(saved: dict, bases: dict) -> dict:
         "frame_shadow": lambda v: _one_of(v, SHADOWS),
         "window_shadow": lambda v: _one_of(v, SHADOWS),
         "blur": _blur,
+        "grain": _blur,
         "window_opacity": _window_opacity,
         "border_radius": _pixels,
         "internal_padding": _pixels,
@@ -323,6 +329,11 @@ def main():
         help="How strongly niri blurs what is behind see-through windows and the shell's frame, 0 (off) to 100 (default: 50)",
     )
     parser.add_argument(
+        "--grain",
+        type=int,
+        help="How much grain niri adds to the blur, 0 (none) to 100 (default: 20)",
+    )
+    parser.add_argument(
         "--window-opacity",
         type=float,
         help="Background opacity of the terminal and the Files window, 0.5 to 1.0 (default: 0.8)",
@@ -414,7 +425,7 @@ def write_theme(args):
     else:
         saved = valid_state(load_json_object(STATE_JSON), bases)
         for key in ("base", "accent", "auto_accent", "anim_speed", "anim_style", "folder_icons",
-                    "frame_shadow", "window_shadow", "blur", "window_opacity"):
+                    "frame_shadow", "window_shadow", "blur", "grain", "window_opacity"):
             if key in saved:
                 active[key] = saved[key]
         for key in ("border_radius", "internal_padding", "radius_mode", "chassis_opacity"):
@@ -490,6 +501,12 @@ def write_theme(args):
             sys.exit(1)
         active["blur"] = args.blur
 
+    if args.grain is not None:
+        if not 0 <= args.grain <= 100:
+            print("Error: Grain must be between 0 and 100.", file=sys.stderr)
+            sys.exit(1)
+        active["grain"] = args.grain
+
     if args.window_opacity is not None:
         if not 0.5 <= args.window_opacity <= 1.0:
             print("Error: Window opacity must be between 0.5 and 1.0.", file=sys.stderr)
@@ -558,6 +575,7 @@ def write_theme(args):
         "frame_shadow": active.get("frame_shadow", "off"),
         "window_shadow": active.get("window_shadow", "off"),
         "blur": active.get("blur", BLUR_DEFAULT),
+        "grain": active.get("grain", GRAIN_DEFAULT),
         "window_opacity": active.get("window_opacity", WINDOW_OPACITY_DEFAULT),
         "wallpaper": active.get("wallpaper", DEFAULT_WALLPAPER),
     })
@@ -665,7 +683,7 @@ window-rule {{
     clip-to-geometry true
 }}
 
-{blur_block(active.get("blur", BLUR_DEFAULT))}
+{blur_block(active.get("blur", BLUR_DEFAULT), active.get("grain", GRAIN_DEFAULT))}
 
 {anim_kdl_block}
 """
@@ -751,6 +769,7 @@ format = "[$all_status$ahead_behind]($style)"
         "frame_shadow": active.get("frame_shadow", "off"),
         "window_shadow": active.get("window_shadow", "off"),
         "blur": active.get("blur", BLUR_DEFAULT),
+        "grain": active.get("grain", GRAIN_DEFAULT),
         "window_opacity": active.get("window_opacity", WINDOW_OPACITY_DEFAULT),
         "urgent": ansi_norm.get("red", "#e06c75"),
         "border_radius": base_radius,
