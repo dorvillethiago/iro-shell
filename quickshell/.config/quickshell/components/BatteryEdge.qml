@@ -1,11 +1,13 @@
 import QtQuick
 import QtQuick.Shapes
+import QtQuick.Effects
 import Quickshell
 import "."
 
 // The battery on the frame: the bottom outline of the window area lights up from the
 // left as far as the charge, round both lower corners, and the number sits in the
 // bottom-right corner of the frame. Hovering the number says how long it lasts.
+// The line fades in from the outline's color at the left to its own at the lit end.
 Item {
     id: edge
     anchors.fill: parent
@@ -41,36 +43,79 @@ Item {
         NumberAnimation { duration: Motion.durSlow * 2; easing.type: Motion.easeStandard }
     }
 
-    Shape {
+    // Where the lit end is, across: round the left corner, along the edge, round the right.
+    readonly property real quarter: Math.PI * r / 2
+    readonly property real straight: Math.max(0, cutoutW - 2 * cornerR)
+    readonly property real headX: drawn <= quarter ? cornerR - r * Math.cos(drawn / Math.max(r, 0.001))
+        : drawn <= quarter + straight ? cornerR + drawn - quarter
+        : cutoutW - cornerR + r * Math.sin(Math.min(Math.PI / 2, (drawn - quarter - straight) / Math.max(r, 0.001)))
+
+    // The line is a mask over a gradient: it rises out of the outline's border color at
+    // the left and reaches its own color at the lit end.
+    Item {
         id: line
-        anchors.fill: parent
-        visible: edge.drawn > 0.5
-        preferredRendererType: Shape.CurveRenderer
+        x: edge.cutoutX
+        y: edge.baseY - edge.cornerR - edge.stroke
+        width: edge.cutoutW
+        height: edge.cornerR + 2 * edge.stroke + 1
+        visible: edge.drawn > 0.5 && width > 0
 
-        ShapePath {
-            strokeColor: edge.lineColor
-            strokeWidth: edge.stroke
-            fillColor: "transparent"
-            capStyle: ShapePath.FlatCap
-            strokeStyle: ShapePath.DashLine
-            // One dash as long as the charge; dash lengths count in stroke widths.
-            dashPattern: [edge.drawn / edge.stroke, (edge.length + 10) / edge.stroke]
+        Shape {
+            id: stroke
+            anchors.fill: parent
+            visible: false
+            layer.enabled: true
+            preferredRendererType: Shape.CurveRenderer
 
-            startX: edge.cutoutX + edge.inset
-            startY: edge.baseY + edge.inset - edge.cornerR
-            PathArc {
-                x: edge.cutoutX + edge.cornerR
-                y: edge.baseY
-                radiusX: edge.r; radiusY: edge.r
-                direction: PathArc.Counterclockwise
+            ShapePath {
+                strokeColor: "white"
+                strokeWidth: edge.stroke
+                fillColor: "transparent"
+                capStyle: ShapePath.FlatCap
+                strokeStyle: ShapePath.DashLine
+                // One dash as long as the charge; dash lengths count in stroke widths.
+                dashPattern: [edge.drawn / edge.stroke, (edge.length + 10) / edge.stroke]
+
+                startX: edge.inset
+                startY: edge.stroke + edge.inset
+                PathArc {
+                    x: edge.cornerR
+                    y: edge.cornerR + edge.stroke
+                    radiusX: edge.r; radiusY: edge.r
+                    direction: PathArc.Counterclockwise
+                }
+                PathLine { x: edge.cutoutW - edge.cornerR; y: edge.cornerR + edge.stroke }
+                PathArc {
+                    x: edge.cutoutW - edge.inset
+                    y: edge.stroke + edge.inset
+                    radiusX: edge.r; radiusY: edge.r
+                    direction: PathArc.Counterclockwise
+                }
             }
-            PathLine { x: edge.cutoutX + edge.cutoutW - edge.cornerR; y: edge.baseY }
-            PathArc {
-                x: edge.cutoutX + edge.cutoutW - edge.inset
-                y: edge.baseY + edge.inset - edge.cornerR
-                radiusX: edge.r; radiusY: edge.r
-                direction: PathArc.Counterclockwise
+        }
+
+        Rectangle {
+            id: ramp
+            anchors.fill: parent
+            visible: false
+            layer.enabled: true
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0; color: edge.borderColor }
+                GradientStop {
+                    position: Math.max(0.001, Math.min(1, edge.headX / Math.max(1, edge.cutoutW)))
+                    color: edge.lineColor
+                }
             }
+        }
+
+        MultiEffect {
+            anchors.fill: parent
+            source: ramp
+            maskEnabled: true
+            maskSource: stroke
+            maskThresholdMin: 0.5
+            maskSpreadAtMin: 1
         }
 
         Behavior on opacity {

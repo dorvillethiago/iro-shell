@@ -383,12 +383,13 @@ Tests replace `NetworkState.service` and `devices`.
 ### Battery
 The battery is drawn on the frame, by `BatteryEdge.qml`. The bottom outline of the window area lights up from the left, as far as the charge, round both lower corners. The number sits in the frame's bottom-right corner, right-aligned with the window area.
 - **On battery:** the line is muted.
+- **Always:** the line fades in from the outline's color at the left to its own color at the lit end.
 - **Charging:** the line and the number turn the accent color, a bolt goes before the number, and the line breathes.
 - **At 15% and below:** both turn the urgent color.
 - **Hovering the number:** shows the time left, or "Fully charged", in a tooltip.
 - **No battery, or UPower isn't running:** nothing is shown.
 
-The line is one dash of a dashed `ShapePath`: `dashPattern` counts in stroke widths, so the lit length is divided by the stroke width.
+The line is one dash of a dashed `ShapePath`: `dashPattern` counts in stroke widths, so the lit length is divided by the stroke width. `ShapePath` has no stroke gradient, so the line is drawn in white and used as a `MultiEffect` mask over a horizontal gradient: from the outline's border color at the left to the line's color at the lit end (`headX`). The mask's threshold must be above 0, or the whole band shows.
 
 `BatteryState.qml` reads `UPower.displayDevice`, which is UPower's combined battery. Things that are easy to get wrong:
 - `percentage` runs from 0 to 1.
