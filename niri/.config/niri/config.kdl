@@ -298,6 +298,7 @@ binds {
     Mod+B hotkey-overlay-title="Open Web Browser" { spawn-sh "exec \"$HOME/dotfiles/quickshell/.config/quickshell/scripts/default-apps.py\" open browser"; }
     Mod+E hotkey-overlay-title="Open File Manager" { spawn-sh "exec \"$HOME/dotfiles/quickshell/.config/quickshell/scripts/default-apps.py\" open files"; }
     Mod+Shift+T hotkey-overlay-title="Appearance Studio: QuickShell" { spawn "qs" "ipc" "call" "appearance" "toggle"; }
+    Mod+S hotkey-overlay-title="Open the Hub: QuickShell" { spawn "qs" "ipc" "call" "hub" "toggle"; }
 
     Super_L hotkey-overlay-title="Run an Application: QuickShell" { spawn "qs" "ipc" "call" "launcher" "toggle"; }
     Mod+Space hotkey-overlay-title="Run an Application: QuickShell" { spawn "qs" "ipc" "call" "launcher" "toggle"; }

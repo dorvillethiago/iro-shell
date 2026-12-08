@@ -229,6 +229,23 @@ ShellRoot {
         }
     }
 
+    // The hub at the top right (Mod+S): on the screen with the focused workspace.
+    IpcHandler {
+        target: "hub"
+
+        function toggle(): void {
+            HubState.toggle(HubState.focusedScreen());
+        }
+
+        function open(): void {
+            HubState.open(HubState.focusedScreen(), "key");
+        }
+
+        function close(): void {
+            HubState.close();
+        }
+    }
+
     // Direct IPC endpoint for Audio popover & controls
     IpcHandler {
         target: "audio"
@@ -426,6 +443,47 @@ ShellRoot {
         themeData: root.themeData
     }
 
+    // The hub: each screen's right frame widens into a bar with Iro's actions and the apps' tray
+    // icons (HubBar, in the chassis window below). One thing open at a time: the hub and the
+    // other shell windows close each other.
+    Binding {
+        target: HubState
+        property: "busy"
+        value: appLauncher.visible || powerDialog.visible || polkitDialog.visible || sidebarPopovers.visible
+    }
+    Connections {
+        target: HubState
+        function onOpened() {
+            sidebarPopovers.close();
+            appLauncher.close();
+            if (powerDialog.isOpen) powerDialog.close();
+        }
+    }
+    Connections {
+        target: sidebarPopovers
+        function onActivePopupChanged() {
+            if (sidebarPopovers.activePopup !== "") HubState.close();
+        }
+    }
+    Connections {
+        target: appLauncher
+        function onVisibleChanged() {
+            if (appLauncher.visible) HubState.close();
+        }
+    }
+    Connections {
+        target: powerDialog
+        function onIsOpenChanged() {
+            if (powerDialog.isOpen) HubState.close();
+        }
+    }
+    Connections {
+        target: polkitDialog
+        function onIsOpenChanged() {
+            if (polkitDialog.isOpen) HubState.close();
+        }
+    }
+
     // What opens lies above the dimming, so that has to be put on top again.
     readonly property string overlays: [settingsDialog, appLauncher, powerDialog, polkitDialog, sidebarPopovers, notificationToasts]
         .map(w => w.visible ? "open " + (w.screen?.name ?? "") : "").join()
@@ -477,6 +535,7 @@ ShellRoot {
             color: "transparent"
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.namespace: "shell-chassis"
+            WlrLayershell.keyboardFocus: hubBar.open && HubState.by === "key" ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
             anchors {
                 top: true
@@ -490,7 +549,7 @@ ShellRoot {
             readonly property int sideWidth: root.themeData.sidebar_width ?? 50
             readonly property int cutoutX: sideWidth + pad
             readonly property int cutoutY: pad
-            readonly property int cutoutW: Math.max(100, width - cutoutX - pad)
+            readonly property int cutoutW: Math.max(100, width - cutoutX - Math.round(hubBar.rightWidth))
             readonly property int cutoutH: Math.max(100, height - pad * 2)
             readonly property int cornerR: root.themeData.container_radius ?? 16
             readonly property real chassisOpacity: root.themeData.chassis_opacity ?? 0.92
@@ -522,6 +581,10 @@ ShellRoot {
                     item: maskCutout
                     intersection: Intersection.Subtract
                 }
+                Region {
+                    item: hubBar.menuCard.visible ? hubBar.menuCard : null
+                    intersection: Intersection.Combine
+                }
             }
 
             BackgroundEffect.blurRegion: Region {
@@ -529,6 +592,11 @@ ShellRoot {
                 Region {
                     item: maskCutout
                     intersection: Intersection.Subtract
+                }
+                Region {
+                    item: hubBar.menuCard.visible ? hubBar.menuCard : null
+                    radius: hubBar.menuCard.radius
+                    intersection: Intersection.Combine
                 }
             }
 
@@ -615,6 +683,18 @@ ShellRoot {
                     urgentColor: root.themeData.urgent ?? Defaults.urgent
                     backgroundColor: root.themeData.background ?? Defaults.background
                     borderColor: root.themeData.border ?? Defaults.border
+                }
+
+                // The hub: the right frame, widening into a bar (HubBar.qml)
+                HubBar {
+                    id: hubBar
+                    anchors.fill: parent
+                    screenName: win.screen?.name ?? ""
+                    themeData: root.themeData
+                    onSettingsRequested: {
+                        sidebarPopovers.close();
+                        settingsDialog.open(win.screen);
+                    }
                 }
 
                 // The Left Sidebar

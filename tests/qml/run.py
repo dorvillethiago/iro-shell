@@ -25,7 +25,7 @@ TIMEOUT = 90
 RUNTIME_ERROR = re.compile(r"ReferenceError|TypeError|is not defined|is not a type|Failed to load|Unable to assign|caused by")
 
 STUBS = {
-    "niri": r"""case "$*" in "msg --json event-stream") ;; "msg action quit"*) log; exit 0 ;; *) exit 0 ;; esac
+    "niri": r"""case "$*" in "msg --json event-stream") ;; "msg action quit"*|"msg action screenshot"*) log; exit 0 ;; "msg --json pick-color") log; echo '{"rgb":[1.0,0.5,0.0]}'; exit 0 ;; *) exit 0 ;; esac
 log
 title="First <img src='$HTTP/title.png'>"; [ -e "$HOME/stop-niri" ] && title=Second
 echo '{"WorkspacesChanged":{"workspaces":[{"id":1,"idx":1,"output":"","is_active":true,"is_focused":true,"is_urgent":false,"active_window_id":7},{"id":2,"idx":2,"output":"","is_active":false,"is_focused":false,"is_urgent":false,"active_window_id":null}]}}'

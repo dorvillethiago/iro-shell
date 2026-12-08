@@ -27,9 +27,19 @@ PanelWindow {
     // Offset from screen edges = chassis outer_padding + margin from the inner chassis border
     readonly property int chassisMargin: themeData.gaps ?? 16
 
+    // The hub widens the right frame into a bar: while it is open, the toasts move left of it,
+    // and below the card beside it while that is out.
+    readonly property int baseTop: (themeData.outer_padding ?? 14) + chassisMargin - 8
+    readonly property int baseRight: (themeData.outer_padding ?? 14) + chassisMargin - 8
+    readonly property bool hubHere: HubState.isOpen && HubState.screen === (screen?.name ?? "")
+    property real hubPush: hubHere ? Math.max(0, HubState.menuBottom + 10 - baseTop) : 0
+    property real hubShift: hubHere ? (themeData.sidebar_width ?? 50) : 0
+    Behavior on hubPush { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
+    Behavior on hubShift { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeEmphasized } }
+
     margins {
-        top: (themeData.outer_padding ?? 14) + chassisMargin - 8
-        right: (themeData.outer_padding ?? 14) + chassisMargin - 8
+        top: baseTop + Math.round(hubPush)
+        right: baseRight + Math.round(hubShift)
     }
 
     width: 360
