@@ -246,6 +246,9 @@ class SettingsTest(unittest.TestCase):
         for name, value in (("third", "0.33333"), ("full", "1.0")):
             self.set(f"column_width={name}")
             self.assertEqual(self.kdl, header + f"layout {{\n    default-column-width {{ proportion {value}; }}\n}}\n")
+        self.run_cmd("reset")
+        self.set("center_single=off")
+        self.assertEqual(self.kdl, header + "layout {\n    always-center-single-column false\n}\n")
 
     def test_focus_and_pointer(self):
         header = self.mod.niri_config(self.mod.DEFAULTS)
@@ -342,6 +345,7 @@ class SettingsTest(unittest.TestCase):
         lines = [line.strip() for line in live.splitlines()]
         self.assertIn(f"gaps {d['gaps']}", lines)
         self.assertIn(f'center-focused-column "{d["center"]}"', lines)
+        self.assertEqual("always-center-single-column" in lines, d["center_single"])
         self.assertIn(f"default-column-width {{ proportion {self.mod.COLUMN_WIDTHS[d['column_width']]}; }}", lines)
         for flag, key in (("focus-follows-mouse", "focus_follows"), ("warp-mouse-to-focus", "pointer_follows")):
             self.assertEqual(any(line.startswith(flag) for line in lines), d[key])
@@ -357,7 +361,7 @@ class SettingsTest(unittest.TestCase):
         for args in (["mouse_speed=-1", "mouse_accel=off", "mouse_natural=on"], ["touchpad_speed=1", "touchpad_dwt=on"],
                      ["touchpad_tap=off", "touchpad_natural=off"], ["layout=br:nodeadkeys", "caps=ctrl"],
                      ["repeat_delay=150", "repeat_rate=80", "numlock=off"],
-                     ["gaps=0", "center=always", "column_width=third"], ["center=on-overflow", "column_width=full"],
+                     ["gaps=0", "center=always", "column_width=third"], ["center=on-overflow", "column_width=full", "center_single=off"],
                      ["focus_follows=on", "pointer_follows=on", "mouse_speed=1", "gaps=48"],
                      ["screenshot_dir=/tmp/My Shots é"]):
             self.run_cmd("reset")

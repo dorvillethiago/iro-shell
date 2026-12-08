@@ -116,6 +116,7 @@ KEYS = {
     "gaps": (16, number(0, 48)),
     "column_width": ("half", one_of(*COLUMN_WIDTHS)),
     "center": ("never", one_of("never", "on-overflow", "always")),
+    "center_single": (True, switch),
     "focus_follows": (False, switch),
     "pointer_follows": (False, switch),
     "lock_minutes": (0, minutes),
@@ -133,7 +134,7 @@ KEYS = {
 GROUPS = {
     "input": ("mouse_speed", "mouse_accel", "mouse_natural", "touchpad_speed", "touchpad_tap", "touchpad_natural",
               "touchpad_dwt", "layout", "caps", "repeat_delay", "repeat_rate", "numlock"),
-    "windows": ("gaps", "column_width", "center", "focus_follows", "pointer_follows"),
+    "windows": ("gaps", "column_width", "center", "center_single", "focus_follows", "pointer_follows"),
     "general": ("lock_minutes", "screen_off_minutes", "night_mode", "night_start", "night_end", "night_temp",
                 "clock_24h", "week_start", "toast_seconds", "screenshot_dir"),
     "audio": ("volume_boost",),
@@ -255,6 +256,8 @@ def layout_section(values):
         lines.append(f"gaps {values['gaps']}")
     if values["center"] != DEFAULTS["center"]:
         lines.append(f'center-focused-column "{values["center"]}"')
+    if not values["center_single"]:
+        lines.append("always-center-single-column false")   # config.kdl turns it on
     if values["column_width"] != DEFAULTS["column_width"]:
         lines.append(f"default-column-width {{ proportion {COLUMN_WIDTHS[values['column_width']]}; }}")
     return lines

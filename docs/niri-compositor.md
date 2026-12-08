@@ -53,6 +53,7 @@ The generated file dynamically supplies:
 
 - **`gaps 16`:** Clean separation between columns and windows.
 - **`center-focused-column "never"`:** Prevents window columns from jumping to the center of the display when cycling focus.
+- **`always-center-single-column`:** A window alone on a workspace sits in the middle instead of at the left edge. Settings > Windows can turn it off (`center_single`).
 - **Preset Column Widths:** `0.33333` (1/3), `0.5` (1/2), `0.66667` (2/3). Toggled via `Mod+R`.
 - **No Struts:** As documented in the QuickShell guide, static struts are omitted so Niri respects QuickShell's dynamic layer-shell exclusive zones.
 

@@ -128,6 +128,9 @@ layout {
     //   together with the previously focused column.
     center-focused-column "never"
 
+    // A window alone on a workspace sits in the middle, not at the left edge.
+    always-center-single-column
+
     // You can customize the widths that "switch-preset-column-width" (Mod+R) toggles between.
     preset-column-widths {
         // Proportion sets the width as a fraction of the output width, taking gaps into account.

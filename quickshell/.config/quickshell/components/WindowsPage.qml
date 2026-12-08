@@ -68,6 +68,13 @@ Item {
             }
             ToggleSection {
                 theme: page.themeData
+                title: "Center a window that is alone"
+                description: "A single window on a workspace sits in the middle, not at the left edge"
+                on: UserSettings.values.center_single ?? true
+                onToggled: on => UserSettings.set("center_single", on)
+            }
+            ToggleSection {
+                theme: page.themeData
                 title: "Focus follows the pointer"
                 description: "Only windows that are fully on screen, so the view never moves"
                 on: UserSettings.values.focus_follows ?? false

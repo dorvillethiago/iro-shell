@@ -41,6 +41,7 @@ ShellRoot {
             t.eq(section("Gaps").value, "16 px");
             t.eq(section("New window width").current, "half");
             t.eq(section("Center the focused window").current, "never");
+            t.eq(section("Center a window that is alone").on, true);
             t.eq([section("Focus follows the pointer").on, section("Pointer follows the focus").on], [false, false]);
             t.eq(calls(), []);
             t.textItem(page, "Everything is at its default");
@@ -132,6 +133,15 @@ ShellRoot {
             t.clickText(page, "Restore defaults");
             page.refresh();
             t.eq(t.find(page, i => i.text === "Cancel").length, 0);
+        },
+        "a window alone can be left at the left edge": function () {
+            UserSettings.reset("windows");
+            idle();
+            t.click(area(section("Center a window that is alone")));
+            idle();
+            t.eq(saved().center_single, false);
+            t.eq(section("Center a window that is alone").on, false);
+            t.eq(UserSettings.changes("windows"), 1);
         }
     })
 }

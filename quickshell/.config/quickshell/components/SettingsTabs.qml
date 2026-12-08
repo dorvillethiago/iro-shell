@@ -13,7 +13,7 @@ Singleton {
         { id: "apps", words: "browser email terminal files", about: "Which app opens what", name: "Default Apps", icon: "󰀻" },
         { id: "display", words: "screen resolution", about: "Monitor resolution, scale and arrangement", name: "Display", icon: "󰍹" },
         { id: "input", words: "pointer trackpad layout", about: "Mouse, keyboard and touchpad", name: "Input", icon: "󰍽" },
-        { id: "windows", words: "gaps", about: "Spacing, size and focus", name: "Windows", icon: "󰖲" },
+        { id: "windows", words: "gaps center", about: "Spacing, size and focus", name: "Windows", icon: "󰖲" },
         { id: "general", words: "lock idle night light screenshot", about: "Locking, night light, clock and more", name: "General", icon: "󰒓" }
     ]
 }
