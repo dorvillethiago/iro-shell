@@ -5,7 +5,7 @@ setup() {
     export HOME; HOME="$(mk_home)"
     with_stubs
     export DOTFILES_DIR="$HOME/dotfiles"; mkdir -p "$DOTFILES_DIR"
-    local p; for p in alacritty fastfetch gtk niri quickshell zsh iros apps webapps cursors yazi; do
+    local p; for p in alacritty fastfetch gtk niri quickshell zsh iros apps webapps cursors yazi nvim; do
         [ -d "$REPO_DIR/$p" ] && cp -R "$REPO_DIR/$p" "$DOTFILES_DIR/"
     done
     rm -f "$DOTFILES_DIR/niri/.config/niri/local.kdl" "$DOTFILES_DIR/gtk/.config/gtk-3.0/bookmarks"   # git-ignored, machine-local
@@ -23,7 +23,7 @@ all_linked() {
 test_fresh_home_links_everything_without_backups() {
     setup; plan_links; apply_links >/dev/null 2>&1; assert_status $? 0
     all_linked; assert_eq "$(backups)" 0
-    assert_eq "$(choices_get stowed)" "alacritty,fastfetch,gtk,niri,quickshell,zsh,iros,apps,cursors,yazi"
+    assert_eq "$(choices_get stowed)" "alacritty,fastfetch,gtk,niri,quickshell,zsh,iros,apps,cursors,yazi,nvim"
 }
 test_existing_real_files_are_backed_up() {
     setup; echo "mine" > "$HOME/.zshrc"; mkdir -p "$HOME/.config/niri"; echo "my niri" > "$HOME/.config/niri/config.kdl"
@@ -124,5 +124,21 @@ test_backup_message_uses_tilde_path() {
     setup; echo mine > "$HOME/.zshrc"
     local out; out="$(apply_links 2>&1)"
     assert_contains "$out" "1 file backed up to ~/.dotfiles-backup/"; assert_not_contains "$out" "$HOME/.dotfiles-backup"
+}
+test_nvim_theme_linked_unfolded_beside_what_neovim_keeps_there() {
+    setup; mkdir -p "$HOME/.local/share/nvim/site/parser"; echo x > "$HOME/.local/share/nvim/site/parser/lua.so"
+    apply_links >/dev/null 2>&1; assert_status $? 0
+    local site="$HOME/.local/share/nvim/site"
+    assert_link "$site/colors/iro.lua" "dotfiles/nvim"
+    assert_link "$site/plugin/iro.lua" "dotfiles/nvim"
+    [ ! -L "$site/lua" ] || _fail "site/lua should not be folded"
+    assert_eq "$(cat "$site/parser/lua.so")" "x"; assert_eq "$(backups)" 0
+    echo x > "$site/lua/other.lua"   # what a plugin manager would write
+    assert_no_file "$DOTFILES_DIR/nvim/.local/share/nvim/site/lua/other.lua"
+}
+test_linked_neovim_data_folder_is_never_moved() {
+    setup; mkdir -p "$HOME/.local/share" "$HOME/elsewhere"; ln -s "$HOME/elsewhere" "$HOME/.local/share/nvim"
+    plan_links >/dev/null 2>&1; assert_status $? 1
+    assert_link "$HOME/.local/share/nvim" "elsewhere"
 }
 run_tests

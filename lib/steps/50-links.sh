@@ -4,18 +4,19 @@
 # MANIFEST that `iros uninstall` uses to restore). Hand-made links into this repo
 # (which stow refuses to adopt) are replaced by stow-owned ones.
 
-CORE_PACKAGES=(alacritty fastfetch gtk niri quickshell zsh iros apps cursors yazi)
+CORE_PACKAGES=(alacritty fastfetch gtk niri quickshell zsh iros apps cursors yazi nvim)
 # Optional: webapps, when the user picks web apps.
-# apps, webapps, cursors and yazi are stowed with --no-folding: other programs write to
+# apps, webapps, cursors, yazi and nvim are stowed with --no-folding: other programs write to
 # their folders (theme/folder_icons.py to ~/.local/share/icons, `ya pkg` to
-# ~/.config/yazi), and a folded one would put those files in the repo.
+# ~/.config/yazi, Neovim plugins to ~/.local/share/nvim/site), and a folded one would put
+# those files in the repo.
 
 BACKUP_DIR=""
 BACKUP_MOVED=0      # files moved aside this run
 BACKUP_RELINKED=0   # hand-made links replaced this run
 # Folders other apps share. If one is a symlink to elsewhere, stow can't link
 # inside it, and moving it aside would hide every other app's files: refuse.
-SHARED_DIRS=(.config .local .local/bin .local/share .local/share/applications)
+SHARED_DIRS=(.config .local .local/bin .local/share .local/share/applications .local/share/nvim .local/share/nvim/site)
 
 selected_packages() {
     printf '%s\n' "${CORE_PACKAGES[@]}"
@@ -23,7 +24,7 @@ selected_packages() {
     return 0
 }
 
-stow_flags() { case "$1" in apps|webapps|cursors|yazi) printf '%s' --no-folding ;; esac; }
+stow_flags() { case "$1" in apps|webapps|cursors|yazi|nvim) printf '%s' --no-folding ;; esac; }
 
 # package_files PKG: files of a package, relative to the package root.
 package_files() {

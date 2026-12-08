@@ -107,6 +107,7 @@ stow --no-folding --target="$HOME" yazi        # file manager colors (Yazi itsel
 touch ~/.config/niri/local.kdl                 # required: niri refuses its config if this include is missing
 python3 theme/apply.py                         # generate theme files niri/alacritty/quickshell read
 stow --no-folding --target="$HOME" apps        # default apps
+stow --no-folding --target="$HOME" nvim        # Neovim color scheme; pick it with :colorscheme iro
 stow --no-folding --target="$HOME" webapps     # optional, see docs/webapps.md
 webapp sync                                    # generate launchers for the default web apps
 ```
