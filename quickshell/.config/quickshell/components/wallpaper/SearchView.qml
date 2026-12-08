@@ -131,7 +131,7 @@ Item {
         return { words: field.text, sorting: sorting, topRange: topRange, kinds: kinds, categories: categories,
                  color: color, shape: shape, size: size, like: like, seed: found ? seed : "",
                  results: found ? results : [], loadedPage: found ? loadedPage : 0, lastPage: found ? lastPage : 1,
-                 total: found ? total : 0, y: found ? grid.view.contentY : 0 };
+                 total: found ? total : 0, y: found ? grid.scrolled : 0 };
     }
 
     function restore(s): void {
@@ -160,11 +160,8 @@ Item {
 
     // The results come back before they're laid out: scroll as far as there is, until there's enough.
     function scrollBack(): void {
-        const list = grid.view;
-        if (restoreY < 0 || list.height <= 0) return;
-        const room = Math.max(0, list.contentHeight - list.height);
-        list.contentY = Math.min(restoreY, room);
-        if (room >= restoreY) restoreY = -1;
+        if (restoreY < 0 || grid.view.height <= 0) return;
+        if (grid.scrollTo(restoreY)) restoreY = -1;
     }
 
     Connections {

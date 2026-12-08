@@ -514,9 +514,9 @@ ShellRoot {
             t.wait(800);   // the search after typing pauses
             t.wait(() => !sv.searching && sv.results.length >= 24);
             sv.seed = "abc123";
-            const list = t.find(sv, i => t.isType(i, "ResultGrid"))[0].view;
-            list.contentY = 900;
-            t.ok(list.contentY === 900, "room to scroll");
+            const list = t.find(sv, i => t.isType(i, "ResultGrid"))[0];
+            list.scrollTo(900);
+            t.ok(list.scrolled === 900, "room to scroll");
             const was = [sv.total, sv.loadedPage, sv.lastPage, sv.results.map(r => r.id)];
             const preview = root.result("rr0005");
             page.remember(true, preview);
@@ -532,8 +532,8 @@ ShellRoot {
             t.eq([sv2.color, sv2.shape, sv2.size, sv2.sorting, sv2.seed], ["336600", "21x9", "any", "random", "abc123"]);
             t.eq([sv2.total, sv2.loadedPage, sv2.lastPage, sv2.results.map(r => r.id)], was);
             t.eq(t.inputs(sv2)[0].text, "lake");
-            const list2 = t.find(sv2, i => t.isType(i, "ResultGrid"))[0].view;
-            t.wait(() => list2.contentY === 900);
+            const list2 = t.find(sv2, i => t.isType(i, "ResultGrid"))[0];
+            t.wait(() => list2.scrolled === 900);
             t.wait(900);   // past the pause after typing
             t.eq(root.searches().length, n, "put back without asking Wallhaven again");
             t.eq(next.resume(), null, "only once");
@@ -589,6 +589,23 @@ ShellRoot {
             t.wait(() => !view.searching);
             t.clickText(view, "Reset");
             t.wait(() => root.lastSearch().includes("--atleast screens") && root.lastSearch().includes("--sorting favorites"));
+            page.tab = "downloaded";
+        },
+        "a long list of results makes cards only near the view, and makes them again on the way back": function () {
+            page.seen = [];
+            for (let i = 0; i < 30; i++) page.previewRequested(root.result("lv" + String(i).padStart(4, "0")));
+            page.tab = "seen";
+            const grid = Array.from(page.children).find(c => t.isType(c, "ResultGrid"));
+            const ids = () => t.find(grid, i => t.isType(i, "OnlineCard")).map(c => c.modelData.id);
+            t.wait(() => ids().includes("lv0029"));   // the newest, first
+            t.ok(ids().length < 20, "only " + ids().length + " of 30 made");
+            t.ok(!ids().includes("lv0000"), "the oldest, at the end, isn't made yet");
+            grid.scrollTo(grid.view.contentHeight - grid.view.height);
+            t.wait(() => ids().includes("lv0000"));
+            t.wait(() => !ids().includes("lv0029"));
+            grid.scrollTo(0);
+            t.wait(() => ids().includes("lv0029"));
+            page.seen = [];
             page.tab = "downloaded";
         }
     })
