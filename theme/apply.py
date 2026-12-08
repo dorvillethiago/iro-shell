@@ -56,6 +56,16 @@ def mix(a: str, b: str, t: float) -> str:
     )
 
 
+# The focused window's border is lit from the top: a muted accent (half accent, half this gray)
+# fading down to the base's border color, which the other windows keep all around.
+FOCUS_LIGHT_GRAY = "#a8a8a8"
+
+
+def focus_light(accent: str) -> str:
+    """The top color of the focused window's border."""
+    return mix(accent, FOCUS_LIGHT_GRAY, 0.5)
+
+
 def btop_theme(base: dict, accent: str) -> str:
     """btop colors: every graph and meter ramps from a dim accent through the accent to near-white."""
     line = mix(base["border"], base["foreground_muted"], 0.35)
@@ -641,8 +651,9 @@ layout {{
     border {{
         on
         width 1
-        active-color "{accent}"
+        active-color "{focus_light(accent)}"
         inactive-color "{base['border']}"
+        active-gradient from="{focus_light(accent)}" to="{base['border']}" angle=180
         urgent-color "{ansi_norm['red']}"
     }}
 

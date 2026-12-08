@@ -386,6 +386,17 @@ i=0; while [ $i -lt 2304 ]; do printf "$px"; i=$((i+1)); done"""
             reach = offset * 2 ** passes
         self.assertIsNone(apply_mod.blur_params(0))
 
+    def test_the_focused_border_is_lit_from_the_top_with_a_muted_accent(self):
+        self.apply("--base", "minimal", "--accent", "#e0b55f")
+        niri = (self.cache / "niri.kdl").read_text()
+        border = niri[niri.index("    border {"):]
+        border = border[:border.index("}")]
+        self.assertIn('active-gradient from="#c4ae84" to="#2a2a2a" angle=180', border, "half accent, half gray, down to the base's border")
+        self.assertIn('inactive-color "#2a2a2a"', border)
+        self.assertNotIn("#e0b55f", border, "the full accent is gone from the border")
+        self.apply("--accent", "#4ade80")
+        self.assertIn('active-gradient from="#79c394"', (self.cache / "niri.kdl").read_text(), "follows the accent")
+
     def niri_animations(self):
         text = (self.cache / "niri.kdl").read_text()
         return text[text.index("animations {"):]
