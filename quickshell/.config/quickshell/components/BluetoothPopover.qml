@@ -79,6 +79,7 @@ Item {
         onFinished: popover.visible = false
     }
 
+    CardShadow { target: card }
     Rectangle {
         id: card
         x: -8 * (1 - opacity)   // out of the sidebar as it fades in, back as it fades out (as the hub's card)

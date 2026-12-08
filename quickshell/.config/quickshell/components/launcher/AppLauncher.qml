@@ -310,6 +310,7 @@ PanelWindow {
         onClicked: launcherRoot.close()
     }
 
+    CardShadow { target: card }
     // Main Floating Launcher Card
     Rectangle {
         id: card

@@ -72,6 +72,9 @@ Item {
         onFinished: popover.visible = false
     }
 
+    CardShadow { target: wifiPanel; via: card }
+    CardShadow { target: wiredPanel; via: card }
+    CardShadow { target: notePanel; via: card }
     Column {
         id: card
         x: -8 * (1 - opacity)   // out of the sidebar as it fades in, back as it fades out (as the hub's card)

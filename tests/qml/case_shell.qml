@@ -457,7 +457,8 @@
             const theme = notificationToasts.themeData, pad = theme.outer_padding ?? 14, side = theme.sidebar_width ?? 50;
             const w = notificationToasts.screen.width;
             const desktopLeft = side + pad, desktopRight = w - pad;
-            t.eq(notificationToasts.baseLeft + notificationToasts.width / 2, (desktopLeft + desktopRight) / 2);
+            const left = notificationToasts.windowLeft + notificationToasts.shadowRoom;
+            t.eq(left + notificationToasts.toastWidth / 2, (desktopLeft + desktopRight) / 2);
         },
         "the frame's shadow comes with its setting, changes strength and goes": function () {
             const win = chassisWindows.instances[0].frameShadow;
@@ -486,6 +487,27 @@
             t.wait(() => chassis.cutoutW === rest);
             shadow("sideways");
             t.wait(() => !win.visible && painted() === 0);
+            root.themeData = before;
+        },
+        "floating cards cast the frame's shadow, under the card, and lose it when it's off": function () {
+            const before = root.themeData;
+            const shadow = v => root.themeData = Object.assign({}, before, { frame_shadow: v });
+            sidebarPopovers.openCalendar(Quickshell.screens[0], 100);
+            const card = sidebarPopovers.cards.calendar.cardItem;
+            const casts = () => t.find(sidebarPopovers.cards.calendar, i => i.objectName === "cardShadow");
+            t.eq(casts().length, 0, "none while shadows are off");
+            shadow("deep");
+            t.wait(() => casts().length === 1);
+            const s = casts()[0];
+            t.wait(() => Math.abs(s.color.a - 0.7) < 0.01);
+            t.eq([s.x, s.y, s.width, s.height, s.radius], [card.x, card.y, card.width, card.height, card.radius], "under the card");
+            t.eq([s.blur, s.offset.y], [64, 13]);
+            t.ok(s.parent === card.parent && s.z <= card.z, "beside the card, behind it");
+            shadow("faint");
+            t.wait(() => Math.abs(s.color.a - 0.35) < 0.01 && s.blur === 52);
+            shadow("off");
+            t.wait(() => casts().length === 0);
+            sidebarPopovers.close();
             root.themeData = before;
         }
     })

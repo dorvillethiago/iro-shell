@@ -138,8 +138,8 @@ Item {
 
             ChoiceSection {
                 theme: appearanceRoot.themeData
-                title: "Frame shadow"
-                description: "A soft shadow from the frame onto the wallpaper"
+                title: "Shadows"
+                description: "Under the frame, popovers and dialogs"
                 choices: appearanceRoot.shadowChoices
                 current: appearanceRoot.draftFrameShadow
                 onChosen: v => appearanceRoot.draftFrameShadow = v

@@ -120,6 +120,7 @@ PanelWindow {
         }
     }
 
+    CardShadow { target: card }
     Rectangle {
         id: card
         anchors.centerIn: parent

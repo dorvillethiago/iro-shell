@@ -401,6 +401,9 @@ ShellRoot {
         }
     }
 
+    // How strong the floating cards' shadows are: the frame's (Appearance > Shadows).
+    Binding { target: Shadow; property: "chosen"; value: root.themeData.frame_shadow ?? "off" }
+
     onThemeDataChanged: {
         if (root.themeData && root.themeData.anim_speed !== undefined) {
             Motion.setSpeed(root.themeData.anim_speed);
@@ -641,7 +644,7 @@ ShellRoot {
                     }
                 }
 
-                // The frame's soft shadow (Appearance > Frame shadow), under the frame, following the
+                // The frame's soft shadow (Appearance > Shadows), under the frame, following the
                 // opening as the hub's bar widens it.
                 FrameShadow {
                     id: frameShadow

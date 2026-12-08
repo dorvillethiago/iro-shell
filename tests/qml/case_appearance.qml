@@ -139,8 +139,8 @@ ShellRoot {
             page.resetDraft();
             const select = title => t.find(page, i => t.isType(i, "ChoiceSection") && i.title === title)[0];
             const pick = (title, label) => t.find(select(title), i => t.isType(i, "OptionButton") && i.text === label)[0].clicked();
-            t.eq(select("Frame shadow").current, "off");
-            pick("Frame shadow", "Soft");
+            t.eq(select("Shadows").current, "off");
+            pick("Shadows", "Soft");
             pick("Window shadow", "Deep");
             t.eq([page.draftFrameShadow, page.draftWindowShadow, page.hasChanges], ["soft", "deep", true]);
             t.clickText(page, "Save Changes");

@@ -13,8 +13,10 @@ CreateWebAppDialog 1.0 CreateWebAppDialog.qml
 singleton Niri 1.0 Niri.qml
 singleton Motion 1.0 Motion.qml
 singleton Defaults 1.0 Defaults.qml
+singleton Shadow 1.0 Shadow.qml
 Backdrop 1.0 Backdrop.qml
 FrameShadow 1.0 FrameShadow.qml
+CardShadow 1.0 CardShadow.qml
 PowerDialog 1.0 PowerDialog.qml
 PolkitDialog 1.0 PolkitDialog.qml
 CalendarPopover 1.0 CalendarPopover.qml

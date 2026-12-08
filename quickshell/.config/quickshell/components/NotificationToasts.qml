@@ -30,15 +30,20 @@ PanelWindow {
     // At the top middle of the desktop (the cutout, not the screen: the left bar is wider than
     // the right frame), clear of the hub at the right and the popovers at the left.
     readonly property int baseTop: (themeData.outer_padding ?? 14) + chassisMargin - 8
-    readonly property int baseLeft: Math.round(((screen?.width ?? 1920) + (themeData.sidebar_width ?? 50) - width) / 2)
+    readonly property int baseLeft: Math.round(((screen?.width ?? 1920) + (themeData.sidebar_width ?? 50) - toastWidth) / 2)
+    readonly property int toastWidth: 360
+    // Room around the toasts for their shadow, which takes no clicks (the mask).
+    readonly property int shadowRoom: 80
+    readonly property int windowLeft: baseLeft - shadowRoom
 
     margins {
-        top: baseTop
-        left: baseLeft
+        top: 0
+        left: windowLeft
     }
 
-    width: 360
-    height: Math.max(1, toastColumn.implicitHeight + 10)
+    width: toastWidth + 2 * shadowRoom
+    height: baseTop + toastColumn.implicitHeight + shadowRoom
+    mask: Region { item: toastColumn }
     visible: toastModel.count > 0
 
     // Theme Tokens
@@ -109,7 +114,9 @@ PanelWindow {
 
     Column {
         id: toastColumn
-        width: parent.width
+        x: toastRoot.shadowRoom
+        y: toastRoot.baseTop
+        width: toastRoot.toastWidth
         spacing: 10
 
         Repeater {
@@ -147,6 +154,7 @@ PanelWindow {
                     NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
                 }
 
+                CardShadow { target: toastCard; transform: trans }
                 Rectangle {
                     id: toastCard
                     width: parent.width

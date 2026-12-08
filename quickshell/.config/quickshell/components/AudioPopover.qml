@@ -250,6 +250,9 @@ Item {
         width: 320
         height: cardCol.implicitHeight
 
+        CardShadow { target: volPanel; via: cardCol }
+        CardShadow { target: outPanel; via: cardCol }
+        CardShadow { target: inPanel; via: cardCol }
         Column {
             id: cardCol
             width: parent.width

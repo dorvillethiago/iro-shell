@@ -23,9 +23,8 @@ Item {
     // Off where the first frame must already show it (the lock, which takes over from its cover).
     property bool animated: true
 
-    // For each strength: reach (the blur, at most 64), darkness, and how far the band reaches into
-    // the opening (the edge's darkness). Each reaches far: a short one ends in a harsh line.
-    readonly property var strengths: ({ faint: [52, 0.35, 7], soft: [58, 0.5, 11], deep: [64, 0.7, 16] })
+    // For each strength: reach, darkness, and how far the band reaches into the opening (Shadow.qml).
+    readonly property var strengths: Shadow.strengths
     readonly property string strength: strengths[themeData.frame_shadow] ? themeData.frame_shadow : "off"
 
     // Shown until the last strength has faded out.

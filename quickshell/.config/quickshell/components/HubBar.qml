@@ -320,6 +320,7 @@ Item {
         }
     }
 
+    CardShadow { target: menu }
     // The card beside the bar, toward the middle, level with the icon that opened it.
     Rectangle {
         id: menu

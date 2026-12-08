@@ -270,6 +270,7 @@ PanelWindow {
             onClicked: dialogRoot.close()
         }
 
+        CardShadow { target: card }
         // Central Two-Pane Card
         Rectangle {
             id: card
