@@ -520,6 +520,7 @@ ShellRoot {
             screenTarget: modelData
         }
     }
+
     // qmllint enable required
 
     // Visual Desktop Frame & Left Sidebar
@@ -553,6 +554,7 @@ ShellRoot {
             readonly property int cutoutH: Math.max(100, height - pad * 2)
             readonly property int cornerR: root.themeData.container_radius ?? 16
             readonly property real chassisOpacity: root.themeData.chassis_opacity ?? 0.92
+            readonly property Item frameShadow: frameShadow   // for the tests
             readonly property color chassisBg: {
                 let base = Qt.color(root.themeData.background ?? Defaults.background);
                 return Qt.rgba(base.r, base.g, base.b, chassisOpacity);
@@ -637,6 +639,19 @@ ShellRoot {
                     function onFrameSwapped() {
                         shellCanvas.drawn = true;
                     }
+                }
+
+                // The frame's soft shadow (Appearance > Frame shadow), under the frame. It keeps the
+                // opening at rest: the hub's bar covers its right edge, and doesn't re-blur it as it grows.
+                FrameShadow {
+                    id: frameShadow
+                    anchors.fill: parent
+                    themeData: root.themeData
+                    openX: win.cutoutX
+                    openY: win.cutoutY
+                    openW: Math.max(100, win.width - win.cutoutX - win.pad)
+                    openH: win.cutoutH
+                    openR: win.cornerR
                 }
 
                 // The Solid Chassis with the Hollow Desktop Cutout

@@ -25,6 +25,9 @@ Item {
     property string draftStyle: themeData.anim_style ?? "grow"
     property bool draftAutoAccent: Boolean(themeData.auto_accent)
     property string draftFolderIcons: themeData.folder_icons ?? "muted"
+    property string draftFrameShadow: themeData.frame_shadow ?? "off"
+    property string draftWindowShadow: themeData.window_shadow ?? "off"
+    readonly property var shadowChoices: ["off", "faint", "soft", "deep"].map(v => ({ label: v[0].toUpperCase() + v.slice(1), value: v }))
     property bool isApplying: false
 
     readonly property bool hasChanges: {
@@ -36,6 +39,8 @@ Item {
         if (draftStyle !== (themeData.anim_style ?? "grow")) return true;
         if (draftAutoAccent !== Boolean(themeData.auto_accent)) return true;
         if (draftFolderIcons !== (themeData.folder_icons ?? "muted")) return true;
+        if (draftFrameShadow !== (themeData.frame_shadow ?? "off")) return true;
+        if (draftWindowShadow !== (themeData.window_shadow ?? "off")) return true;
         return false;
     }
 
@@ -48,6 +53,8 @@ Item {
         draftStyle = themeData.anim_style ?? "grow";
         draftAutoAccent = Boolean(themeData.auto_accent);
         draftFolderIcons = themeData.folder_icons ?? "muted";
+        draftFrameShadow = themeData.frame_shadow ?? "off";
+        draftWindowShadow = themeData.window_shadow ?? "off";
     }
 
     onThemeDataChanged: {
@@ -73,7 +80,9 @@ Item {
             "--anim-speed", String(draftSpeed),
             "--anim-style", draftStyle,
             "--auto-accent", draftAutoAccent ? "on" : "off",
-            "--folder-icons", draftFolderIcons
+            "--folder-icons", draftFolderIcons,
+            "--frame-shadow", draftFrameShadow,
+            "--window-shadow", draftWindowShadow
         ];
         if (!draftAutoAccent && draftAccent) {
             args.push("--accent", draftAccent);
@@ -125,6 +134,24 @@ Item {
                 accent: appearanceRoot.draftAccent || Defaults.accent
                 current: appearanceRoot.draftFolderIcons
                 onChosen: v => appearanceRoot.draftFolderIcons = v
+            }
+
+            ChoiceSection {
+                theme: appearanceRoot.themeData
+                title: "Frame shadow"
+                description: "A soft shadow from the frame onto the wallpaper"
+                choices: appearanceRoot.shadowChoices
+                current: appearanceRoot.draftFrameShadow
+                onChosen: v => appearanceRoot.draftFrameShadow = v
+            }
+
+            ChoiceSection {
+                theme: appearanceRoot.themeData
+                title: "Window shadow"
+                description: "A soft shadow under windows"
+                choices: appearanceRoot.shadowChoices
+                current: appearanceRoot.draftWindowShadow
+                onChosen: v => appearanceRoot.draftWindowShadow = v
             }
 
             ChoiceSection {

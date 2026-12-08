@@ -27,21 +27,27 @@ _SPRINGS = {
 }
 _SPRINGS["ink"] = _SPRINGS["grow"]
 
-_INSIDE = "if (any(lessThan(coords_geo.xy, vec2(0.0))) || any(greaterThan(coords_geo.xy, vec2(1.0)))) return vec4(0.0);"
-_PIXEL = "texture2D(niri_tex, (niri_geo_to_tex * coords_geo).st)"
+# niri's picture of the window holds its shadow too, around the window: the picture's own edge,
+# not the window's, is where nothing is, or the shadow would be missing until an animation ends.
+_PIXEL_FN = """
+        vec4 pixel(vec3 coords_geo) {
+            vec3 t = niri_geo_to_tex * coords_geo;
+            if (any(lessThan(t.xy, vec2(0.0))) || any(greaterThan(t.xy, vec2(1.0)))) return vec4(0.0);
+            return texture2D(niri_tex, t.st);
+        }"""
+_PIXEL = "pixel(coords_geo)"
 
-# The window scaled about its centre, transparent around it.
+# The window scaled about its centre, shadow and all.
 _SCALED = """
         vec4 scaled(vec3 coords_geo, float s) {
             coords_geo.xy = (coords_geo.xy - 0.5) / s + 0.5;
-            %s
             return %s;
-        }""" % (_INSIDE, _PIXEL)
+        }""" % _PIXEL
 
 
 def _shader(name: str, body: str, helper: str = "") -> str:
     head = "open_color" if name == "open" else "close_color"
-    return f"""r#"{helper}
+    return f"""r#"{_PIXEL_FN}{helper}
         vec4 {head}(vec3 coords_geo, vec3 size_geo) {{
             float p = niri_clamped_progress;
             {body}
@@ -79,7 +85,6 @@ def _open_close(style: str, accent: str) -> dict:
     if style == "slide":
         def slide(amount, alpha):
             return f"""coords_geo.x += {amount};
-            {_INSIDE}
             return {_PIXEL} * {alpha};"""
         return {
             "open": (280, "ease-out-expo", _shader("open", slide("(1.0 - p) * min(0.3, 160.0 / size_geo.x)", "p"))),
@@ -90,12 +95,10 @@ def _open_close(style: str, accent: str) -> dict:
         return {
             "open": (340, "ease-out-cubic", _shader("open", f"""vec2 d = (coords_geo.xy - 0.5) * size_geo.xy / max(size_geo.x, size_geo.y);
             float edge = smoothstep(p * 0.85, p * 0.85 - 0.18, length(d));
-            {_INSIDE}
             vec4 c = {_PIXEL};
             c.rgb = mix(c.rgb, {acc} * c.a, (1.0 - p) * 0.35);
             return c * edge;""")),
-            "close": (240, "ease-out-quad", _shader("close", f"""{_INSIDE}
-            vec4 c = {_PIXEL};
+            "close": (240, "ease-out-quad", _shader("close", f"""vec4 c = {_PIXEL};
             c.rgb = mix(c.rgb, {acc} * c.a, min(1.0, p * 1.6) * 0.5);
             return c * (1.0 - p) * (1.0 - p);""")),
         }

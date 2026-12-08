@@ -458,5 +458,27 @@
             const w = notificationToasts.screen.width;
             const desktopLeft = side + pad, desktopRight = w - pad;
             t.eq(notificationToasts.baseLeft + notificationToasts.width / 2, (desktopLeft + desktopRight) / 2);
+        },
+        "the frame's shadow comes with its setting, changes strength and goes": function () {
+            const win = chassisWindows.instances[0].frameShadow;
+            const painted = () => t.find(win, i => i.objectName === "frameShadow").length;
+            // The blur that is shown, as [reach, darkness]: real numbers, not ones that draw nothing.
+            const blur = () => t.find(win, i => i.objectName === "frameShadowBlur")
+                .map(e => [e.blurMax, Math.round(e.opacity * 100) / 100]);
+            const before = root.themeData;
+            const shadow = v => root.themeData = Object.assign({}, before, { frame_shadow: v });
+            t.eq([win.visible, painted()], [false, 0], "off by default");
+            shadow("soft");
+            t.wait(() => win.visible && win.strength === "soft" && painted() === 1);
+            t.eq(blur(), [[58, 0.7]]);
+            shadow("deep");
+            t.wait(() => win.strength === "deep" && painted() === 1);
+            t.eq(blur(), [[64, 0.98]]);
+            const chassis = chassisWindows.instances[0];
+            t.eq([win.openX, win.openY, win.openW, win.openH], [chassis.cutoutX, chassis.cutoutY, chassis.cutoutW, chassis.cutoutH],
+                 "the opening is the chassis's, at rest");
+            shadow("sideways");
+            t.wait(() => !win.visible && painted() === 0);
+            root.themeData = before;
         }
     })

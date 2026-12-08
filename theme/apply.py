@@ -140,6 +140,22 @@ def _text(val) -> str:
     return val
 
 
+# Shadow strengths, for the frame (drawn by the shell) and the windows (drawn by niri).
+SHADOWS = ("off", "faint", "soft", "deep")
+
+# niri's shadow for each strength: softness, spread, offset down, darkness (alpha byte).
+WINDOW_SHADOWS = {"faint": (20, 0, 4, 0x59), "soft": (32, 2, 6, 0x80), "deep": (48, 4, 10, 0xB3)}
+
+
+def window_shadow_block(strength: str) -> str:
+    """niri's layout shadow section for a strength; off when unknown."""
+    if strength not in WINDOW_SHADOWS:
+        return "shadow {\n        off\n    }"
+    softness, spread, down, alpha = WINDOW_SHADOWS[strength]
+    return (f"shadow {{\n        on\n        softness {softness}\n        spread {spread}\n"
+            f"        offset x=0 y={down}\n        color \"#000000{alpha:02x}\"\n    }}")
+
+
 def valid_state(saved: dict, bases: dict) -> dict:
     """Returns the usable saved overrides. Each bad value is skipped on its own."""
     checks = {
@@ -147,6 +163,8 @@ def valid_state(saved: dict, bases: dict) -> dict:
         "accent": normalize_hex,
         "auto_accent": bool,
         "folder_icons": lambda v: _one_of(v, folder_icons.STYLES),
+        "frame_shadow": lambda v: _one_of(v, SHADOWS),
+        "window_shadow": lambda v: _one_of(v, SHADOWS),
         "border_radius": _pixels,
         "internal_padding": _pixels,
         "radius_mode": lambda v: _one_of(v, ("shared", "concentric")),
@@ -234,6 +252,16 @@ def main():
         help="Folder icons in GTK apps: neutral (gray with accent symbols), muted (tinted with the accent), accent, or original (off)",
     )
     parser.add_argument(
+        "--frame-shadow",
+        choices=SHADOWS,
+        help="A soft shadow from the desktop's frame onto the wallpaper: off, faint, soft or deep",
+    )
+    parser.add_argument(
+        "--window-shadow",
+        choices=SHADOWS,
+        help="A soft shadow under windows: off, faint, soft or deep",
+    )
+    parser.add_argument(
         "--wallpaper",
         type=str,
         help="Path to wallpaper file to set as active (mp4, webp, png, jpg)",
@@ -319,7 +347,8 @@ def write_theme(args):
         print("Reset runtime theme overrides to colors.json defaults.")
     else:
         saved = valid_state(load_json_object(STATE_JSON), bases)
-        for key in ("base", "accent", "auto_accent", "anim_speed", "anim_style", "folder_icons"):
+        for key in ("base", "accent", "auto_accent", "anim_speed", "anim_style", "folder_icons",
+                    "frame_shadow", "window_shadow"):
             if key in saved:
                 active[key] = saved[key]
         for key in ("border_radius", "internal_padding", "radius_mode", "chassis_opacity"):
@@ -383,6 +412,12 @@ def write_theme(args):
     if args.folder_icons:
         active["folder_icons"] = args.folder_icons
 
+    if args.frame_shadow:
+        active["frame_shadow"] = args.frame_shadow
+
+    if args.window_shadow:
+        active["window_shadow"] = args.window_shadow
+
     if args.radius is not None:
         if args.radius < 0:
             print("Error: Radius must be non-negative.", file=sys.stderr)
@@ -442,6 +477,8 @@ def write_theme(args):
         "anim_speed": active.get("anim_speed", 1.0),
         "anim_style": active.get("anim_style", niri_animations.DEFAULT),
         "folder_icons": active.get("folder_icons", "muted"),
+        "frame_shadow": active.get("frame_shadow", "off"),
+        "window_shadow": active.get("window_shadow", "off"),
         "wallpaper": active.get("wallpaper", DEFAULT_WALLPAPER),
     })
     atomic_write_text(STATE_JSON, json.dumps(state, indent=2) + "\n")
@@ -534,9 +571,7 @@ layout {{
         urgent-color "{ansi_norm['red']}"
     }}
 
-    shadow {{
-        off
-    }}
+    {window_shadow_block(active.get("window_shadow", "off"))}
 }}
 
 window-rule {{
@@ -625,6 +660,8 @@ format = "[$all_status$ahead_behind]($style)"
         "accent": accent,
         "auto_accent": active.get("auto_accent", False),
         "folder_icons": active.get("folder_icons", "muted"),
+        "frame_shadow": active.get("frame_shadow", "off"),
+        "window_shadow": active.get("window_shadow", "off"),
         "urgent": ansi_norm.get("red", "#e06c75"),
         "border_radius": base_radius,
         "radius_mode": radius_mode,

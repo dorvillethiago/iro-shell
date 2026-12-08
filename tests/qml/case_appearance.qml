@@ -9,18 +9,18 @@ ShellRoot {
     property var applied: []
     FloatingWindow {
         implicitWidth: 720
-        implicitHeight: 1000
+        implicitHeight: 1240
         Item {
             anchors.fill: parent
-            AppearancePage { id: page; width: 700; height: 960; themeData: root.themeData; onApplyRequested: args => root.applied.push(args.join(" ")) }
+            AppearancePage { id: page; width: 700; height: 1200; themeData: root.themeData; onApplyRequested: args => root.applied.push(args.join(" ")) }
             Harness { id: t; cases: root.cases }
         }
     }
     function selected() { return t.find(page, i => t.isType(i, "OptionButton") && i.selected).map(i => i.text); }
     property var cases: ({
         "shows the current theme": function () {
-            t.wait(() => root.selected().length === 6);
-            t.eq(root.selected(), ["Minimal", "Muted", "16", "12", "Grow", "Normal"]);
+            t.wait(() => root.selected().length === 8);
+            t.eq(root.selected(), ["Minimal", "Muted", "Off", "Off", "16", "12", "Grow", "Normal"]);
             t.eq(page.hasChanges, false);
         },
         "Save does nothing without changes": function () {
@@ -32,7 +32,7 @@ ShellRoot {
                 t.clickText(page, label);
                 t.eq(page[prop], want);
             }
-            t.eq(root.selected(), ["OLED", "Gray", "20", "14", "Grow", "Fast"]);
+            t.eq(root.selected(), ["OLED", "Gray", "Off", "Off", "20", "14", "Grow", "Fast"]);
             t.eq(page.hasChanges, true);
             t.eq(root.applied, []);
         },
@@ -57,7 +57,7 @@ ShellRoot {
         "Reset goes back to the saved theme": function () {
             t.wait(60);
             t.clickText(page, "Reset");
-            t.eq(root.selected(), ["Minimal", "Muted", "16", "12", "Grow", "Normal"]);
+            t.eq(root.selected(), ["Minimal", "Muted", "Off", "Off", "16", "12", "Grow", "Normal"]);
             t.eq(page.hasChanges, false);
         },
         "a swatch sets the accent": function () {
@@ -66,12 +66,13 @@ ShellRoot {
             t.eq(page.draftAccent, "#4ade80");
         },
         "Save sends every setting": function () {
-            t.find(page, i => t.isType(i, "OptionButton") && i.text === "Off")[1].clicked();   // the first is of the folder icons
+            const speed = t.find(page, i => t.isType(i, "SpeedSection"))[0];
+            t.find(speed, i => t.isType(i, "OptionButton") && i.text === "Off")[0].clicked();
             t.click(t.find(t.find(page, i => t.isType(i, "OptionButton") && i.text === "Accent")[0], i => t.isType(i, "QQuickMouseArea"))[0]);
             t.clickText(page, "0");
             t.wait(60);
             t.clickText(page, "Save Changes");
-            t.eq(root.applied, ["--base minimal --radius 0 --internal-padding 12 --anim-speed 0 --anim-style grow --auto-accent off --folder-icons accent --accent #4ade80"]);
+            t.eq(root.applied, ["--base minimal --radius 0 --internal-padding 12 --anim-speed 0 --anim-style grow --auto-accent off --folder-icons accent --frame-shadow off --window-shadow off --accent #4ade80"]);
         },
         "matching the wallpaper locks the swatches and drops the accent": function () {
             page.resetDraft();
@@ -82,12 +83,12 @@ ShellRoot {
             t.eq(page.draftAccent, "#90d5ff");
             t.wait(60);
             t.clickText(page, "Save Changes");
-            t.eq(root.applied[1], "--base minimal --radius 16 --internal-padding 12 --anim-speed 1 --anim-style grow --auto-accent on --folder-icons muted");
+            t.eq(root.applied[1], "--base minimal --radius 16 --internal-padding 12 --anim-speed 1 --anim-style grow --auto-accent on --folder-icons muted --frame-shadow off --window-shadow off");
         },
         "saved values the page doesn't list still show": function () {
             root.themeData = Object.assign({}, root.saved, { border_radius: 13, anim_speed: 0.9 });
             t.wait(60);
-            t.eq(root.selected(), ["Minimal", "Muted", "12", "Grow"]);
+            t.eq(root.selected(), ["Minimal", "Muted", "Off", "Off", "12", "Grow"]);
             t.textItem(page, "13 px");
             t.textItem(page, "216 ms");
         },
@@ -120,7 +121,8 @@ ShellRoot {
         },
         "the style folds away while the speed is Off": function () {
             const fold = t.find(page, i => t.isType(i, "StyleSection"))[0].parent.parent;
-            t.find(page, i => t.isType(i, "OptionButton") && i.text === "Off")[1].clicked();
+            const speed = t.find(page, i => t.isType(i, "SpeedSection"))[0];
+            t.find(speed, i => t.isType(i, "OptionButton") && i.text === "Off")[0].clicked();
             t.eq(fold.open, false);
             t.wait(() => !fold.visible);
             t.clickText(page, "Normal");
@@ -131,7 +133,18 @@ ShellRoot {
             t.clickText(page, "Ink");
             t.wait(60);
             t.clickText(page, "Save Changes");
-            t.eq(root.applied.pop(), "--base minimal --radius 16 --internal-padding 12 --anim-speed 1 --anim-style ink --auto-accent off --folder-icons muted --accent #90d5ff");
+            t.eq(root.applied.pop(), "--base minimal --radius 16 --internal-padding 12 --anim-speed 1 --anim-style ink --auto-accent off --folder-icons muted --frame-shadow off --window-shadow off --accent #90d5ff");
+        },
+        "each shadow has its own select, and Save sends both": function () {
+            page.resetDraft();
+            const select = title => t.find(page, i => t.isType(i, "ChoiceSection") && i.title === title)[0];
+            const pick = (title, label) => t.find(select(title), i => t.isType(i, "OptionButton") && i.text === label)[0].clicked();
+            t.eq(select("Frame shadow").current, "off");
+            pick("Frame shadow", "Soft");
+            pick("Window shadow", "Deep");
+            t.eq([page.draftFrameShadow, page.draftWindowShadow, page.hasChanges], ["soft", "deep", true]);
+            t.clickText(page, "Save Changes");
+            t.ok(root.applied.pop().includes("--frame-shadow soft --window-shadow deep"), "both are sent");
         }
     })
 }

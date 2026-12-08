@@ -316,6 +316,30 @@ i=0; while [ $i -lt 2304 ]; do printf "$px"; i=$((i+1)); done"""
         self.apply("--accent", "#ffffff")
         self.assertFalse(log.exists(), "the setting is unknown")
 
+    def test_shadows_are_kept_and_the_windows_one_reaches_niri(self):
+        def niri():
+            return (self.cache / "niri.kdl").read_text()
+
+        def theme():
+            return json.loads((self.cache / "theme.json").read_text())
+
+        self.apply()
+        self.assertEqual([theme()["frame_shadow"], theme()["window_shadow"]], ["off", "off"])
+        self.assertRegex(niri(), r"shadow \{\s*off\s*\}")
+        self.apply("--frame-shadow", "soft", "--window-shadow", "deep")
+        self.assertEqual([self.saved()["frame_shadow"], self.saved()["window_shadow"]], ["soft", "deep"])
+        self.assertEqual(theme()["frame_shadow"], "soft")
+        self.assertIn('softness 48', niri())
+        self.assertIn('color "#000000b3"', niri())
+        self.apply("--accent", "#ff0000")
+        self.assertEqual(theme()["window_shadow"], "deep", "kept by later changes")
+        self.apply("--window-shadow", "off")
+        self.assertRegex(niri(), r"shadow \{\s*off\s*\}")
+        self.assertEqual(theme()["frame_shadow"], "soft", "each on its own")
+        self.write_state('{"frame_shadow": "sideways", "window_shadow": "faint"}')
+        self.apply()
+        self.assertEqual([theme()["frame_shadow"], theme()["window_shadow"]], ["off", "faint"])
+
     def niri_animations(self):
         text = (self.cache / "niri.kdl").read_text()
         return text[text.index("animations {"):]
