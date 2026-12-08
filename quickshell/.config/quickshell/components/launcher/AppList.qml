@@ -39,7 +39,14 @@ Item {
         id: listView
         anchors.fill: parent
         anchors.margins: Math.max(2, Math.round(internalPadding / 3))
+        // While it can scroll, room for the scroll pill and a gap before it.
+        anchors.rightMargin: visibleArea.heightRatio < 1.0 ? 12 : anchors.margins
         spacing: 2
+
+        Behavior on anchors.rightMargin {
+            enabled: Motion.speedFactor > 0
+            NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard }
+        }
         clip: true
         visible: listRoot.apps.length > 0
 
