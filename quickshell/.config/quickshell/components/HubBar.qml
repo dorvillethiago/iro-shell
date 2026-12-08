@@ -122,14 +122,6 @@ Item {
         else HubState.close();
     }
 
-    // For the toasts, which make room while the card is out.
-    Binding {
-        target: HubState
-        when: bar.open
-        property: "menuBottom"
-        value: menu.shown ? menu.y + menu.height : 0
-    }
-
     function shoot(action: string): void {
         snap = true;
         HubState.close();

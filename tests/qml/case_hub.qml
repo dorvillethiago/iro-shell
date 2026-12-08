@@ -66,8 +66,6 @@ ShellRoot {
         }
     }
 
-    NotificationToasts { id: toasts; themeData: ({ outer_padding: 14, gaps: 16, sidebar_width: 50 }) }
-
     function named(name): var { return t.find(bar, i => i.objectName === name)[0] ?? null; }
     function areaOf(item): var { return t.find(item, i => t.isType(i, "QQuickMouseArea"))[0]; }
     function press(name, button): void {
@@ -314,18 +312,6 @@ ShellRoot {
             t.ok(HubState.isOpen);
             t.input.keyClick(Qt.Key_Escape);
             t.wait(() => !HubState.isOpen);
-        },
-        "the toasts move left of the bar, and below the card while it is out": function () {
-            root.fresh();
-            root.opened();
-            t.wait(() => toasts.hubShift === 50);
-            t.eq(toasts.hubPush, 0, "no card, no push");
-            HubState.show("screenshot");
-            t.wait(() => HubState.menuBottom > 0);
-            t.eq(HubState.menuBottom, bar.menuCard.y + bar.menuCard.height);
-            t.wait(() => toasts.hubPush === HubState.menuBottom + 10 - toasts.baseTop);
-            HubState.close();
-            t.wait(() => toasts.hubPush === 0 && toasts.hubShift === 0);
         },
         // The test platform can't send niri's "pointer left": the bar is told directly, after a
         // real move to the last column.

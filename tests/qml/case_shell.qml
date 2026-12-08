@@ -452,5 +452,11 @@
             t.ok(sidebarPopovers.seen(card(0.3, false, true)), "fading out");
             t.ok(!sidebarPopovers.seen(card(0.005, false, true)), "faded out, still animating: the blur is gone with it");
             t.ok(!sidebarPopovers.seen(card(1, false, false)), "closed");
+        },
+        "toasts sit at the top middle of the desktop, between the left bar and the right frame": function () {
+            const theme = notificationToasts.themeData, pad = theme.outer_padding ?? 14, side = theme.sidebar_width ?? 50;
+            const w = notificationToasts.screen.width;
+            const desktopLeft = side + pad, desktopRight = w - pad;
+            t.eq(notificationToasts.baseLeft + notificationToasts.width / 2, (desktopLeft + desktopRight) / 2);
         }
     })

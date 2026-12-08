@@ -16,7 +16,6 @@ Singleton {
     property var trayItem: null    // the app whose menu is shown, when view is "tray"
     property bool busy: false      // another shell window is open: hover doesn't open the hub then
     property var colors: []        // the last colors picked, newest first, as #rrggbb
-    property real menuBottom: 0    // where the card beside the bar ends, 0 without one (for the toasts)
 
     // How long the pointer may be away before a hub opened by hovering closes.
     readonly property int grace: 300

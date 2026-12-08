@@ -6,7 +6,7 @@ import Quickshell.Wayland
 import "."
 
 // Floating Heads-Up Toast Notifications Overlay
-// Displays transient notification banners at the top-right corner of the desktop
+// Displays transient notification banners at the top middle of the desktop
 PanelWindow {
     id: toastRoot
 
@@ -21,25 +21,20 @@ PanelWindow {
 
     anchors {
         top: true
-        right: true
+        left: true
     }
 
     // Offset from screen edges = chassis outer_padding + margin from the inner chassis border
     readonly property int chassisMargin: themeData.gaps ?? 16
 
-    // The hub widens the right frame into a bar: while it is open, the toasts move left of it,
-    // and below the card beside it while that is out.
+    // At the top middle of the desktop (the cutout, not the screen: the left bar is wider than
+    // the right frame), clear of the hub at the right and the popovers at the left.
     readonly property int baseTop: (themeData.outer_padding ?? 14) + chassisMargin - 8
-    readonly property int baseRight: (themeData.outer_padding ?? 14) + chassisMargin - 8
-    readonly property bool hubHere: HubState.isOpen && HubState.screen === (screen?.name ?? "")
-    property real hubPush: hubHere ? Math.max(0, HubState.menuBottom + 10 - baseTop) : 0
-    property real hubShift: hubHere ? (themeData.sidebar_width ?? 50) : 0
-    Behavior on hubPush { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
-    Behavior on hubShift { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeEmphasized } }
+    readonly property int baseLeft: Math.round(((screen?.width ?? 1920) + (themeData.sidebar_width ?? 50) - width) / 2)
 
     margins {
-        top: baseTop + Math.round(hubPush)
-        right: baseRight + Math.round(hubShift)
+        top: baseTop
+        left: baseLeft
     }
 
     width: 360
@@ -203,8 +198,7 @@ PanelWindow {
                     ParallelAnimation {
                         id: exitAnim
                         NumberAnimation { target: toastCard; property: "opacity"; to: 0.0; duration: Motion.durExit; easing.type: Motion.easeExit }
-                        NumberAnimation { target: trans; property: "x"; to: 25; duration: Motion.durExit; easing.type: Motion.easeExit }
-                        NumberAnimation { target: trans; property: "y"; to: -6; duration: Motion.durExit; easing.type: Motion.easeExit }
+                        NumberAnimation { target: trans; property: "y"; to: -10; duration: Motion.durExit; easing.type: Motion.easeExit }
                         onFinished: {
                             toastRoot.removeToast(toastWrapper.toastId);
                         }
