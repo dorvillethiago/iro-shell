@@ -20,6 +20,8 @@ Item {
     property int openW: 100
     property int openH: 100
     property int openR: 16
+    // Off where the first frame must already show it (the lock, which takes over from its cover).
+    property bool animated: true
 
     // For each strength: reach (the blur, at most 64), darkness, and how far the band reaches into
     // the opening (the edge's darkness). Each reaches far: a short one ends in a harsh line.
@@ -42,7 +44,10 @@ Item {
             readonly property int spread: shadow.strengths[modelData][2]
             anchors.fill: parent
             opacity: shadow.strength === modelData ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
+            Behavior on opacity {
+                enabled: shadow.animated
+                NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
+            }
 
             Loader {
                 anchors.fill: parent

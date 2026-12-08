@@ -641,15 +641,15 @@ ShellRoot {
                     }
                 }
 
-                // The frame's soft shadow (Appearance > Frame shadow), under the frame. It keeps the
-                // opening at rest: the hub's bar covers its right edge, and doesn't re-blur it as it grows.
+                // The frame's soft shadow (Appearance > Frame shadow), under the frame, following the
+                // opening as the hub's bar widens it.
                 FrameShadow {
                     id: frameShadow
                     anchors.fill: parent
                     themeData: root.themeData
                     openX: win.cutoutX
                     openY: win.cutoutY
-                    openW: Math.max(100, win.width - win.cutoutX - win.pad)
+                    openW: win.cutoutW
                     openH: win.cutoutH
                     openR: win.cornerR
                 }

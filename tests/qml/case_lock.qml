@@ -557,6 +557,21 @@ ShellRoot {
             t.wait(50);
             const shown = root.clockTexts().filter(i => { for (let p = i; p; p = p.parent) if (p.opacity === 0) return false; return true; });
             t.eq(shown.length, 0);
+        },
+        "the frame's shadow is on the lock from its first frame, and later changes fade": function () {
+            Motion.setSpeed(1);
+            // The theme arrives while the picture is still loading, as it can when the lock starts.
+            const lock = sceneMaker.createObject(stage, { wallpaper: "file://" + t.home + "/same.ppm" });
+            t.eq(lock.settled, false);
+            lock.themeData = { frame_shadow: "soft" };
+            const shown = () => t.find(lock, i => i.objectName === "frameShadow").map(i => i.parent.parent.opacity);
+            t.eq(shown(), [1], "no fading in");
+            t.wait(() => lock.settled);
+            lock.themeData = { frame_shadow: "deep" };
+            t.wait(60);
+            t.eq(shown().length, 2, "soft fades out as deep fades in");
+            lock.destroy();
+            Motion.setSpeed(0);
         }
     })
 }

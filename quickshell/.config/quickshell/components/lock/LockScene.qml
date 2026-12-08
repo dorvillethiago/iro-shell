@@ -66,6 +66,17 @@ Item {
             GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.72) }
         }
     }
+    // The frame's shadow, as on the desktop; there from the first frame, like the picture
+    FrameShadow {
+        anchors.fill: parent
+        themeData: scene.themeData
+        animated: scene.settled
+        openX: scene.side + scene.pad
+        openY: scene.pad
+        openW: scene.width - scene.side - 2 * scene.pad
+        openH: scene.height - 2 * scene.pad
+        openR: scene.themeData.container_radius ?? 16
+    }
     // The desktop's frame, in the same place
     ChassisCutout {
         cutoutX: scene.side + scene.pad

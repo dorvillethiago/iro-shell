@@ -475,8 +475,15 @@
             t.wait(() => win.strength === "deep" && painted() === 1);
             t.eq(blur(), [[64, 0.98]]);
             const chassis = chassisWindows.instances[0];
-            t.eq([win.openX, win.openY, win.openW, win.openH], [chassis.cutoutX, chassis.cutoutY, chassis.cutoutW, chassis.cutoutH],
-                 "the opening is the chassis's, at rest");
+            const opening = () => [win.openX, win.openY, win.openW, win.openH];
+            const cutout = () => [chassis.cutoutX, chassis.cutoutY, chassis.cutoutW, chassis.cutoutH];
+            t.eq(opening(), cutout(), "the opening is the chassis's");
+            const rest = chassis.cutoutW;
+            HubState.toggle(chassis.screen.name);
+            t.wait(() => chassis.cutoutW < rest - 20);
+            t.eq(opening(), cutout(), "and follows the hub's bar");
+            HubState.toggle(chassis.screen.name);
+            t.wait(() => chassis.cutoutW === rest);
             shadow("sideways");
             t.wait(() => !win.visible && painted() === 0);
             root.themeData = before;
