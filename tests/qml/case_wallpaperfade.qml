@@ -98,7 +98,7 @@ ShellRoot {
             t.wait(() => root.steps().length === before + 2);
             t.eq(root.steps().slice(before), ["--show " + root.dir + "slow.png", "--show " + root.dir + "a.png"]);
         },
-        "at login the picture fades in after the chassis, over what's there, quicker": function () {
+        "at login the picture fades in after the chassis, over what's there, slowly and evenly": function () {
             Motion.setSpeed(1.4);
             t.wait(() => !fade.busy);
             const before = root.steps().length;
@@ -108,13 +108,18 @@ ShellRoot {
             t.eq(String(fade.covers[0].color), "#00000000", "no black: niri's background shows until the picture fades in");
             t.wait(300);
             t.eq(fade.faded, false, "waits for the chassis");
-            t.eq(fade.duration, Motion.durShellFade, "quicker than a change");
+            t.eq(fade.duration, Motion.durWallpaper, "a slow setting: as long as a change");
+            t.eq(fade.easing, Motion.easeInOut, "evenly in and out, not front-loaded");
+            Motion.setSpeed(0.6);
+            t.eq(fade.duration, 800, "the fastest setting: still never under 800 ms");
+            Motion.setSpeed(1.4);
             fade.chassisArriving = false;
             t.wait(() => fade.faded);
             t.wait(() => root.steps().length === before + 1);
             t.eq(root.steps()[before], "--show " + root.dir + "b.png");
             t.wait(() => !fade.busy);
             t.eq(fade.duration, Motion.durWallpaper, "a later change takes its usual time");
+            t.eq(fade.easing, Motion.easeStandard, "and its usual curve");
             fade.chassisArriving = true;
             fade.change(root.dir + "c.png");
             t.wait(() => fade.faded);   // only a login fade waits for the chassis

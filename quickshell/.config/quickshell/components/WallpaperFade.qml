@@ -13,7 +13,7 @@ import Quickshell.Wayland
 // stops the old one  3. closes the cover. Each handover is between identical pictures.
 // The Wallpaper page starts it on a click; wallpaper.py asks over IPC (`wallpaper change`).
 // At login (`wallpaper start`) there's no swaybg yet: the picture fades in over niri's own
-// background, quicker, once the shell's chassis has arrived (chassisArriving).
+// background, slowly and evenly, once the shell's chassis has arrived (chassisArriving).
 // While the shell runs it alone starts swaybg, so changes can't race: one asked for during
 // a fade follows it.
 Singleton {
@@ -29,7 +29,10 @@ Singleton {
     // The shell's chassis is still coming in; a login fade follows it.
     property bool chassisArriving: false
     onChassisArrivingChanged: checkLoaded()
-    readonly property int duration: loginFade ? Motion.durShellFade : Motion.durWallpaper
+    // At login the whole screen comes out of black, which reads as a cut when it is quick: never
+    // under 800 ms while there is motion at all, and evenly in and out.
+    readonly property int duration: loginFade && Motion.durWallpaper > 0 ? Math.max(800, Motion.durWallpaper) : Motion.durWallpaper
+    readonly property int easing: loginFade ? Motion.easeInOut : Motion.easeStandard
     property bool showing: false   // our own flag: Process.running turns true late
     readonly property bool busy: covering || showing
     readonly property var covers: perScreen.instances.map(l => l.item).filter(w => w)
@@ -182,7 +185,7 @@ Singleton {
                     Behavior on opacity {
                         NumberAnimation {
                             duration: fade.duration
-                            easing.type: Motion.easeStandard
+                            easing.type: fade.easing
                         }
                     }
                 }
