@@ -66,6 +66,39 @@ def focus_light(accent: str) -> str:
     return mix(accent, FOCUS_LIGHT_GRAY, 0.5)
 
 
+# How the focused window's border is drawn; the others keep the base's border color all around.
+# lit: the muted accent at the top fading down to the base's border, as light catching the top edge.
+# accent / soft / neutral: one color all around: the accent, the muted accent, or the base's muted text gray.
+# spread: one gradient laid over the whole screen, so each window's border shows its own slice of it.
+FOCUS_BORDERS = ("lit", "accent", "soft", "neutral", "spread")
+FOCUS_BORDER_DEFAULT = "lit"
+BORDER_WIDTHS = (1, 2, 3)
+BORDER_WIDTH_DEFAULT = 1
+
+
+def border_block(style: str, width: int, accent: str, base: dict, urgent: str) -> str:
+    """niri's layout border section for a focus style and a width."""
+    rest = base["border"]
+    if style == "accent":
+        color, gradient = accent, None
+    elif style == "soft":
+        color, gradient = focus_light(accent), None
+    elif style == "neutral":
+        color, gradient = base["foreground_muted"], None
+    elif style == "spread":
+        color = accent
+        far = mix(rest, base["foreground_muted"], 0.5)
+        gradient = f'from="{accent}" to="{far}" angle=135 relative-to="workspace-view"'
+    else:
+        color = focus_light(accent)
+        gradient = f'from="{color}" to="{rest}" angle=180'
+    lines = ["on", f"width {width}", f'active-color "{color}"', f'inactive-color "{rest}"']
+    if gradient:
+        lines.append(f"active-gradient {gradient}")
+    lines.append(f'urgent-color "{urgent}"')
+    return "border {\n" + "".join(f"        {line}\n" for line in lines) + "    }"
+
+
 def btop_theme(base: dict, accent: str) -> str:
     """btop colors: every graph and meter ramps from a dim accent through the accent to near-white."""
     line = mix(base["border"], base["foreground_muted"], 0.35)
@@ -224,6 +257,8 @@ def valid_state(saved: dict, bases: dict) -> dict:
         "folder_icons": lambda v: _one_of(v, folder_icons.STYLES),
         "frame_shadow": lambda v: _one_of(v, SHADOWS),
         "window_shadow": lambda v: _one_of(v, SHADOWS),
+        "focus_border": lambda v: _one_of(v, FOCUS_BORDERS),
+        "border_width": lambda v: _one_of(v, BORDER_WIDTHS) if not isinstance(v, bool) else _one_of(v, ()),
         "blur": _blur,
         "grain": _blur,
         "window_opacity": _window_opacity,
@@ -329,6 +364,17 @@ def main():
         help="How strongly niri blurs what is behind see-through windows and the shell's frame, 0 (off) to 100 (default: 50)",
     )
     parser.add_argument(
+        "--focus-border",
+        choices=FOCUS_BORDERS,
+        help="How the focused window's border is drawn (default: lit)",
+    )
+    parser.add_argument(
+        "--border-width",
+        type=int,
+        choices=BORDER_WIDTHS,
+        help="How wide the window borders are, in pixels (default: 1)",
+    )
+    parser.add_argument(
         "--grain",
         type=int,
         help="How much grain niri adds to the blur, 0 (none) to 100 (default: 20)",
@@ -425,7 +471,8 @@ def write_theme(args):
     else:
         saved = valid_state(load_json_object(STATE_JSON), bases)
         for key in ("base", "accent", "auto_accent", "anim_speed", "anim_style", "folder_icons",
-                    "frame_shadow", "window_shadow", "blur", "grain", "window_opacity"):
+                    "frame_shadow", "window_shadow", "focus_border", "border_width", "blur", "grain",
+                    "window_opacity"):
             if key in saved:
                 active[key] = saved[key]
         for key in ("border_radius", "internal_padding", "radius_mode", "chassis_opacity"):
@@ -494,6 +541,12 @@ def write_theme(args):
 
     if args.window_shadow:
         active["window_shadow"] = args.window_shadow
+
+    if args.focus_border:
+        active["focus_border"] = args.focus_border
+
+    if args.border_width is not None:
+        active["border_width"] = args.border_width
 
     if args.blur is not None:
         if not 0 <= args.blur <= 100:
@@ -574,6 +627,8 @@ def write_theme(args):
         "folder_icons": active.get("folder_icons", "muted"),
         "frame_shadow": active.get("frame_shadow", "off"),
         "window_shadow": active.get("window_shadow", "off"),
+        "focus_border": active.get("focus_border", FOCUS_BORDER_DEFAULT),
+        "border_width": active.get("border_width", BORDER_WIDTH_DEFAULT),
         "blur": active.get("blur", BLUR_DEFAULT),
         "grain": active.get("grain", GRAIN_DEFAULT),
         "window_opacity": active.get("window_opacity", WINDOW_OPACITY_DEFAULT),
@@ -666,14 +721,8 @@ layout {{
         inactive-color "{base['border']}"
     }}
 
-    border {{
-        on
-        width 1
-        active-color "{focus_light(accent)}"
-        inactive-color "{base['border']}"
-        active-gradient from="{focus_light(accent)}" to="{base['border']}" angle=180
-        urgent-color "{ansi_norm['red']}"
-    }}
+    {border_block(active.get("focus_border", FOCUS_BORDER_DEFAULT), active.get("border_width", BORDER_WIDTH_DEFAULT),
+                  accent, base, ansi_norm['red'])}
 
     {window_shadow_block(active.get("window_shadow", "off"))}
 }}
@@ -768,6 +817,8 @@ format = "[$all_status$ahead_behind]($style)"
         "folder_icons": active.get("folder_icons", "muted"),
         "frame_shadow": active.get("frame_shadow", "off"),
         "window_shadow": active.get("window_shadow", "off"),
+        "focus_border": active.get("focus_border", FOCUS_BORDER_DEFAULT),
+        "border_width": active.get("border_width", BORDER_WIDTH_DEFAULT),
         "blur": active.get("blur", BLUR_DEFAULT),
         "grain": active.get("grain", GRAIN_DEFAULT),
         "window_opacity": active.get("window_opacity", WINDOW_OPACITY_DEFAULT),

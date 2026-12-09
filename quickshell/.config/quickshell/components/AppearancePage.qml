@@ -27,6 +27,8 @@ Item {
     property string draftFolderIcons: themeData.folder_icons ?? "muted"
     property string draftFrameShadow: themeData.frame_shadow ?? "off"
     property string draftWindowShadow: themeData.window_shadow ?? "off"
+    property string draftFocusBorder: themeData.focus_border ?? "lit"
+    property int draftBorderWidth: typeof themeData.border_width === "number" ? themeData.border_width : 1
     property int draftBlur: typeof themeData.blur === "number" ? themeData.blur : 50
     property int draftGrain: typeof themeData.grain === "number" ? themeData.grain : 20
     property real draftWindowOpacity: typeof themeData.window_opacity === "number" ? themeData.window_opacity : 0.8
@@ -44,6 +46,8 @@ Item {
         if (draftFolderIcons !== (themeData.folder_icons ?? "muted")) return true;
         if (draftFrameShadow !== (themeData.frame_shadow ?? "off")) return true;
         if (draftWindowShadow !== (themeData.window_shadow ?? "off")) return true;
+        if (draftFocusBorder !== (themeData.focus_border ?? "lit")) return true;
+        if (draftBorderWidth !== (typeof themeData.border_width === "number" ? themeData.border_width : 1)) return true;
         if (draftBlur !== (typeof themeData.blur === "number" ? themeData.blur : 50)) return true;
         if (draftGrain !== (typeof themeData.grain === "number" ? themeData.grain : 20)) return true;
         if (Math.abs(draftWindowOpacity - (themeData.window_opacity ?? 0.8)) > 0.005) return true;
@@ -61,6 +65,8 @@ Item {
         draftFolderIcons = themeData.folder_icons ?? "muted";
         draftFrameShadow = themeData.frame_shadow ?? "off";
         draftWindowShadow = themeData.window_shadow ?? "off";
+        draftFocusBorder = themeData.focus_border ?? "lit";
+        draftBorderWidth = typeof themeData.border_width === "number" ? themeData.border_width : 1;
         draftBlur = typeof themeData.blur === "number" ? themeData.blur : 50;
         draftGrain = typeof themeData.grain === "number" ? themeData.grain : 20;
         draftWindowOpacity = typeof themeData.window_opacity === "number" ? themeData.window_opacity : 0.8;
@@ -92,6 +98,8 @@ Item {
             "--folder-icons", draftFolderIcons,
             "--frame-shadow", draftFrameShadow,
             "--window-shadow", draftWindowShadow,
+            "--focus-border", draftFocusBorder,
+            "--border-width", String(draftBorderWidth),
             "--blur", String(draftBlur),
             "--grain", String(draftGrain),
             "--window-opacity", String(draftWindowOpacity)
@@ -164,6 +172,34 @@ Item {
                 choices: appearanceRoot.shadowChoices
                 current: appearanceRoot.draftWindowShadow
                 onChosen: v => appearanceRoot.draftWindowShadow = v
+            }
+
+            // Lit fades the muted accent down from the top edge; Spread lays one gradient over
+            // the whole screen, so each window shows its own part of it.
+            ChoiceSection {
+                theme: appearanceRoot.themeData
+                title: "Focus border"
+                description: "The outline of the window you're using"
+                choices: [
+                    { label: "Lit", value: "lit" },
+                    { label: "Accent", value: "accent" },
+                    { label: "Soft", value: "soft" },
+                    { label: "Neutral", value: "neutral" },
+                    { label: "Spread", value: "spread" }
+                ]
+                current: appearanceRoot.draftFocusBorder
+                onChosen: v => appearanceRoot.draftFocusBorder = v
+            }
+
+            ChoiceSection {
+                theme: appearanceRoot.themeData
+                title: "Border width"
+                face: "mono"
+                description: "Around every window"
+                value: current + " px"
+                choices: [1, 2, 3].map(n => ({ label: String(n), value: n }))
+                current: appearanceRoot.draftBorderWidth
+                onChosen: v => appearanceRoot.draftBorderWidth = v
             }
 
             SliderSection {

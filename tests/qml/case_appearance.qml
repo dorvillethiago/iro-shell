@@ -9,18 +9,18 @@ ShellRoot {
     property var applied: []
     FloatingWindow {
         implicitWidth: 720
-        implicitHeight: 1440
+        implicitHeight: 1640
         Item {
             anchors.fill: parent
-            AppearancePage { id: page; width: 700; height: 1400; themeData: root.themeData; onApplyRequested: args => root.applied.push(args.join(" ")) }
+            AppearancePage { id: page; width: 700; height: 1600; themeData: root.themeData; onApplyRequested: args => root.applied.push(args.join(" ")) }
             Harness { id: t; cases: root.cases }
         }
     }
     function selected() { return t.find(page, i => t.isType(i, "OptionButton") && i.selected).map(i => i.text); }
     property var cases: ({
         "shows the current theme": function () {
-            t.wait(() => root.selected().length === 8);
-            t.eq(root.selected(), ["Minimal", "Muted", "Off", "Off", "16", "12", "Grow", "Normal"]);
+            t.wait(() => root.selected().length === 10);
+            t.eq(root.selected(), ["Minimal", "Muted", "Off", "Off", "Lit", "1", "16", "12", "Grow", "Normal"]);
             t.eq(page.hasChanges, false);
         },
         "Save does nothing without changes": function () {
@@ -32,7 +32,7 @@ ShellRoot {
                 t.clickText(page, label);
                 t.eq(page[prop], want);
             }
-            t.eq(root.selected(), ["OLED", "Gray", "Off", "Off", "20", "14", "Grow", "Fast"]);
+            t.eq(root.selected(), ["OLED", "Gray", "Off", "Off", "Lit", "1", "20", "14", "Grow", "Fast"]);
             t.eq(page.hasChanges, true);
             t.eq(root.applied, []);
         },
@@ -57,7 +57,7 @@ ShellRoot {
         "Reset goes back to the saved theme": function () {
             t.wait(60);
             t.clickText(page, "Reset");
-            t.eq(root.selected(), ["Minimal", "Muted", "Off", "Off", "16", "12", "Grow", "Normal"]);
+            t.eq(root.selected(), ["Minimal", "Muted", "Off", "Off", "Lit", "1", "16", "12", "Grow", "Normal"]);
             t.eq(page.hasChanges, false);
         },
         "a swatch sets the accent": function () {
@@ -72,7 +72,7 @@ ShellRoot {
             t.clickText(page, "0");
             t.wait(60);
             t.clickText(page, "Save Changes");
-            t.eq(root.applied, ["--base minimal --radius 0 --internal-padding 12 --anim-speed 0 --anim-style grow --auto-accent off --folder-icons accent --frame-shadow off --window-shadow off --blur 50 --grain 20 --window-opacity 0.8 --accent #4ade80"]);
+            t.eq(root.applied, ["--base minimal --radius 0 --internal-padding 12 --anim-speed 0 --anim-style grow --auto-accent off --folder-icons accent --frame-shadow off --window-shadow off --focus-border lit --border-width 1 --blur 50 --grain 20 --window-opacity 0.8 --accent #4ade80"]);
         },
         "matching the wallpaper locks the swatches and drops the accent": function () {
             page.resetDraft();
@@ -83,12 +83,12 @@ ShellRoot {
             t.eq(page.draftAccent, "#90d5ff");
             t.wait(60);
             t.clickText(page, "Save Changes");
-            t.eq(root.applied[1], "--base minimal --radius 16 --internal-padding 12 --anim-speed 1 --anim-style grow --auto-accent on --folder-icons muted --frame-shadow off --window-shadow off --blur 50 --grain 20 --window-opacity 0.8");
+            t.eq(root.applied[1], "--base minimal --radius 16 --internal-padding 12 --anim-speed 1 --anim-style grow --auto-accent on --folder-icons muted --frame-shadow off --window-shadow off --focus-border lit --border-width 1 --blur 50 --grain 20 --window-opacity 0.8");
         },
         "saved values the page doesn't list still show": function () {
             root.themeData = Object.assign({}, root.saved, { border_radius: 13, anim_speed: 0.9 });
             t.wait(60);
-            t.eq(root.selected(), ["Minimal", "Muted", "Off", "Off", "12", "Grow"]);
+            t.eq(root.selected(), ["Minimal", "Muted", "Off", "Off", "Lit", "1", "12", "Grow"]);
             t.textItem(page, "13 px");
             t.textItem(page, "216 ms");
         },
@@ -133,7 +133,7 @@ ShellRoot {
             t.clickText(page, "Ink");
             t.wait(60);
             t.clickText(page, "Save Changes");
-            t.eq(root.applied.pop(), "--base minimal --radius 16 --internal-padding 12 --anim-speed 1 --anim-style ink --auto-accent off --folder-icons muted --frame-shadow off --window-shadow off --blur 50 --grain 20 --window-opacity 0.8 --accent #90d5ff");
+            t.eq(root.applied.pop(), "--base minimal --radius 16 --internal-padding 12 --anim-speed 1 --anim-style ink --auto-accent off --folder-icons muted --frame-shadow off --window-shadow off --focus-border lit --border-width 1 --blur 50 --grain 20 --window-opacity 0.8 --accent #90d5ff");
         },
         "each shadow has its own select, and Save sends both": function () {
             page.resetDraft();
@@ -182,6 +182,21 @@ ShellRoot {
             t.eq(fold.open, true);
             root.themeData = Object.assign({}, root.saved, { grain: 40 });
             t.eq([slider("Grain").current, page.hasChanges], [40, false]);
+            root.themeData = root.saved;
+        },
+        "the focus border and the border width are chosen and saved together": function () {
+            page.resetDraft();
+            root.applied = [];
+            const section = title => t.find(page, i => t.isType(i, "ChoiceSection") && i.title === title)[0];
+            t.eq([section("Focus border").current, section("Border width").current, section("Border width").value], ["lit", 1, "1 px"]);
+            t.clickText(section("Focus border"), "Spread");
+            t.clickText(section("Border width"), "2");
+            t.eq([page.draftFocusBorder, page.draftBorderWidth, page.hasChanges], ["spread", 2, true]);
+            t.wait(60);
+            t.clickText(page, "Save Changes");
+            t.ok(root.applied.pop().includes("--focus-border spread --border-width 2 "), "both are sent");
+            root.themeData = Object.assign({}, root.saved, { focus_border: "neutral", border_width: 3 });
+            t.eq([section("Focus border").current, section("Border width").current, page.hasChanges], ["neutral", 3, false]);
             root.themeData = root.saved;
         }
     })
