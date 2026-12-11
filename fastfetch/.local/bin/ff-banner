@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """
 ff-banner: prints one row of the two-row "IRO SHELL" block banner.
-Used by fastfetch's 'command' module. Pass --line 1 or --line 2 for the top or bottom row.
+Used by fastfetch's 'command' module. Pass --line 1 or --line 2 for the top or bottom row, and
+--indexes FIRST-LAST to color it left to right through those of the terminal's 256 colors (the
+theme engine sets them to a gradient from the accent to the support color, so the terminal
+recolors the banner when the theme changes).
 """
 import sys
 
@@ -13,4 +16,14 @@ CARD_WIDTH = 46  # of the fastfetch card below it
 
 row = int(sys.argv[sys.argv.index("--line") + 1]) if "--line" in sys.argv else 1
 text = BANNER[row - 1]
-print(" " * ((CARD_WIDTH - len(text)) // 2) + text)
+indexes = sys.argv[sys.argv.index("--indexes") + 1] if "--indexes" in sys.argv else ""
+if indexes:
+    first, last = (int(n) for n in indexes.split("-"))
+    width = len(BANNER[0]) - 1
+
+    def paint(i, ch):
+        return ch if ch == " " else f"\033[38;5;{first + round(i * (last - first) / width)}m{ch}"
+    shown = "".join(paint(i, ch) for i, ch in enumerate(text)) + "\033[0m"
+else:
+    shown = text
+print(" " * ((CARD_WIDTH - len(text)) // 2) + shown)

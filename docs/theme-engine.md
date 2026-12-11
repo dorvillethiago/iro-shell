@@ -177,7 +177,7 @@ The engine supports two distinct aesthetic relationships between tiled windows a
 `components/ThemePalette.qml` repeats this for the previews in Settings; `tests/test_apply.py` and `tests/qml/case_colors.qml` expect the same colors of both.
 
 ### 4.3.1 Support Color (`palette.support()`)
-A second color beside the accent (`support_color` in `theme.json`; `support` is the mode). Amounts and counts take it, the accent keeps what is chosen or active: the media player, the volume and brightness levels, the notification count and unread marks, btop's memory and network graphs (CPU, temperatures and processes keep the accent), the prompt's git branch (gray when off), and the previews in Settings and over each wallpaper. Measured in HCT from the accent as shown:
+A second color beside the accent (`support_color` in `theme.json`; `support` is the mode). Amounts and counts take it, the accent keeps what is chosen or active: the media player, the volume and brightness levels, the notification count and unread marks, btop's memory and network graphs (CPU, temperatures and processes keep the accent), the prompt's git branch (gray when off), the fastfetch banner as a gradient from the accent to it (`palette.gradient()` in HCT, written into the terminal's colors 88-95 in `alacritty.toml`, which `ff-banner --indexes 88-95` paints with, so open terminals recolor it with the theme; all eight are the accent when off), and the previews in Settings and over each wallpaper. Measured in HCT from the accent as shown:
 
 - **off**: the accent again.
 - **neighbor**: the accent's hue turned 40°, as colorful and as light.

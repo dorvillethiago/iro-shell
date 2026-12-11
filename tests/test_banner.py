@@ -38,5 +38,18 @@ class BannerTest(unittest.TestCase):
         self.assertEqual(len(row(1)), len(row(2)))
 
 
+    def test_indexes_paint_the_columns_left_to_right_and_leave_the_text_as_it_was(self):
+        run = subprocess.run([sys.executable, str(BANNER), "--line", "2", "--indexes", "88-95"],
+                             capture_output=True, text=True, check=True, env={**os.environ, "PYTHONUTF8": "1"})
+        shown = run.stdout.removesuffix("\n")
+        self.assertEqual(re.sub(r"\033\[[0-9;]*m", "", shown), row(2), "same letters, same place")
+        self.assertTrue(shown.endswith("\033[0m"), "the color ends with the banner")
+        text = row(2).strip()
+        painted = re.findall(r"\033\[38;5;(\d+)m(.)", shown)
+        self.assertEqual([ch for _, ch in painted], [ch for ch in text if ch != " "])
+        self.assertEqual([int(n) for n, _ in painted], [88 + round(i * 7 / 30) for i, ch in enumerate(text) if ch != " "],
+                         "88 at the left end, 95 at the right, evenly between")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -74,6 +74,10 @@ def focus_light(accent: str) -> str:
 # spread: one gradient laid over the whole screen, so each window's border shows its own slice of it.
 FOCUS_BORDERS = ("lit", "accent", "soft", "neutral", "spread")
 FOCUS_BORDER_DEFAULT = "lit"
+# The fastfetch banner's gradient lives in these of the terminal's 256 colors, so a terminal
+# already open recolors it when the theme changes (as it does the 16 ANSI colors). Dark reds and
+# purples of the color cube: an app that asks for exactly these gets the gradient instead.
+BANNER_INDEXES = range(88, 96)
 BORDER_WIDTHS = (0, 1, 2, 3)   # 0: no borders at all
 BORDER_WIDTH_DEFAULT = 1
 
@@ -771,7 +775,11 @@ blue = "{ansi_bright['blue']}"
 magenta = "{ansi_bright['magenta']}"
 cyan = "{accent}"
 white = "{ansi_bright['white']}"
-"""
+""" + "".join(f'''
+[[colors.indexed_colors]]
+index = {index}
+color = "{color}"
+''' for index, color in zip(BANNER_INDEXES, palette.gradient(accent, support_color, len(BANNER_INDEXES)), strict=True))
     atomic_write_text(os.path.join(CACHE_DIR, "alacritty.toml"), alacritty_toml)
 
     # 2. Niri (KDL)
@@ -913,7 +921,13 @@ format = "[$all_status$ahead_behind]($style)"
     theme_json_str = json.dumps(theme_json_data, indent=2) + "\n"
     atomic_write_text(os.path.join(CACHE_DIR, "theme.json"), theme_json_str)
 
-    # 6. Fastfetch (JSONC)
+    # 6. Fastfetch (JSONC). With a support color the banner runs from the accent to it through
+    # the terminal's BANNER_INDEXES (written with Alacritty's colors); without one it is the accent.
+    banner = "{#keys}{result}"
+    banner_colors = ""
+    if support_mode != "off" and support_color != accent:
+        banner = "{result}"
+        banner_colors = f" --indexes {BANNER_INDEXES.start}-{BANNER_INDEXES.stop - 1}"
     fastfetch_data = {
         "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
         "logo": {
@@ -932,16 +946,16 @@ format = "[$all_status$ahead_behind]($style)"
             {
                 "type": "command",
                 "shell": "/bin/sh",
-                "text": "ff-banner --line 1",
+                "text": "ff-banner --line 1" + banner_colors,
                 "key": " ",
-                "format": "{#keys}{result}"
+                "format": banner
             },
             {
                 "type": "command",
                 "shell": "/bin/sh",
-                "text": "ff-banner --line 2",
+                "text": "ff-banner --line 2" + banner_colors,
                 "key": " ",
-                "format": "{#keys}{result}"
+                "format": banner
             },
             {
                 "type": "break"

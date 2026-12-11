@@ -92,5 +92,13 @@ class SupportTests(unittest.TestCase):
             self.assertEqual(palette.support("#e0e0e0", mode, [3.0] * 36), "#e0e0e0", mode)
 
 
+
+class GradientTests(unittest.TestCase):
+    def test_turns_the_hue_the_short_way_and_keeps_the_ends(self):
+        self.assertEqual(palette.gradient("#61c7db", "#e9a2de", 5), ["#61c7db", "#7dc0f4", "#a3b6fe", "#c9abf8", "#e9a2de"])
+        hues = [palette.hct(c)[0] for c in palette.gradient("#e9a2de", "#61c7db", 3)]
+        self.assertTrue(hues[2] < hues[1] < hues[0], "back the same way, not through green")
+
+
 if __name__ == "__main__":
     unittest.main()

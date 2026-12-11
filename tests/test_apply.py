@@ -654,6 +654,32 @@ i=0; while [ $i -lt $n ]; do printf "$px"; i=$((i+1)); done"""
                          {"#88bdf9"}, "memory and network take the support color")
         self.assertEqual(branch(), "#88bdf9")
 
+    def test_the_fastfetch_banner_runs_from_the_accent_to_the_support_color(self):
+        def banner():
+            text = (self.cache / "fastfetch.jsonc").read_text()
+            data = json.loads(text[text.index("{"):])
+            return next(m for m in data["modules"] if "ff-banner --line 1" in m.get("text", ""))
+
+        self.apply("--base", "minimal", "--accent", "#61c7db", "--support", "off")
+        self.assertEqual((banner()["text"], banner()["format"]), ("ff-banner --line 1", "{#keys}{result}"), "off: the accent")
+        self.apply("--support", "neighbor")
+        module = banner()
+        self.assertEqual(module["format"], "{result}")
+        # Run as fastfetch does, through sh, with the banner on PATH
+        env = {**os.environ, "PATH": f"{REPO / 'fastfetch/.local/bin'}:{os.environ['PATH']}", "PYTHONUTF8": "1"}
+        shown = subprocess.run(["/bin/sh", "-c", module["text"]], capture_output=True, text=True, check=True, env=env).stdout
+        used = sorted({int(n) for n in re.findall(r"\033\[38;5;(\d+)m", shown)})
+        self.assertEqual(used, list(range(88, 96)), "the banner's colors are the terminal's own")
+
+        def indexed():
+            return dict(re.findall(r'index = (\d+)\ncolor = "(#[0-9a-f]{6})"', (self.cache / "alacritty.toml").read_text()))
+
+        steps = palette.gradient("#61c7db", "#88bdf9", 8)
+        self.assertEqual((steps[0], steps[-1]), ("#61c7db", "#88bdf9"))
+        self.assertEqual(indexed(), {str(88 + i): c for i, c in enumerate(steps)}, "the terminal has them from the accent to the support color")
+        self.apply("--support", "off")
+        self.assertEqual(set(indexed().values()), {"#61c7db"}, "off: a banner already shown turns to the accent")
+
 
 if __name__ == "__main__":
     unittest.main()

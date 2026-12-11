@@ -209,6 +209,18 @@ def hue_gap(a: float, b: float) -> float:
     return min(d, 360 - d)
 
 
+def gradient(a: str, b: str, steps: int) -> list[str]:
+    """`steps` colors from `a` to `b` in HCT: the hue turns the short way round, so the middle
+    stays as colorful as the ends instead of graying as a mix in RGB does."""
+    (ha, ca, ta), (hb, cb, tb) = hct(a), hct(b)
+    turn = (hb - ha + 180) % 360 - 180
+    out = []
+    for i in range(steps):
+        t = i / (steps - 1) if steps > 1 else 0
+        out.append(from_hct((ha + turn * t) % 360, ca + (cb - ca) * t, ta + (tb - ta) * t))
+    return out
+
+
 def support(accent: str, mode: str, hues=None) -> str:
     """The support color for `mode`. hues: the wallpaper's chroma in each slice of hue (look.measure())."""
     hue, chroma, tone = hct(accent)
