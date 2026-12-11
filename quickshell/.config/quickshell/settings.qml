@@ -60,9 +60,27 @@ ShellRoot {
         id: settingsDialog
         themeData: root.themeData
         onThemeReloadRequested: themeFile.reload()
-        onDismissed: if (root.exitOnClose) Qt.exit(0)
+        onDismissed: root.leaving = true
         // The shell keeps its brightness dimming above whatever opens; this opened apart from it.
-        onVisibleChanged: if (visible) Quickshell.execDetached(["qs", "ipc", "call", "dimming", "raise"])
+        onVisibleChanged: if (visible) {
+            root.leaving = false;   // opened again while still finishing: stay
+            Quickshell.execDetached(["qs", "ipc", "call", "dimming", "raise"]);
+        }
+    }
+
+    // Closed: exit once what the pages started has finished, as it would die with this process.
+    // While it finishes, the shell still sees this one running and sends an open to it.
+    property bool leaving: false
+    function finish(): void {
+        if (root.exitOnClose) Qt.exit(0);
+    }
+    readonly property bool canExit: leaving && !settingsDialog.busy
+    onCanExitChanged: if (canExit) root.finish()
+    Timer {
+        // never stay behind for long, whatever hangs
+        running: root.leaving
+        interval: 120000
+        onTriggered: root.finish()
     }
 
     // The shell passes on what it's asked while this is open.

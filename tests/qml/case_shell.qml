@@ -509,5 +509,14 @@
             t.wait(() => casts().length === 0);
             sidebarPopovers.close();
             root.themeData = before;
+        },
+        "idle workspace dots follow the capsule's colors, so they show on every base": function () {
+            const ws = t.find(chassisWindows.instances[0].contentItem, i => t.isType(i, "Workspaces_"))[0];
+            const before = root.themeData;
+            root.themeData = Object.assign({}, before, { surface_variant: "#222222", foreground_muted: "#8c8c8c" });
+            t.wait(() => String(ws.inactiveColor) === "#383838");   // Minimal: as it always was
+            root.themeData = Object.assign({}, before, { surface_variant: "#26313a", foreground_muted: "#8ea0b1" });
+            t.wait(() => String(ws.inactiveColor) === "#3c4853");   // Gray, rich: lighter, and tinted like the capsule
+            root.themeData = before;
         }
     })

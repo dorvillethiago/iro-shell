@@ -251,7 +251,8 @@ quickshell/.config/quickshell/
 │   ├── SettingsApp.qml     # In the shell: starts settings.qml, or passes requests to it
 │   ├── SettingsTabs.qml    # Singleton: the pages of Settings, for its sidebar and the launcher
 │   ├── settings/           # Its sidebar and header
-│   ├── AppearancePage.qml  # Modular Appearance settings page (base, accents, radii)
+│   ├── ColorsPage.qml      # Settings > Colors: accent, base and color step, folder icons
+│   ├── AppearancePage.qml  # Settings > Appearance: shape, effects and motion
 │   ├── WallpaperPage.qml   # Wallpaper settings: state and calls to wallpaper.py, gallery grid
 │   ├── WallpaperFade.qml   # The fade between wallpapers over swaybg (asked for by wallpaper.py)
 │   ├── wallpaper/          # Its cards, tabs, stars, trash, the Wallhaven search and preview
@@ -282,7 +283,7 @@ Don't write hex colors in components. Live theme colors come from `themeData` (`
 color: themeData.accent ?? Defaults.accent   // themed
 color: Defaults.accentText                   // fixed
 ```
-The swatches in `appearance/AccentSection.qml` and the bases in `AppearancePage.qml` are the exception: they are the choices offered to the user. So is `appearance/FolderPreview.qml`, which repeats the color recipe of `theme/folder_icons.py`; tests keep the two alike.
+The swatches in `appearance/AccentSection.qml` are the exception: they are the choices offered to the user. So are the bases in `ThemePalette.qml`, a copy of `theme/colors.json`'s, and the recipes it and `appearance/FolderPreview.qml` repeat from `theme/palette.py` and `theme/folder_icons.py`, so Settings can preview a draft without running anything; tests keep each pair alike. (The singleton isn't called `Palette`: QtQuick has a type of that name, which would hide it.)
 
 ### Fonts
 `Type` names three families: `sans` for words (titles, labels, names, messages), `mono` for values, keys, counts, the clock and technical text, and `glyphs` for icons, which has to be a Nerd Font. `sans` is Geist (from the variable-font package; the static one renders too heavy), the others JetBrainsMono Nerd Font; changing one there changes it everywhere. Emphasis in `sans` text is `font.weight: Type.strong`, not `font.bold`, which is too heavy in Geist. A running `qs` doesn't see a newly installed font, so restart it after installing one. Text uses `font.family: Type.sans` and so on; Settings parts take `face: "mono"` instead. Never mix an icon and words in one `Text`. Only the 色 has its own font. `tests/qml_fonts.py`, run by `tests/test_hygiene.sh`, rejects any other family, a text without one, and full bold in `sans` text.

@@ -255,7 +255,7 @@ i=0; while [ $i -lt 2304 ]; do printf "$px"; i=$((i+1)); done"""
         self.assertFalse(self.icons.parent.exists())
 
     def test_the_settings_page_previews_the_real_folder_colors(self):
-        # case_appearance.qml expects the same colors of the previews
+        # case_colors.qml expects the same colors of the previews
         seen = []
         for base, style, accent in (
                 ("minimal", "neutral", "#f39f4d"), ("minimal", "muted", "#f39f4d"), ("minimal", "accent", "#f39f4d"),
@@ -265,9 +265,11 @@ i=0; while [ $i -lt 2304 ]; do printf "$px"; i=$((i+1)); done"""
         self.assertEqual(seen, [
             ["#444444", "#5b5b5b"], ["#675646", "#796958"], ["#bb7c3e", "#f6ba7f"],
             [seen[3][0], "#65676b"], [seen[4][0], "#6d7d88"], [seen[5][0], "#afe1ff"]])
-        page = (REPO / "quickshell/.config/quickshell/components/AppearancePage.qml").read_text()
+        # ThemePalette.qml has its own copy of the bases, for the previews
+        page = (REPO / "quickshell/.config/quickshell/components/ThemePalette.qml").read_text()
         for name, base in json.loads((REPO / "theme/colors.json").read_text())["bases"].items():
-            self.assertIn(f'value: "{name}", fill: "{base["background"]}", gray: "{base["surface_variant"]}", light: "{base["foreground"]}"', page)
+            colors = ", ".join(f'{k}: "{v}"' for k, v in base.items() if k != "name")
+            self.assertIn(f"{name}: {{ {colors} }}", page)
 
     def test_running_apps_are_told_when_the_folder_icons_change(self):
         self.apply("--folder-icons", "neutral", "--accent", "#ff0000")
@@ -531,6 +533,49 @@ i=0; while [ $i -lt 2304 ]; do printf "$px"; i=$((i+1)); done"""
         (self.home / "stubs/pkill").write_text(f'#!/bin/sh\necho "$*" >> "{calls}"\n')
         self.apply("--accent", "#00ff00")
         self.assertIn(f"-USR2 -x -u {os.getuid()} btop", calls.read_text().splitlines())
+
+
+    # components/ThemePalette.qml is expected to give the same colors (tests/qml/case_colors.qml)
+    def test_the_color_step_reaches_every_file_and_keeps_the_chosen_accent(self):
+        def theme():
+            return json.loads((self.cache / "theme.json").read_text())
+
+        def shown():
+            t = theme()
+            return [t[k] for k in ("accent", "background", "surface_variant", "border", "foreground", "foreground_muted")]
+
+        self.apply("--base", "minimal", "--accent", "#61c7db")
+        self.assertEqual(theme()["color"], "accent", "the default")
+        self.assertEqual(shown(), ["#61c7db", "#111111", "#222222", "#2a2a2a", "#e0e0e0", "#8c8c8c"], "the base's own grays")
+        self.apply("--color", "soft")
+        self.assertEqual(shown(), ["#61c7db", "#0f1212", "#1f2323", "#262b2c", "#dee0e1", "#878d8f"])
+        self.assertIn('background = "#0f1212"', (self.cache / "alacritty.toml").read_text())
+        self.assertIn('inactive-color "#262b2c"', (self.cache / "niri.kdl").read_text())
+        self.assertIn("--window-bg-color: #0f1212;", (self.cache / "gtk-4.css").read_text())
+        self.apply("--color", "rich")
+        self.assertEqual(shown(), ["#70d5e9", "#0b1214", "#1c2325", "#212c2e", "#dce1e2", "#818e91"],
+                         "more of the hue, and the accent as colorful as Material's")
+        self.assertEqual(theme()["chosen_accent"], "#61c7db")
+        self.apply("--color", "none")
+        self.assertEqual(shown(), ["#e0e0e0", "#111111", "#222222", "#2a2a2a", "#e0e0e0", "#8c8c8c"])
+        self.assertEqual(theme()["chosen_accent"], "#61c7db", "kept for when color comes back")
+        self.apply("--accent", "#4ade80")
+        self.assertEqual([self.saved()["color"], theme()["chosen_accent"], theme()["accent"]], ["none", "#4ade80", "#e0e0e0"])
+        self.apply("--color", "soft", "--accent", "#e0e0e0")
+        self.assertEqual(shown()[1], "#111111", "a gray accent has no hue to spread")
+        self.assertNotEqual(self.apply("--color", "loud", ok=False).returncode, 0)
+        self.write_state('{"color": "loud", "accent": "#61c7db", "base": "minimal"}')
+        self.apply()
+        self.assertEqual([theme()["color"], theme()["background"]], ["accent", "#111111"])
+
+    def test_border_width_zero_turns_the_borders_off(self):
+        self.apply("--border-width", "0")
+        niri = (self.cache / "niri.kdl").read_text()
+        block = niri[niri.index("    border {"):]
+        self.assertEqual(block[:block.index("}") + 1], "    border {\n        off\n    }")
+        self.assertEqual([self.saved()["border_width"], json.loads((self.cache / "theme.json").read_text())["border_width"]], [0, 0])
+        self.apply("--accent", "#4ade80")
+        self.assertEqual(self.saved()["border_width"], 0, "kept by later changes")
 
 
 if __name__ == "__main__":

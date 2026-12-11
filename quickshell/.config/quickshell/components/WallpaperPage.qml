@@ -265,6 +265,8 @@ Item {
     // ignores them, and a finished download's pick follows it.
     readonly property bool changing: setting || settle.running
     property bool setting: false   // our own flag: Process.running turns true late
+    // Something here is still being written or fetched: Settings waits for it before it exits.
+    readonly property bool busy: setting || savingFavorites || trashQueue.length > 0 || downloadProc.running
     property string afterChange: ""
     onChangingChanged: {
         if (!changing && afterChange !== "") {

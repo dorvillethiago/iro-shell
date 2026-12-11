@@ -3,6 +3,7 @@
     "base": "minimal",
     "accent": "#e0e0e0",
     "auto_accent": false,
+    "color": "accent",
     "folder_icons": "muted",
     "frame_shadow": "off",
     "window_shadow": "off",

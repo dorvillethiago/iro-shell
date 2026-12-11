@@ -1,0 +1,124 @@
+import QtQuick
+import "."
+import "appearance"
+import "settings"
+
+// Colors: the accent, the base and how much of the accent's color it takes on, and the
+// folder icons. Choices are drafts until saved, like Appearance's.
+Item {
+    id: colorsRoot
+
+    property var themeData: ({})
+    property bool isApplying: false
+
+    // The accent as chosen: with the color step "none" the theme's own accent is gray.
+    // A function, not a binding: onThemeDataChanged can run before a binding has caught up.
+    function savedAccent(): string { return themeData.chosen_accent ?? themeData.accent ?? Defaults.accent; }
+
+    property string draftBase: themeData.base ?? "minimal"
+    property string draftAccent: savedAccent()
+    property bool draftAutoAccent: Boolean(themeData.auto_accent)
+    property string draftColor: themeData.color ?? "accent"
+    property string draftFolderIcons: themeData.folder_icons ?? "muted"
+
+    // The base and accent being drafted, as the theme would show them
+    readonly property var drafted: ThemePalette.apply(draftBase, draftAccent, draftColor)
+
+    readonly property bool hasChanges: draftBase !== (themeData.base ?? "minimal")
+        || draftAccent.toLowerCase() !== savedAccent().toLowerCase()
+        || draftAutoAccent !== Boolean(themeData.auto_accent)
+        || draftColor !== (themeData.color ?? "accent")
+        || draftFolderIcons !== (themeData.folder_icons ?? "muted")
+
+    function resetDraft(): void {
+        draftBase = themeData.base ?? "minimal";
+        draftAccent = savedAccent();
+        draftAutoAccent = Boolean(themeData.auto_accent);
+        draftColor = themeData.color ?? "accent";
+        draftFolderIcons = themeData.folder_icons ?? "muted";
+    }
+
+    onThemeDataChanged: if (!isApplying) resetDraft()
+    onIsApplyingChanged: if (!isApplying) resetDraft()
+
+    function saveChanges(): void {
+        let args = [
+            "--base", draftBase,
+            "--color", draftColor,
+            "--auto-accent", draftAutoAccent ? "on" : "off",
+            "--folder-icons", draftFolderIcons
+        ];
+        if (!draftAutoAccent && draftAccent) {
+            args.push("--accent", draftAccent);
+        }
+        colorsRoot.applyRequested(args);
+    }
+
+    signal applyRequested(var args)
+
+    Flickable {
+        id: flick
+        anchors.top: parent.top
+        anchors.bottom: footer.top
+        anchors.bottomMargin: 8
+        anchors.left: parent.left
+        anchors.right: parent.right
+        contentWidth: width
+        contentHeight: sections.implicitHeight
+        boundsBehavior: Flickable.StopAtBounds
+        clip: true
+
+        Column {
+            id: sections
+            width: parent.width - 12
+            spacing: 24
+
+            AccentSection {
+                theme: colorsRoot.themeData
+                isAuto: colorsRoot.draftAutoAccent
+                selectedAccent: colorsRoot.draftAccent
+                onToggleAuto: colorsRoot.draftAutoAccent = !colorsRoot.draftAutoAccent
+                onAccentSelected: color => colorsRoot.draftAccent = color
+            }
+
+            LookSection {
+                theme: colorsRoot.themeData
+                base: colorsRoot.draftBase
+                step: colorsRoot.draftColor
+                accent: colorsRoot.draftAccent
+                onChosen: (base, step) => {
+                    colorsRoot.draftBase = base;
+                    colorsRoot.draftColor = step;
+                }
+            }
+
+            FolderSection {
+                theme: colorsRoot.themeData
+                gray: colorsRoot.drafted.base.surface_variant
+                light: colorsRoot.drafted.base.foreground
+                accent: colorsRoot.drafted.accent
+                current: colorsRoot.draftFolderIcons
+                onChosen: v => colorsRoot.draftFolderIcons = v
+            }
+        }
+    }
+
+    ScrollPill {
+        anchors.right: parent.right
+        view: flick
+        theme: colorsRoot.themeData
+    }
+
+    ActionFooter {
+        id: footer
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.rightMargin: 12
+        themeData: colorsRoot.themeData
+        hasChanges: colorsRoot.hasChanges
+        isApplying: colorsRoot.isApplying
+        onResetRequested: colorsRoot.resetDraft()
+        onSaveRequested: colorsRoot.saveChanges()
+    }
+}

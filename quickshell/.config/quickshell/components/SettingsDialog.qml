@@ -14,7 +14,7 @@ PanelWindow {
     property var targetScreen: null
 
     readonly property var tabs: SettingsTabs.list
-    property string currentTab: "appearance"
+    property string currentTab: "colors"
     readonly property int internalPad: themeData.internal_padding ?? 12
 
     onThemeDataChanged: {
@@ -148,11 +148,12 @@ PanelWindow {
         } else if (back?.onPage) {
             currentTab = "wallpaper";
         } else if (!currentTab) {
-            currentTab = "appearance";
+            currentTab = "colors";
         }
         closeAnim.stop();
         peeking = false;
         dialogState.isOpen = true;
+        colorsPage.resetDraft();
         appearancePage.resetDraft();
         inputPage.refresh();
         windowsPage.refresh();
@@ -188,6 +189,13 @@ PanelWindow {
     signal themeReloadRequested()
 
     property string applyError: ""
+    property bool applying: false   // our own flag: Process.running turns true late
+
+    // Something a page started is still writing. Settings is its own process and its children
+    // die with it, so settings.qml waits for this before it exits: closing it fast once left a
+    // new wallpaper on screen with the old theme, an old blur for Ctrl+O and an old lock screen.
+    readonly property bool busy: applying || wallpaperPage.busy || UserSettings.saving || defaultAppsPage.saving
+        || displayPage.isApplying || webappsPage.busy || createWebAppModal.busy
 
     Process {
         id: applyProc
@@ -195,6 +203,7 @@ PanelWindow {
             id: applyErr
         }
         onExited: (code) => {
+            dialogRoot.applying = false;
             dialogRoot.applyError = code === 0 ? ""
                 : "Error: " + (applyErr.text.trim().split("\n").pop() || "theme update failed (exit " + code + ")");
             dialogRoot.themeReloadRequested();
@@ -202,6 +211,7 @@ PanelWindow {
     }
 
     function runApply(args): void {
+        applying = true;
         applyError = "";
         applyProc.command = ["python3", Quickshell.env("HOME") + "/dotfiles/theme/apply.py"].concat(args);
         applyProc.running = false;
@@ -210,6 +220,7 @@ PanelWindow {
 
     // Line under the tab title: the current page's status or error, else what the page is for.
     readonly property string tabStatus: ({
+        colors: dialogRoot.applyError,
         appearance: dialogRoot.applyError,
         wallpaper: wallpaperPage.errorMessage,
         webapps: webappsPage.statusMessage,
@@ -375,6 +386,42 @@ PanelWindow {
                         anchors.margins: dialogRoot.internalPad + 4
                         anchors.rightMargin: dialogRoot.internalPad - 8
                         clip: true
+
+                        // =========================================================
+                        // Colors Page Wrapper
+                        // =========================================================
+                        Item {
+                            id: colorsPageWrapper
+                            anchors.fill: parent
+                            readonly property bool isCurrent: dialogRoot.currentTab === "colors"
+                            visible: opacity > 0.001
+                            enabled: isCurrent
+                            opacity: isCurrent ? 1.0 : 0.0
+
+                            property real yShift: isCurrent ? 0 : 8
+                            transform: Translate { y: colorsPageWrapper.yShift }
+
+                            Behavior on opacity {
+                                NumberAnimation {
+                                    duration: colorsPageWrapper.isCurrent ? Motion.durNormal : Motion.durFast
+                                    easing.type: Motion.easeStandard
+                                }
+                            }
+                            Behavior on yShift {
+                                NumberAnimation {
+                                    duration: Motion.durNormal
+                                    easing.type: Motion.easeStandard
+                                }
+                            }
+
+                            ColorsPage {
+                                id: colorsPage
+                                anchors.fill: parent
+                                themeData: dialogRoot.themeData
+                                isApplying: applyProc.running
+                                onApplyRequested: (args) => dialogRoot.runApply(args)
+                            }
+                        }
 
                         // =========================================================
                         // Tab 1: Appearance Page Wrapper

@@ -129,7 +129,7 @@ stow -D --target="$HOME" <package-name>
 | **`Super + Enter`** | Open Terminal (**Alacritty**, or the one you chose) |
 | **`Super + B`** | Open Web Browser (**your default browser**) |
 | **`Super + E`** | Open File Manager (**your default file manager**) |
-| **`Super + Shift + T`** | Open Appearance Studio (**Theme, Accent, Radius**) |
+| **`Super + Shift + T`** | Open Settings on **Colors** (accent, darkness, how much color) |
 | **`Super + P`** | Take a Screenshot (**Interactive UI**) |
 | **`Super + Q`** | Close current window |
 | **`Super + O`** | Toggle Workspace Overview |

@@ -13,6 +13,7 @@ flowchart TD
     subgraph RepoTier ["Git Repository (Read-Only Templates)"]
         Catalog["theme/colors.json\n(Bases catalog, default accent, ANSI, geometry)"]
         ApplyPy["theme/apply.py\n(Theme compiler & generator)"]
+        PalettePy["theme/palette.py\n(Color steps, in HCT)"]
     end
 
     subgraph UserTier ["Runtime State (Machine-Local)"]
@@ -30,6 +31,7 @@ flowchart TD
     end
 
     Catalog --> ApplyPy
+    PalettePy --> ApplyPy
     StateJson --> ApplyPy
     ApplyPy -->|Generates without git pollution| GeneratedTier
 
@@ -65,6 +67,11 @@ python3 ~/dotfiles/theme/apply.py --base oled
 # Change dynamic accent color (any valid 3- or 6-digit hex)
 python3 ~/dotfiles/theme/apply.py --accent "#90d5ff"
 
+# How much of the accent's color the desktop takes on (Settings > Colors, the Look grid):
+# none (the base's grays and a gray accent), accent (the default: grays and the accent),
+# soft or rich (the base takes on the accent's hue; rich also makes a faint accent as colorful as Material's)
+python3 ~/dotfiles/theme/apply.py --color soft
+
 # Toggle or set wallpaper-driven auto accent mode
 python3 ~/dotfiles/theme/apply.py --auto-accent on      # Automatically derive accent on wallpaper switch
 python3 ~/dotfiles/theme/apply.py --auto-accent off     # Manual accent color selection
@@ -98,7 +105,7 @@ python3 ~/dotfiles/theme/apply.py --blur 70 --window-opacity 0.85
 
 # The focused window's border: lit (default; muted accent at the top fading down), accent, soft
 # (the muted accent all around), neutral (the base's muted gray) or spread (one gradient over the
-# whole screen, each window showing its part). The width, 1 to 3 px, is every window's
+# whole screen, each window showing its part). The width, 0 to 3 px, is every window's; 0 turns the borders off
 python3 ~/dotfiles/theme/apply.py --focus-border spread --border-width 2
 
 # Grain over the blur, 0 (none) to 100, niri's blur noise from 0 to 0.1 (default 20, 0.02):
@@ -154,7 +161,18 @@ The engine supports two distinct aesthetic relationships between tiled windows a
    - Outer container curve is mathematically concentric to the inner window curve.
    - Ideal when windows maintain a consistent outer gap from the chassis, creating a nested concentric frame.
 
-### 4.3 Dominant Wallpaper Accent Extraction Algorithm
+### 4.3 Color Steps (`theme/palette.py`)
+`--color` decides how much of the accent's color reaches the rest of the desktop. `palette.apply()` turns the base and the chosen accent into the base and accent every generated file uses, so nothing else needs to know about the steps.
+
+- Colors are measured in **HCT**, Material's color space: hue and chroma (colorfulness) from CAM16, tone from L*. A tone looks equally light in any hue, which HSL can't promise, so a base can take on a hue and keep its lightness, and so its contrast.
+- **soft** and **rich** move each color of the base toward the accent's hue at its own tone: the surfaces by 3 or 6 of chroma, the text by 1.5 or 3, muted text and borders by 4 or 8. The chroma is *added* to the color's own: grays already have a little (white is hue 209, chroma 2.9), and a small chroma set in its place could turn a color away from the hue. A slate base such as Grayish keeps some of its own cast.
+- **rich** also gives the accent a chroma of at least 36 at tone 80, Material's dark primary, so a faint accent becomes as colorful as the rest.
+- **none** keeps the grays and shows a gray accent (`#e0e0e0`); `theme.json` keeps the chosen one as `chosen_accent`, for Settings and for when color comes back.
+- An accent with almost no chroma (below 4) has no hue to spread, so soft and rich change nothing then.
+
+`components/ThemePalette.qml` repeats this for the previews in Settings; `tests/test_apply.py` and `tests/qml/case_colors.qml` expect the same colors of both.
+
+### 4.4 Dominant Wallpaper Accent Extraction Algorithm
 When `auto_accent` is active, changing wallpapers triggers automatic palette extraction implemented in [theme/wallpaper.py](../theme/wallpaper.py):
 
 1. **Dependency-Free Raw Pixel Sampling**:

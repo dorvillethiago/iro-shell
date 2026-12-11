@@ -23,6 +23,5 @@ Singleton {
     readonly property string white: "#ffffff"               // text over images
     readonly property string softWhite: "#dddddd"           // secondary text over images
     readonly property string success: "#70c080"
-    readonly property string inactivePill: "#383838"        // idle workspace pill
     readonly property string popoverBackground: "#141414"
 }

@@ -13,6 +13,8 @@ Item {
     id: webappsRoot
 
     property var themeData: ({})
+    // A sync, icon or removal is still running: Settings waits for it before it exits.
+    readonly property bool busy: actionProc.running
 
     readonly property color surfaceColor: themeData.surface_variant ?? Defaults.surfaceVariant
     readonly property color borderColor: themeData.border ?? Defaults.border

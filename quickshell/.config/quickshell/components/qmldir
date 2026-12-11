@@ -6,6 +6,7 @@ VerticalClock 1.0 VerticalClock.qml
 ActionCluster 1.0 ActionCluster.qml
 SettingsDialog 1.0 SettingsDialog.qml
 AppearancePage 1.0 AppearancePage.qml
+ColorsPage 1.0 ColorsPage.qml
 WallpaperPage 1.0 WallpaperPage.qml
 WebAppsPage 1.0 WebAppsPage.qml
 DefaultAppsPage 1.0 DefaultAppsPage.qml
@@ -38,6 +39,7 @@ AppLauncher 1.0 launcher/AppLauncher.qml
 MediaPlayer 1.0 MediaPlayer.qml
 DisplayPage 1.0 DisplayPage.qml
 singleton Type 1.0 Type.qml
+singleton ThemePalette 1.0 ThemePalette.qml
 Scrim 1.0 Scrim.qml
 singleton MicMonitor 1.0 MicMonitor.qml
 singleton AudioSpectrum 1.0 AudioSpectrum.qml

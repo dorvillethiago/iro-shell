@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Theme engine for Iro Shell.
-Architecture: Dark Base Variant + Dynamic Accent Color.
+Architecture: Dark Base Variant + Dynamic Accent Color, and how much of its color the base takes on.
 Generates runtime configurations into ~/.cache/theme/ without touching the git repo.
 """
 
@@ -16,6 +16,7 @@ import sys
 
 import folder_icons
 import niri_animations
+import palette
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib"))
 from fileio import atomic_write_text, load_json_object, locked  # noqa: E402
@@ -72,12 +73,14 @@ def focus_light(accent: str) -> str:
 # spread: one gradient laid over the whole screen, so each window's border shows its own slice of it.
 FOCUS_BORDERS = ("lit", "accent", "soft", "neutral", "spread")
 FOCUS_BORDER_DEFAULT = "lit"
-BORDER_WIDTHS = (1, 2, 3)
+BORDER_WIDTHS = (0, 1, 2, 3)   # 0: no borders at all
 BORDER_WIDTH_DEFAULT = 1
 
 
 def border_block(style: str, width: int, accent: str, base: dict, urgent: str) -> str:
     """niri's layout border section for a focus style and a width."""
+    if width == 0:
+        return "border {\n        off\n    }"
     rest = base["border"]
     if style == "accent":
         color, gradient = accent, None
@@ -254,6 +257,7 @@ def valid_state(saved: dict, bases: dict) -> dict:
         "base": lambda v: _one_of(v, bases),
         "accent": normalize_hex,
         "auto_accent": bool,
+        "color": lambda v: _one_of(v, palette.STEPS),
         "folder_icons": lambda v: _one_of(v, folder_icons.STYLES),
         "frame_shadow": lambda v: _one_of(v, SHADOWS),
         "window_shadow": lambda v: _one_of(v, SHADOWS),
@@ -294,6 +298,12 @@ def main():
         "--accent",
         type=str,
         help="Custom accent hex color (e.g. '#4ade80', '#e0e0e0', '#38bdf8')",
+    )
+    parser.add_argument(
+        "--color",
+        choices=palette.STEPS,
+        help="How much of the accent's color the desktop takes on: none (grays and a gray accent), "
+             "accent (grays and the accent), soft or rich (the base takes on the accent's hue)",
     )
     parser.add_argument(
         "--auto-accent",
@@ -372,7 +382,7 @@ def main():
         "--border-width",
         type=int,
         choices=BORDER_WIDTHS,
-        help="How wide the window borders are, in pixels (default: 1)",
+        help="How wide the window borders are, in pixels; 0 turns them off (default: 1)",
     )
     parser.add_argument(
         "--grain",
@@ -470,7 +480,7 @@ def write_theme(args):
         print("Reset runtime theme overrides to colors.json defaults.")
     else:
         saved = valid_state(load_json_object(STATE_JSON), bases)
-        for key in ("base", "accent", "auto_accent", "anim_speed", "anim_style", "folder_icons",
+        for key in ("base", "accent", "auto_accent", "color", "anim_speed", "anim_style", "folder_icons",
                     "frame_shadow", "window_shadow", "focus_border", "border_width", "blur", "grain",
                     "window_opacity"):
             if key in saved:
@@ -485,6 +495,7 @@ def write_theme(args):
         print("=== Theme Engine Status ===")
         print(f"Active Base:    {active.get('base')}")
         print(f"Active Accent:  {active.get('accent')} (auto_accent: {active.get('auto_accent', False)})")
+        print(f"Color:          {active.get('color', palette.DEFAULT)}")
         print(f"Border Radius:  {geometry.get('border_radius', 16)}px (mode: {geometry.get('radius_mode', 'shared')})")
         print(f"Internal Padding: {geometry.get('internal_padding', 12)}px")
         print(f"Chassis Opacity: {geometry.get('chassis_opacity', 0.92)}")
@@ -532,6 +543,9 @@ def write_theme(args):
         import wallpaper as wp_engine
         wp = args.extract_accent if args.extract_accent else (active.get("wallpaper") or wp_engine.get_active_wallpaper())
         active["accent"] = wp_engine.extract_accent_color(wp)
+
+    if args.color:
+        active["color"] = args.color
 
     if args.folder_icons:
         active["folder_icons"] = args.folder_icons
@@ -618,6 +632,7 @@ def write_theme(args):
         "base": active.get("base", "minimal"),
         "accent": active.get("accent", "#e0e0e0"),
         "auto_accent": active.get("auto_accent", False),
+        "color": active.get("color", palette.DEFAULT),
         "border_radius": geometry.get("border_radius", 16),
         "internal_padding": geometry.get("internal_padding", 12),
         "radius_mode": geometry.get("radius_mode", "shared"),
@@ -637,8 +652,10 @@ def write_theme(args):
     atomic_write_text(STATE_JSON, json.dumps(state, indent=2) + "\n")
 
     current_base_key = active.get("base", "minimal")
-    base = bases.get(current_base_key, bases.get("minimal"))
-    accent = active.get("accent", "#e0e0e0")
+    chosen_accent = active.get("accent", "#e0e0e0")
+    color = active.get("color", palette.DEFAULT)
+    # The base and accent as the color step shows them; everything below reads only these two.
+    base, accent = palette.apply(bases.get(current_base_key, bases.get("minimal")), chosen_accent, color)
     cursor_text = get_contrast_text(accent)
 
     # Geometry calculations
@@ -813,6 +830,9 @@ format = "[$all_status$ahead_behind]($style)"
         "foreground_muted": base["foreground_muted"],
         "border": base["border"],
         "accent": accent,
+        # The accent as chosen, before the color step changed it (with "none" it shows gray)
+        "chosen_accent": chosen_accent,
+        "color": color,
         "auto_accent": active.get("auto_accent", False),
         "folder_icons": active.get("folder_icons", "muted"),
         "frame_shadow": active.get("frame_shadow", "off"),

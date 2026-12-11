@@ -10,6 +10,8 @@ Item {
     id: modalRoot
 
     property var themeData: ({})
+    // A web app is still being added: Settings waits for it before it exits.
+    readonly property bool busy: addProc.running
 
     readonly property color cardColor: themeData.surface ?? Defaults.surface
     readonly property color borderColor: themeData.border ?? Defaults.border

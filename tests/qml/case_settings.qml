@@ -53,7 +53,7 @@
             }
         },
         "scroll markers never cover page content": function () {
-            for (const [tab, type] of [["appearance", "AppearancePage"], ["wallpaper", "WallpaperPage"], ["webapps", "WebAppsPage"], ["apps", "DefaultAppsPage"], ["display", "DisplayPage"], ["input", "InputPage"], ["windows", "WindowsPage"], ["general", "GeneralPage"]]) {
+            for (const [tab, type] of [["colors", "ColorsPage"], ["appearance", "AppearancePage"], ["wallpaper", "WallpaperPage"], ["webapps", "WebAppsPage"], ["apps", "DefaultAppsPage"], ["display", "DisplayPage"], ["input", "InputPage"], ["windows", "WindowsPage"], ["general", "GeneralPage"]]) {
                 settingsDialog.open(Quickshell.screens[0], tab);
                 t.wait(150);
                 const page = root.dialog(type);
@@ -374,5 +374,31 @@
             t.wait(() => !preview.isOpen);
             settingsDialog.close();
             t.wait(() => !settingsDialog.visible);
+        },
+        "closed while a page still writes, it stays until that ends, and an open keeps it": function () {
+            settingsDialog.open(Quickshell.screens[0], "colors");
+            t.wait(() => settingsDialog.visible);
+            settingsDialog.applying = true;     // as a Save on Colors does
+            settingsDialog.close();
+            t.wait(() => root.leaving && !settingsDialog.visible);
+            t.eq([settingsDialog.busy, root.canExit], [true, false], "the theme is still being written");
+            settingsDialog.applying = false;
+            t.eq(root.canExit, true, "then it may go");
+            root.leaving = false;
+            settingsDialog.open(Quickshell.screens[0], "wallpaper");
+            t.wait(() => settingsDialog.visible);
+            const page = root.dialog("WallpaperPage");
+            page.setting = true;                // a wallpaper being set
+            settingsDialog.close();
+            t.wait(() => root.leaving && !settingsDialog.visible);
+            t.eq(root.canExit, false, "the wallpaper is still being set");
+            settingsDialog.open(Quickshell.screens[0], "wallpaper");
+            t.wait(() => settingsDialog.visible);
+            t.eq(root.leaving, false, "opened again while finishing: it stays");
+            page.setting = false;
+            t.eq(root.canExit, false);
+            settingsDialog.close();
+            t.wait(() => !settingsDialog.visible);
+            root.leaving = false;
         }
     })

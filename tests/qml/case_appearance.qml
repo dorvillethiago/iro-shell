@@ -19,8 +19,8 @@ ShellRoot {
     function selected() { return t.find(page, i => t.isType(i, "OptionButton") && i.selected).map(i => i.text); }
     property var cases: ({
         "shows the current theme": function () {
-            t.wait(() => root.selected().length === 10);
-            t.eq(root.selected(), ["Minimal", "Muted", "Off", "Off", "Lit", "1", "16", "12", "Grow", "Normal"]);
+            t.wait(() => root.selected().length === 8);
+            t.eq(root.selected(), ["Off", "Off", "1", "Lit", "16", "12", "Grow", "Normal"]);
             t.eq(page.hasChanges, false);
         },
         "Save does nothing without changes": function () {
@@ -28,11 +28,11 @@ ShellRoot {
             t.eq(root.applied, []);
         },
         "each choice makes a draft without applying it": function () {
-            for (const [label, prop, want] of [["OLED", "draftBase", "oled"], ["Gray", "draftFolderIcons", "neutral"], ["20", "draftRadius", 20], ["14", "draftPadding", 14], ["Fast", "draftSpeed", 0.6]]) {
+            for (const [label, prop, want] of [["20", "draftRadius", 20], ["14", "draftPadding", 14], ["Fast", "draftSpeed", 0.6]]) {
                 t.clickText(page, label);
                 t.eq(page[prop], want);
             }
-            t.eq(root.selected(), ["OLED", "Gray", "Off", "Off", "Lit", "1", "20", "14", "Grow", "Fast"]);
+            t.eq(root.selected(), ["Off", "Off", "1", "Lit", "20", "14", "Grow", "Fast"]);
             t.eq(page.hasChanges, true);
             t.eq(root.applied, []);
         },
@@ -57,52 +57,24 @@ ShellRoot {
         "Reset goes back to the saved theme": function () {
             t.wait(60);
             t.clickText(page, "Reset");
-            t.eq(root.selected(), ["Minimal", "Muted", "Off", "Off", "Lit", "1", "16", "12", "Grow", "Normal"]);
+            t.eq(root.selected(), ["Off", "Off", "1", "Lit", "16", "12", "Grow", "Normal"]);
             t.eq(page.hasChanges, false);
-        },
-        "a swatch sets the accent": function () {
-            const swatch = t.find(page, i => i.modelData === "#4ade80")[0];
-            t.click(swatch);
-            t.eq(page.draftAccent, "#4ade80");
         },
         "Save sends every setting": function () {
             const speed = t.find(page, i => t.isType(i, "SpeedSection"))[0];
             t.find(speed, i => t.isType(i, "OptionButton") && i.text === "Off")[0].clicked();
-            t.click(t.find(t.find(page, i => t.isType(i, "OptionButton") && i.text === "Accent")[0], i => t.isType(i, "QQuickMouseArea"))[0]);
-            t.clickText(page, "0");
+            t.clickText(t.find(page, i => t.isType(i, "ChoiceSection") && i.title === "Corner radius")[0], "0");
             t.wait(60);
             t.clickText(page, "Save Changes");
-            t.eq(root.applied, ["--base minimal --radius 0 --internal-padding 12 --anim-speed 0 --anim-style grow --auto-accent off --folder-icons accent --frame-shadow off --window-shadow off --focus-border lit --border-width 1 --blur 50 --grain 20 --window-opacity 0.8 --accent #4ade80"]);
-        },
-        "matching the wallpaper locks the swatches and drops the accent": function () {
-            page.resetDraft();
-            const toggle = t.find(page, i => t.isType(i, "Toggle"))[0];
-            t.click(toggle);
-            t.eq(page.draftAutoAccent, true);
-            t.click(t.find(page, i => i.modelData === "#f472b6")[0]);
-            t.eq(page.draftAccent, "#90d5ff");
-            t.wait(60);
-            t.clickText(page, "Save Changes");
-            t.eq(root.applied[1], "--base minimal --radius 16 --internal-padding 12 --anim-speed 1 --anim-style grow --auto-accent on --folder-icons muted --frame-shadow off --window-shadow off --focus-border lit --border-width 1 --blur 50 --grain 20 --window-opacity 0.8");
+            t.eq(root.applied, ["--radius 0 --internal-padding 12 --anim-speed 0 --anim-style grow --frame-shadow off --window-shadow off --focus-border lit --border-width 1 --blur 50 --grain 20 --window-opacity 0.8"]);
         },
         "saved values the page doesn't list still show": function () {
             root.themeData = Object.assign({}, root.saved, { border_radius: 13, anim_speed: 0.9 });
             t.wait(60);
-            t.eq(root.selected(), ["Minimal", "Muted", "Off", "Off", "Lit", "1", "12", "Grow"]);
+            t.eq(root.selected(), ["Off", "Off", "1", "Lit", "12", "Grow"]);
             t.textItem(page, "13 px");
             t.textItem(page, "216 ms");
-        },
-        // test_apply.py expects the same colors of the real icons
-        "the folders show the base and accent being drafted": function () {
             root.themeData = root.saved;
-            page.resetDraft();
-            const colors = () => t.find(page, i => t.isType(i, "FolderPreview")).map(f => [f.tab, f.front, f.symbol].map(String).join(" "));
-            page.draftAccent = "#f39f4d";
-            t.eq(colors(), ["#444444 #5b5b5b #f39f4d", "#675646 #796958 #f39f4d", "#bb7c3e #f6ba7f #a46d38", "#438de6 #a4caee #438de6"]);
-            page.draftBase = "grayish";
-            page.draftAccent = "#90d5ff";
-            t.eq(colors().map(c => c.split(" ")[1]), ["#65676b", "#6d7d88", "#afe1ff", "#a4caee"]);
-            page.resetDraft();
         },
         "a style is drafted, described and played in the preview": function () {
             t.wait(60);
@@ -133,7 +105,7 @@ ShellRoot {
             t.clickText(page, "Ink");
             t.wait(60);
             t.clickText(page, "Save Changes");
-            t.eq(root.applied.pop(), "--base minimal --radius 16 --internal-padding 12 --anim-speed 1 --anim-style ink --auto-accent off --folder-icons muted --frame-shadow off --window-shadow off --focus-border lit --border-width 1 --blur 50 --grain 20 --window-opacity 0.8 --accent #90d5ff");
+            t.eq(root.applied.pop(), "--radius 16 --internal-padding 12 --anim-speed 1 --anim-style ink --frame-shadow off --window-shadow off --focus-border lit --border-width 1 --blur 50 --grain 20 --window-opacity 0.8");
         },
         "each shadow has its own select, and Save sends both": function () {
             page.resetDraft();
@@ -198,6 +170,21 @@ ShellRoot {
             root.themeData = Object.assign({}, root.saved, { focus_border: "neutral", border_width: 3 });
             t.eq([section("Focus border").current, section("Border width").current, page.hasChanges], ["neutral", 3, false]);
             root.themeData = root.saved;
+        },
+        "no borders folds the focus border away and is saved as 0": function () {
+            page.resetDraft();
+            root.applied = [];
+            const section = title => t.find(page, i => t.isType(i, "ChoiceSection") && i.title === title)[0];
+            const fold = t.find(page, i => t.isType(i, "Unfold") && t.find(i, j => j === section("Focus border")).length > 0)[0];
+            t.eq(fold.open, true);
+            t.clickText(section("Border width"), "0");
+            t.eq([page.draftBorderWidth, section("Border width").value, fold.open], [0, "No borders", false]);
+            t.wait(() => !fold.visible);
+            t.clickText(page, "Save Changes");
+            t.ok(root.applied.pop().includes("--border-width 0 "), "0 is sent");
+            t.clickText(section("Border width"), "2");
+            t.wait(() => fold.visible && fold.height === fold.fullHeight);
+            page.resetDraft();
         }
     })
 }
