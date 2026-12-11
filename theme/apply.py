@@ -15,6 +15,7 @@ import subprocess
 import sys
 
 import folder_icons
+import look
 import niri_animations
 import palette
 
@@ -257,6 +258,7 @@ def valid_state(saved: dict, bases: dict) -> dict:
         "base": lambda v: _one_of(v, bases),
         "accent": normalize_hex,
         "auto_accent": bool,
+        "auto_look": bool,
         "color": lambda v: _one_of(v, palette.STEPS),
         "folder_icons": lambda v: _one_of(v, folder_icons.STYLES),
         "frame_shadow": lambda v: _one_of(v, SHADOWS),
@@ -309,6 +311,11 @@ def main():
         "--auto-accent",
         choices=["on", "off", "toggle"],
         help="Enable or disable automatic accent color extraction from active wallpaper",
+    )
+    parser.add_argument(
+        "--auto-look",
+        choices=["on", "off"],
+        help="Let the wallpaper choose the base and the color step (an explicit --base or --color turns it off)",
     )
     parser.add_argument(
         "--keep-auto-accent",
@@ -480,7 +487,7 @@ def write_theme(args):
         print("Reset runtime theme overrides to colors.json defaults.")
     else:
         saved = valid_state(load_json_object(STATE_JSON), bases)
-        for key in ("base", "accent", "auto_accent", "color", "anim_speed", "anim_style", "folder_icons",
+        for key in ("base", "accent", "auto_accent", "auto_look", "color", "anim_speed", "anim_style", "folder_icons",
                     "frame_shadow", "window_shadow", "focus_border", "border_width", "blur", "grain",
                     "window_opacity"):
             if key in saved:
@@ -495,7 +502,7 @@ def write_theme(args):
         print("=== Theme Engine Status ===")
         print(f"Active Base:    {active.get('base')}")
         print(f"Active Accent:  {active.get('accent')} (auto_accent: {active.get('auto_accent', False)})")
-        print(f"Color:          {active.get('color', palette.DEFAULT)}")
+        print(f"Color:          {active.get('color', palette.DEFAULT)} (auto_look: {active.get('auto_look', False)})")
         print(f"Border Radius:  {geometry.get('border_radius', 16)}px (mode: {geometry.get('radius_mode', 'shared')})")
         print(f"Internal Padding: {geometry.get('internal_padding', 12)}px")
         print(f"Chassis Opacity: {geometry.get('chassis_opacity', 0.92)}")
@@ -546,6 +553,11 @@ def write_theme(args):
 
     if args.color:
         active["color"] = args.color
+
+    if args.auto_look:
+        active["auto_look"] = args.auto_look == "on"
+    elif args.base or args.color:
+        active["auto_look"] = False
 
     if args.folder_icons:
         active["folder_icons"] = args.folder_icons
@@ -625,6 +637,15 @@ def write_theme(args):
             print(f"Error: Wallpaper file not found: {args.wallpaper}", file=sys.stderr)
             sys.exit(1)
 
+    # The look follows the wallpaper: when it is turned on, and when the wallpaper or its accent changes.
+    if active.get("auto_look") and (args.auto_look or args.wallpaper or args.extract_accent is not None):
+        import wallpaper as wp_engine
+        wp = active.get("wallpaper") or wp_engine.get_active_wallpaper()
+        suggested = look.suggest(wp_engine.sample_for_look(wp), active.get("accent", palette.GRAY_ACCENT),
+                                 bases["grayish"]["background"])
+        if suggested:
+            active["base"], active["color"] = suggested
+
     # 4. Save active runtime state into ~/.cache/theme/state.json (NEVER touches git-tracked colors.json)
     # Start from the file so keys owned by wallpaper.py (e.g. the transition) survive.
     state = load_json_object(STATE_JSON)
@@ -632,6 +653,7 @@ def write_theme(args):
         "base": active.get("base", "minimal"),
         "accent": active.get("accent", "#e0e0e0"),
         "auto_accent": active.get("auto_accent", False),
+        "auto_look": active.get("auto_look", False),
         "color": active.get("color", palette.DEFAULT),
         "border_radius": geometry.get("border_radius", 16),
         "internal_padding": geometry.get("internal_padding", 12),
@@ -834,6 +856,7 @@ format = "[$all_status$ahead_behind]($style)"
         "chosen_accent": chosen_accent,
         "color": color,
         "auto_accent": active.get("auto_accent", False),
+        "auto_look": active.get("auto_look", False),
         "folder_icons": active.get("folder_icons", "muted"),
         "frame_shadow": active.get("frame_shadow", "off"),
         "window_shadow": active.get("window_shadow", "off"),

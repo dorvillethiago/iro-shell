@@ -19,14 +19,16 @@ class ApplyStateTests(unittest.TestCase):
         os.symlink(REPO, self.home / "dotfiles")
         stubs = self.home / "stubs"
         stubs.mkdir()
-        # ffmpeg answers with a solid 48x48 frame, blue for a "blue" input and red otherwise.
+        # ffmpeg answers with a solid frame of the size asked for (48x48 unless told),
+        # blue for a "blue" input, black for a "black" one and red otherwise.
         # For a "slow" input it first creates a marker file, then takes a second.
         scripts = {n: "exit 0" for n in ("qs", "niri", "alacritty", "pkill")}
         # swaybg stays up for a while, then ends by itself so no test leaves it behind
         scripts["swaybg"] = "trap 'exit 0' TERM\ni=0; while [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done"
         scripts["ffmpeg"] = """case "$*" in *slow*) : >"$HOME/ffmpeg-running"; sleep 1 ;; esac
-case "$*" in *blue*) px='\\036\\036\\310' ;; *) px='\\310\\036\\036' ;; esac
-i=0; while [ $i -lt 2304 ]; do printf "$px"; i=$((i+1)); done"""
+case "$*" in *blue*) px='\\036\\036\\310' ;; *black*) px='\\000\\000\\000' ;; *) px='\\310\\036\\036' ;; esac
+n=2304; case "$*" in *scale=96:40*) n=3840 ;; esac
+i=0; while [ $i -lt $n ]; do printf "$px"; i=$((i+1)); done"""
         for name, body in scripts.items():
             f = stubs / name
             f.write_text(f"#!/bin/sh\n{body}\n")
@@ -576,6 +578,34 @@ i=0; while [ $i -lt 2304 ]; do printf "$px"; i=$((i+1)); done"""
         self.assertEqual([self.saved()["border_width"], json.loads((self.cache / "theme.json").read_text())["border_width"]], [0, 0])
         self.apply("--accent", "#4ade80")
         self.assertEqual(self.saved()["border_width"], 0, "kept by later changes")
+
+    def test_the_look_follows_the_wallpaper_until_one_is_chosen(self):
+        def look():
+            t = json.loads((self.cache / "theme.json").read_text())
+            return [t["base"], t["color"], t["auto_look"]]
+
+        red, black = self.picture("red.png"), self.picture("black.png")
+        self.write_state(json.dumps({"auto_accent": True, "wallpaper": red, "base": "grayish", "color": "none"}))
+        self.apply("--auto-accent", "on", "--auto-look", "on")   # as Settings sends it
+        self.assertEqual(look(), ["minimal", "rich", True], "a mid edge, all one warm hue")
+        self.apply("--wallpaper", black)
+        self.assertEqual(look(), ["oled", "none", True], "a black edge, and no color for a gray accent")
+        self.apply("--radius", "12")
+        self.assertEqual(look(), ["oled", "none", True], "other changes leave the pick alone")
+
+        self.write_state(json.dumps({**self.saved(), "auto_accent": False, "accent": "#e06c75"}))
+        res = subprocess.run(["python3", str(REPO / "theme/wallpaper.py"), "--set", red], env=self.env,
+                             capture_output=True, text=True)
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertEqual(look(), ["minimal", "rich", True], "a new wallpaper with a chosen accent")
+        self.assertEqual(self.saved()["accent"], "#e06c75")
+
+        self.apply("--base", "grayish")
+        self.assertEqual(look(), ["grayish", "rich", False], "choosing a look turns it off")
+        self.apply("--wallpaper", black)
+        self.assertEqual(look(), ["grayish", "rich", False])
+        self.apply("--auto-look", "off", "--color", "soft")
+        self.assertEqual(self.saved()["auto_look"], False)
 
 
 if __name__ == "__main__":

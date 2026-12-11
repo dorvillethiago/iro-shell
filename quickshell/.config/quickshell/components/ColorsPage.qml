@@ -18,6 +18,7 @@ Item {
     property string draftBase: themeData.base ?? "minimal"
     property string draftAccent: savedAccent()
     property bool draftAutoAccent: Boolean(themeData.auto_accent)
+    property bool draftAutoLook: Boolean(themeData.auto_look)
     property string draftColor: themeData.color ?? "accent"
     property string draftFolderIcons: themeData.folder_icons ?? "muted"
 
@@ -27,6 +28,7 @@ Item {
     readonly property bool hasChanges: draftBase !== (themeData.base ?? "minimal")
         || draftAccent.toLowerCase() !== savedAccent().toLowerCase()
         || draftAutoAccent !== Boolean(themeData.auto_accent)
+        || draftAutoLook !== Boolean(themeData.auto_look)
         || draftColor !== (themeData.color ?? "accent")
         || draftFolderIcons !== (themeData.folder_icons ?? "muted")
 
@@ -34,6 +36,7 @@ Item {
         draftBase = themeData.base ?? "minimal";
         draftAccent = savedAccent();
         draftAutoAccent = Boolean(themeData.auto_accent);
+        draftAutoLook = Boolean(themeData.auto_look);
         draftColor = themeData.color ?? "accent";
         draftFolderIcons = themeData.folder_icons ?? "muted";
     }
@@ -46,6 +49,7 @@ Item {
             "--base", draftBase,
             "--color", draftColor,
             "--auto-accent", draftAutoAccent ? "on" : "off",
+            "--auto-look", draftAutoLook ? "on" : "off",
             "--folder-icons", draftFolderIcons
         ];
         if (!draftAutoAccent && draftAccent) {
@@ -86,6 +90,8 @@ Item {
                 base: colorsRoot.draftBase
                 step: colorsRoot.draftColor
                 accent: colorsRoot.draftAccent
+                isAuto: colorsRoot.draftAutoLook
+                onToggleAuto: colorsRoot.draftAutoLook = !colorsRoot.draftAutoLook
                 onChosen: (base, step) => {
                     colorsRoot.draftBase = base;
                     colorsRoot.draftColor = step;

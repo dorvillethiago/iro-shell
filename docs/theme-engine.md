@@ -76,6 +76,7 @@ python3 ~/dotfiles/theme/apply.py --color soft
 python3 ~/dotfiles/theme/apply.py --auto-accent on      # Automatically derive accent on wallpaper switch
 python3 ~/dotfiles/theme/apply.py --auto-accent off     # Manual accent color selection
 python3 ~/dotfiles/theme/apply.py --auto-accent toggle  # Flip state between on and off
+python3 ~/dotfiles/theme/apply.py --auto-look on        # The wallpaper picks the base and --color (--base or --color turns it off)
 
 # Extract dominant accent color from any image or video wallpaper
 python3 ~/dotfiles/theme/apply.py --extract-accent ~/Wallpapers/Tree-Still.png
@@ -172,7 +173,15 @@ The engine supports two distinct aesthetic relationships between tiled windows a
 
 `components/ThemePalette.qml` repeats this for the previews in Settings; `tests/test_apply.py` and `tests/qml/case_colors.qml` expect the same colors of both.
 
-### 4.4 Dominant Wallpaper Accent Extraction Algorithm
+### 4.4 Look From the Wallpaper (`theme/look.py`)
+With `auto_look` on (Settings > Colors > Look > Match wallpaper), the base and the color step follow the wallpaper: when it is turned on, when the wallpaper changes, and when its accent is extracted again. Choosing `--base` or `--color` turns it off. `look.suggest()` measures a 96x40 sample:
+
+- **Darkness** is the median tone of the outer 3 pixels, where the desktop's frame meets the picture: below 12 OLED, below 30 Charcoal, else Gray. Gray has a faint cool cast, so with an accent more than 90° of hue away from it a light edge gets Charcoal instead.
+- **Color step**: *strength* is the chroma of pixels within 30° of the accent's hue, summed and divided by **all** pixels, so a few colored lights on a black picture count for little; *concentration* is how far the colored pixels' hues agree (the length of their chroma-weighted mean direction, 1 for one hue), so a picture of every hue, which a tinted frame would clash with, isn't tinted. Rich needs concentration 0.8 and strength 6, soft 0.5 and 2.5; otherwise accent, and a gray accent gives none.
+
+The thresholds were tuned by eye on 78 wallpapers; `tests/test_look.py` holds the cases they must keep.
+
+### 4.5 Dominant Wallpaper Accent Extraction Algorithm
 When `auto_accent` is active, changing wallpapers triggers automatic palette extraction implemented in [theme/wallpaper.py](../theme/wallpaper.py):
 
 1. **Dependency-Free Raw Pixel Sampling**:

@@ -44,7 +44,7 @@ ShellRoot {
             t.eq(root.chosen(), ["grayish soft"]);
             t.eq(root.applied, []);
             t.clickText(page, "Save Changes");
-            t.eq(root.applied, ["--base grayish --color soft --auto-accent off --folder-icons muted --accent #90d5ff"]);
+            t.eq(root.applied, ["--base grayish --color soft --auto-accent off --auto-look off --folder-icons muted --accent #90d5ff"]);
         },
         "with no color the chosen accent is kept": function () {
             root.themeData = Object.assign({}, root.saved, { color: "none", accent: "#e0e0e0", chosen_accent: "#4ade80" });
@@ -88,7 +88,37 @@ ShellRoot {
             t.eq(page.draftAccent, "#90d5ff");
             t.wait(60);
             t.clickText(page, "Save Changes");
-            t.eq(root.applied, ["--base minimal --color accent --auto-accent on --folder-icons muted"]);
+            t.eq(root.applied, ["--base minimal --color accent --auto-accent on --auto-look off --folder-icons muted"]);
+        },
+        "matching the wallpaper on Look shows its pick and locks the rest of the grid": function () {
+            root.themeData = Object.assign({}, root.saved, { base: "oled", color: "rich", auto_look: true });
+            t.wait(60);
+            t.eq([page.draftAutoLook, page.hasChanges], [true, false]);
+            t.eq(root.chosen(), ["oled rich"]);
+            t.wait(Motion.durNormal + 100);
+            t.eq([root.tile("oled", "rich").opacity, root.tile("minimal", "soft").opacity], [1, 0.35]);
+            t.click(root.tile("minimal", "soft"));
+            t.eq(root.chosen(), ["oled rich"], "the grid can't be picked from");
+
+            root.applied = [];
+            t.click(t.find(page, i => t.isType(i, "Toggle"))[1]);
+            t.eq(page.draftAutoLook, false);
+            page.resetDraft();
+            t.eq(page.draftAutoLook, true, "a reset brings back the saved switch");
+            t.click(t.find(page, i => t.isType(i, "Toggle"))[1]);
+            t.click(root.tile("minimal", "soft"));
+            t.wait(60);
+            t.clickText(page, "Save Changes");
+            t.eq(root.applied, ["--base minimal --color soft --auto-accent off --auto-look off --folder-icons muted --accent #90d5ff"]);
+
+            root.themeData = root.saved;
+            page.resetDraft();
+            root.applied = [];
+            t.click(t.find(page, i => t.isType(i, "Toggle"))[1]);
+            t.wait(60);
+            t.clickText(page, "Save Changes");
+            t.eq(root.applied, ["--base minimal --color accent --auto-accent off --auto-look on --folder-icons muted --accent #90d5ff"]);
+            page.resetDraft();
         }
     })
 }

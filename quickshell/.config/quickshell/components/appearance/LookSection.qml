@@ -10,7 +10,10 @@ SettingsSection {
     property string base: "minimal"
     property string step: "accent"
     property string accent: Defaults.accent
+    // The wallpaper chooses: the grid shows its pick, and saving makes a new one.
+    property bool isAuto: false
     signal chosen(string base, string step)
+    signal toggleAuto()
 
     readonly property var bases: [{ label: "OLED", value: "oled" }, { label: "Charcoal", value: "minimal" }, { label: "Gray", value: "grayish" }]
     readonly property var steps: [{ label: "None", value: "none" }, { label: "Accent", value: "accent" }, { label: "Soft", value: "soft" }, { label: "Rich", value: "rich" }]
@@ -19,7 +22,12 @@ SettingsSection {
     readonly property real tileWidth: (width - labelWidth - gap * (steps.length - 1)) / steps.length
 
     title: "Look"
-    description: "How dark the desktop is, and how far the accent's color spreads"
+    description: isAuto ? "Follows the wallpaper" : "How dark the desktop is, and how far the accent's color spreads"
+    action: Row {
+        spacing: 10
+        Label { theme: section.theme; text: "Match wallpaper"; anchors.verticalCenter: parent.verticalCenter }
+        Toggle { theme: section.theme; on: section.isAuto; onClicked: section.toggleAuto(); anchors.verticalCenter: parent.verticalCenter }
+    }
 
     Row {
         x: section.labelWidth
@@ -63,6 +71,9 @@ SettingsSection {
                     step: modelData.value
                     accent: section.accent
                     selected: row.modelData.value === section.base && modelData.value === section.step
+                    enabled: !section.isAuto
+                    opacity: section.isAuto && !selected ? 0.35 : 1.0
+                    Behavior on opacity { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
                     onClicked: section.chosen(row.modelData.value, modelData.value)
                 }
             }

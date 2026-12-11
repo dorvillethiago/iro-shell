@@ -238,8 +238,8 @@ def make_still_thumb(path: str) -> bool:
     return _ffmpeg_to_file(args, still_thumb_name(path), timeout=20)
 
 
-def _sample_pixels(path: str):
-    """Returns a 48x48 RGB sample of an image or video, or None if it can't be read."""
+def _sample_pixels(path: str, width: int = 48, height: int = 48):
+    """Returns a width x height RGB sample of an image or video, or None if it can't be read."""
     filename = os.path.basename(path)
     base_name, ext = os.path.splitext(filename)
     ext = ext.lower()
@@ -269,7 +269,7 @@ def _sample_pixels(path: str):
         "-vframes",
         "1",
         "-vf",
-        "scale=48:48",
+        f"scale={width}:{height}",
         "-f",
         "rawvideo",
         "-pix_fmt",
@@ -285,15 +285,15 @@ def _sample_pixels(path: str):
         raw = b""
 
     # Fallback 1: if seeking on video yielded nothing, retry from frame 0
-    if len(raw) < 48 * 48 * 3 and is_video:
+    if len(raw) < width * height * 3 and is_video:
         try:
-            cmd_no_ss = ["ffmpeg", "-y", "-i", sample_file, "-vframes", "1", "-vf", "scale=48:48", "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1"]
+            cmd_no_ss = ["ffmpeg", "-y", "-i", sample_file, "-vframes", "1", "-vf", f"scale={width}:{height}", "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1"]
             res = subprocess.run(cmd_no_ss, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=4)
             raw = res.stdout
         except Exception:
             raw = b""
 
-    return raw if len(raw) >= 48 * 48 * 3 else None
+    return raw if len(raw) >= width * height * 3 else None
 
 
 # Accent for images with no real color, and the color strength below which an image counts as one.
@@ -308,6 +308,14 @@ def _color_strength(raw: bytes) -> int:
     """
     strengths = sorted(max(raw[i:i + 3]) - min(raw[i:i + 3]) for i in range(0, len(raw), 3))
     return strengths[int(len(strengths) * 0.99)]
+
+
+def sample_for_look(path: str):
+    """The sample look.suggest measures, or None if the picture can't be read."""
+    import look
+    if not path or not os.path.exists(path):
+        return None
+    return _sample_pixels(os.path.abspath(os.path.expanduser(path)), look.WIDTH, look.HEIGHT)
 
 
 def extract_accent_color(path: str) -> str:
@@ -750,7 +758,7 @@ def _stop_awww() -> None:
 def set_wallpaper(path: str, retheme: bool = True, shown: bool = False) -> bool:
     """Sets the active wallpaper, saves state, and updates the live display.
 
-    retheme=False skips the auto-accent run, for callers that write the theme themselves.
+    retheme=False skips the re-theme run, for callers that write the theme themselves.
     shown=True: the shell is already fading to it (the Wallpaper page asks it first).
     """
     ensure_dirs()
@@ -761,14 +769,14 @@ def set_wallpaper(path: str, retheme: bool = True, shown: bool = False) -> bool:
 
     # The saved state and what's on screen change together, one command at a time.
     with locked(STATE_JSON):
-        success, auto_accent = _show_wallpaper(path, shown)
+        success, auto_theme = _show_wallpaper(path, shown)
     if not success:
         print(f"couldn't show {os.path.basename(path)}, so nothing was changed", file=sys.stderr)
         return False
 
-    # 6. If auto_accent is active in state.json, extract accent and re-theme automatically.
+    # 6. If the accent or the look follows the wallpaper, re-theme for the new one.
     # apply.py reads the current wallpaper under the lock, so a newer pick wins.
-    if retheme and auto_accent:
+    if retheme and auto_theme:
         try:
             apply_py = os.path.join(os.path.dirname(__file__), "apply.py")
             if os.path.isfile(apply_py):
@@ -779,14 +787,14 @@ def set_wallpaper(path: str, retheme: bool = True, shown: bool = False) -> bool:
                     stderr=subprocess.DEVNULL,
                 )
         except Exception as e:
-            print(f"Warning during auto-accent re-theming: {e}", file=sys.stderr)
+            print(f"Warning while re-theming for the wallpaper: {e}", file=sys.stderr)
 
     print(f"Wallpaper set to: {path}")
     return True
 
 
 def _show_wallpaper(path: str, shown: bool = False):
-    """Displays `path` and saves it. Returns (shown, auto_accent). Call while locked."""
+    """Displays `path` and saves it. Returns (shown, whether the theme follows it). Call while locked."""
     # 1. A still picture swaybg can show. If there is none, nothing is saved,
     # so the theme keeps matching what's on screen. While the shell runs it alone starts
     # swaybg; it fades first and queues changes asked for meanwhile.
@@ -837,7 +845,7 @@ def _show_wallpaper(path: str, shown: bool = False):
     # 5. Generate blurred overview backdrop for Niri Mod+O and workspace transitions
     generate_blurred_backdrop(path)
 
-    return True, bool(state.get("auto_accent", False))
+    return True, bool(state.get("auto_accent", False) or state.get("auto_look", False))
 
 
 def start_daemon(wait: float = 3.0):
