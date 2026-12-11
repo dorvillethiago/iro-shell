@@ -54,18 +54,35 @@ Rectangle {
             Part { width: win.width * 0.6; height: Math.max(2, win.height * 0.06); radius: height / 2; color: tile.look.base.foreground_muted }
         }
     }
-    // a card
+    // a card, drawn as the window over each wallpaper is: a line of text, a level in the support
+    // color and a button in the accent
     Part {
         id: card
-        x: tile.width * 0.68; y: tile.height * 0.34
-        width: tile.width * 0.26; height: tile.height * 0.54
+        width: Math.round(tile.width * 0.42); height: Math.round(width * 0.55)
+        x: tile.width - width - Math.round(tile.width * 0.05); y: tile.height - height - Math.round(tile.width * 0.05)
         radius: Math.max(2, tile.corner * 0.5)
         color: tile.look.base.surface_variant
         border.width: 1
         border.color: tile.look.base.border
-        Part { x: card.width * 0.15; y: card.height * 0.22; width: card.width * 0.55; height: Math.max(2, card.height * 0.1); radius: height / 2; color: tile.look.base.foreground }
-        Part { x: card.width * 0.15; y: card.height * 0.42; width: card.width * 0.5; height: Math.max(2, card.height * 0.07); radius: height / 2; color: tile.supportColor }
-        Part { x: card.width * 0.15; y: card.height * 0.62; width: card.width * 0.7; height: card.height * 0.2; radius: height / 2; color: tile.look.accent }
+        Part {
+            x: Math.round(card.width * 0.12); y: Math.round(card.height * 0.24)
+            width: Math.round(card.width * 0.5); height: Math.max(2, Math.round(card.height * 0.09))
+            radius: height / 2
+            color: tile.look.base.foreground
+        }
+        Part {
+            x: Math.round(card.width * 0.12); y: Math.round(card.height * 0.42)
+            width: Math.round(card.width * 0.4); height: Math.max(2, Math.round(card.height * 0.07))
+            radius: height / 2
+            color: tile.supportColor
+        }
+        Part {
+            x: Math.round(card.width * 0.12); width: card.width - 2 * x
+            height: Math.max(3, Math.round(card.height * 0.22))
+            y: card.height - height - Math.round(card.height * 0.2)
+            radius: height / 2
+            color: tile.look.accent
+        }
     }
 
     MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tile.clicked() }
