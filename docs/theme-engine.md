@@ -71,6 +71,10 @@ python3 ~/dotfiles/theme/apply.py --accent "#90d5ff"
 # accent (the default: grays and the accent), soft or rich (the base takes on the accent's hue; rich also makes a faint accent as colorful as Material's)
 python3 ~/dotfiles/theme/apply.py --color soft
 
+# The support color beside the accent, for the media player (Settings > Colors > Support color):
+# off (the accent again, the default), neighbor, quiet or wallpaper
+python3 ~/dotfiles/theme/apply.py --support quiet
+
 # Toggle or set wallpaper-driven auto accent mode
 python3 ~/dotfiles/theme/apply.py --auto-accent on      # Automatically derive accent on wallpaper switch
 python3 ~/dotfiles/theme/apply.py --auto-accent off     # Manual accent color selection
@@ -171,6 +175,16 @@ The engine supports two distinct aesthetic relationships between tiled windows a
 - An accent with almost no chroma (below 4) has no hue to spread, so soft and rich change nothing then.
 
 `components/ThemePalette.qml` repeats this for the previews in Settings; `tests/test_apply.py` and `tests/qml/case_colors.qml` expect the same colors of both.
+
+### 4.3.1 Support Color (`palette.support()`)
+A second color beside the accent (`support_color` in `theme.json`; `support` is the mode). Amounts and counts take it, the accent keeps what is chosen or active: the media player, the volume and brightness levels, the notification count and unread marks, btop's memory and network graphs (CPU, temperatures and processes keep the accent), the prompt's git branch (gray when off), and the previews in Settings and over each wallpaper. Measured in HCT from the accent as shown:
+
+- **off**: the accent again.
+- **neighbor**: the accent's hue turned 40°, as colorful and as light.
+- **quiet**: the accent's own hue at 45% of its chroma, tone 75 (as Material makes its secondary).
+- **wallpaper**: the wallpaper's strongest hue at least 60° from the accent (from `look.measure()`'s slices, at least 0.3 of chroma over the picture), with chroma at least 40 and tone at least 75 so it isn't muddy; quiet when the picture has none. `wallpaper.py --set` re-themes for a new wallpaper in this mode.
+
+A gray accent gives gray in every mode. `ThemePalette.support()` repeats this for the choices in Settings, which show the color each mode gives (for a wallpaper not in the gallery, such as one being tried, Settings asks `wallpaper.py --look PATH`, which measures it once and keeps it); `test_look.py` and `case_colors.qml` expect the same colors of both.
 
 ### 4.4 Look From the Wallpaper (`theme/look.py`)
 With `auto_look` on (Settings > Colors > Look > Match wallpaper), the base and the color step follow the wallpaper: when it is turned on, when the wallpaper changes, and when its accent is extracted again. Choosing `--base` or `--color` turns it off. `look.suggest()` measures a 96x40 sample:

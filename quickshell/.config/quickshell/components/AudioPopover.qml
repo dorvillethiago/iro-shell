@@ -22,6 +22,7 @@ Item {
     property color fgColor: Defaults.foreground
     property color mutedColor: Defaults.foregroundMuted
     property color accentColor: Defaults.accent
+    property color supportColor: accentColor   // the levels
     property color urgentColor: Defaults.urgent
     property int cornerRadius: 16
     property int internalPadding: 12

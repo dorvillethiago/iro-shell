@@ -156,6 +156,26 @@ Singleton {
         return { base: out, accent: step === "rich" ? fromHct(own[0], Math.max(own[1], richChroma), richTone) : color };
     }
 
+    // The support color beside the accent, like palette.support(): off, neighbor, quiet or wallpaper.
+    // hues: the wallpaper's chroma in each slice of hue, as wallpaper.py measures it.
+    readonly property var supports: ["off", "neighbor", "quiet", "wallpaper"]
+    function support(accent, mode, hues) {
+        const color = String(accent).toLowerCase();
+        const own = hct(color);
+        if (!supports.slice(1).includes(mode) || own[1] < minChroma) return color;
+        if (mode === "neighbor") return fromHct((own[0] + 40) % 360, own[1], own[2]);
+        if (mode === "wallpaper" && hues && hues.length) {
+            const width = 360 / hues.length;
+            let amount = 0, farHue = 0;
+            hues.forEach((v, i) => {
+                const h = (i + 0.5) * width;
+                if (hueGap(h, own[0]) >= 60 && (v > amount || (v === amount && h > farHue))) { amount = v; farHue = h; }
+            });
+            if (amount >= 0.3) return fromHct(farHue, Math.max(own[1], 40), Math.max(own[2], 75));
+        }
+        return fromHct(own[0], own[1] * 0.45, 75);
+    }
+
     // [base, step] for a measured wallpaper and an accent, like look.choose() in theme/look.py
     function hueGap(a, b) { const d = Math.abs(a - b) % 360; return Math.min(d, 360 - d); }
     function choose(measured, accent) {

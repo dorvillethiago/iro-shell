@@ -518,5 +518,40 @@
             root.themeData = Object.assign({}, before, { surface_variant: "#26313a", foreground_muted: "#8ea0b1" });
             t.wait(() => String(ws.inactiveColor) === "#3c4853");   // Gray, rich: lighter, and tinted like the capsule
             root.themeData = before;
+        },
+        "the media capsule takes the support color, and the accent without one": function () {
+            const media = t.find(chassisWindows.instances[0].contentItem, i => t.isType(i, "MediaPlayer"))[0];
+            const before = root.themeData;
+            root.themeData = Object.assign({}, before, { accent: "#61c7db", support_color: "#88bdf9" });
+            t.wait(() => String(media.accentColor) === "#88bdf9");
+            const rest = Object.assign({}, before, { accent: "#61c7db" });
+            delete rest.support_color;
+            root.themeData = rest;
+            t.wait(() => String(media.accentColor) === "#61c7db");
+            root.themeData = before;
+        },
+        "levels and counts take the support color, and the accent without one": function () {
+            const cluster = t.find(chassisWindows.instances[0].contentItem, i => t.isType(i, "ActionCluster"))[0];
+            const card = (open, type) => {
+                open(Quickshell.screens[0]);
+                t.wait(() => t.find(sidebarPopovers.contentItem, i => t.isType(i, type)).length > 0, type + " opens");
+                const found = t.find(sidebarPopovers.contentItem, i => t.isType(i, type))[0];
+                sidebarPopovers.close();
+                return found;
+            };
+            const cards = [card(sidebarPopovers.openNotifications, "NotificationPopover"), card(sidebarPopovers.openAudio, "AudioPopover"),
+                           card(sidebarPopovers.openBrightness, "BrightnessPopover")];
+            const before = root.themeData;
+            root.themeData = Object.assign({}, before, { accent: "#61c7db", support_color: "#88bdf9" });
+            t.wait(() => String(cluster.supportColor) === "#88bdf9");
+            t.eq(cards.map(c => String(c.supportColor)), ["#88bdf9", "#88bdf9", "#88bdf9"]);
+            t.eq(cards.map(c => String(c.accentColor)), ["#61c7db", "#61c7db", "#61c7db"], "the accent stays for the rest");
+            t.eq(String(cards[2].levelTheme.accent), "#88bdf9", "the brightness sliders");
+            const rest = Object.assign({}, before, { accent: "#61c7db" });
+            delete rest.support_color;
+            root.themeData = rest;
+            t.wait(() => String(cluster.supportColor) === "#61c7db");
+            t.eq(cards.map(c => String(c.supportColor)), ["#61c7db", "#61c7db", "#61c7db"]);
+            root.themeData = before;
         }
     })

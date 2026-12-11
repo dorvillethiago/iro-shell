@@ -1,106 +1,52 @@
 import QtQuick
 import ".."
+import "../settings"
 
-// A level bar to drag or scroll, with an icon and a percentage.
-Rectangle {
-    id: track
+// An audio level on the brightness popover's slider, with its percentage beside it on one line.
+// Muted shows as a gray slider.
+Item {
+    id: level
 
     required property AudioPopover page
-    property string icon: ""
     property real value: 0
+    property real to: 1
+    property real mark: NaN
     property bool muted: false
-    property bool dragging: false
+    property alias dragging: slider.dragging
     signal moved(real value)
     signal stepped(real delta)
 
     width: parent?.width ?? 0
-    height: 24
-    radius: track.page.cornerRadius === 0 ? 0 : Math.min(12, track.page.cornerRadius)
-    color: Qt.rgba(255, 255, 255, 0.05)
-    border.color: mouseArea.containsMouse ? track.page.accentColor : track.page.borderColor
-    border.width: 1
-    clip: true
+    height: 28
 
-    Behavior on radius {
-        NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
+    Text {
+        id: percent
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        width: 40
+        horizontalAlignment: Text.AlignRight
+        text: Math.round(slider.shown * 100) + "%"
+        font.family: Type.mono
+        font.pixelSize: Type.caption
+        color: level.muted ? level.page.mutedColor : level.page.fgColor
+        Behavior on color { ColorAnimation { duration: Motion.durFast } }
     }
-
-    // Progress Fill Bar
-    Rectangle {
-        anchors.left: parent.left
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        width: Math.max(0, Math.min(parent.width, parent.width * track.value))
-        radius: track.page.cornerRadius === 0 ? 0 : Math.min(12, track.page.cornerRadius)
-        color: track.muted ? track.page.mutedColor : track.page.accentColor
-        opacity: track.muted ? 0.35 : 0.85
-
-        Behavior on radius {
-            NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
-        }
-
-        Behavior on width {
-            enabled: !track.dragging
-            NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard }
-        }
-    }
-
-    // Slider Text Overlay
-    Item {
-        anchors.fill: parent
-        anchors.leftMargin: 10
-        anchors.rightMargin: 10
-
-        Text {
-            anchors.left: parent.left
-            anchors.verticalCenter: parent.verticalCenter
-            text: track.icon
-            font.family: Type.glyphs
-            font.pixelSize: 11
-            color: track.muted ? track.page.urgentColor :
-                   (track.value > 0.15 ? Defaults.accentText : track.page.fgColor)
-        }
-
-        Text {
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            text: Math.round(track.value * 100) + "%"
-            font.family: Type.mono
-            font.pixelSize: Type.badge
-            font.bold: true
-            color: track.muted ? track.page.mutedColor :
-                   (track.value > 0.85 ? Defaults.accentText : track.page.fgColor)
-        }
-    }
-
-    MouseArea {
-        id: mouseArea
-        anchors.fill: parent
-        hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
-
-        function updateFromMouse(mouseX): void {
-            let ratio = Math.max(0.0, Math.min(1.0, mouseX / track.width));
-            track.moved(ratio);
-        }
-
-        onPressed: mouse => {
-            track.dragging = true;
-            updateFromMouse(mouse.x);
-        }
-        onPositionChanged: mouse => {
-            if (pressed) {
-                updateFromMouse(mouse.x);
-            }
-        }
-        onReleased: track.dragging = false
-        onCanceled: track.dragging = false
-        onWheel: wheel => {
-            if (wheel.angleDelta.y > 0) {
-                track.stepped(0.05);
-            } else if (wheel.angleDelta.y < 0) {
-                track.stepped(-0.05);
-            }
-        }
+    Slider {
+        id: slider
+        width: parent.width - percent.width - 8
+        theme: ({
+            accent: level.page.supportColor,
+            foreground: level.page.fgColor,
+            foreground_muted: level.page.mutedColor,
+            border_radius: level.page.cornerRadius
+        })
+        to: level.to
+        step: 0.01
+        value: level.value
+        mark: level.mark
+        muted: level.muted
+        wheelStep: 0.05
+        onMoved: value => level.moved(value)
+        onStepped: delta => level.stepped(delta)
     }
 }

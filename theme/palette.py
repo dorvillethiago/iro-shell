@@ -9,6 +9,8 @@ Steps of `color` (for no color at all, the accent itself is gray: #e0e0e0, which
   soft:   the base takes on a little of the accent's hue.
   rich:   more of it, and a faint accent is made as colorful as the rest.
 
+support() gives the support color, beside the accent (see SUPPORTS).
+
 `components/ThemePalette.qml` repeats this for the previews in Settings; tests keep the two alike.
 """
 
@@ -25,6 +27,20 @@ MIN_CHROMA = 4
 # rich: the accent's chroma at least this, at this tone (Material's dark primary)
 RICH_CHROMA = 36
 RICH_TONE = 80
+
+# The support color, beside the accent (the media player takes it). Modes of `support`:
+#   off:       the accent again.
+#   neighbor:  the accent's hue turned a little, as colorful and as light.
+#   quiet:     the accent's own hue, much less colorful (as Material makes its secondary).
+#   wallpaper: the wallpaper's strongest hue well away from the accent, lifted so it isn't
+#              muddy; quiet when the picture has none.
+SUPPORTS = ("off", "neighbor", "quiet", "wallpaper")
+SUPPORT_DEFAULT = "off"
+NEIGHBOR_TURN = 40
+QUIET_CHROMA, QUIET_TONE = 0.45, 75          # times the accent's chroma, and a tone
+WALLPAPER_GAP = 60                           # degrees from the accent's hue, at least
+WALLPAPER_LEAST = 0.3                        # chroma of that hue over the whole picture, at least
+WALLPAPER_CHROMA, WALLPAPER_TONE = 40, 75    # at least
 
 _M16 = ((0.401288, 0.650173, -0.051461), (-0.250268, 1.204414, 0.045854), (-0.002079, 0.048952, 0.953127))
 _M16_INV = ((1.8620678, -1.0112547, 0.14918678), (0.38752654, 0.62144744, -0.00897398),
@@ -186,3 +202,25 @@ def apply(base: dict, accent: str, step: str) -> tuple[dict, str]:
     if step == "rich":
         accent = from_hct(hue, max(chroma, RICH_CHROMA), RICH_TONE)
     return out, accent
+
+
+def hue_gap(a: float, b: float) -> float:
+    d = abs(a - b) % 360
+    return min(d, 360 - d)
+
+
+def support(accent: str, mode: str, hues=None) -> str:
+    """The support color for `mode`. hues: the wallpaper's chroma in each slice of hue (look.measure())."""
+    hue, chroma, tone = hct(accent)
+    if mode not in SUPPORTS[1:] or chroma < MIN_CHROMA:
+        return accent
+    if mode == "neighbor":
+        return from_hct((hue + NEIGHBOR_TURN) % 360, chroma, tone)
+    if mode == "wallpaper" and hues:
+        width = 360 / len(hues)
+        far = [(v, (i + 0.5) * width) for i, v in enumerate(hues) if hue_gap((i + 0.5) * width, hue) >= WALLPAPER_GAP]
+        amount, far_hue = max(far, default=(0, 0))
+        if amount >= WALLPAPER_LEAST:
+            return from_hct(far_hue, max(chroma, WALLPAPER_CHROMA), max(tone, WALLPAPER_TONE))
+    return from_hct(hue, chroma * QUIET_CHROMA, QUIET_TONE)
+

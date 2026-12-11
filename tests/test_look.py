@@ -5,6 +5,7 @@ import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "theme"))
 import look  # noqa: E402
+import palette  # noqa: E402
 
 W, H = look.WIDTH, look.HEIGHT
 GRAY = "#1a1b1e"
@@ -70,6 +71,25 @@ class SuggestTests(unittest.TestCase):
     def test_a_short_sample_suggests_nothing(self):
         self.assertIsNone(look.suggest(b"\0" * 30, "#90d5ff", GRAY))
         self.assertIsNone(look.suggest(None, "#90d5ff", GRAY))
+
+
+
+class SupportTests(unittest.TestCase):
+    """palette.support(); case_colors.qml expects the same colors of ThemePalette.support()."""
+
+    def test_each_mode_gives_its_color_beside_the_accent(self):
+        two = [0] * 36
+        two[19], two[33] = 3.0, 1.0
+        self.assertEqual({m: palette.support("#61c7db", m, two) for m in palette.SUPPORTS},
+                         {"off": "#61c7db", "neighbor": "#88bdf9", "quiet": "#9fbec5", "wallpaper": "#e9a2de"})
+
+    def test_without_a_strong_color_far_away_the_wallpaper_gives_quiet(self):
+        self.assertEqual(palette.support("#61c7db", "wallpaper", [0.1] * 36), "#9fbec5")
+        self.assertEqual(palette.support("#61c7db", "wallpaper", None), "#9fbec5")
+
+    def test_a_gray_accent_stays_gray(self):
+        for mode in palette.SUPPORTS:
+            self.assertEqual(palette.support("#e0e0e0", mode, [3.0] * 36), "#e0e0e0", mode)
 
 
 if __name__ == "__main__":

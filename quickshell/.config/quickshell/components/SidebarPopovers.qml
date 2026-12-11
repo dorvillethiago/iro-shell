@@ -41,6 +41,8 @@ PanelWindow {
     readonly property color colFg: themeData.foreground ?? Defaults.foreground
     readonly property color colMuted: themeData.foreground_muted ?? Defaults.foregroundMuted
     readonly property color colAccent: themeData.accent ?? Defaults.accent
+    // Levels and counts take the support color (the accent when there is none)
+    readonly property color colSupport: themeData.support_color ?? colAccent
     readonly property color colUrgent: themeData.urgent ?? Defaults.urgent
     readonly property int cornerRadius: themeData.container_radius ?? 14
     readonly property int pad: themeData.outer_padding ?? 14
@@ -306,6 +308,7 @@ PanelWindow {
         fgColor: overlayRoot.colFg
         mutedColor: overlayRoot.colMuted
         accentColor: overlayRoot.colAccent
+        supportColor: overlayRoot.colSupport
         urgentColor: overlayRoot.colUrgent
         cornerRadius: overlayRoot.cornerRadius
         internalPadding: overlayRoot.internalPad
@@ -326,6 +329,7 @@ PanelWindow {
         fgColor: overlayRoot.colFg
         mutedColor: overlayRoot.colMuted
         accentColor: overlayRoot.colAccent
+        supportColor: overlayRoot.colSupport
         urgentColor: overlayRoot.colUrgent
         cornerRadius: overlayRoot.cornerRadius
         internalPadding: overlayRoot.internalPad
@@ -367,6 +371,7 @@ PanelWindow {
         fgColor: overlayRoot.colFg
         mutedColor: overlayRoot.colMuted
         accentColor: overlayRoot.colAccent
+        supportColor: overlayRoot.colSupport
         urgentColor: overlayRoot.colUrgent
         cornerRadius: overlayRoot.cornerRadius
         internalPadding: overlayRoot.internalPad

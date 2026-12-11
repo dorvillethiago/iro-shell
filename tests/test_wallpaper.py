@@ -659,6 +659,14 @@ class LookCacheTests(FolderCase):
             self.mod.prepare_looks([a, b])
         self.assertEqual(measured, ["a.png", "b.png", "a.png"], "a changed file is measured again")
 
+    def test_a_picture_not_in_the_gallery_is_measured_once_when_asked(self):
+        tried = self.put("tried.png")
+        measured = []
+        with mock.patch.object(self.mod, "measure_look", side_effect=lambda p: measured.append(p) or {"hues": [1.0]}):
+            self.assertEqual(self.mod.look_of(tried), {"hues": [1.0]})
+            self.assertEqual(self.mod.look_of(tried), {"hues": [1.0]})
+        self.assertEqual(measured, [tried])
+
 
 if __name__ == "__main__":
     unittest.main()

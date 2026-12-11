@@ -19,6 +19,7 @@ Item {
     property color fgColor: Defaults.foreground
     property color mutedColor: Defaults.foregroundMuted
     property color accentColor: Defaults.accent
+    property color supportColor: accentColor   // the count and the unread marks
     property color urgentColor: Defaults.urgent
     property int cornerRadius: 14
     property int internalPadding: 12
@@ -151,7 +152,7 @@ Item {
                         width: badgeTxt.implicitWidth + 10
                         height: 16
                         radius: popoverCard.cornerRadius === 0 ? 0 : 8
-                        color: Notifications.dnd ? popoverCard.mutedColor : popoverCard.accentColor
+                        color: Notifications.dnd ? popoverCard.mutedColor : popoverCard.supportColor
                         anchors.verticalCenter: parent.verticalCenter
 
                         Text {
@@ -321,7 +322,7 @@ Item {
                             color: {
                                 if (notifCard.modelData.urgency === 2) return popoverCard.urgentColor;
                                 if (notifCard.modelData.urgency === 0) return popoverCard.mutedColor;
-                                return popoverCard.accentColor;
+                                return popoverCard.supportColor;
                             }
                         }
 

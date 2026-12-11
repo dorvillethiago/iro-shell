@@ -61,6 +61,7 @@ Item {
     }
 
     property color accentColor: Defaults.accent
+    property color supportColor: accentColor   // the notification count
     property color fgColor: Defaults.foreground
     property color mutedColor: Defaults.foregroundMuted
     property color urgentColor: Defaults.urgent
@@ -287,7 +288,7 @@ Item {
                         width: Notifications.count > 9 ? 15 : 7
                         height: Notifications.count > 9 ? 12 : 7
                         radius: Notifications.count > 9 ? 6 : 3.5
-                        color: Notifications.dnd ? clusterRoot.mutedColor : clusterRoot.accentColor
+                        color: Notifications.dnd ? clusterRoot.mutedColor : clusterRoot.supportColor
 
                         scale: visible ? 1.0 : 0.0
                         Behavior on scale {

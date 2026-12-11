@@ -2,17 +2,21 @@ import QtQuick
 import ".."
 
 // A small desktop in one base and color step: the frame and side bar, a window with a few
-// lines of text, and a card with a button. The colors are those theme/palette.py would write.
+// lines of text, and a card with a level and a button. The colors are those theme/palette.py would write;
+// the level takes the support color.
 Rectangle {
     id: tile
     required property var theme
     required property string baseKey
     required property string step
     property string accent: Defaults.accent
+    property string support: "off"
+    property var hues: []
     property bool selected: false
     signal clicked()
 
     readonly property var look: ThemePalette.apply(baseKey, accent, step)
+    readonly property string supportColor: ThemePalette.support(look.accent, support, hues)
     readonly property real corner: (theme.border_radius ?? 16) === 0 ? 0 : Math.min(10, Math.round((theme.border_radius ?? 16) * 0.5))
 
     radius: corner
@@ -60,7 +64,8 @@ Rectangle {
         border.width: 1
         border.color: tile.look.base.border
         Part { x: card.width * 0.15; y: card.height * 0.22; width: card.width * 0.55; height: Math.max(2, card.height * 0.1); radius: height / 2; color: tile.look.base.foreground }
-        Part { x: card.width * 0.15; y: card.height * 0.58; width: card.width * 0.7; height: card.height * 0.22; radius: height / 2; color: tile.look.accent }
+        Part { x: card.width * 0.15; y: card.height * 0.42; width: card.width * 0.5; height: Math.max(2, card.height * 0.07); radius: height / 2; color: tile.supportColor }
+        Part { x: card.width * 0.15; y: card.height * 0.62; width: card.width * 0.7; height: card.height * 0.2; radius: height / 2; color: tile.look.accent }
     }
 
     MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tile.clicked() }

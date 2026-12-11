@@ -12,6 +12,8 @@ SettingsSection {
     property string accent: Defaults.accent
     // The wallpaper chooses: the grid shows its pick, and saving makes a new one.
     property bool isAuto: false
+    property string support: "off"   // the support color's mode, and the wallpaper's hues for it
+    property var hues: []
     signal chosen(string base, string step)
     signal toggleAuto()
 
@@ -70,6 +72,8 @@ SettingsSection {
                     baseKey: row.modelData.value
                     step: modelData.value
                     accent: section.accent
+                    support: section.support
+                    hues: section.hues
                     selected: row.modelData.value === section.base && modelData.value === section.step
                     enabled: !section.isAuto
                     opacity: section.isAuto && !selected ? 0.35 : 1.0

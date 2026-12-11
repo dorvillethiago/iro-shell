@@ -16,11 +16,13 @@ Item {
     property color fgColor: Defaults.foreground
     property color mutedColor: Defaults.foregroundMuted
     property color accentColor: Defaults.accent
+    property color supportColor: accentColor   // the level
     property color urgentColor: Defaults.urgent
     property int cornerRadius: 16
     property int internalPadding: 12
     readonly property var theme: ({ accent: accentColor, foreground: fgColor, foreground_muted: mutedColor,
                                     urgent: urgentColor, border_radius: cornerRadius })
+    readonly property var levelTheme: Object.assign({}, theme, { accent: supportColor })   // the sliders
     readonly property bool animating: openAnim.running || closeAnim.running
 
     width: card.width
@@ -144,7 +146,7 @@ Item {
                     Slider {
                         id: slider
                         y: 30
-                        theme: popover.theme
+                        theme: popover.levelTheme
                         from: row.entry.dims ? BrightnessState.lowestDim : BrightnessState.lowest
                         to: 100
                         step: 1

@@ -33,9 +33,7 @@ RICH = (0.8, 6)               # (concentration, strength) at least
 SOFT = (0.5, 2.5)
 
 
-def hue_gap(a: float, b: float) -> float:
-    d = abs(a - b) % 360
-    return min(d, 360 - d)
+hue_gap = palette.hue_gap
 
 
 def measure(raw: bytes, width: int = WIDTH, height: int = HEIGHT):

@@ -644,6 +644,12 @@ ShellRoot {
             t.eq([red().pick, red().colors.accent], [["oled", "rich"], ThemePalette.apply("oled", "#9a63da", "rich").accent]);
             root.themeData = Object.assign({}, fixed, { color: "none", accent: "#e0e0e0", auto_accent: true });
             t.ok(overlays().every(o => o.colors.accent === "#e0e0e0"), "the old no-color step: gray, as it showed");
+            root.themeData = Object.assign({}, fixed, { accent: "#61c7db", chosen_accent: "#61c7db", support: "wallpaper" });
+            t.eq(red().supportColor, ThemePalette.support("#61c7db", "wallpaper", nebula.hues), "this picture's own colors");
+            t.ok(red().supportColor !== ThemePalette.support("#61c7db", "quiet", []), "not quiet: the nebula has a color far from the cyan");
+            t.ok(overlays().filter(o => o !== red()).every(o => !o.ready), "the others wait to be measured");
+            root.themeData = Object.assign({}, fixed, { support: "neighbor" });
+            t.ok(overlays().every(o => o.ready && o.supportColor === ThemePalette.support("#4ade80", "neighbor", [])));
             root.themeData = saved;
         }
     })

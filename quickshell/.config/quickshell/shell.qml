@@ -768,7 +768,7 @@ ShellRoot {
                     cornerRadius: root.themeData.container_radius ?? 16
                     surfaceColor: root.themeData.surface_variant ?? Defaults.surfaceVariant
                     borderColor: root.themeData.border ?? Defaults.border
-                    accentColor: root.themeData.accent ?? Defaults.accent
+                    accentColor: root.themeData.support_color ?? root.themeData.accent ?? Defaults.accent   // the support color
                     fgColor: root.themeData.foreground ?? Defaults.foreground
                     mutedColor: root.themeData.foreground_muted ?? Defaults.foregroundMuted
                 }
@@ -808,6 +808,7 @@ ShellRoot {
                     ActionCluster {
                         anchors.horizontalCenter: parent.horizontalCenter
                         accentColor: root.themeData.accent ?? Defaults.accent
+                        supportColor: root.themeData.support_color ?? root.themeData.accent ?? Defaults.accent
                         fgColor: root.themeData.foreground ?? Defaults.foreground
                         mutedColor: root.themeData.foreground_muted ?? Defaults.foregroundMuted
                         urgentColor: root.themeData.urgent ?? Defaults.urgent

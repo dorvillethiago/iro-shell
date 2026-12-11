@@ -251,7 +251,7 @@ quickshell/.config/quickshell/
 │   ├── SettingsApp.qml     # In the shell: starts settings.qml, or passes requests to it
 │   ├── SettingsTabs.qml    # Singleton: the pages of Settings, for its sidebar and the launcher
 │   ├── settings/           # Its sidebar and header
-│   ├── ColorsPage.qml      # Settings > Colors: accent, base and color step, folder icons
+│   ├── ColorsPage.qml      # Settings > Colors: accent, support color, base and color step, folder icons
 │   ├── AppearancePage.qml  # Settings > Appearance: shape, effects and motion
 │   ├── WallpaperPage.qml   # Wallpaper settings: state and calls to wallpaper.py, gallery grid
 │   ├── WallpaperFade.qml   # The fade between wallpapers over swaybg (asked for by wallpaper.py)

@@ -23,7 +23,7 @@ ShellRoot {
         "shows the saved base and color step": function () {
             t.wait(() => root.tiles().length === 9);
             t.eq(root.chosen(), ["minimal accent"]);
-            t.eq(t.find(page, i => t.isType(i, "OptionButton") && i.selected).map(i => i.text), ["Muted"]);
+            t.eq(t.find(page, i => t.isType(i, "OptionButton") && i.selected).map(i => i.text), ["Off", "Muted"]);
             t.eq(page.hasChanges, false);
         },
         // test_apply.py expects the same colors of theme/palette.py
@@ -44,7 +44,7 @@ ShellRoot {
             t.eq(root.chosen(), ["grayish soft"]);
             t.eq(root.applied, []);
             t.clickText(page, "Save Changes");
-            t.eq(root.applied, ["--base grayish --color soft --auto-accent off --auto-look off --folder-icons muted --accent #90d5ff"]);
+            t.eq(root.applied, ["--base grayish --color soft --auto-accent off --auto-look off --support off --folder-icons muted --accent #90d5ff"]);
         },
         "a theme saved with the old no-color step shows the gray accent it gave": function () {
             root.themeData = Object.assign({}, root.saved, { color: "none", accent: "#e0e0e0", chosen_accent: "#4ade80" });
@@ -88,7 +88,7 @@ ShellRoot {
             t.eq(page.draftAccent, "#90d5ff");
             t.wait(60);
             t.clickText(page, "Save Changes");
-            t.eq(root.applied, ["--base minimal --color accent --auto-accent on --auto-look off --folder-icons muted"]);
+            t.eq(root.applied, ["--base minimal --color accent --auto-accent on --auto-look off --support off --folder-icons muted"]);
         },
         "matching the wallpaper on Look shows its pick and locks the rest of the grid": function () {
             root.themeData = Object.assign({}, root.saved, { base: "oled", color: "rich", auto_look: true });
@@ -109,7 +109,7 @@ ShellRoot {
             t.click(root.tile("minimal", "soft"));
             t.wait(60);
             t.clickText(page, "Save Changes");
-            t.eq(root.applied, ["--base minimal --color soft --auto-accent off --auto-look off --folder-icons muted --accent #90d5ff"]);
+            t.eq(root.applied, ["--base minimal --color soft --auto-accent off --auto-look off --support off --folder-icons muted --accent #90d5ff"]);
 
             root.themeData = root.saved;
             page.resetDraft();
@@ -117,7 +117,46 @@ ShellRoot {
             t.click(t.find(page, i => t.isType(i, "Toggle"))[1]);
             t.wait(60);
             t.clickText(page, "Save Changes");
-            t.eq(root.applied, ["--base minimal --color accent --auto-accent off --auto-look on --folder-icons muted --accent #90d5ff"]);
+            t.eq(root.applied, ["--base minimal --color accent --auto-accent off --auto-look on --support off --folder-icons muted --accent #90d5ff"]);
+            page.resetDraft();
+        },
+        // test_look.py expects the same colors of palette.support()
+        "the support color shows what each choice gives beside the accent, and is saved": function () {
+            root.themeData = Object.assign({}, root.saved, { accent: "#61c7db", wallpaper: "/w.png" });
+            page.resetDraft();
+            const two = Array(36).fill(0); two[19] = 3; two[33] = 1;
+            t.eq(["off", "neighbor", "quiet", "wallpaper"].map(m => ThemePalette.support("#61c7db", m, two)),
+                 ["#61c7db", "#88bdf9", "#9fbec5", "#e9a2de"]);
+            t.eq([ThemePalette.support("#61c7db", "wallpaper", Array(36).fill(0.1)), ThemePalette.support("#e0e0e0", "neighbor", [])],
+                 ["#9fbec5", "#e0e0e0"], "no strong color far away: quiet; a gray accent: gray");
+            const section = t.find(page, i => t.isType(i, "SupportSection"))[0];
+            t.eq([section.current, section.accent], ["off", "#61c7db"]);
+            t.wait(() => t.calls("python3").some(c => c.endsWith("wallpaper.py --look /w.png")), "not in the gallery: measured");
+            const options = () => t.find(section, i => t.isType(i, "OptionButton"));
+            t.eq(options().map(o => o.text + " " + o.supportColor), ["Off #61c7db", "Neighbor #88bdf9", "Quiet #9fbec5", "Wallpaper #9fbec5"],
+                 "the wallpaper's colors aren't known: quiet");
+            t.click(options()[1]);
+            t.eq([page.draftSupport, page.hasChanges], ["neighbor", true]);
+            page.resetDraft();
+            t.eq(page.draftSupport, "off", "a reset brings back the saved one");
+            t.click(options()[1]);
+            root.applied = [];
+            t.clickText(page, "Save Changes");
+            t.eq(root.applied, ["--base minimal --color accent --auto-accent off --auto-look off --support neighbor --folder-icons muted --accent #61c7db"]);
+            root.themeData = Object.assign({}, root.themeData, { support: "neighbor" });
+            page.resetDraft();
+            t.eq([section.current, page.hasChanges], ["neighbor", false]);
+            root.themeData = root.saved;
+            page.resetDraft();
+        },
+        "the look tiles show a level in the support color being drafted": function () {
+            page.resetDraft();
+            page.draftAccent = "#61c7db";
+            t.eq(root.tile("minimal", "accent").supportColor, "#61c7db", "off: the accent");
+            page.draftSupport = "neighbor";
+            t.eq(root.tile("minimal", "accent").supportColor, "#88bdf9");
+            const rich = root.tile("minimal", "rich");
+            t.eq(rich.supportColor, ThemePalette.support(rich.look.accent, "neighbor", []), "beside the accent as rich shows it");
             page.resetDraft();
         }
     })

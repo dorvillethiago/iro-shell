@@ -1,4 +1,6 @@
 import QtQuick
+import Quickshell
+import Quickshell.Io
 import "."
 import "appearance"
 import "settings"
@@ -25,6 +27,51 @@ Item {
     property bool draftAutoLook: Boolean(themeData.auto_look)
     property string draftColor: savedColor()
     property string draftFolderIcons: themeData.folder_icons ?? "muted"
+    property string draftSupport: themeData.support ?? "off"
+
+    // The wallpaper's hues, for the support color it would give: the gallery keeps them, and
+    // one not in it (one being tried) is measured once.
+    FileView {
+        id: galleryFile
+        path: Quickshell.env("HOME") + "/.cache/theme/wallpapers.json"
+        watchChanges: true
+        onFileChanged: reload()
+    }
+    readonly property var galleryHues: {
+        try {
+            const item = (JSON.parse(galleryFile.text() || "{}").wallpapers ?? []).find(w => w.path === themeData.wallpaper);
+            return item?.look?.hues ?? null;
+        } catch (e) {
+            return null;
+        }
+    }
+    property var measuredHues: null
+    property string measuredPath: ""
+    readonly property var wallpaperHues: galleryHues ?? (measuredPath === themeData.wallpaper ? measuredHues : null) ?? []
+    function measureWallpaper(): void {
+        const path = themeData.wallpaper ?? "";
+        if (!path || galleryHues || measuredPath === path) return;
+        measuredPath = path;
+        measuredHues = null;
+        lookProc.running = false;
+        lookProc.path = path;
+        lookProc.command = ["python3", Quickshell.env("HOME") + "/dotfiles/theme/wallpaper.py", "--look", path];
+        lookProc.running = true;
+    }
+    Process {
+        id: lookProc
+        property string path: ""
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const m = JSON.parse(text);
+                    if (Array.isArray(m?.hues) && lookProc.path === colorsRoot.measuredPath) colorsRoot.measuredHues = m.hues;
+                } catch (e) {}
+            }
+        }
+    }
+    onGalleryHuesChanged: measureWallpaper()
+    Component.onCompleted: measureWallpaper()
 
     // The base and accent being drafted, as the theme would show them
     readonly property var drafted: ThemePalette.apply(draftBase, draftAccent, draftColor)
@@ -35,6 +82,7 @@ Item {
         || draftAutoLook !== Boolean(themeData.auto_look)
         || draftColor !== savedColor()
         || draftFolderIcons !== (themeData.folder_icons ?? "muted")
+        || draftSupport !== (themeData.support ?? "off")
 
     function resetDraft(): void {
         draftBase = themeData.base ?? "minimal";
@@ -43,9 +91,13 @@ Item {
         draftAutoLook = Boolean(themeData.auto_look);
         draftColor = savedColor();
         draftFolderIcons = themeData.folder_icons ?? "muted";
+        draftSupport = themeData.support ?? "off";
     }
 
-    onThemeDataChanged: if (!isApplying) resetDraft()
+    onThemeDataChanged: {
+        if (!isApplying) resetDraft();
+        measureWallpaper();
+    }
     onIsApplyingChanged: if (!isApplying) resetDraft()
 
     function saveChanges(): void {
@@ -54,6 +106,7 @@ Item {
             "--color", draftColor,
             "--auto-accent", draftAutoAccent ? "on" : "off",
             "--auto-look", draftAutoLook ? "on" : "off",
+            "--support", draftSupport,
             "--folder-icons", draftFolderIcons
         ];
         if (!draftAutoAccent && draftAccent) {
@@ -89,12 +142,22 @@ Item {
                 onAccentSelected: color => colorsRoot.draftAccent = color
             }
 
+            SupportSection {
+                theme: colorsRoot.themeData
+                current: colorsRoot.draftSupport
+                accent: colorsRoot.drafted.accent
+                hues: colorsRoot.wallpaperHues
+                onChosen: mode => colorsRoot.draftSupport = mode
+            }
+
             LookSection {
                 theme: colorsRoot.themeData
                 base: colorsRoot.draftBase
                 step: colorsRoot.draftColor
                 accent: colorsRoot.draftAccent
                 isAuto: colorsRoot.draftAutoLook
+                support: colorsRoot.draftSupport
+                hues: colorsRoot.wallpaperHues
                 onToggleAuto: colorsRoot.draftAutoLook = !colorsRoot.draftAutoLook
                 onChosen: (base, step) => {
                     colorsRoot.draftBase = base;

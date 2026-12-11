@@ -335,6 +335,21 @@ def _known_look(path: str, looks: dict):
     return False, None
 
 
+def look_of(path: str):
+    """The measured look of a wallpaper: the gallery's, else measured now and kept for it."""
+    with locked(LOOKS_JSON):
+        looks = _load_json(LOOKS_JSON)
+        known, measured = _known_look(path, looks)
+        if not known and _stamp(path):
+            measured = measure_look(path)
+            looks[path] = _stamp(path) + [measured]
+            try:
+                atomic_write_json(LOOKS_JSON, looks)
+            except Exception:
+                pass
+    return measured
+
+
 def prepare_looks(files: list) -> None:
     """Measures the wallpapers not yet measured, and adds what is known to the saved list."""
     looks = _load_json(LOOKS_JSON)
@@ -840,7 +855,7 @@ def set_wallpaper(path: str, retheme: bool = True, shown: bool = False) -> bool:
         print(f"couldn't show {os.path.basename(path)}, so nothing was changed", file=sys.stderr)
         return False
 
-    # 6. If the accent or the look follows the wallpaper, re-theme for the new one.
+    # 6. If the accent, the look or the support color follows the wallpaper, re-theme for the new one.
     # apply.py reads the current wallpaper under the lock, so a newer pick wins.
     if retheme and auto_theme:
         try:
@@ -911,7 +926,7 @@ def _show_wallpaper(path: str, shown: bool = False):
     # 5. Generate blurred overview backdrop for Niri Mod+O and workspace transitions
     generate_blurred_backdrop(path)
 
-    return True, bool(state.get("auto_accent", False) or state.get("auto_look", False))
+    return True, bool(state.get("auto_accent", False) or state.get("auto_look", False) or state.get("support") == "wallpaper")
 
 
 def start_daemon(wait: float = 3.0):
@@ -946,6 +961,7 @@ def main():
     parser.add_argument("--start", action="store_true", help="Show the saved wallpaper (at login)")
     parser.add_argument("--show", type=str, help="Show this picture now, without saving it (used by the shell's fade)")
     parser.add_argument("--shown", action="store_true", help="With --set: the shell is already showing it")
+    parser.add_argument("--look", type=str, help="Print the measured look of a picture as JSON (measured once, then kept)")
     parser.add_argument("--prepare", action="store_true", help="Make the copies cut to the screens that are missing")
     args = parser.parse_args()
 
@@ -980,6 +996,10 @@ def main():
 
     if args.show:
         sys.exit(0 if show_wallpaper(args.show) else 1)
+
+    if args.look:
+        print(json.dumps(look_of(os.path.abspath(os.path.expanduser(args.look)))))
+        return
 
     if args.prepare:
         files = list_available_files()

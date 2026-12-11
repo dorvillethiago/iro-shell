@@ -99,7 +99,6 @@ Rectangle {
         // 3.3 Microphone Level
         LevelSlider {
             page: inPanel.page
-            icon: inPanel.page.sourceMuted ? "󰍭" : "󰍬"
             value: inPanel.page.sourceVolume
             muted: inPanel.page.sourceMuted
             onDraggingChanged: inPanel.page.isDraggingSource = dragging
@@ -139,7 +138,6 @@ Rectangle {
             id: listenLevel
             page: inPanel.page
             visible: MicMonitor.on
-            icon: "󰋋"
             value: MicMonitor.volume
             onMoved: value => MicMonitor.setVolume(value)
             onStepped: delta => MicMonitor.setVolume(MicMonitor.volume + delta)

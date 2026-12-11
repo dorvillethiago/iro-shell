@@ -11,6 +11,9 @@ import unittest
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 APPLY = REPO / "theme/apply.py"
+sys.path.insert(0, str(REPO / "theme"))
+import look  # noqa: E402
+import palette  # noqa: E402
 
 
 class ApplyStateTests(unittest.TestCase):
@@ -607,6 +610,49 @@ i=0; while [ $i -lt $n ]; do printf "$px"; i=$((i+1)); done"""
         self.assertEqual(look(), ["grayish", "rich", False])
         self.apply("--auto-look", "off", "--color", "soft")
         self.assertEqual(self.saved()["auto_look"], False)
+
+    def test_the_support_color_is_kept_and_follows_the_wallpaper_when_asked(self):
+        def theme():
+            t = json.loads((self.cache / "theme.json").read_text())
+            return [t["support"], t["support_color"]]
+
+        self.apply("--accent", "#61c7db")
+        self.assertEqual(theme(), ["off", "#61c7db"], "off by default: the accent again")
+        self.apply("--support", "neighbor")
+        self.assertEqual(theme(), ["neighbor", "#88bdf9"])
+        self.apply("--radius", "12")
+        self.assertEqual(self.saved()["support"], "neighbor", "kept by later changes")
+        self.assertNotEqual(self.apply("--support", "loud", ok=False).returncode, 0)
+
+        red, blue = self.picture("red.png"), self.picture("blue.png")
+        self.apply("--wallpaper", red, "--support", "wallpaper")
+        mode, color = theme()
+        hue = palette.hct(color)[0]
+        self.assertTrue(mode == "wallpaper" and (hue < 50 or hue > 340), f"the picture's red, far from the cyan: {color}")
+        res = subprocess.run(["python3", str(REPO / "theme/wallpaper.py"), "--set", blue], env=self.env,
+                             capture_output=True, text=True)
+        self.assertEqual(res.returncode, 0, res.stderr)
+        blue_hues = look.measure(bytes([30, 30, 200]) * (look.WIDTH * look.HEIGHT))["hues"]
+        self.assertEqual(theme()[1], palette.support("#61c7db", "wallpaper", blue_hues), "the new picture's color")
+        self.assertNotEqual(theme()[1], color)
+
+    def test_amounts_in_the_apps_take_the_support_color_and_highlights_the_accent(self):
+        def branch():
+            text = (self.cache / "starship.toml").read_text()
+            block = text[text.index("[git_branch]"):]
+            return re.search(r'style = "bold (#[0-9a-f]{6})"', block).group(1)
+
+        self.apply("--base", "minimal", "--accent", "#61c7db")
+        catalog = json.loads((REPO / "theme/colors.json").read_text())
+        self.assertEqual(branch(), catalog["bases"]["minimal"]["foreground_muted"], "off: gray as it was")
+        self.assertEqual(self.btop_colors()["cpu_mid"], "#61c7db", "off: the accent as it was")
+        self.apply("--support", "neighbor")
+        colors = self.btop_colors()
+        self.assertEqual({colors[f"{g}_mid"] for g in ("cpu", "temp", "process")} | {colors["hi_fg"]}, {"#61c7db"},
+                         "CPU, temperatures, processes and highlights keep the accent")
+        self.assertEqual({colors[f"{g}_mid"] for g in ("free", "cached", "available", "used", "download", "upload")},
+                         {"#88bdf9"}, "memory and network take the support color")
+        self.assertEqual(branch(), "#88bdf9")
 
 
 if __name__ == "__main__":

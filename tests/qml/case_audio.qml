@@ -34,7 +34,9 @@ ShellRoot {
             Harness { id: t; cases: root.cases }
         }
     }
-    function sliders(): var { return t.find(pop.inCard, i => t.isType(i, "QQuickMouseArea") && i.height === 24 && i.width > 200); }
+    // The sliders' own mouse areas; a value sits between the knob's half-widths at either end
+    function sliders(): var { return t.find(pop.inCard, i => t.isType(i, "QQuickMouseArea") && i.height === 28 && i.width > 200); }
+    function at(area, share): real { return 8 + (area.width - 16) * share; }
     function marks(): int { return t.find(cluster, i => t.isType(i, "QQuickRectangle") && i.width === 7 && String(i.color) === String(cluster.urgentColor)).length; }
     function clickListen(): void {
         t.click(t.find(t.textItem(pop.inCard, "Listen to mic").parent, i => t.isType(i, "QQuickMouseArea"))[0]);
@@ -43,16 +45,17 @@ ShellRoot {
     function clickBoost(): void {
         t.click(t.find(t.textItem(pop.volCard, "Allow above 100%").parent, i => t.isType(i, "QQuickMouseArea"))[0]);
     }
-    function track(): var { return t.find(pop.volCard, i => t.isType(i, "QQuickMouseArea") && i.height === 32 && i.width > 200)[0]; }
+    function track(): var { return t.find(pop.volCard, i => t.isType(i, "QQuickMouseArea") && i.height === 28 && i.width > 200)[0]; }
     function drag(share): void {
         const area = track();
-        t.input.mousePress(area, area.width * 0.2, 10);
-        t.input.mouseMove(area, area.width * share, 10);
-        t.input.mouseRelease(area, area.width * share, 10);
+        t.input.mousePress(area, at(area, 0.2), 10);
+        t.input.mouseMove(area, at(area, share), 10);
+        t.input.mouseRelease(area, at(area, share), 10);
     }
     function fill(): real {
-        t.wait(200);
-        return track().parent.children[0].width / track().width;
+        t.wait(400);
+        const slider = track().parent;
+        return (slider.place(slider.shown) - slider.knobSize / 2) / (slider.width - slider.knobSize);
     }
     property var cases: ({
         "output mute toggles exactly once": function () {
@@ -91,11 +94,11 @@ ShellRoot {
         },
         "dragging the volume slider follows the mouse": function () {
             pop.open();
-            const area = t.find(pop.volCard, i => t.isType(i, "QQuickMouseArea") && i.height === 32)[0];
-            t.input.mousePress(area, area.width * 0.2, 10);
+            const area = root.track();
+            t.input.mousePress(area, root.at(area, 0.2), 10);
             t.eq(pop.isDraggingSink, true);
-            t.input.mouseMove(area, area.width * 0.75, 10);
-            t.input.mouseRelease(area, area.width * 0.75, 10);
+            t.input.mouseMove(area, root.at(area, 0.75), 10);
+            t.input.mouseRelease(area, root.at(area, 0.75), 10);
             t.eq(pop.isDraggingSink, false);
             t.eq(speakers.audio.volume.toFixed(2), "0.75");
             t.wait(() => t.calls("wpctl set-volume").length > 0);
@@ -124,9 +127,9 @@ ShellRoot {
             const before = [mic.audio.volumeChanges, speakers.audio.volumeChanges, t.calls("wpctl").length];
             t.eq(root.sliders().length, 2);
             const area = root.sliders()[1];
-            t.input.mousePress(area, area.width * 0.2, 10);
-            t.input.mouseMove(area, area.width * 0.6, 10);
-            t.input.mouseRelease(area, area.width * 0.6, 10);
+            t.input.mousePress(area, root.at(area, 0.2), 10);
+            t.input.mouseMove(area, root.at(area, 0.6), 10);
+            t.input.mouseRelease(area, root.at(area, 0.6), 10);
             t.eq(monitorNode.audio.volume.toFixed(1), "0.6");
             MicMonitor.setVolume(7);
             t.eq(monitorNode.audio.volume, 1, "capped");
@@ -265,6 +268,31 @@ ShellRoot {
                 card.opacity = o;
                 t.eq(card.x, -8 * (1 - o), "at opacity " + o);
             }
+        },
+        "the volume is the brightness slider: scrolled in steps, marked at 100% above it, gray when muted": function () {
+            pop.open();
+            if (pop.sinkMuted) pop.toggleSinkMute();
+            t.wait(() => !pop.sinkMuted);
+            const slider = root.track().parent;
+            t.ok(t.isType(slider, "Slider"), "the shared slider");
+            speakers.audio.volume = 0.5;
+            t.input.mouseWheel(root.track(), 40, 10, 0, 120);
+            t.eq(speakers.audio.volume.toFixed(2), "0.55", "up a step");
+            t.input.mouseWheel(root.track(), 40, 10, 0, -120);
+            t.input.mouseWheel(root.track(), 40, 10, 0, -120);
+            t.eq(speakers.audio.volume.toFixed(2), "0.45", "down two");
+            const tick = t.find(slider, i => t.isType(i, "QQuickRectangle") && i.width === 2 && i.height === 10 && i.opacity > 0.5);
+            t.eq([UserSettings.volumeBoost, tick.length], [false, 0], "no mark up to 100%");
+            root.clickBoost();
+            t.wait(() => t.find(slider, i => t.isType(i, "QQuickRectangle") && i.width === 2 && i.height === 10 && i.opacity > 0.99).length === 1, "marked");
+            const mark = t.find(slider, i => t.isType(i, "QQuickRectangle") && i.width === 2 && i.height === 10 && i.opacity > 0.99)[0];
+            t.eq(Math.round(mark.x + 1), Math.round(slider.place(1)), "at 100%");
+            root.clickBoost();
+            t.wait(() => !UserSettings.saving);
+            t.eq(String(slider.accent), String(pop.supportColor));
+            pop.toggleSinkMute();
+            t.wait(() => String(slider.accent) === String(pop.mutedColor), "gray when muted");
+            pop.toggleSinkMute();
         }
     })
 }

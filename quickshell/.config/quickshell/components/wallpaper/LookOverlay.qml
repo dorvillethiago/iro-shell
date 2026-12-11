@@ -9,7 +9,7 @@ Item {
     property var measured: null
     property var themeData: ({})
 
-    readonly property bool follows: Boolean(themeData.auto_accent) || Boolean(themeData.auto_look)
+    readonly property bool follows: Boolean(themeData.auto_accent) || Boolean(themeData.auto_look) || themeData.support === "wallpaper"
     // Until the picture is measured, nothing is shown rather than the wrong colors.
     readonly property bool ready: !follows || Boolean(measured)
     // A theme from before the step "none" went: the gray accent it gave
@@ -19,6 +19,8 @@ Item {
     readonly property var pick: themeData.auto_look && measured ? ThemePalette.choose(measured, accent)
         : [themeData.base ?? "minimal", themeData.color ?? "accent"]
     readonly property var colors: ThemePalette.apply(pick[0], accent, pick[1])
+    // From this picture's colors where the support color follows the wallpaper
+    readonly property string supportColor: ThemePalette.support(colors.accent, themeData.support ?? "off", measured?.hues ?? [])
 
     // In proportion to the picture
     readonly property real gap: Math.max(2, Math.round(width * 0.017))
@@ -27,7 +29,7 @@ Item {
     opacity: ready ? 1 : 0
     Behavior on opacity { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
 
-    // A window: its surface, a line of text and a button in the accent
+    // A window: its surface, a line of text, a level in the support color and a button in the accent
     Rectangle {
         id: window
         anchors.right: parent.right
@@ -49,6 +51,15 @@ Item {
             height: Math.max(2, Math.round(window.height * 0.09))
             radius: height / 2
             color: overlay.colors.base.foreground
+            Behavior on color { ColorAnimation { duration: Motion.durNormal } }
+        }
+        Rectangle {
+            x: Math.round(window.width * 0.12)
+            y: Math.round(window.height * 0.42)
+            width: Math.round(window.width * 0.4)
+            height: Math.max(2, Math.round(window.height * 0.07))
+            radius: height / 2
+            color: overlay.supportColor
             Behavior on color { ColorAnimation { duration: Motion.durNormal } }
         }
         Rectangle {
