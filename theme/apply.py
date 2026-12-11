@@ -304,7 +304,7 @@ def main():
     parser.add_argument(
         "--color",
         choices=palette.STEPS,
-        help="How much of the accent's color the desktop takes on: none (grays and a gray accent), "
+        help="How much of the accent's color the desktop takes on: "
              "accent (grays and the accent), soft or rich (the base takes on the accent's hue)",
     )
     parser.add_argument(
@@ -486,7 +486,10 @@ def write_theme(args):
             os.remove(STATE_JSON)
         print("Reset runtime theme overrides to colors.json defaults.")
     else:
-        saved = valid_state(load_json_object(STATE_JSON), bases)
+        saved = load_json_object(STATE_JSON)
+        if saved.get("color") == "none":   # the step that showed a gray accent: now the accent is gray
+            saved.update(color="accent", accent=palette.GRAY_ACCENT, auto_accent=False)
+        saved = valid_state(saved, bases)
         for key in ("base", "accent", "auto_accent", "auto_look", "color", "anim_speed", "anim_style", "folder_icons",
                     "frame_shadow", "window_shadow", "focus_border", "border_width", "blur", "grain",
                     "window_opacity"):
@@ -852,7 +855,7 @@ format = "[$all_status$ahead_behind]($style)"
         "foreground_muted": base["foreground_muted"],
         "border": base["border"],
         "accent": accent,
-        # The accent as chosen, before the color step changed it (with "none" it shows gray)
+        # The accent as chosen, before the color step changed it (rich makes a faint one more colorful)
         "chosen_accent": chosen_accent,
         "color": color,
         "auto_accent": active.get("auto_accent", False),

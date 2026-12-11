@@ -19,6 +19,7 @@ import time
 from collections import defaultdict
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib"))
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))   # look.py and palette.py, also when loaded by path
 from fileio import atomic_write_bytes, atomic_write_text, load_json_object, locked  # noqa: E402
 
 WALLPAPER_DIR = os.path.expanduser("~/Wallpapers")
@@ -28,6 +29,7 @@ STATE_JSON = os.path.join(CACHE_DIR, "state.json")
 THEME_JSON = os.path.join(CACHE_DIR, "theme.json")
 WALLPAPERS_JSON = os.path.join(CACHE_DIR, "wallpapers.json")
 SIZES_JSON = os.path.join(CACHE_DIR, "wallpaper-sizes.json")   # asking ffprobe takes ~0.1 s a picture
+LOOKS_JSON = os.path.join(CACHE_DIR, "wallpaper-looks.json")   # measuring takes ~0.2 s a picture
 SYMLINK_PATH = os.path.join(CACHE_DIR, "active-wallpaper")
 BLUR_WALLPAPER = os.path.join(CACHE_DIR, "wallpaper_blur.jpg")
 # Wallhaven pictures tried without downloading (wallhaven.py --try): the last few, to go back to.
@@ -310,6 +312,65 @@ def _color_strength(raw: bytes) -> int:
     return strengths[int(len(strengths) * 0.99)]
 
 
+def measure_look(path: str):
+    """The wallpaper's own accent and look.measure() of it, for the gallery; None if it can't be read."""
+    import look
+    measured = look.measure(sample_for_look(path))
+    return dict(measured, accent=extract_accent_color(path)) if measured else None
+
+
+def _stamp(path: str):
+    try:
+        st = os.stat(path)
+    except OSError:
+        return None
+    return [st.st_size, st.st_mtime_ns]
+
+
+def _known_look(path: str, looks: dict):
+    """(known, measured): measured once for each version of the file, None if it couldn't be."""
+    seen = looks.get(path)
+    if isinstance(seen, list) and len(seen) == 3 and seen[:2] == _stamp(path):
+        return True, seen[2]
+    return False, None
+
+
+def prepare_looks(files: list) -> None:
+    """Measures the wallpapers not yet measured, and adds what is known to the saved list."""
+    looks = _load_json(LOOKS_JSON)
+    known = dict(looks)
+    for path in files:
+        if not _known_look(path, looks)[0] and _stamp(path):
+            looks[path] = _stamp(path) + [measure_look(path)]
+    looks = {p: v for p, v in looks.items() if p in files}
+    if looks != known:
+        try:
+            atomic_write_json(LOOKS_JSON, looks)
+        except Exception:
+            pass
+    # The gallery reads the saved list, and sees the change at once.
+    with locked(WALLPAPERS_JSON):
+        listed = _load_json(WALLPAPERS_JSON)
+        changed = False
+        for item in listed.get("wallpapers", []):
+            measured = _known_look(item.get("path", ""), looks)[1]
+            if measured and item.get("look") != measured:
+                item["look"] = measured
+                changed = True
+        if changed:
+            try:
+                atomic_write_json(WALLPAPERS_JSON, listed)
+            except Exception:
+                pass
+
+
+def _load_json(path: str) -> dict:
+    try:
+        return load_json_object(path)
+    except OSError:   # a damaged file is set aside and reads as {}
+        return {}
+
+
 def sample_for_look(path: str):
     """The sample look.suggest measures, or None if the picture can't be read."""
     import look
@@ -400,6 +461,7 @@ def list_wallpapers_data() -> dict:
     missing = False
     sizes = _load_sizes()
     known = dict(sizes)
+    looks = _load_json(LOOKS_JSON)
 
     for path in files:
         filename = os.path.basename(path)
@@ -426,6 +488,8 @@ def list_wallpapers_data() -> dict:
             display = still if _is_fresh(still, path) else thumb
             missing = missing or display == thumb
 
+        measured, look = _known_look(path, looks)
+        missing = missing or not measured
         items.append({
             "name": display_name,
             "filename": filename,
@@ -436,6 +500,8 @@ def list_wallpapers_data() -> dict:
             "thumb": thumb,
             "display": display,   # what the fade shows at once; a copy cut to the screens once it's made
         })
+        if look:
+            items[-1]["look"] = look   # measured in the background; for the look shown over the card
 
     # Thumbnails can be slow, so the active wallpaper is read only now, under the
     # lock: one picked in the meantime isn't overwritten with the old one.
@@ -921,6 +987,7 @@ def main():
         for path in files:
             if os.path.splitext(path)[1].lower() in STILL_EXTS and not _is_fresh(still_thumb_name(path), path):
                 make_still_thumb(path)
+        prepare_looks(files)
         screens = _screens()
         for path in files:
             resolve_displayable_image(path, screens=screens)

@@ -29,6 +29,7 @@ from fileio import atomic_write_bytes  # noqa: E402
 
 API = "https://wallhaven.cc/api/v1"
 PICTURE_HOST = "w.wallhaven.cc"
+THUMB_HOST = "th.wallhaven.cc"
 WALLPAPER_DIR = os.path.expanduser("~/Wallpapers")
 TRY_DIR = os.path.expanduser("~/.cache/theme/wallhaven-try")   # also in wallpaper.py
 AGENT = "iro-shell-wallpapers/1.0"
@@ -181,6 +182,24 @@ def download(wallpaper_id: str, trying: bool = False) -> str:
     return path
 
 
+def measure(wallpaper_id: str) -> dict:
+    """The look of a picture not downloaded, from Wallhaven's small thumbnail (a few KB)."""
+    if not ID.match(wallpaper_id or ""):
+        raise Failed("That isn't a Wallhaven picture")
+    import tempfile
+    sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+    import wallpaper
+    data = _get(f"https://{THUMB_HOST}/small/{wallpaper_id[:2]}/{wallpaper_id}.jpg")
+    with tempfile.TemporaryDirectory(prefix="iro-measure-") as folder:
+        path = os.path.join(folder, f"{wallpaper_id}.jpg")
+        with open(path, "wb") as f:
+            f.write(data)
+        measured = wallpaper.measure_look(path)
+    if not measured:
+        raise Failed("Couldn't read that picture")
+    return measured
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = parser.add_subparsers(dest="command", required=True)
@@ -199,11 +218,15 @@ def main() -> int:
     d = sub.add_parser("download")
     d.add_argument("id")
     d.add_argument("--try", dest="trying", action="store_true", help="into the cache, not ~/Wallpapers")
+    m = sub.add_parser("measure", help="the look of a picture, from its thumbnail, as JSON")
+    m.add_argument("id")
     args = parser.parse_args()
     try:
         if args.command == "search":
             print(json.dumps(search(args.query, args.sorting, args.page, args.seed, args.atleast, args.range,
                                     args.kinds, args.color, args.ratios, args.like, args.tags)))
+        elif args.command == "measure":
+            print(json.dumps(measure(args.id)))
         else:
             print(download(args.id, args.trying))
     except Failed as e:

@@ -558,11 +558,12 @@ i=0; while [ $i -lt $n ]; do printf "$px"; i=$((i+1)); done"""
         self.assertEqual(shown(), ["#70d5e9", "#0b1214", "#1c2325", "#212c2e", "#dce1e2", "#818e91"],
                          "more of the hue, and the accent as colorful as Material's")
         self.assertEqual(theme()["chosen_accent"], "#61c7db")
-        self.apply("--color", "none")
-        self.assertEqual(shown(), ["#e0e0e0", "#111111", "#222222", "#2a2a2a", "#e0e0e0", "#8c8c8c"])
-        self.assertEqual(theme()["chosen_accent"], "#61c7db", "kept for when color comes back")
-        self.apply("--accent", "#4ade80")
-        self.assertEqual([self.saved()["color"], theme()["chosen_accent"], theme()["accent"]], ["none", "#4ade80", "#e0e0e0"])
+        self.assertNotEqual(self.apply("--color", "none", ok=False).returncode, 0, "no color is a gray accent")
+        self.write_state('{"color": "none", "accent": "#61c7db", "auto_accent": true, "base": "minimal"}')
+        self.apply()
+        self.assertEqual(shown(), ["#e0e0e0", "#111111", "#222222", "#2a2a2a", "#e0e0e0", "#8c8c8c"],
+                         "a saved none becomes the gray accent it showed")
+        self.assertEqual([self.saved()[k] for k in ("color", "accent", "auto_accent")], ["accent", "#e0e0e0", False])
         self.apply("--color", "soft", "--accent", "#e0e0e0")
         self.assertEqual(shown()[1], "#111111", "a gray accent has no hue to spread")
         self.assertNotEqual(self.apply("--color", "loud", ok=False).returncode, 0)
@@ -585,13 +586,13 @@ i=0; while [ $i -lt $n ]; do printf "$px"; i=$((i+1)); done"""
             return [t["base"], t["color"], t["auto_look"]]
 
         red, black = self.picture("red.png"), self.picture("black.png")
-        self.write_state(json.dumps({"auto_accent": True, "wallpaper": red, "base": "grayish", "color": "none"}))
+        self.write_state(json.dumps({"auto_accent": True, "wallpaper": red, "base": "grayish", "color": "soft"}))
         self.apply("--auto-accent", "on", "--auto-look", "on")   # as Settings sends it
         self.assertEqual(look(), ["minimal", "rich", True], "a mid edge, all one warm hue")
         self.apply("--wallpaper", black)
-        self.assertEqual(look(), ["oled", "none", True], "a black edge, and no color for a gray accent")
+        self.assertEqual(look(), ["oled", "accent", True], "a black edge, and no tint for a gray accent")
         self.apply("--radius", "12")
-        self.assertEqual(look(), ["oled", "none", True], "other changes leave the pick alone")
+        self.assertEqual(look(), ["oled", "accent", True], "other changes leave the pick alone")
 
         self.write_state(json.dumps({**self.saved(), "auto_accent": False, "accent": "#e06c75"}))
         res = subprocess.run(["python3", str(REPO / "theme/wallpaper.py"), "--set", red], env=self.env,

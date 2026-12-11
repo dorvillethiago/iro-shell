@@ -199,5 +199,17 @@ class DownloadTests(Case):
         self.assertEqual(self.asked, [])
 
 
+
+class MeasureTests(Case):
+    def test_only_the_small_thumbnail_of_a_real_id_is_fetched(self):
+        with mock.patch("urllib.request.urlopen", self.fake), self.assertRaises(self.mod.Failed):
+            self.mod.measure("../etc")
+        self.assertEqual(self.asked, [])
+        self.answers["https://th.wallhaven.cc/"] = b"not a picture"
+        with mock.patch("urllib.request.urlopen", self.fake), self.assertRaises(self.mod.Failed):
+            self.mod.measure("6lykzx")
+        self.assertEqual(self.asked, ["https://th.wallhaven.cc/small/6l/6lykzx.jpg"])
+
+
 if __name__ == "__main__":
     unittest.main()

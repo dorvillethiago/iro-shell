@@ -32,8 +32,8 @@ class SuggestTests(unittest.TestCase):
         self.assertEqual(look.suggest(picture((150, 160, 170)), "#e8a060", GRAY)[0], "minimal",
                          "Gray's cool cast would fight a warm accent")
 
-    def test_a_gray_accent_gets_no_color(self):
-        self.assertEqual(look.suggest(picture((30, 60, 200)), "#e0e0e0", GRAY)[1], "none")
+    def test_a_gray_accent_gets_no_tint(self):
+        self.assertEqual(look.suggest(picture((30, 60, 200)), "#e0e0e0", GRAY)[1], "accent")
 
     def test_a_picture_of_one_strong_hue_gets_rich(self):
         self.assertEqual(look.suggest(picture((30, 60, 200)), "#90a0ff", GRAY)[1], "rich")
@@ -46,6 +46,26 @@ class SuggestTests(unittest.TestCase):
         hues = [(220, 40, 40), (40, 200, 60), (40, 70, 230), (230, 200, 40)]
         self.assertEqual(look.suggest(picture(lambda x: hues[x // 8 % 4]), "#e06c75", GRAY)[1], "accent",
                          "a tinted frame would clash with most of it")
+
+    def test_a_measured_picture_gives_the_look_for_any_accent(self):
+        # case_wallpaper.qml expects the same of ThemePalette.choose()
+        nebula = {"edge": 1.0, "concentration": 0.993, "hues": [0] * 28 + [4.89, 4.21, 1.31, 0.27, 0.03, 0, 0, 0]}
+        busy = {"edge": 40.0, "concentration": 0.2, "hues": [3.0] * 36}
+        self.assertEqual(look.choose(nebula, "#9a63da", GRAY), ("oled", "rich"))
+        self.assertEqual(look.choose(busy, "#e8a060", GRAY), ("minimal", "accent"))
+        self.assertEqual(look.choose(busy, "#e0e0e0", GRAY), ("grayish", "accent"))
+        faint = dict(nebula, hues=[0] * 28 + [1.96, 1.68, 0.52, 0.11, 0.01, 0, 0, 0])
+        self.assertEqual(look.choose(faint, "#9a63da", GRAY), ("oled", "soft"), "one hue, but too little of it")
+        self.assertEqual(look.choose(dict(nebula, edge=40.0), "#9a63da", GRAY), ("grayish", "rich"))
+        self.assertEqual(look.choose(dict(nebula, edge=20.0, concentration=0.6), "#9a63da", GRAY), ("minimal", "soft"))
+
+    def test_measuring_keeps_what_the_look_needs_of_any_accent(self):
+        measured = look.measure(picture((4, 4, 4), (40, 70, 230), box=(3, 3, W - 3, H - 3)))
+        self.assertEqual(set(measured), {"edge", "concentration", "hues"})
+        self.assertLess(measured["edge"], look.OLED_BELOW)
+        self.assertEqual(measured["concentration"], 1.0)
+        self.assertEqual(len(measured["hues"]), look.BINS)
+        self.assertEqual([i for i, v in enumerate(measured["hues"]) if v], [27], "all blue, in one slice")
 
     def test_a_short_sample_suggests_nothing(self):
         self.assertIsNone(look.suggest(b"\0" * 30, "#90d5ff", GRAY))

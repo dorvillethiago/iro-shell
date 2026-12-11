@@ -9,7 +9,7 @@ import Quickshell
 Singleton {
     id: palette
 
-    readonly property var steps: ["none", "accent", "soft", "rich"]
+    readonly property var steps: ["accent", "soft", "rich"]
     readonly property string grayAccent: "#e0e0e0"
     readonly property var tints: ({ soft: [3, 1.5, 4], rich: [6, 3, 8] })
     readonly property real minChroma: 4
@@ -145,7 +145,6 @@ Singleton {
     function apply(baseKey, accent, step) {
         const base = bases[baseKey] ?? bases.minimal;
         const color = String(accent).toLowerCase();
-        if (step === "none") return { base: base, accent: grayAccent };
         const own = hct(color);
         if (!tints[step] || own[1] < minChroma) return { base: base, accent: color };
         const [surfaces, text, lines] = tints[step];
@@ -155,5 +154,21 @@ Singleton {
             out[key] = tint(base[key], own[0], amount);
         }
         return { base: out, accent: step === "rich" ? fromHct(own[0], Math.max(own[1], richChroma), richTone) : color };
+    }
+
+    // [base, step] for a measured wallpaper and an accent, like look.choose() in theme/look.py
+    function hueGap(a, b) { const d = Math.abs(a - b) % 360; return Math.min(d, 360 - d); }
+    function choose(measured, accent) {
+        const own = hct(String(accent).toLowerCase());
+        const gray = own[1] < minChroma;
+        const edge = measured.edge;
+        const base = edge < 12 ? "oled" : edge < 30 ? "minimal"
+            : !gray && hueGap(own[0], hct(bases.grayish.background)[0]) > 90 ? "minimal" : "grayish";
+        if (gray) return [base, "accent"];
+        const width = 360 / measured.hues.length;
+        let strength = 0;
+        measured.hues.forEach((v, i) => { if (hueGap((i + 0.5) * width, own[0]) <= 30) strength += v; });
+        const c = measured.concentration;
+        return [base, c >= 0.8 && strength >= 6 ? "rich" : c >= 0.5 && strength >= 2.5 ? "soft" : "accent"];
     }
 }

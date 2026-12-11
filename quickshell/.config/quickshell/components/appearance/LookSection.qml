@@ -16,7 +16,7 @@ SettingsSection {
     signal toggleAuto()
 
     readonly property var bases: [{ label: "OLED", value: "oled" }, { label: "Charcoal", value: "minimal" }, { label: "Gray", value: "grayish" }]
-    readonly property var steps: [{ label: "None", value: "none" }, { label: "Accent", value: "accent" }, { label: "Soft", value: "soft" }, { label: "Rich", value: "rich" }]
+    readonly property var steps: [{ label: "Accent", value: "accent" }, { label: "Soft", value: "soft" }, { label: "Rich", value: "rich" }]
     readonly property int labelWidth: 62
     readonly property int gap: 10
     readonly property real tileWidth: (width - labelWidth - gap * (steps.length - 1)) / steps.length

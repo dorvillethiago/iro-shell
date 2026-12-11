@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Effects
 import Quickshell
+import Quickshell.Io
 import ".."
 import "../settings"
 
@@ -31,6 +32,31 @@ Item {
         fetchedPath = "";
         errorMessage = "";
         isOpen = true;
+        measure();
+    }
+
+    // The look this picture would give, measured from Wallhaven's small thumbnail; only
+    // needed when the accent or the look follows the wallpaper.
+    property var measured: null
+    property string measuredId: ""
+    function measure(): void {
+        if (!item || measuredId === item.id || !(theme.auto_accent || theme.auto_look)) return;
+        measured = null;
+        measuredId = item.id;
+        measureProc.running = false;
+        measureProc.command = ["python3", page.wallhaven, "measure", item.id];
+        measureProc.running = true;
+    }
+    Process {
+        id: measureProc
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const m = JSON.parse(text);
+                    if (preview.item && preview.measuredId === preview.item.id && Array.isArray(m.hues)) preview.measured = m;
+                } catch (e) {}
+            }
+        }
     }
 
     function close(): void {
@@ -131,6 +157,12 @@ Item {
                         sourceSize.width: frame.width * 2
                         opacity: status === Image.Ready ? 1 : 0
                         Behavior on opacity { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
+                    }
+
+                    LookOverlay {
+                        anchors.fill: parent
+                        themeData: preview.theme
+                        measured: preview.item && preview.measuredId === preview.item.id ? preview.measured : null
                     }
                 }
 

@@ -68,8 +68,7 @@ python3 ~/dotfiles/theme/apply.py --base oled
 python3 ~/dotfiles/theme/apply.py --accent "#90d5ff"
 
 # How much of the accent's color the desktop takes on (Settings > Colors, the Look grid):
-# none (the base's grays and a gray accent), accent (the default: grays and the accent),
-# soft or rich (the base takes on the accent's hue; rich also makes a faint accent as colorful as Material's)
+# accent (the default: grays and the accent), soft or rich (the base takes on the accent's hue; rich also makes a faint accent as colorful as Material's)
 python3 ~/dotfiles/theme/apply.py --color soft
 
 # Toggle or set wallpaper-driven auto accent mode
@@ -168,7 +167,7 @@ The engine supports two distinct aesthetic relationships between tiled windows a
 - Colors are measured in **HCT**, Material's color space: hue and chroma (colorfulness) from CAM16, tone from L*. A tone looks equally light in any hue, which HSL can't promise, so a base can take on a hue and keep its lightness, and so its contrast.
 - **soft** and **rich** move each color of the base toward the accent's hue at its own tone: the surfaces by 3 or 6 of chroma, the text by 1.5 or 3, muted text and borders by 4 or 8. The chroma is *added* to the color's own: grays already have a little (white is hue 209, chroma 2.9), and a small chroma set in its place could turn a color away from the hue. A slate base such as Grayish keeps some of its own cast.
 - **rich** also gives the accent a chroma of at least 36 at tone 80, Material's dark primary, so a faint accent becomes as colorful as the rest.
-- **none** keeps the grays and shows a gray accent (`#e0e0e0`); `theme.json` keeps the chosen one as `chosen_accent`, for Settings and for when color comes back.
+- There is no step for no color: the gray accent (`#e0e0e0`, the first swatch) has no hue, so it tints nothing. A step `none` saved before this was the case is read as the gray accent with `accent`. `theme.json` keeps the accent as chosen in `chosen_accent`, since rich shows a faint one more colorful.
 - An accent with almost no chroma (below 4) has no hue to spread, so soft and rich change nothing then.
 
 `components/ThemePalette.qml` repeats this for the previews in Settings; `tests/test_apply.py` and `tests/qml/case_colors.qml` expect the same colors of both.
@@ -177,9 +176,11 @@ The engine supports two distinct aesthetic relationships between tiled windows a
 With `auto_look` on (Settings > Colors > Look > Match wallpaper), the base and the color step follow the wallpaper: when it is turned on, when the wallpaper changes, and when its accent is extracted again. Choosing `--base` or `--color` turns it off. `look.suggest()` measures a 96x40 sample:
 
 - **Darkness** is the median tone of the outer 3 pixels, where the desktop's frame meets the picture: below 12 OLED, below 30 Charcoal, else Gray. Gray has a faint cool cast, so with an accent more than 90° of hue away from it a light edge gets Charcoal instead.
-- **Color step**: *strength* is the chroma of pixels within 30° of the accent's hue, summed and divided by **all** pixels, so a few colored lights on a black picture count for little; *concentration* is how far the colored pixels' hues agree (the length of their chroma-weighted mean direction, 1 for one hue), so a picture of every hue, which a tinted frame would clash with, isn't tinted. Rich needs concentration 0.8 and strength 6, soft 0.5 and 2.5; otherwise accent, and a gray accent gives none.
+- **Color step**: *strength* is the chroma of pixels within 30° of the accent's hue, summed and divided by **all** pixels, so a few colored lights on a black picture count for little; *concentration* is how far the colored pixels' hues agree (the length of their chroma-weighted mean direction, 1 for one hue), so a picture of every hue, which a tinted frame would clash with, isn't tinted. Rich needs concentration 0.8 and strength 6, soft 0.5 and 2.5; otherwise accent, as it is for a gray accent.
 
 The thresholds were tuned by eye on 78 wallpapers; `tests/test_look.py` holds the cases they must keep.
+
+`look.measure()` keeps what doesn't depend on the accent (the edge, the concentration, and the chroma in each 10° slice of hue), and `look.choose()` gives the look for any accent from it. The gallery uses this to show each wallpaper's look before it is picked: `wallpaper.py --prepare` measures each downloaded picture once, in the background, keeps it in `~/.cache/theme/wallpaper-looks.json` (by size and modification time) and adds it to `wallpapers.json` as `look`; `wallhaven.py measure ID` measures a picture not downloaded from Wallhaven's small thumbnail. `ThemePalette.choose()` repeats `look.choose()` for Settings; `test_look.py` and `case_wallpaper.qml` expect the same picks of both.
 
 ### 4.5 Dominant Wallpaper Accent Extraction Algorithm
 When `auto_accent` is active, changing wallpapers triggers automatic palette extraction implemented in [theme/wallpaper.py](../theme/wallpaper.py):

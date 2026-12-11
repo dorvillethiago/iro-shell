@@ -4,8 +4,7 @@ Colors are measured in HCT, Material's color space: hue and chroma (colorfulness
 tone from L* (lightness as the eye sees it). A tone looks equally light whatever the hue,
 which HSL can't promise, so a base can take on a hue and keep its lightness.
 
-Steps of `color`:
-  none:   the base's grays and a gray accent.
+Steps of `color` (for no color at all, the accent itself is gray: #e0e0e0, which tints nothing):
   accent: the base's grays and the accent (the default, as Iro has always been).
   soft:   the base takes on a little of the accent's hue.
   rich:   more of it, and a faint accent is made as colorful as the rest.
@@ -15,7 +14,7 @@ Steps of `color`:
 
 import math
 
-STEPS = ("none", "accent", "soft", "rich")
+STEPS = ("accent", "soft", "rich")
 DEFAULT = "accent"
 GRAY_ACCENT = "#e0e0e0"
 
@@ -175,8 +174,6 @@ _COLORS = ("background", "surface", "surface_variant", "border", "foreground", "
 
 def apply(base: dict, accent: str, step: str) -> tuple[dict, str]:
     """The base and the accent as `step` shows them. The base keeps its keys and its tones."""
-    if step == "none":
-        return dict(base), GRAY_ACCENT
     hue, chroma, _ = hct(accent)
     if step not in TINTS or chroma < MIN_CHROMA:
         return dict(base), accent

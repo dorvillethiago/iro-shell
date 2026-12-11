@@ -607,6 +607,44 @@ ShellRoot {
             t.wait(() => ids().includes("lv0029"));
             page.seen = [];
             page.tab = "downloaded";
+        },
+        // test_look.py expects the same of look.choose()
+        "the look over each card follows the saved colors, and the wallpaper only where they match it": function () {
+            const nebula = { edge: 1, concentration: 0.993, hues: Array(28).fill(0).concat([4.89, 4.21, 1.31, 0.27, 0.03, 0, 0, 0]), accent: "#9a63da" };
+            t.eq(ThemePalette.choose(nebula, "#9a63da"), ["oled", "rich"]);
+            const busy = { edge: 40, concentration: 0.2, hues: Array(36).fill(3) };
+            t.eq([ThemePalette.choose(busy, "#e8a060"), ThemePalette.choose(busy, "#e0e0e0")], [["minimal", "accent"], ["grayish", "accent"]]);
+            const faint = Object.assign({}, nebula, { hues: Array(28).fill(0).concat([1.96, 1.68, 0.52, 0.11, 0.01, 0, 0, 0]) });
+            t.eq(ThemePalette.choose(faint, "#9a63da"), ["oled", "soft"]);
+            t.eq(ThemePalette.choose(Object.assign({}, nebula, { edge: 40 }), "#9a63da"), ["grayish", "rich"]);
+            t.eq(ThemePalette.choose(Object.assign({}, nebula, { edge: 20, concentration: 0.6 }), "#9a63da"), ["minimal", "soft"]);
+
+            const saved = root.themeData;
+            const fixed = Object.assign({}, saved, { base: "grayish", accent: "#4ade80", chosen_accent: "#4ade80", color: "soft" });
+            root.themeData = fixed;
+            page.tab = "downloaded";
+            const overlays = () => t.find(page, i => t.isType(i, "LookOverlay"));
+            const red = () => overlays().find(o => o.measured);
+            t.wait(() => overlays().length >= 4);
+            t.ok(overlays().every(o => o.ready && o.colors.accent === "#4ade80"), "not measured, and not needed: the saved colors");
+
+            const listed = JSON.parse(t.read(".cache/theme/wallpapers.json"));
+            listed.wallpapers[0].look = nebula;
+            sh('printf %s "$1" >"$HOME/.cache/theme/l" && mv "$HOME/.cache/theme/l" "$HOME/.cache/theme/wallpapers.json"', JSON.stringify(listed));
+            t.wait(() => red() !== undefined);
+            t.eq([red().pick, red().colors.accent], [["grayish", "soft"], "#4ade80"], "a fixed accent and look stay fixed");
+            t.eq(red().colors.base.surface_variant, ThemePalette.apply("grayish", "#4ade80", "soft").base.surface_variant);
+
+            root.themeData = Object.assign({}, fixed, { auto_look: true });
+            t.eq([red().pick, red().colors.accent], [["oled", "accent"], "#4ade80"], "the look follows, judged on the chosen accent: no green in it");
+            t.ok(overlays().filter(o => o !== red()).every(o => !o.ready), "the others wait to be measured");
+            root.themeData = Object.assign({}, fixed, { auto_accent: true });
+            t.eq([red().pick, red().colors.accent], [["grayish", "soft"], "#9a63da"], "only the accent follows");
+            root.themeData = Object.assign({}, fixed, { auto_accent: true, auto_look: true });
+            t.eq([red().pick, red().colors.accent], [["oled", "rich"], ThemePalette.apply("oled", "#9a63da", "rich").accent]);
+            root.themeData = Object.assign({}, fixed, { color: "none", accent: "#e0e0e0", auto_accent: true });
+            t.ok(overlays().every(o => o.colors.accent === "#e0e0e0"), "the old no-color step: gray, as it showed");
+            root.themeData = saved;
         }
     })
     Component { id: pageMaker; WallpaperPage { themeData: root.themeData } }

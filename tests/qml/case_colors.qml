@@ -21,7 +21,7 @@ ShellRoot {
     function chosen() { return root.tiles().filter(i => i.selected).map(i => i.baseKey + " " + i.step); }
     property var cases: ({
         "shows the saved base and color step": function () {
-            t.wait(() => root.tiles().length === 12);
+            t.wait(() => root.tiles().length === 9);
             t.eq(root.chosen(), ["minimal accent"]);
             t.eq(t.find(page, i => t.isType(i, "OptionButton") && i.selected).map(i => i.text), ["Muted"]);
             t.eq(page.hasChanges, false);
@@ -33,7 +33,7 @@ ShellRoot {
             t.eq(look("minimal", "accent"), ["#61c7db", "#111111", "#222222", "#2a2a2a", "#e0e0e0", "#8c8c8c"]);
             t.eq(look("minimal", "soft"), ["#61c7db", "#0f1212", "#1f2323", "#262b2c", "#dee0e1", "#878d8f"]);
             t.eq(look("minimal", "rich"), ["#70d5e9", "#0b1214", "#1c2325", "#212c2e", "#dce1e2", "#818e91"]);
-            t.eq(look("minimal", "none"), ["#e0e0e0", "#111111", "#222222", "#2a2a2a", "#e0e0e0", "#8c8c8c"]);
+            t.eq(root.tiles().length, 9, "three bases, three steps: no color is the gray accent");
             page.draftAccent = "#e0e0e0";
             t.eq(look("minimal", "soft")[1], "#111111", "a gray accent has no hue to spread");
             page.resetDraft();
@@ -46,11 +46,11 @@ ShellRoot {
             t.clickText(page, "Save Changes");
             t.eq(root.applied, ["--base grayish --color soft --auto-accent off --auto-look off --folder-icons muted --accent #90d5ff"]);
         },
-        "with no color the chosen accent is kept": function () {
+        "a theme saved with the old no-color step shows the gray accent it gave": function () {
             root.themeData = Object.assign({}, root.saved, { color: "none", accent: "#e0e0e0", chosen_accent: "#4ade80" });
             t.wait(60);
-            t.eq([page.draftAccent, page.draftColor, page.hasChanges], ["#4ade80", "none", false]);
-            t.eq(root.chosen(), ["minimal none"]);
+            t.eq([page.draftAccent, page.draftColor, page.hasChanges], ["#e0e0e0", "accent", false]);
+            t.eq(root.chosen(), ["minimal accent"]);
         },
         "the folders show the drafted colors": function () {
             root.themeData = root.saved;

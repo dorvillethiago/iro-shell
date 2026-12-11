@@ -75,6 +75,13 @@ Item {
             maskThresholdMin: 0.5
             maskSpreadAtMin: 1.0
         }
+
+        // The desktop over it, in the colors it would give
+        LookOverlay {
+            anchors.fill: parent
+            themeData: wpCard.page.themeData
+            measured: wpCard.modelData.look ?? null
+        }
     }
 
     // Bottom Gradient for Label Readability

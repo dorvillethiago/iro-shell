@@ -504,6 +504,8 @@ class ScreenCopyTests(FolderCase):
             pathlib.Path(copy).write_bytes(b"jpg")
             for picture in (big, self.mod.WALLPAPER_DIR + "/small.png"):   # and the gallery's thumbnails
                 pathlib.Path(self.mod.still_thumb_name(picture)).write_bytes(b"jpg")
+            with mock.patch.object(self.mod, "measure_look", return_value=None):   # and their looks
+                self.mod.prepare_looks([big, self.mod.WALLPAPER_DIR + "/small.png"])
             spawned.clear()
             shown = {w["name"]: w["display"] for w in self.mod.list_wallpapers_data()["wallpapers"]}
             self.assertEqual(shown["big"], copy)
@@ -615,6 +617,47 @@ class StillThumbTests(FolderCase):
             items = self.mod.list_wallpapers_data()["wallpapers"]
         self.assertEqual(items[0]["thumb"], self.mod.WALLPAPER_DIR + "/a.png")
         self.assertTrue(any("--prepare" in c for c in spawned))
+
+
+
+class LookCacheTests(FolderCase):
+    """Each picture is measured once, in the background, for the look shown over its card."""
+
+    def listed(self, spawned):
+        with mock.patch.object(self.mod, "_screens", return_value=[]), \
+             mock.patch.object(self.mod, "_ffmpeg_to_file", return_value=False), \
+             mock.patch.object(self.mod.subprocess, "Popen", side_effect=lambda *a, **k: spawned.append(a[0])):
+            return {w["filename"]: w.get("look") for w in self.mod.list_wallpapers_data()["wallpapers"]}
+
+    def saved(self):
+        return {w["filename"]: w.get("look") for w in json.loads(pathlib.Path(self.mod.WALLPAPERS_JSON).read_text())["wallpapers"]}
+
+    def test_each_version_of_a_picture_is_measured_once_and_reaches_the_list(self):
+        a, b = self.put("a.png"), self.put("b.png")
+        for picture in (a, b):   # the gallery's thumbnails, so only the look is missing
+            pathlib.Path(self.mod.still_thumb_name(picture)).write_bytes(b"jpg")
+        measured = []
+
+        def measure(path):
+            measured.append(os.path.basename(path))
+            return {"edge": 5.0, "accent": "#90d5ff"} if path == a else None   # b can't be read
+        spawned = []
+        self.assertEqual(self.listed(spawned), {"a.png": None, "b.png": None})
+        self.assertTrue(any("--prepare" in c for c in spawned), "measured afterwards")
+        with mock.patch.object(self.mod, "measure_look", side_effect=measure):
+            self.mod.prepare_looks([a, b])
+            self.assertEqual(self.saved(), {"a.png": {"edge": 5.0, "accent": "#90d5ff"}, "b.png": None},
+                             "the gallery sees it at once")
+            self.mod.prepare_looks([a, b])
+        self.assertEqual(measured, ["a.png", "b.png"], "once, also when it couldn't be read")
+        spawned.clear()
+        self.assertEqual(self.listed(spawned)["a.png"], {"edge": 5.0, "accent": "#90d5ff"})
+        self.assertEqual(spawned, [], "nothing left to measure")
+
+        pathlib.Path(a).write_bytes(b"a new picture")
+        with mock.patch.object(self.mod, "measure_look", side_effect=measure):
+            self.mod.prepare_looks([a, b])
+        self.assertEqual(measured, ["a.png", "b.png", "a.png"], "a changed file is measured again")
 
 
 if __name__ == "__main__":

@@ -11,15 +11,19 @@ Item {
     property var themeData: ({})
     property bool isApplying: false
 
-    // The accent as chosen: with the color step "none" the theme's own accent is gray.
-    // A function, not a binding: onThemeDataChanged can run before a binding has caught up.
-    function savedAccent(): string { return themeData.chosen_accent ?? themeData.accent ?? Defaults.accent; }
+    // The accent as chosen: rich shows a faint one more colorful. Functions, not bindings:
+    // onThemeDataChanged can run before a binding has caught up. A theme from before the
+    // step "none" went shows it as the gray accent it gave.
+    function savedAccent(): string {
+        return themeData.color === "none" ? ThemePalette.grayAccent : (themeData.chosen_accent ?? themeData.accent ?? Defaults.accent);
+    }
+    function savedColor(): string { return ThemePalette.steps.includes(themeData.color) ? themeData.color : "accent"; }
 
     property string draftBase: themeData.base ?? "minimal"
     property string draftAccent: savedAccent()
     property bool draftAutoAccent: Boolean(themeData.auto_accent)
     property bool draftAutoLook: Boolean(themeData.auto_look)
-    property string draftColor: themeData.color ?? "accent"
+    property string draftColor: savedColor()
     property string draftFolderIcons: themeData.folder_icons ?? "muted"
 
     // The base and accent being drafted, as the theme would show them
@@ -29,7 +33,7 @@ Item {
         || draftAccent.toLowerCase() !== savedAccent().toLowerCase()
         || draftAutoAccent !== Boolean(themeData.auto_accent)
         || draftAutoLook !== Boolean(themeData.auto_look)
-        || draftColor !== (themeData.color ?? "accent")
+        || draftColor !== savedColor()
         || draftFolderIcons !== (themeData.folder_icons ?? "muted")
 
     function resetDraft(): void {
@@ -37,7 +41,7 @@ Item {
         draftAccent = savedAccent();
         draftAutoAccent = Boolean(themeData.auto_accent);
         draftAutoLook = Boolean(themeData.auto_look);
-        draftColor = themeData.color ?? "accent";
+        draftColor = savedColor();
         draftFolderIcons = themeData.folder_icons ?? "muted";
     }
 
