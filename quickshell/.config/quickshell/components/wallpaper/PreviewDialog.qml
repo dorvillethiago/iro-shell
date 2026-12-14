@@ -7,7 +7,7 @@ import Quickshell.Io
 import ".."
 import "../settings"
 
-// A Wallhaven picture, big: Try shows it on the desktop from the cache, Download keeps it in
+// A Wallhaven or Bing picture, big: Try shows it on the desktop from the cache, Download keeps it in
 // ~/Wallpapers (one being tried stays on screen), and a downloaded one has Use it.
 // Over the whole Settings dialog; the Wallpaper page downloads and switches.
 Item {
@@ -35,7 +35,7 @@ Item {
         measure();
     }
 
-    // The look this picture would give, measured from Wallhaven's small thumbnail; only
+    // The look this picture would give, measured from a small thumbnail; only
     // needed when the accent or the look follows the wallpaper.
     property var measured: null
     property string measuredId: ""
@@ -44,7 +44,7 @@ Item {
         measured = null;
         measuredId = item.id;
         measureProc.running = false;
-        measureProc.command = ["python3", page.wallhaven, "measure", item.id];
+        measureProc.command = ["python3", page.scriptFor(item.id), "measure", item.id];
         measureProc.running = true;
     }
     Process {
@@ -232,6 +232,8 @@ Item {
                 text: {
                     const it = preview.item;
                     if (!it) return "";
+                    if (preview.page.isBing(it.id))   // its credit, as Bing's licence asks
+                        return (it.resolution ?? "").replace("x", " × ") + "  ·  " + (it.credit || "bing.com");
                     const mb = (it.size ?? 0) / 1048576;
                     return (it.resolution ?? "").replace("x", " × ") + "  ·  " + (mb >= 10 ? Math.round(mb) : mb.toFixed(1)) + " MB  ·  wallhaven.cc";
                 }
@@ -272,6 +274,7 @@ Item {
                         height: 32
                         icon: "󰋩"
                         text: "More like this"
+                        visible: !preview.page.isBing(preview.item?.id)   // Wallhaven's alone
                         enabled: !preview.installing
                         onClicked: {
                             preview.page.moreLike(preview.item);

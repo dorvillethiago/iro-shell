@@ -3,13 +3,14 @@ import QtQuick.Effects
 import ".."
 import "../settings"
 
-// One Wallhaven picture: whether it's installed or in use, its star, and its size while
+// One Wallhaven or Bing picture: whether it's installed or in use, its star, and its size while
 // hovered. Clicking it previews it; clicking the star keeps it in the favorites.
 Item {
     id: card
 
     required property WallpaperPage page
     required property var modelData
+    property int thumbWidth: 540   // the size its picture is decoded at
     signal picked(var item)
 
     readonly property string installedPath: page.installedPath(modelData.id)
@@ -40,7 +41,7 @@ Item {
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         smooth: true
-        sourceSize.width: 540
+        sourceSize.width: card.thumbWidth
         opacity: status === Image.Ready ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
 

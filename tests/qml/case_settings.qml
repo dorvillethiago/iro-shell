@@ -400,5 +400,26 @@
             settingsDialog.close();
             t.wait(() => !settingsDialog.visible);
             root.leaving = false;
+        },
+        "a Bing picture shows its credit, offers no More like this, and downloads with bing.py": function () {
+            settingsDialog.open(Quickshell.screens[0], "wallpaper");
+            t.wait(() => settingsDialog.visible && root.dialog("WallpaperPage") !== undefined);
+            const page = root.dialog("WallpaperPage");
+            const id = "bing-FourGait_EN-US3037551528";
+            page.previewRequested({ id: id, thumb: "", picture: "", resolution: "3840x2160", date: "2026-12-13", title: "Small but sturdy",
+                                    about: "Icelandic horses", credit: "© Jude Limage/Getty Images" });
+            const preview = root.dialog("PreviewDialog");
+            t.wait(() => preview.isOpen);
+            t.textItem(preview, "3840 × 2160  ·  © Jude Limage/Getty Images");
+            t.ok(t.find(preview, i => i.text === "More like this").every(i => !i.visible || !i.parent.visible), "Wallhaven's alone");
+            t.clickText(preview, "Download");
+            t.wait(() => t.calls("python3").some(c => c.includes("bing.py download " + id)));
+            t.ok(!t.calls("python3").some(c => c.includes("wallhaven.py download " + id)), "not asked of Wallhaven");
+            t.wait(() => preview.installedPath === Quickshell.env("HOME") + "/Wallpapers/" + id + ".jpg");
+            root.pressEscape();
+            t.wait(() => !preview.isOpen);
+            settingsDialog.close();
+            t.wait(() => !settingsDialog.visible);
+            root.leaving = false;
         }
     })

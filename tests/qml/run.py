@@ -54,6 +54,16 @@ case "$*" in
     try="$HOME/.cache/theme/wallhaven-try"; f="$HOME/Wallpapers/wallhaven-$3.jpg"
     if [ "$4" = --try ]; then mkdir -p "$try"; f="$try/wallhaven-$3.jpg"; else rm -f "$try/wallhaven-$3.jpg"; fi
     : >"$f"; echo "$f" ;;
+  # Bing: canned days from bing.json, never the network.
+  *"bing.py list"*)
+    sleep 0.1
+    if [ -e "$HOME/bing.error" ]; then echo '{"error": "Couldn'"'"'t reach Bing: check the connection"}'
+    else cat "$HOME/bing.json" 2>/dev/null || echo '{"items": []}'; fi ;;
+  *"bing.py download"*)
+    sleep 0.2
+    try="$HOME/.cache/theme/wallhaven-try"; f="$HOME/Wallpapers/$3.jpg"
+    if [ "$4" = --try ]; then mkdir -p "$try"; f="$try/$3.jpg"; else rm -f "$try/$3.jpg"; fi
+    : >"$f"; echo "$f" ;;
   *"default-apps.py list"*)
     cat "$HOME/default-apps.json" >"$HOME/default-apps.out.$$"
     [ -e "$HOME/default-apps.slow" ] && sleep 0.8

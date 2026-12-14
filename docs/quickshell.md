@@ -255,7 +255,7 @@ quickshell/.config/quickshell/
 │   ├── AppearancePage.qml  # Settings > Appearance: shape, effects and motion
 │   ├── WallpaperPage.qml   # Wallpaper settings: state and calls to wallpaper.py, gallery grid
 │   ├── WallpaperFade.qml   # The fade between wallpapers over swaybg (asked for by wallpaper.py)
-│   ├── wallpaper/          # Its cards, tabs, stars, trash, the Wallhaven search and preview
+│   ├── wallpaper/          # Its cards, tabs, stars, trash, the Wallhaven search, the Bing tab and preview
 │   ├── WebAppsPage.qml     # Web app settings: state and calls to `webapp`
 │   ├── webapps/            # Its card
 │   ├── DisplayPage.qml     # Display settings: state, drafts and calls to the `display` command
@@ -503,7 +503,12 @@ The Search tab of the Wallpaper page finds pictures on [Wallhaven](https://wallh
 - **See it full screen:** Settings fades away and the picture covers the whole screen, cropped as the desktop would show it (the small picture at once, the full one over it), with one line: "Click or press Esc to come back". It covers windows and niri's blur, so it shows a picture before it's tried.
 - **Seen:** every picture opened in the preview, newest first, up to 30, in `~/.cache/theme/wallhaven-seen.json`, as the search described it. The Seen tab, between Search and Favorites, shows them as Search does; it folds in with the first (a tab with `hidden` keeps its place in `Tabs.qml` and folds away).
 - **Where you were:** Settings exits once closed, so as it closes the Wallpaper page saves its tab, the search (words, filters, seed, the results loaded and how far down they were scrolled) and the picture open in the preview to `~/.cache/theme/wallpaper-page.json` (`remember`, a blocking FileView write). The next Settings within the hour reads it once (`resume`): the search comes back without asking Wallhaven again, and if it was closed on the Wallpaper page and no other page is asked for, it opens there, with that preview. A failed search keeps only its words and filters.
-- **Tests:** `tests/test_wallhaven.py` never reaches the network; in `tests/qml/run.py` the stand-in `python3` answers searches from `wallhaven-pageN.json` and a stand-in `gio` handles the trash.
+- **Tests:** `tests/test_wallhaven.py` and `tests/test_bing.py` never reach the network; in `tests/qml/run.py` the stand-in `python3` answers searches from `wallhaven-pageN.json` and a stand-in `gio` handles the trash.
+
+### 6.6 Bing's picture of the day (`theme/bing.py`, `components/wallpaper/BingView.qml`)
+The Bing tab, between Search and Seen, shows Bing's picture of the day for the last 15 days: all there is, since Bing answers 8 days a request and nothing past `idx=8`. It asks once per Settings, when the tab first shows (`bing.py list`, market `en-US`, two requests). The newest is big, with its title, its day and the photographer's credit; the days before are in three columns, each with its day (Today, Yesterday, then the date) and title. Bing licenses them as wallpapers only, so the preview keeps the credit where Wallhaven's shows the size.
+- **One preview for both:** a Bing picture's id is `bing-NAME` (Bing's own `OHR.NAME`, such as `FourGait_EN-US3037551528`), which no Wallhaven id can be. From it the Wallpaper page picks the script (`scriptFor`) and the file (`fileStem`): Try, Download, Use it, Seen, Star and the look over the picture work as for Wallhaven, and the file is `~/Wallpapers/bing-NAME.jpg`. More like this is Wallhaven's alone. Tried pictures share `~/.cache/theme/wallhaven-try`.
+- **Only from Bing:** a download is rebuilt from the id (`www.bing.com/th?id=OHR.NAME_UHD.jpg`, 3840 × 2160), never from an address in the answer, and kept only if it is a JPEG.
 
 ---
 

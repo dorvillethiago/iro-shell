@@ -273,9 +273,9 @@ ShellRoot {
             t.eq(page.optimisticPath, "");
             t.eq(page.activePath, root.dir + "blue.png");
         },
-        "three tabs, the downloaded and favorites counted, and Seen hidden until something is seen": function () {
+        "four tabs, the downloaded and favorites counted, and Seen hidden until something is seen": function () {
             const tabs = t.find(page, i => t.isType(i, "Tabs"))[0];
-            t.eq(tabs.model.map(m => [m.name, m.count, m.hidden === true]), [["Downloaded", page.wallpapersList.length, false], ["Search", -1, false], ["Seen", 0, true], ["Favorites", 0, false]]);
+            t.eq(tabs.model.map(m => [m.name, m.count, m.hidden === true]), [["Downloaded", page.wallpapersList.length, false], ["Search", -1, false], ["Bing", -1, false], ["Seen", 0, true], ["Favorites", 0, false]]);
             t.eq(page.tab, "downloaded");
             t.clickText(tabs, "Favorites");
             t.eq(page.tab, "favorites");
@@ -651,6 +651,48 @@ ShellRoot {
             root.themeData = Object.assign({}, fixed, { support: "neighbor" });
             t.ok(overlays().every(o => o.ready && o.supportColor === ThemePalette.support("#4ade80", "neighbor", [])));
             root.themeData = saved;
+        },
+        "the Bing tab shows the newest big with its credit, the days before by name, and knows the ones you have": function () {
+            const day = n => { const d = new Date(); d.setDate(d.getDate() - n);
+                               return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+            const bing = (name, n) => ({ id: "bing-" + name + "_EN-US1", thumb: "", picture: "", resolution: "3840x2160", date: day(n),
+                                         title: name + " title", about: name + " place", credit: "© " + name + " photographer" });
+            sh('printf %s "$1" >"$HOME/bing.json"', JSON.stringify({ items: [bing("Horses", 0), bing("Flower", 1), bing("Peaks", 2), { id: "aaaa11" }] }));
+            t.wait(() => t.read("bing.json") !== "");
+            const view = root.child("BingView");
+            t.eq(t.calls("python3").filter(c => c.includes("bing.py list")).length, 0, "not asked before the tab shows");
+            page.tab = "bing";
+            t.wait(() => view.items.length === 3);
+            t.eq(view.items.map(i => i.id), ["bing-Horses_EN-US1", "bing-Flower_EN-US1", "bing-Peaks_EN-US1"], "only Bing's");
+            t.textItem(view, "Horses title");
+            t.textItem(view, "Today  ·  Horses place  ·  © Horses photographer");
+            t.textItem(view, "Yesterday");
+            t.textItem(view, Qt.formatDate(new Date(day(2) + "T12:00:00"), "MMM d"));
+            const cardFor = id => t.find(view, i => t.isType(i, "OnlineCard") && i.modelData.id === id)[0];
+            t.ok(cardFor("bing-Horses_EN-US1").width > 2 * cardFor("bing-Flower_EN-US1").width, "the newest big");
+
+            const path = root.dir + "bing-Flower_EN-US1.jpg";
+            page.wallpapersList = page.wallpapersList.concat([{ name: "bing", filename: "bing-Flower_EN-US1.jpg", path: path, thumb: "", display: path }]);
+            t.eq([cardFor("bing-Flower_EN-US1").installed, cardFor("bing-Horses_EN-US1").installed], [true, false]);
+            t.eq(page.installedPath("Flower_EN-US1"), "", "a Wallhaven id never finds a Bing file");
+
+            page.tab = "downloaded";
+            page.tab = "bing";
+            t.wait(100);
+            t.eq(t.calls("python3").filter(c => c.includes("bing.py list")).length, 1, "asked once");
+
+            sh('echo x >"$HOME/bing.error"');
+            t.wait(() => t.read("bing.error") !== "");
+            view.items = [];
+            view.load();
+            t.wait(() => !view.loading && view.errorMessage !== "");
+            t.textItem(view, "Couldn't reach Bing: check the connection");
+            t.run("rm", t.home + "/bing.error");
+            t.wait(() => t.read("bing.error") === "");
+            t.clickText(view, "Try again");
+            t.wait(() => view.items.length === 3 && view.errorMessage === "");
+            page.wallpapersList = page.wallpapersList.filter(w => w.path !== path);
+            page.tab = "downloaded";
         }
     })
     Component { id: pageMaker; WallpaperPage { themeData: root.themeData } }

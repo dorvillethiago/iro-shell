@@ -10,3 +10,4 @@ StarButton 1.0 StarButton.qml
 TrashButton 1.0 TrashButton.qml
 SeenTile 1.0 SeenTile.qml
 LookOverlay 1.0 LookOverlay.qml
+BingView 1.0 BingView.qml

@@ -22,8 +22,21 @@ Item {
     readonly property int cardRadius: themeRadius === 0 ? 0 : Math.max(4, Math.round(themeRadius * 0.70))
 
     property var wallpapersList: []
-    property string tab: "downloaded"   // "search" and "favorites" are Wallhaven's
+    property string tab: "downloaded"   // or search, bing, seen, favorites
     readonly property string wallhaven: Quickshell.env("HOME") + "/dotfiles/theme/wallhaven.py"
+    readonly property string bing: Quickshell.env("HOME") + "/dotfiles/theme/bing.py"
+
+    // An online picture is Bing's when its id says so (bing-NAME), else Wallhaven's.
+    function isBing(id): bool {
+        return String(id ?? "").startsWith("bing-");
+    }
+    function scriptFor(id): string {
+        return isBing(id) ? bing : wallhaven;
+    }
+    // Its file in ~/Wallpapers, without the extension: bing-NAME or wallhaven-ID.
+    function fileStem(id): string {
+        return isBing(id) ? id : "wallhaven-" + id;
+    }
 
     // Starred wallpapers, by their name in ~/Wallpapers. A star shows at once; the file follows.
     property var favorites: []
@@ -112,14 +125,14 @@ Item {
         }
     }
 
-    // A Wallhaven picture downloaded before is in the gallery as wallhaven-ID.jpg or .png.
+    // An online picture downloaded before is in the gallery as wallhaven-ID.jpg or .png, or bing-NAME.jpg.
     function installedPath(id): string {
-        const w = wallpapersList.find(w => (w.filename ?? "").startsWith("wallhaven-" + id + "."));
+        const w = wallpapersList.find(w => (w.filename ?? "").startsWith(fileStem(id) + "."));
         return w ? w.path : "";
     }
 
     function inUse(id): bool {
-        return activePath.split("/").pop().startsWith("wallhaven-" + id + ".");
+        return activePath.split("/").pop().startsWith(fileStem(id) + ".");
     }
 
     function moreLike(item): void {
@@ -164,7 +177,7 @@ Item {
         }
         if (!saved || typeof saved.at !== "number" || Date.now() - saved.at > resumeFor || Date.now() < saved.at) return null;
         searchView.restore(saved.search);   // before its tab shows it, or it would search afresh
-        if (["downloaded", "search", "seen", "favorites"].includes(saved.tab) && (saved.tab !== "seen" || seen.length > 0)) tab = saved.tab;
+        if (["downloaded", "search", "bing", "seen", "favorites"].includes(saved.tab) && (saved.tab !== "seen" || seen.length > 0)) tab = saved.tab;
         resumed = saved;
         return saved;
     }
@@ -176,13 +189,13 @@ Item {
     property string installingId: ""
     property bool installTrying: false   // what the running download is for
 
-    // Downloads a Wallhaven picture: into ~/Wallpapers, or with `trying` into the cache, to be
+    // Downloads an online picture: into ~/Wallpapers, or with `trying` into the cache, to be
     // shown at once without joining the gallery (wallpaper.py keeps the last few).
     function install(item, trying): void {
         if (!item || installingId !== "") return;
         installingId = item.id;
         installTrying = trying === true;
-        downloadProc.command = ["python3", wallhaven, "download", item.id].concat(installTrying ? ["--try"] : []);
+        downloadProc.command = ["python3", scriptFor(item.id), "download", item.id].concat(installTrying ? ["--try"] : []);
         downloadProc.running = true;
     }
 
@@ -452,6 +465,7 @@ Item {
         current: wpPage.tab
         model: [{ id: "downloaded", name: "Downloaded", count: wpPage.wallpapersList.length },
                 { id: "search", name: "Search", count: -1 },
+                { id: "bing", name: "Bing", count: -1 },
                 { id: "seen", name: "Seen", count: wpPage.seen.length, hidden: wpPage.seen.length === 0 },
                 { id: "favorites", name: "Favorites", count: wpPage.favoriteWallpapers.length }]
         onChosen: (id) => wpPage.tab = id
@@ -545,6 +559,14 @@ Item {
         page: wpPage // qmllint disable incompatible-type
         anchors.fill: downloadedView
         opacity: wpPage.tab === "search" ? 1 : 0
+        visible: opacity > 0.001
+        Behavior on opacity { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
+    }
+
+    BingView {
+        page: wpPage // qmllint disable incompatible-type
+        anchors.fill: downloadedView
+        opacity: wpPage.tab === "bing" ? 1 : 0
         visible: opacity > 0.001
         Behavior on opacity { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
     }
