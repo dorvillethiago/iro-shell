@@ -14,7 +14,22 @@ PanelWindow {
     property var targetScreen: null
 
     readonly property var tabs: SettingsTabs.list
-    property string currentTab: "colors"
+    property string currentTab: ""   // set by open(): a tab's page is built when it's first current
+
+    // Each page is built when it's first shown, so opening builds one page, not nine; the rest
+    // are built in the background once the dialog is open (`warm`), so changing tabs stays quick.
+    property bool warm: false
+    readonly property ColorsPage colorsPage: colorsLoader.item as ColorsPage
+    readonly property AppearancePage appearancePage: appearanceLoader.item as AppearancePage
+    readonly property WallpaperPage wallpaperPage: wallpaperLoader.item as WallpaperPage
+    readonly property WebAppsPage webappsPage: webappsLoader.item as WebAppsPage
+    readonly property DefaultAppsPage defaultAppsPage: defaultAppsLoader.item as DefaultAppsPage
+    readonly property DisplayPage displayPage: displayLoader.item as DisplayPage
+    readonly property InputPage inputPage: inputLoader.item as InputPage
+    readonly property WindowsPage windowsPage: windowsLoader.item as WindowsPage
+    readonly property GeneralPage generalPage: generalLoader.item as GeneralPage
+    readonly property PreviewDialog wallpaperPreview: previewLoader.item as PreviewDialog
+    property var wallpaperBack: null   // what the Wallpaper page's resume() gave when it was built
     readonly property int internalPad: themeData.internal_padding ?? 12
 
     onThemeDataChanged: {
@@ -52,6 +67,7 @@ PanelWindow {
     // Modal Entrance & Exit Animations (Fade in from Down)
     ParallelAnimation {
         id: openAnim
+        onFinished: dialogRoot.warm = true
 
         NumberAnimation {
             target: backdrop
@@ -142,28 +158,29 @@ PanelWindow {
         }
         if (scr) targetScreen = scr;
         // Closed from the Wallpaper page within the hour: back to it, unless asked for another.
-        const back = wallpaperPage.resume();
-        if (tab) {
-            currentTab = tab;
-        } else if (back?.onPage) {
-            currentTab = "wallpaper";
-        } else if (!currentTab) {
-            currentTab = "colors";
-        }
+        // Not built yet, the page is built for it, and says so as it's built (wallpaperBack).
+        const built = wallpaperPage !== null;
+        let back = built ? wallpaperPage.resume() : null;
+        const next = tab || ((back?.onPage || (!built && !currentTab && cameBackToWallpaper())) ? "wallpaper"
+            : (currentTab || "colors"));
+        // Pages built before: back to what's saved. A page built now does this as it's built.
+        colorsPage?.resetDraft();
+        appearancePage?.resetDraft();
+        inputPage?.refresh();
+        windowsPage?.refresh();
+        generalPage?.refresh();
+        if (next === "apps") defaultAppsPage?.refresh();
+        currentTab = next;
+        if (!built && wallpaperPage !== null) back = wallpaperBack;
         closeAnim.stop();
         peeking = false;
         dialogState.isOpen = true;
-        colorsPage.resetDraft();
-        appearancePage.resetDraft();
-        inputPage.refresh();
-        windowsPage.refresh();
-        generalPage.refresh();
-        if (currentTab === "apps") defaultAppsPage.refresh();
-        if (currentTab === "wallpaper" && back?.onPage && back.preview) wallpaperPreview.open(back.preview);
+        if (currentTab === "wallpaper" && back?.onPage && back.preview) wallpaperPreview?.open(back.preview);
         if (Motion.speedFactor === 0) {
             backdrop.opacity = 1.0;
             card.opacity = 1.0;
             card.yOffset = 0;
+            warm = true;
         } else {
             openAnim.restart();
         }
@@ -171,7 +188,7 @@ PanelWindow {
 
     function close(): void {
         if (!dialogState.isOpen && !openAnim.running) return;
-        wallpaperPage.remember(currentTab === "wallpaper", wallpaperPreview.isOpen ? wallpaperPreview.item : null);
+        wallpaperPage?.remember(currentTab === "wallpaper", wallpaperPreview?.isOpen ? wallpaperPreview.item : null);
         openAnim.stop();
         if (Motion.speedFactor === 0) {
             backdrop.opacity = 0.0;
@@ -180,6 +197,24 @@ PanelWindow {
             dialogRoot.dismissed();
         } else {
             closeAnim.restart();
+        }
+    }
+
+    // Whether Settings was closed on the Wallpaper page within the hour (its resumeFor), read
+    // before that page is built, to know whether to build it now.
+    FileView {
+        id: wallpaperResume
+        path: Quickshell.env("HOME") + "/.cache/theme/wallpaper-page.json"
+        blockLoading: true
+        printErrors: false
+    }
+    function cameBackToWallpaper(): bool {
+        try {
+            const saved = JSON.parse(wallpaperResume.text());
+            const age = Date.now() - saved.at;
+            return saved.onPage === true && age >= 0 && age <= 60 * 60 * 1000;
+        } catch (e) {
+            return false;
         }
     }
 
@@ -194,8 +229,9 @@ PanelWindow {
     // Something a page started is still writing. Settings is its own process and its children
     // die with it, so settings.qml waits for this before it exits: closing it fast once left a
     // new wallpaper on screen with the old theme, an old blur for Ctrl+O and an old lock screen.
-    readonly property bool busy: applying || wallpaperPage.busy || UserSettings.saving || defaultAppsPage.saving
-        || displayPage.isApplying || webappsPage.busy || createWebAppModal.busy
+    readonly property bool busy: applying || (wallpaperPage?.busy ?? false) || UserSettings.saving
+        || (defaultAppsPage?.saving ?? false) || (displayPage?.isApplying ?? false) || (webappsPage?.busy ?? false)
+        || createWebAppModal.busy
 
     Process {
         id: applyProc
@@ -222,13 +258,13 @@ PanelWindow {
     readonly property string tabStatus: ({
         colors: dialogRoot.applyError,
         appearance: dialogRoot.applyError,
-        wallpaper: wallpaperPage.errorMessage,
-        webapps: webappsPage.statusMessage,
-        apps: defaultAppsPage.statusMessage,
-        display: displayPage.statusMessage,
-        input: inputPage.statusMessage,
-        windows: windowsPage.statusMessage,
-        general: generalPage.statusMessage
+        wallpaper: dialogRoot.wallpaperPage?.errorMessage,
+        webapps: dialogRoot.webappsPage?.statusMessage,
+        apps: dialogRoot.defaultAppsPage?.statusMessage,
+        display: dialogRoot.displayPage?.statusMessage,
+        input: dialogRoot.inputPage?.statusMessage,
+        windows: dialogRoot.windowsPage?.statusMessage,
+        general: dialogRoot.generalPage?.statusMessage
     })[dialogRoot.currentTab] ?? ""
     readonly property string tabSubtitle: tabStatus !== "" ? tabStatus
         : (dialogRoot.tabs.find(t => t.id === dialogRoot.currentTab)?.about ?? "")
@@ -247,9 +283,9 @@ PanelWindow {
                     dialogRoot.unpeek();
                 } else if (createWebAppModal.isOpen) {
                     createWebAppModal.close();
-                } else if (wallpaperPreview.isOpen) {
-                    wallpaperPreview.close();
-                } else if (dialogRoot.currentTab === "wallpaper" && wallpaperPage.dismiss()) {
+                } else if (dialogRoot.wallpaperPreview?.isOpen) {
+                    dialogRoot.wallpaperPreview.close();
+                } else if (dialogRoot.currentTab === "wallpaper" && dialogRoot.wallpaperPage?.dismiss()) {
                     // a filter menu closed
                 } else {
                     dialogRoot.close();
@@ -414,12 +450,24 @@ PanelWindow {
                                 }
                             }
 
-                            ColorsPage {
-                                id: colorsPage
+                            Loader {
+                                id: colorsLoader
                                 anchors.fill: parent
-                                themeData: dialogRoot.themeData
-                                isApplying: applyProc.running
-                                onApplyRequested: (args) => dialogRoot.runApply(args)
+                                // Built when first shown, or in the background once the dialog is open.
+                                property bool built: false
+                                active: built || colorsPageWrapper.isCurrent || dialogRoot.warm
+                                asynchronous: !colorsPageWrapper.isCurrent
+                                onLoaded: {
+                                    built = true;
+                                    (item as ColorsPage).resetDraft();
+                                }
+                                sourceComponent: Component {
+                                    ColorsPage {
+                                        themeData: dialogRoot.themeData
+                                        isApplying: applyProc.running
+                                        onApplyRequested: (args) => dialogRoot.runApply(args)
+                                    }
+                                }
                             }
                         }
 
@@ -450,12 +498,24 @@ PanelWindow {
                                 }
                             }
 
-                            AppearancePage {
-                                id: appearancePage
+                            Loader {
+                                id: appearanceLoader
                                 anchors.fill: parent
-                                themeData: dialogRoot.themeData
-                                isApplying: applyProc.running
-                                onApplyRequested: (args) => dialogRoot.runApply(args)
+                                // Built when first shown, or in the background once the dialog is open.
+                                property bool built: false
+                                active: built || appearancePageWrapper.isCurrent || dialogRoot.warm
+                                asynchronous: !appearancePageWrapper.isCurrent
+                                onLoaded: {
+                                    built = true;
+                                    (item as AppearancePage).resetDraft();
+                                }
+                                sourceComponent: Component {
+                                    AppearancePage {
+                                        themeData: dialogRoot.themeData
+                                        isApplying: applyProc.running
+                                        onApplyRequested: (args) => dialogRoot.runApply(args)
+                                    }
+                                }
                             }
                         }
 
@@ -486,12 +546,24 @@ PanelWindow {
                                 }
                             }
 
-                            WallpaperPage {
-                                id: wallpaperPage
+                            Loader {
+                                id: wallpaperLoader
                                 anchors.fill: parent
                                 anchors.rightMargin: 12
-                                themeData: dialogRoot.themeData
-                                onPreviewRequested: (item) => wallpaperPreview.open(item)
+                                // Built when first shown, or in the background once the dialog is open.
+                                property bool built: false
+                                active: built || wallpaperPageWrapper.isCurrent || dialogRoot.warm
+                                asynchronous: !wallpaperPageWrapper.isCurrent
+                                onLoaded: {
+                                    built = true;
+                                    dialogRoot.wallpaperBack = (item as WallpaperPage).resume();
+                                }
+                                sourceComponent: Component {
+                                    WallpaperPage {
+                                        themeData: dialogRoot.themeData
+                                        onPreviewRequested: (item) => dialogRoot.wallpaperPreview?.open(item)
+                                    }
+                                }
                             }
                         }
 
@@ -522,12 +594,23 @@ PanelWindow {
                                 }
                             }
 
-                            WebAppsPage {
-                                id: webappsPage
+                            Loader {
+                                id: webappsLoader
                                 anchors.fill: parent
                                 anchors.rightMargin: 12
-                                themeData: dialogRoot.themeData
-                                onRequestCreate: createWebAppModal.open()
+                                // Built when first shown, or in the background once the dialog is open.
+                                property bool built: false
+                                active: built || webappsPageWrapper.isCurrent || dialogRoot.warm
+                                asynchronous: !webappsPageWrapper.isCurrent
+                                onLoaded: {
+                                    built = true;
+                                }
+                                sourceComponent: Component {
+                                    WebAppsPage {
+                                        themeData: dialogRoot.themeData
+                                        onRequestCreate: createWebAppModal.open()
+                                    }
+                                }
                             }
                         }
 
@@ -558,10 +641,21 @@ PanelWindow {
                                 }
                             }
 
-                            DefaultAppsPage {
-                                id: defaultAppsPage
+                            Loader {
+                                id: defaultAppsLoader
                                 anchors.fill: parent
-                                themeData: dialogRoot.themeData
+                                // Built when first shown, or in the background once the dialog is open.
+                                property bool built: false
+                                active: built || defaultAppsPageWrapper.isCurrent || dialogRoot.warm
+                                asynchronous: !defaultAppsPageWrapper.isCurrent
+                                onLoaded: {
+                                    built = true;
+                                }
+                                sourceComponent: Component {
+                                    DefaultAppsPage {
+                                        themeData: dialogRoot.themeData
+                                    }
+                                }
                             }
                         }
 
@@ -592,10 +686,21 @@ PanelWindow {
                                 }
                             }
 
-                            DisplayPage {
-                                id: displayPage
+                            Loader {
+                                id: displayLoader
                                 anchors.fill: parent
-                                themeData: dialogRoot.themeData
+                                // Built when first shown, or in the background once the dialog is open.
+                                property bool built: false
+                                active: built || displayPageWrapper.isCurrent || dialogRoot.warm
+                                asynchronous: !displayPageWrapper.isCurrent
+                                onLoaded: {
+                                    built = true;
+                                }
+                                sourceComponent: Component {
+                                    DisplayPage {
+                                        themeData: dialogRoot.themeData
+                                    }
+                                }
                             }
                         }
 
@@ -626,10 +731,22 @@ PanelWindow {
                                 }
                             }
 
-                            InputPage {
-                                id: inputPage
+                            Loader {
+                                id: inputLoader
                                 anchors.fill: parent
-                                themeData: dialogRoot.themeData
+                                // Built when first shown, or in the background once the dialog is open.
+                                property bool built: false
+                                active: built || inputPageWrapper.isCurrent || dialogRoot.warm
+                                asynchronous: !inputPageWrapper.isCurrent
+                                onLoaded: {
+                                    built = true;
+                                    (item as InputPage).refresh();
+                                }
+                                sourceComponent: Component {
+                                    InputPage {
+                                        themeData: dialogRoot.themeData
+                                    }
+                                }
                             }
                         }
 
@@ -660,10 +777,22 @@ PanelWindow {
                                 }
                             }
 
-                            WindowsPage {
-                                id: windowsPage
+                            Loader {
+                                id: windowsLoader
                                 anchors.fill: parent
-                                themeData: dialogRoot.themeData
+                                // Built when first shown, or in the background once the dialog is open.
+                                property bool built: false
+                                active: built || windowsPageWrapper.isCurrent || dialogRoot.warm
+                                asynchronous: !windowsPageWrapper.isCurrent
+                                onLoaded: {
+                                    built = true;
+                                    (item as WindowsPage).refresh();
+                                }
+                                sourceComponent: Component {
+                                    WindowsPage {
+                                        themeData: dialogRoot.themeData
+                                    }
+                                }
                             }
                         }
 
@@ -694,10 +823,22 @@ PanelWindow {
                                 }
                             }
 
-                            GeneralPage {
-                                id: generalPage
+                            Loader {
+                                id: generalLoader
                                 anchors.fill: parent
-                                themeData: dialogRoot.themeData
+                                // Built when first shown, or in the background once the dialog is open.
+                                property bool built: false
+                                active: built || generalPageWrapper.isCurrent || dialogRoot.warm
+                                asynchronous: !generalPageWrapper.isCurrent
+                                onLoaded: {
+                                    built = true;
+                                    (item as GeneralPage).refresh();
+                                }
+                                sourceComponent: Component {
+                                    GeneralPage {
+                                        themeData: dialogRoot.themeData
+                                    }
+                                }
                             }
                         }
                     }
@@ -706,11 +847,16 @@ PanelWindow {
         }
 
         // A Wallhaven picture before it's downloaded (the Wallpaper page's Search tab)
-        PreviewDialog {
-            id: wallpaperPreview
+        Loader {
+            id: previewLoader
             anchors.fill: parent
-            page: wallpaperPage // qmllint disable incompatible-type
-            onPeekRequested: (item) => dialogRoot.peek(item)
+            active: dialogRoot.wallpaperPage !== null
+            sourceComponent: Component {
+                PreviewDialog {
+                    page: dialogRoot.wallpaperPage // qmllint disable incompatible-type
+                    onPeekRequested: (item) => dialogRoot.peek(item)
+                }
+            }
         }
 
         // Nested Modal: Create Web Application Dialog
@@ -718,11 +864,7 @@ PanelWindow {
             id: createWebAppModal
             anchors.fill: parent
             themeData: dialogRoot.themeData
-            onAppCreated: (name) => {
-                if (webappsPage) {
-                    webappsPage.refresh();
-                }
-            }
+            onAppCreated: (name) => dialogRoot.webappsPage?.refresh()
         }
     }
 

@@ -5,9 +5,9 @@ import Quickshell
 import Quickshell.Io
 import "components"
 
-// Settings, as its own process. The shell starts it (components/SettingsApp.qml) with the
-// screen and page to show, and it exits once the dialog has closed, so none of its memory
-// stays behind. What only the shell may run (the wallpaper fade, swayidle, the notification
+// Settings, as its own process. The shell starts it (components/SettingsApp.qml) ahead of
+// time to wait hidden (IRO_SETTINGS_STANDBY), or with the screen and page to show, and it
+// exits once the dialog has been shown and closed, so none of its memory stays behind. What only the shell may run (the wallpaper fade, swayidle, the notification
 // server) the pages reach through `qs ipc`.
 ShellRoot {
     id: root
@@ -40,6 +40,8 @@ ShellRoot {
 
     Component.onCompleted: {
         applyTheme();
+        if (Quickshell.env("IRO_SETTINGS_STANDBY") === "1")
+            return;   // shown when the shell asks (open, toggle, createWebApp)
         const screen = screenNamed(Quickshell.env("IRO_SETTINGS_SCREEN") ?? "");
         const tab = Quickshell.env("IRO_SETTINGS_TAB") ?? "";
         if (Quickshell.env("IRO_SETTINGS_WEBAPP") === "1")
@@ -83,24 +85,56 @@ ShellRoot {
         onTriggered: root.finish()
     }
 
-    // The shell passes on what it's asked while this is open.
+    // What the shell passes on: through the socket it named (IRO_SETTINGS_SOCKET), one JSON
+    // array a line, which arrives at once, or else through `qs ipc`, which takes a new process.
+    function call(fn: string, a: string, b: string): void {
+        if (fn === "open")
+            settingsDialog.open(root.screenNamed(b), a);
+        else if (fn === "toggle")
+            settingsDialog.toggle(root.screenNamed(b), a);
+        else if (fn === "createWebApp")
+            settingsDialog.openCreateWebApp(root.screenNamed(a));
+        else if (fn === "close")
+            settingsDialog.close();
+    }
+
+    readonly property string socketPath: Quickshell.env("IRO_SETTINGS_SOCKET") ?? ""
+    SocketServer {
+        active: root.socketPath !== ""
+        path: root.socketPath
+        handler: Socket {
+            parser: SplitParser {
+                onRead: line => {
+                    let m;
+                    try {
+                        m = JSON.parse(line);
+                    } catch (e) {
+                        return;
+                    }
+                    if (Array.isArray(m))
+                        root.call(String(m[0] ?? ""), String(m[1] ?? ""), String(m[2] ?? ""));
+                }
+            }
+        }
+    }
+
     IpcHandler {
         target: "settings"
 
         function toggle(tab: string, screen: string): void {
-            settingsDialog.toggle(root.screenNamed(screen), tab);
+            root.call("toggle", tab, screen);
         }
 
         function open(tab: string, screen: string): void {
-            settingsDialog.open(root.screenNamed(screen), tab);
+            root.call("open", tab, screen);
         }
 
         function createWebApp(screen: string): void {
-            settingsDialog.openCreateWebApp(root.screenNamed(screen));
+            root.call("createWebApp", screen, "");
         }
 
         function close(): void {
-            settingsDialog.close();
+            root.call("close", "", "");
         }
     }
 }

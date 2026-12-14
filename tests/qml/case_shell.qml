@@ -6,7 +6,13 @@
     function pressEscape(): void { t.input.keyClick(Qt.Key_Escape); }
     // Settings runs as its own process; tests/qml/run.py's `qs` stands in for it and logs this.
     function settingsStarts(): var { return t.calls("settings-app"); }
-    function settingsCalls(): var { return t.calls("qs ipc").filter(c => c.includes(" call settings ")).map(c => c.split(" call settings ")[1]); }
+    // What the shell told Settings, through its socket or `qs ipc`, in order.
+    function settingsCalls(): var {
+        return t.calls("").filter(c => c.startsWith("settings-socket ") || (c.startsWith("qs ipc") && c.includes(" call settings ")))
+            .map(c => c.startsWith("settings-socket ") ? c.slice("settings-socket ".length) : c.split(" call settings ")[1]);
+    }
+    function ipcSettingsCalls(): int { return t.calls("qs ipc").filter(c => c.includes(" call settings ")).length; }
+    function socketReady(): int { return t.calls("settings-socket-ready").length; }
     function focusedTitle(): string { return Object.values(Niri.windows).find(w => w.is_focused)?.title ?? ""; }
     function spectrumCalls(): var { return t.calls("python3").filter(c => c.includes("audio-spectrum")); }
     property var testCases: ({
@@ -16,7 +22,7 @@
         "the settings are read when the shell starts": function () {
             t.wait(() => UserSettings.ready);
             t.eq([UserSettings.values.lock_minutes, UserSettings.values.night_mode], [0, "off"]);
-            t.eq(t.calls("setpriv"), [], "nothing runs by default");
+            t.eq(t.calls("setpriv").filter(c => !c.includes(" qs -p ")), [], "nothing runs by default, but Settings waiting");
         },
         "every theme change reaches the shell, including the last": function () {
             for (const [accent, speed] of [["#000002", 1.4], ["#000003", 0.6], ["#000004", 0]]) {
@@ -341,36 +347,86 @@
             AudioSpectrum.active = false;
             t.wait(() => bars.every(b => b.height === 3));
         },
-        "Settings runs as its own process, started with the screen and page, and told while it runs": function () {
+        "Settings waits hidden in a process of its own, shows when asked, and a new one waits once it has closed": function () {
             const screen = Quickshell.screens[0];
-            t.wait(() => !settingsDialog.visible);
-            const starts = root.settingsStarts().length, calls = root.settingsCalls().length;
+            t.wait(() => settingsDialog.running && !settingsDialog.visible);   // started a moment after the shell
+            t.wait(() => root.socketReady() === root.settingsStarts().length);   // and listening
+            const starts = root.settingsStarts().length, calls = root.settingsCalls().length, ipc = root.ipcSettingsCalls();
+            t.eq(root.settingsStarts()[starts - 1], "settings-app tab= screen= webapp= standby=1");
             settingsDialog.open(screen, "display");
             t.eq(settingsDialog.visible, true, "counts as open at once, for the dimming");
-            t.wait(() => root.settingsStarts().length === starts + 1);
-            t.eq(root.settingsStarts()[starts], "settings-app tab=display screen=" + screen.name + " webapp=");
+            t.eq(settingsDialog.screen, screen);
             settingsDialog.open(screen, "input");
             settingsDialog.toggle("general");
             settingsDialog.openCreateWebApp(screen);
-            t.wait(() => root.settingsCalls().length === calls + 3);
-            t.eq(root.settingsCalls().slice(calls), ["open input " + screen.name, "toggle general ", "createWebApp " + screen.name]);
-            t.eq(root.settingsStarts().length, starts + 1, "one app, not another");
+            t.wait(() => root.settingsCalls().length === calls + 4);
+            t.eq(root.settingsCalls().slice(calls), ["open display " + screen.name, "open input " + screen.name, "toggle general ", "createWebApp " + screen.name]);
+            t.eq(root.settingsStarts().length, starts, "the one waiting, not another");
+            t.eq(root.ipcSettingsCalls(), ipc, "told through its socket, not qs ipc");
+            settingsDialog.standbyDelay = 600000;   // none waits for what follows
             settingsDialog.close();
-            t.wait(() => !settingsDialog.visible);
+            t.wait(() => !settingsDialog.visible && !settingsDialog.running);
             t.eq(root.settingsCalls().slice(-1), ["close"]);
             settingsDialog.close();
             t.wait(200);
-            t.eq(root.settingsCalls().length, calls + 4, "nothing to tell once it has gone");
+            t.eq(root.settingsCalls().length, calls + 5, "nothing to tell once it has gone");
+            // Asked while none waits: started with the screen and page, as it shows.
             settingsDialog.toggle(screen, "windows");
-            t.wait(() => root.settingsStarts().length === starts + 2);
-            t.eq(root.settingsStarts()[starts + 1], "settings-app tab=windows screen=" + screen.name + " webapp=");
+            t.eq(settingsDialog.visible, true);
+            t.wait(() => root.settingsStarts().length === starts + 1);
+            t.eq(root.settingsStarts()[starts], "settings-app tab=windows screen=" + screen.name + " webapp= standby=");
             settingsDialog.close();
-            t.wait(() => !settingsDialog.visible);
+            t.wait(() => !settingsDialog.running);
             settingsDialog.openCreateWebApp(null);
-            t.wait(() => root.settingsStarts().length === starts + 3);
-            t.eq(root.settingsStarts()[starts + 2], "settings-app tab=webapps screen= webapp=1");
+            t.wait(() => root.settingsStarts().length === starts + 2);
+            t.eq(root.settingsStarts()[starts + 1], "settings-app tab=webapps screen= webapp=1 standby=");
             settingsDialog.close();
-            t.wait(() => !settingsDialog.visible);
+            t.wait(() => !settingsDialog.running);
+            // A new one waits again, hidden.
+            settingsDialog.standbyDelay = 50;
+            t.wait(() => root.settingsStarts().length === starts + 3);
+            t.eq(root.settingsStarts()[starts + 2], "settings-app tab= screen= webapp= standby=1");
+            t.wait(() => settingsDialog.running);
+            t.eq(settingsDialog.visible, false);
+            settingsDialog.standbyDelay = 2000;
+        },
+        "a Settings that doesn't listen yet is told through qs ipc, in order": function () {
+            const screen = Quickshell.screens[0];
+            t.wait(() => settingsDialog.running && !settingsDialog.visible);
+            t.run("touch", t.home + "/settings.nosocket");
+            settingsDialog.standbyDelay = 50;
+            const starts = root.settingsStarts().length;
+            t.run("touch", t.home + "/settings.closed");   // the next one waits without a socket
+            t.wait(() => root.settingsStarts().length === starts + 1 && settingsDialog.running);
+            const calls = root.settingsCalls().length, ipc = root.ipcSettingsCalls();
+            settingsDialog.open(screen, "display");
+            settingsDialog.toggle("general");
+            t.wait(() => root.settingsCalls().length === calls + 2);
+            t.eq(root.settingsCalls().slice(calls), ["open display " + screen.name, "toggle general "]);
+            t.eq(root.ipcSettingsCalls(), ipc + 2);
+            t.run("rm", "-f", t.home + "/settings.nosocket");
+            settingsDialog.close();
+            t.wait(() => !settingsDialog.running);
+            t.wait(() => settingsDialog.running);
+            settingsDialog.standbyDelay = 2000;
+        },
+        "a hidden Settings that keeps ending is started three times, then no more": function () {
+            t.wait(() => settingsDialog.running && !settingsDialog.visible);
+            const starts = root.settingsStarts().length;
+            settingsDialog.standbyDelay = 50;
+            for (let i = 0; i < 3; i++) {
+                t.run("touch", t.home + "/settings.closed");   // the stand-in ends as if it had failed
+                t.wait(() => !settingsDialog.running);
+                if (i < 2) t.wait(() => settingsDialog.running);
+            }
+            t.wait(500);
+            t.eq([settingsDialog.running, root.settingsStarts().length], [false, starts + 2]);
+            settingsDialog.open(Quickshell.screens[0], "general");   // still opens, started as it shows
+            t.wait(() => root.settingsStarts().length === starts + 3);
+            settingsDialog.close();
+            t.wait(() => !settingsDialog.running);
+            t.wait(() => settingsDialog.running);   // shown and closed: one waits again
+            settingsDialog.standbyDelay = 2000;
         },
         "a settings change saved by the Settings app reaches the shell": function () {
             t.wait(() => UserSettings.ready);

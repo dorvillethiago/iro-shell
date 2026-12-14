@@ -101,6 +101,7 @@ elif [ "$1" = try ]; then echo '{"confirm": 15}'; read -r answer; echo "display 
   if [ "$answer" = keep ]; then echo '{"success": true}'; else echo '{"success": true, "reverted": true}'; fi
 else cat "$HOME/display.reply"; exit "$(cat "$HOME/display.code")"; fi""",
     "setpriv": r"""log
+[ "$3" = qs ] && { shift 3; exec qs "$@"; }   # Settings: the stand-in qs below
 case "$3" in swayidle|wlsunset)
   [ -e "$HOME/$3.code" ] && exit "$(cat "$HOME/$3.code")"
   trap 'echo "ended $args" >>"$HOME/calls.log"; exit 0' TERM
@@ -115,13 +116,36 @@ case "$*" in *bluetooth-agent*)
 esac
 [ -e "$HOME/loopback.code" ] && exit "$(cat "$HOME/loopback.code")"
 while [ ! -e "$HOME/stop-loopback" ]; do sleep 0.05; done""",
-    # Settings as its own process (settings.qml): logged with what it was started with, and
-    # running until the shell asks it to close. `qs ipc` is logged; other uses are the real qs.
+    # Settings as its own process (settings.qml), started through setpriv: logged with what it
+    # was started with, listening on its socket (unless settings.nosocket) and logging what
+    # comes, and running until the shell asks it to close. `qs ipc` is logged; other uses are the real qs.
     "qs": r"""case "$1" in
   -p) case "$2" in */settings.qml)
-        echo "settings-app tab=$IRO_SETTINGS_TAB screen=$IRO_SETTINGS_SCREEN webapp=$IRO_SETTINGS_WEBAPP" >>"$HOME/calls.log"
+        echo "settings-app tab=$IRO_SETTINGS_TAB screen=$IRO_SETTINGS_SCREEN webapp=$IRO_SETTINGS_WEBAPP standby=$IRO_SETTINGS_STANDBY" >>"$HOME/calls.log"
+        listener=""
+        if [ -n "$IRO_SETTINGS_SOCKET" ] && [ ! -e "$HOME/settings.nosocket" ]; then
+          /usr/bin/python3 -c '
+import json, os, socket, sys
+path, log = sys.argv[1], os.environ["HOME"] + "/calls.log"
+try:
+    os.unlink(path)
+except OSError:
+    pass
+server = socket.socket(socket.AF_UNIX)
+server.bind(path)
+server.listen()
+open(log, "a").write("settings-socket-ready\n")
+while True:
+    conn, _ = server.accept()
+    for line in conn.makefile():
+        m = json.loads(line)
+        open(log, "a").write("settings-socket " + " ".join(str(v) for v in m) + "\n")
+        if m[0] == "close":
+            open(os.environ["HOME"] + "/settings.closed", "a").close()
+' "$IRO_SETTINGS_SOCKET" & listener=$!
+        fi
         while [ ! -e "$HOME/settings.closed" ]; do sleep 0.1; done   # also if asked before it got here
-        rm -f "$HOME/settings.closed"; exit 0 ;; esac ;;
+        rm -f "$HOME/settings.closed"; [ -n "$listener" ] && kill "$listener"; exit 0 ;; esac ;;
   ipc) log
        case "$*" in *" call settings close") : >"$HOME/settings.closed" ;;
                     *" call services error") cat "$HOME/services.error" 2>/dev/null ;; esac
