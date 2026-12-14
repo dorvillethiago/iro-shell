@@ -10,7 +10,7 @@ import "../settings"
 // Each filter is a chip; the ones with choices open a small menu, one at a time. More pictures
 // load as the end comes into view. Clicking one asks the page to preview it.
 Item {
-    id: view
+    id: searchView
 
     required property WallpaperPage page
     readonly property var theme: page.themeData
@@ -166,9 +166,9 @@ Item {
 
     Connections {
         target: grid.view
-        function onContentHeightChanged(): void { view.scrollBack(); }
-        function onHeightChanged(): void { view.scrollBack(); }
-        function onMovementStarted(): void { view.restoreY = -1; }   // scrolled by hand: that wins
+        function onContentHeightChanged(): void { searchView.scrollBack(); }
+        function onHeightChanged(): void { searchView.scrollBack(); }
+        function onMovementStarted(): void { searchView.restoreY = -1; }   // scrolled by hand: that wins
     }
 
     // A new search starts over; one asked during another runs once that ends.
@@ -238,14 +238,14 @@ Item {
         id: proc
         stdout: StdioCollector { id: out }
         onExited: (code) => {
-            view.searching = false;
-            if (view.searchAgain) {
-                view.searchAgain = false;   // the answer was for the search before
-                view.more();
+            searchView.searching = false;
+            if (searchView.searchAgain) {
+                searchView.searchAgain = false;   // the answer was for the search before
+                searchView.more();
                 return;
             }
-            if (code !== 0) view.errorMessage = "Couldn't search Wallhaven";
-            else view.answered(out.text);
+            if (code !== 0) searchView.errorMessage = "Couldn't search Wallhaven";
+            else searchView.answered(out.text);
             Qt.callLater(grid.check);   // the first page may not fill the view
         }
     }
@@ -254,24 +254,24 @@ Item {
     Timer {
         id: pause
         interval: 700
-        onTriggered: view.search()
+        onTriggered: searchView.search()
     }
 
     // 1 px in from the page's edges, which clip: borders on them would be cut.
     Field {
         id: field
-        theme: view.theme
+        theme: searchView.theme
         x: 1
         width: parent.width - 2
-        placeholder: view.like ? "Pictures like the one you picked" : "Search, like mountains or city night; -word leaves it out"
+        placeholder: searchView.like ? "Pictures like the one you picked" : "Search, like mountains or city night; -word leaves it out"
         onTextChanged: {
-            if (view.restoring) return;
-            if (text !== "") view.like = null;
+            if (searchView.restoring) return;
+            if (text !== "") searchView.like = null;
             pause.restart();
         }
         onSubmitted: {
             pause.stop();
-            view.search();
+            searchView.search();
         }
     }
 
@@ -286,112 +286,112 @@ Item {
 
         FilterChip {
             id: sortChip
-            theme: view.theme
-            text: view.sorts.find(s => s.id === view.sortId)?.name ?? ""
-            active: view.sortId !== "favorites"
-            open: view.openMenu === "sort"
-            onClicked: view.toggleMenu("sort")
+            theme: searchView.theme
+            text: searchView.sorts.find(s => s.id === searchView.sortId)?.name ?? ""
+            active: searchView.sortId !== "favorites"
+            open: searchView.openMenu === "sort"
+            onClicked: searchView.toggleMenu("sort")
         }
         FilterChip {
             id: categoryChip
-            theme: view.theme
-            text: view.categories.length === 0 ? "Any category" : view.categories.map(c => view.categoryName(c)).join(", ")
-            active: view.categories.length > 0
-            open: view.openMenu === "category"
-            onClicked: view.toggleMenu("category")
+            theme: searchView.theme
+            text: searchView.categories.length === 0 ? "Any category" : searchView.categories.map(c => searchView.categoryName(c)).join(", ")
+            active: searchView.categories.length > 0
+            open: searchView.openMenu === "category"
+            onClicked: searchView.toggleMenu("category")
         }
         FilterChip {
             id: kindChip
-            theme: view.theme
-            text: view.kinds.length === 3 ? "All kinds" : view.kinds.map(k => view.kindNames[k]).join(", ")
-            active: view.kinds.length !== 3
-            open: view.openMenu === "kind"
-            onClicked: view.toggleMenu("kind")
+            theme: searchView.theme
+            text: searchView.kinds.length === 3 ? "All kinds" : searchView.kinds.map(k => searchView.kindNames[k]).join(", ")
+            active: searchView.kinds.length !== 3
+            open: searchView.openMenu === "kind"
+            onClicked: searchView.toggleMenu("kind")
         }
         FilterChip {
             id: colorChip
-            theme: view.theme
-            text: view.color === "" ? "Any color" : "Color"
-            dot: view.color === "" ? "transparent" : "#" + view.color
-            active: view.color !== ""
-            open: view.openMenu === "color"
-            onClicked: view.toggleMenu("color")
+            theme: searchView.theme
+            text: searchView.color === "" ? "Any color" : "Color"
+            dot: searchView.color === "" ? "transparent" : "#" + searchView.color
+            active: searchView.color !== ""
+            open: searchView.openMenu === "color"
+            onClicked: searchView.toggleMenu("color")
         }
         FilterChip {
             id: shapeChip
-            theme: view.theme
-            text: view.shapes.find(s => s.id === view.shape)?.name ?? ""
-            active: view.shape !== "any"
-            open: view.openMenu === "shape"
-            onClicked: view.toggleMenu("shape")
+            theme: searchView.theme
+            text: searchView.shapes.find(s => s.id === searchView.shape)?.name ?? ""
+            active: searchView.shape !== "any"
+            open: searchView.openMenu === "shape"
+            onClicked: searchView.toggleMenu("shape")
         }
         FilterChip {
             id: sizeChip
-            theme: view.theme
-            text: view.size === "any" ? "Any size" : "Big enough"
-            active: view.size !== "screens"
-            open: view.openMenu === "size"
-            onClicked: view.toggleMenu("size")
+            theme: searchView.theme
+            text: searchView.size === "any" ? "Any size" : "Big enough"
+            active: searchView.size !== "screens"
+            open: searchView.openMenu === "size"
+            onClicked: searchView.toggleMenu("size")
         }
         FilterChip {
-            theme: view.theme
-            visible: view.like !== null
+            theme: searchView.theme
+            visible: searchView.like !== null
             menu: false
             active: true
             text: "Like the picked one  ✕"
-            onClicked: view.choose(() => view.like = null)
+            onClicked: searchView.choose(() => searchView.like = null)
         }
         FilterChip {
-            theme: view.theme
-            visible: view.narrowed
+            theme: searchView.theme
+            visible: searchView.narrowed
             menu: false
             text: "Reset"
             onClicked: {
-                view.openMenu = "";
-                view.reset();
+                searchView.openMenu = "";
+                searchView.reset();
             }
         }
         // How many there are: each category narrows it.
         Label {
-            theme: view.theme
+            theme: searchView.theme
             role: "caption"
             face: "mono"
             muted: true
             height: 30
             verticalAlignment: Text.AlignVCenter
-            visible: view.results.length > 0
-            text: view.total.toLocaleString(Qt.locale("en_US"), "f", 0) + (view.total === 1 ? " picture" : " pictures")
+            visible: searchView.results.length > 0
+            text: searchView.total.toLocaleString(Qt.locale("en_US"), "f", 0) + (searchView.total === 1 ? " picture" : " pictures")
         }
     }
 
     ResultGrid {
         id: grid
-        page: view.page // qmllint disable incompatible-type
+        page: searchView.page // qmllint disable incompatible-type
         anchors.top: chips.bottom
         anchors.topMargin: 12
         anchors.bottom: parent.bottom
         anchors.left: parent.left
         anchors.right: parent.right
-        items: view.results
-        loading: view.searching || (!view.searched && view.visible)
-        onNearEnd: view.more()
+        items: searchView.results
+        loading: searchView.searching || (!searchView.searched && searchView.visible)
+        onNearEnd: searchView.more()
     }
 
     Column {
         anchors.centerIn: grid
         spacing: 6
-        visible: view.results.length === 0 && !grid.loading && view.searched
+        visible: searchView.results.length === 0 && !grid.loading && searchView.searched
         Label {
-            theme: view.theme
+            theme: searchView.theme
             role: "heading"
             anchors.horizontalCenter: parent.horizontalCenter
-            text: view.errorMessage !== "" ? "Couldn't search" : "Nothing found"
+            text: searchView.errorMessage !== "" ? "Couldn't search" : "Nothing found"
         }
         Label {
-            theme: view.theme
+            theme: searchView.theme
             role: "caption"
             anchors.horizontalCenter: parent.horizontalCenter
-            text: view.errorMessage !== "" ? view.errorMessage : view.narrowed ? "Fewer filters find more" : "Try other words"
+            text: searchView.errorMessage !== "" ? searchView.errorMessage : searchView.narrowed ? "Fewer filters find more" : "Try other words"
         }
     }
 
@@ -399,55 +399,55 @@ Item {
     MouseArea {
         z: 1
         anchors.fill: parent
-        visible: view.openMenu !== ""
-        onClicked: view.openMenu = ""
+        visible: searchView.openMenu !== ""
+        onClicked: searchView.openMenu = ""
     }
 
     Rectangle {
         id: menu
         z: 3
-        readonly property Item chip: ({ sort: sortChip, category: categoryChip, kind: kindChip, color: colorChip, shape: shapeChip, size: sizeChip })[view.openMenu] ?? null
+        readonly property Item chip: ({ sort: sortChip, category: categoryChip, kind: kindChip, color: colorChip, shape: shapeChip, size: sizeChip })[searchView.openMenu] ?? null
         visible: opacity > 0.001
         opacity: chip ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
-        x: chip ? Math.min(chips.x + chip.x, view.width - width) : x
+        x: chip ? Math.min(chips.x + chip.x, searchView.width - width) : x
         y: chip ? chips.y + chip.y + chip.height + 6 : y
-        width: view.openMenu === "color" ? colorGrid.width + 28 : view.openMenu === "category" ? categoryBody.implicitWidth + 16
+        width: searchView.openMenu === "color" ? colorGrid.width + 28 : searchView.openMenu === "category" ? categoryBody.implicitWidth + 16
              : Math.max(180, options.implicitWidth + 16)
-        height: view.openMenu === "color" ? colorBody.implicitHeight + 28 : view.openMenu === "category" ? categoryBody.implicitHeight + 16
+        height: searchView.openMenu === "color" ? colorBody.implicitHeight + 28 : searchView.openMenu === "category" ? categoryBody.implicitHeight + 16
               : options.implicitHeight + 16
-        radius: (view.theme.border_radius ?? 16) === 0 ? 0 : 12
-        color: view.theme.surface ?? Defaults.surface
+        radius: (searchView.theme.border_radius ?? 16) === 0 ? 0 : 12
+        color: searchView.theme.surface ?? Defaults.surface
         border.width: 1
-        border.color: view.theme.border ?? Defaults.border
+        border.color: searchView.theme.border ?? Defaults.border
 
         MouseArea { anchors.fill: parent }   // clicks between the options stay here
 
         Column {
             id: options
-            visible: view.openMenu !== "color" && view.openMenu !== "category"
+            visible: searchView.openMenu !== "color" && searchView.openMenu !== "category"
             x: 8
             y: 8
 
             Repeater {
-                model: view.openMenu === "sort" ? view.sorts : view.openMenu === "kind" ? ["general", "anime", "people"].map(k => ({ id: k, name: view.kindNames[k] }))
-                     : view.openMenu === "shape" ? view.shapes : view.openMenu === "size" ? view.sizes : []
+                model: searchView.openMenu === "sort" ? searchView.sorts : searchView.openMenu === "kind" ? ["general", "anime", "people"].map(k => ({ id: k, name: searchView.kindNames[k] }))
+                     : searchView.openMenu === "shape" ? searchView.shapes : searchView.openMenu === "size" ? searchView.sizes : []
 
                 Rectangle {
                     id: option
                     required property var modelData
-                    readonly property bool chosen: view.openMenu === "sort" ? view.sortId === modelData.id
-                        : view.openMenu === "kind" ? view.kinds.includes(modelData.id)
-                        : view.openMenu === "size" ? view.size === modelData.id
-                        : view.shape === modelData.id
+                    readonly property bool chosen: searchView.openMenu === "sort" ? searchView.sortId === modelData.id
+                        : searchView.openMenu === "kind" ? searchView.kinds.includes(modelData.id)
+                        : searchView.openMenu === "size" ? searchView.size === modelData.id
+                        : searchView.shape === modelData.id
                     width: Math.max(164, optionText.implicitWidth + 44)
                     height: 32
-                    radius: (view.theme.border_radius ?? 16) === 0 ? 0 : 8
-                    color: optionMouse.containsMouse ? view.hoverFill : view.hoverClear
+                    radius: (searchView.theme.border_radius ?? 16) === 0 ? 0 : 8
+                    color: optionMouse.containsMouse ? searchView.hoverFill : searchView.hoverClear
                     Behavior on color { ColorAnimation { duration: Motion.durFast } }
 
-                    Label { theme: view.theme; face: "glyphs"; x: 10; anchors.verticalCenter: parent.verticalCenter; text: "✓"; visible: option.chosen; color: view.theme.accent ?? Defaults.accent }
-                    Label { id: optionText; theme: view.theme; x: 30; anchors.verticalCenter: parent.verticalCenter; text: option.modelData.name; muted: !option.chosen && !optionMouse.containsMouse
+                    Label { theme: searchView.theme; face: "glyphs"; x: 10; anchors.verticalCenter: parent.verticalCenter; text: "✓"; visible: option.chosen; color: searchView.theme.accent ?? Defaults.accent }
+                    Label { id: optionText; theme: searchView.theme; x: 30; anchors.verticalCenter: parent.verticalCenter; text: option.modelData.name; muted: !option.chosen && !optionMouse.containsMouse
                         Behavior on color { ColorAnimation { duration: Motion.durFast } } }
 
                     MouseArea {
@@ -457,22 +457,22 @@ Item {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             const id = option.modelData.id;
-                            if (view.openMenu === "kind") {
+                            if (searchView.openMenu === "kind") {
                                 // Several at once, never none: the menu stays open.
-                                const on = view.kinds.includes(id);
-                                if (on && view.kinds.length === 1) return;
-                                view.kinds = ["general", "anime", "people"].filter(k => k === id ? !on : view.kinds.includes(k));
-                                view.search();
-                            } else if (view.openMenu === "sort") {
-                                view.choose(() => {
+                                const on = searchView.kinds.includes(id);
+                                if (on && searchView.kinds.length === 1) return;
+                                searchView.kinds = ["general", "anime", "people"].filter(k => k === id ? !on : searchView.kinds.includes(k));
+                                searchView.search();
+                            } else if (searchView.openMenu === "sort") {
+                                searchView.choose(() => {
                                     const [s, r] = id.split("/");
-                                    view.sorting = s;
-                                    if (r) view.topRange = r;
+                                    searchView.sorting = s;
+                                    if (r) searchView.topRange = r;
                                 });
-                            } else if (view.openMenu === "size") {
-                                view.choose(() => view.size = id);
+                            } else if (searchView.openMenu === "size") {
+                                searchView.choose(() => searchView.size = id);
                             } else {
-                                view.choose(() => view.shape = id);
+                                searchView.choose(() => searchView.shape = id);
                             }
                         }
                     }
@@ -483,21 +483,21 @@ Item {
         // Subjects in two columns, then Styles; several at once, and the menu stays open.
         Row {
             id: categoryBody
-            visible: view.openMenu === "category"
+            visible: searchView.openMenu === "category"
             x: 8
             y: 8
             spacing: 4
 
             Repeater {
-                model: [{ title: "Subjects", list: view.subjects.slice(0, 8) }, { title: "", list: view.subjects.slice(8) },
-                        { title: "Styles", list: view.styles }]
+                model: [{ title: "Subjects", list: searchView.subjects.slice(0, 8) }, { title: "", list: searchView.subjects.slice(8) },
+                        { title: "Styles", list: searchView.styles }]
 
                 Column {
                     id: column
                     required property var modelData
 
                     // The second column of Subjects keeps the line of the first.
-                    Label { theme: view.theme; role: "caption"; muted: true; text: column.modelData.title || " "; leftPadding: 10; topPadding: 4; bottomPadding: 6 }
+                    Label { theme: searchView.theme; role: "caption"; muted: true; text: column.modelData.title || " "; leftPadding: 10; topPadding: 4; bottomPadding: 6 }
 
                     Repeater {
                         model: column.modelData.list
@@ -505,15 +505,15 @@ Item {
                         Rectangle {
                             id: category
                             required property var modelData
-                            readonly property bool chosen: view.categories.includes(modelData.id)
+                            readonly property bool chosen: searchView.categories.includes(modelData.id)
                             width: 140
                             height: 30
-                            radius: (view.theme.border_radius ?? 16) === 0 ? 0 : 8
-                            color: categoryMouse.containsMouse ? view.hoverFill : view.hoverClear
+                            radius: (searchView.theme.border_radius ?? 16) === 0 ? 0 : 8
+                            color: categoryMouse.containsMouse ? searchView.hoverFill : searchView.hoverClear
                             Behavior on color { ColorAnimation { duration: Motion.durFast } }
 
-                            Label { theme: view.theme; face: "glyphs"; x: 10; anchors.verticalCenter: parent.verticalCenter; text: "✓"; visible: category.chosen; color: view.theme.accent ?? Defaults.accent }
-                            Label { theme: view.theme; x: 30; anchors.verticalCenter: parent.verticalCenter; text: category.modelData.name; muted: !category.chosen && !categoryMouse.containsMouse
+                            Label { theme: searchView.theme; face: "glyphs"; x: 10; anchors.verticalCenter: parent.verticalCenter; text: "✓"; visible: category.chosen; color: searchView.theme.accent ?? Defaults.accent }
+                            Label { theme: searchView.theme; x: 30; anchors.verticalCenter: parent.verticalCenter; text: category.modelData.name; muted: !category.chosen && !categoryMouse.containsMouse
                                 Behavior on color { ColorAnimation { duration: Motion.durFast } } }
 
                             MouseArea {
@@ -523,9 +523,9 @@ Item {
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {
                                     const id = category.modelData.id;
-                                    view.categories = view.categories.includes(id) ? view.categories.filter(c => c !== id) : view.categories.concat([id]);
-                                    view.like = null;   // a category is a new search, not "like this one"
-                                    view.search();
+                                    searchView.categories = searchView.categories.includes(id) ? searchView.categories.filter(c => c !== id) : searchView.categories.concat([id]);
+                                    searchView.like = null;   // a category is a new search, not "like this one"
+                                    searchView.search();
                                 }
                             }
                         }
@@ -536,12 +536,12 @@ Item {
 
         Column {
             id: colorBody
-            visible: view.openMenu === "color"
+            visible: searchView.openMenu === "color"
             x: 14
             y: 14
             spacing: 10
 
-            Label { theme: view.theme; role: "caption"; muted: true; text: "Mostly this color" }
+            Label { theme: searchView.theme; role: "caption"; muted: true; text: "Mostly this color" }
 
             Grid {
                 id: colorGrid
@@ -549,34 +549,34 @@ Item {
                 spacing: 6
 
                 Repeater {
-                    model: view.colors
+                    model: searchView.colors
 
                     Rectangle {
                         id: swatch
                         required property string modelData
                         width: 22
                         height: 22
-                        radius: (view.theme.border_radius ?? 16) === 0 ? 0 : 6
+                        radius: (searchView.theme.border_radius ?? 16) === 0 ? 0 : 6
                         color: "#" + modelData
-                        border.width: view.color === modelData ? 2 : 1
-                        border.color: view.color === modelData ? (view.theme.foreground ?? Defaults.foreground) : Qt.rgba(1, 1, 1, swatchMouse.containsMouse ? 0.5 : 0.08)
+                        border.width: searchView.color === modelData ? 2 : 1
+                        border.color: searchView.color === modelData ? (searchView.theme.foreground ?? Defaults.foreground) : Qt.rgba(1, 1, 1, swatchMouse.containsMouse ? 0.5 : 0.08)
                         MouseArea {
                             id: swatchMouse
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: view.choose(() => view.color = view.color === swatch.modelData ? "" : swatch.modelData)
+                            onClicked: searchView.choose(() => searchView.color = searchView.color === swatch.modelData ? "" : swatch.modelData)
                         }
                     }
                 }
             }
 
             FilterChip {
-                theme: view.theme
+                theme: searchView.theme
                 menu: false
-                visible: view.color !== ""
+                visible: searchView.color !== ""
                 text: "Any color"
-                onClicked: view.choose(() => view.color = "")
+                onClicked: searchView.choose(() => searchView.color = "")
             }
         }
     }

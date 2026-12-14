@@ -8,7 +8,7 @@ import "../settings"
 // The Favorites tab: the starred wallpapers of ~/Wallpapers, newest star first.
 // Clicking one switches to it, as in Downloaded.
 Item {
-    id: view
+    id: favoritesView
 
     required property WallpaperPage page
     readonly property var items: page.favorites.map(n => page.favoriteWallpapers.find(w => w.filename === n)).filter(w => w)
@@ -32,12 +32,12 @@ Item {
 
             Repeater {
                 model: ScriptModel {
-                    values: view.items
+                    values: favoritesView.items
                     objectProp: "path"
                 }
 
                 WallpaperCard {
-                    page: view.page // qmllint disable incompatible-type
+                    page: favoritesView.page // qmllint disable incompatible-type
                     width: flow.cardWidth
                     height: Math.round(flow.cardWidth * 9 / 16)
                 }
@@ -49,14 +49,14 @@ Item {
         anchors.right: parent.right
         anchors.rightMargin: -12   // in the dialog's gutter
         view: list
-        theme: view.page.themeData
+        theme: favoritesView.page.themeData
     }
 
     Column {
         anchors.centerIn: parent
         spacing: 6
-        visible: view.items.length === 0
-        Label { theme: view.page.themeData; role: "heading"; anchors.horizontalCenter: parent.horizontalCenter; text: "No favorites yet" }
-        Label { theme: view.page.themeData; role: "caption"; anchors.horizontalCenter: parent.horizontalCenter; text: "Star wallpapers you have to keep them here" }
+        visible: favoritesView.items.length === 0
+        Label { theme: favoritesView.page.themeData; role: "heading"; anchors.horizontalCenter: parent.horizontalCenter; text: "No favorites yet" }
+        Label { theme: favoritesView.page.themeData; role: "caption"; anchors.horizontalCenter: parent.horizontalCenter; text: "Star wallpapers you have to keep them here" }
     }
 }

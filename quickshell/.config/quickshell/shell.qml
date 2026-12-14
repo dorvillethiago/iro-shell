@@ -557,7 +557,7 @@ ShellRoot {
             readonly property int cutoutH: Math.max(100, height - pad * 2)
             readonly property int cornerR: root.themeData.container_radius ?? 16
             readonly property real chassisOpacity: root.themeData.chassis_opacity ?? 0.92
-            readonly property Item frameShadow: frameShadow   // for the tests
+            readonly property Item frameShadow: frameShadowItem   // for the tests
             readonly property color chassisBg: {
                 let base = Qt.color(root.themeData.background ?? Defaults.background);
                 return Qt.rgba(base.r, base.g, base.b, chassisOpacity);
@@ -647,7 +647,7 @@ ShellRoot {
                 // The frame's soft shadow (Appearance > Shadows), under the frame, following the
                 // opening as the hub's bar widens it.
                 FrameShadow {
-                    id: frameShadow
+                    id: frameShadowItem
                     anchors.fill: parent
                     themeData: root.themeData
                     openX: win.cutoutX

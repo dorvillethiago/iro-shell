@@ -8,7 +8,7 @@ import "../settings"
 // An app's tray menu, drawn in the hub. A submenu takes the place of the list, with a row that
 // leads back, instead of opening another window beside it.
 Item {
-    id: menu
+    id: trayMenu
 
     property var item: null          // the tray item (SystemTrayItem, or a stand-in in tests)
     property real maxHeight: 600
@@ -27,7 +27,7 @@ Item {
     readonly property bool real: current !== null && typeof current.children === "undefined"
     readonly property var entries: real ? (opener.children?.values ?? []) : (current?.children ?? [])
     readonly property string title: path.length > 0 ? clean(path[path.length - 1].text)
-                                   : (menu.item?.tooltipTitle || menu.item?.title || menu.item?.id || "")
+                                   : (trayMenu.item?.tooltipTitle || trayMenu.item?.title || trayMenu.item?.id || "")
 
     onItemChanged: path = []
 
@@ -64,16 +64,16 @@ Item {
     }
     Timer {
         id: waitLimit
-        interval: menu.patience
+        interval: trayMenu.patience
         onTriggered: {
-            menu.gaveUpOn = menu.current;
-            menu.sync();
+            trayMenu.gaveUpOn = trayMenu.current;
+            trayMenu.sync();
         }
     }
 
     QsMenuOpener {
         id: opener
-        menu: menu.real ? menu.current : null
+        menu: trayMenu.real ? trayMenu.current : null
     }
 
     // Menu labels mark their access key with "_" ("__" is a real one).
@@ -87,7 +87,7 @@ Item {
             return;
         }
         entry.triggered();
-        menu.done();
+        trayMenu.done();
     }
 
     width: parent?.width ?? 0
@@ -111,26 +111,26 @@ Item {
                 leftPadding: 12
                 topPadding: 4
                 bottomPadding: 6
-                text: menu.heldTitle
+                text: trayMenu.heldTitle
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
                 font.family: Type.sans
                 font.pixelSize: Type.caption
-                color: menu.mutedColor
+                color: trayMenu.mutedColor
             }
 
             HubRow {
-                visible: menu.path.length > 0
+                visible: trayMenu.path.length > 0
                 back: true
                 text: "Back"
-                fgColor: menu.fgColor
-                mutedColor: menu.mutedColor
-                hoverColor: menu.hoverColor
-                onActivated: menu.path = menu.path.slice(0, -1)
+                fgColor: trayMenu.fgColor
+                mutedColor: trayMenu.mutedColor
+                hoverColor: trayMenu.hoverColor
+                onActivated: trayMenu.path = trayMenu.path.slice(0, -1)
             }
 
             Repeater {
-                model: menu.held
+                model: trayMenu.held
                 delegate: Item {
                     id: slot
                     required property var modelData
@@ -144,28 +144,28 @@ Item {
                         y: 6
                         width: parent.width - 16
                         height: 1
-                        color: menu.borderColor
+                        color: trayMenu.borderColor
                     }
                     HubRow {
                         visible: !(slot.entry?.isSeparator ?? false)
-                        text: menu.clean(slot.entry?.text)
+                        text: trayMenu.clean(slot.entry?.text)
                         image: slot.entry?.icon ?? ""
                         usable: slot.entry?.enabled ?? false
                         checkable: (slot.entry?.buttonType ?? QsMenuButtonType.None) !== QsMenuButtonType.None
                         radio: slot.entry?.buttonType === QsMenuButtonType.RadioButton
                         checked: slot.entry?.checkState === Qt.Checked
                         more: slot.entry?.hasChildren ?? false
-                        fgColor: menu.fgColor
-                        mutedColor: menu.mutedColor
-                        accentColor: menu.accentColor
-                        hoverColor: menu.hoverColor
-                        onActivated: menu.choose(slot.entry)
+                        fgColor: trayMenu.fgColor
+                        mutedColor: trayMenu.mutedColor
+                        accentColor: trayMenu.accentColor
+                        hoverColor: trayMenu.hoverColor
+                        onActivated: trayMenu.choose(slot.entry)
                     }
                 }
             }
 
             Text {
-                visible: !menu.waiting && menu.held.length === 0
+                visible: !trayMenu.waiting && trayMenu.held.length === 0
                 width: parent.width
                 leftPadding: 12
                 topPadding: 6
@@ -173,7 +173,7 @@ Item {
                 text: "This app has nothing in its menu"
                 font.family: Type.sans
                 font.pixelSize: Type.body
-                color: menu.mutedColor
+                color: trayMenu.mutedColor
             }
         }
     }
@@ -183,6 +183,6 @@ Item {
         anchors.rightMargin: -6
         grabWidth: 8
         view: list
-        theme: ({ accent: menu.accentColor })
+        theme: ({ accent: trayMenu.accentColor })
     }
 }

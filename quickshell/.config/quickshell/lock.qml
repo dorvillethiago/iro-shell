@@ -31,13 +31,13 @@ ShellRoot {
     }
 
     LockAuth {
-        id: auth
+        id: lockAuth
         onSucceeded: steps.leave()
     }
 
     LockInfo {
-        id: info
-        watchCaps: auth.password !== "" || auth.message !== ""
+        id: lockInfo
+        watchCaps: lockAuth.password !== "" || lockAuth.message !== ""
     }
 
     LockSteps {
@@ -63,8 +63,8 @@ ShellRoot {
             LockScreen {
                 anchors.fill: parent
                 themeData: root.themeData
-                auth: auth
-                info: info
+                auth: lockAuth
+                info: lockInfo
                 leaving: steps.leaving
                 wallpaper: root.wallpaper
                 blurred: root.blurred
@@ -79,8 +79,8 @@ ShellRoot {
             required property var modelData
             screen: modelData
             themeData: root.themeData
-            auth: auth
-            info: info
+            auth: lockAuth
+            info: lockInfo
             wallpaper: root.wallpaper
             blurred: root.blurred
             duration: steps.fade

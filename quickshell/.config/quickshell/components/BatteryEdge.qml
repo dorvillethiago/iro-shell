@@ -170,8 +170,9 @@ Item {
         anchor.item: number
         anchor.rect.x: number.width
         anchor.rect.y: -8
-        anchor.gravity: Edges.Top | Edges.Left
-        anchor.edges: Edges.Top | Edges.Right
+        // Edges combine with |, which qmllint 6.12 types as an int; Quickshell takes it.
+        anchor.gravity: Edges.Top | Edges.Left // qmllint disable incompatible-type
+        anchor.edges: Edges.Top | Edges.Right // qmllint disable incompatible-type
 
         Rectangle {
             id: tip

@@ -18,6 +18,10 @@ off=(unqualified uncreatable-type missing-type unresolved-type signal-handler-pa
 args=(--ignore-settings -I /usr/lib64/qt6/qml --max-warnings 0)
 for category in "${off[@]}"; do args+=("--$category" disable); done
 
+# qmllint 6.12 reads only the qmldir in the folder it runs in; the others are named, or
+# every singleton they declare looks undeclared.
+while IFS= read -r qmldir; do args+=(-i "$qmldir"); done < <(find . -name qmldir | sort)
+
 mapfile -t files < <(find . -name '*.qml' | sort)
 "$qmllint" "${args[@]}" "${files[@]}"
 echo "qmllint: ${#files[@]} files, no warnings"

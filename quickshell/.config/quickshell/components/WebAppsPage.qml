@@ -153,7 +153,7 @@ Item {
     property string confirming: ""
 
     SettingsSection {
-        id: header
+        id: pageHeader
         theme: webappsRoot.themeData
         title: "Installed"
         action: Row {
@@ -165,7 +165,7 @@ Item {
 
     ListView {
         id: appsListView
-        anchors.top: header.bottom
+        anchors.top: pageHeader.bottom
         anchors.topMargin: 10
         anchors.bottom: parent.bottom
         anchors.left: parent.left

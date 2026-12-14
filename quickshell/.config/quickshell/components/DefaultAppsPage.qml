@@ -9,7 +9,7 @@ import "settings"
 
 // Which app opens what. Every choice applies at once (scripts/default-apps.py).
 Item {
-    id: page
+    id: appsPage
     property var themeData: ({})
     property var kinds: []
     property string statusMessage: ""
@@ -61,14 +61,14 @@ Item {
     Process {
         id: listProc
         property int asked: 0
-        command: ["python3", page.script, "list"]
+        command: ["python3", appsPage.script, "list"]
         stdout: StdioCollector { id: listOut }
         stderr: StdioCollector { id: listErr }
         onExited: code => {
-            page.listing = false;
-            if (asked !== page.changes) return;
-            if (code === 0) page.show(listOut.text);
-            else page.fail(listErr.text);
+            appsPage.listing = false;
+            if (asked !== appsPage.changes) return;
+            if (code === 0) appsPage.show(listOut.text);
+            else appsPage.fail(listErr.text);
         }
     }
     Process {
@@ -76,9 +76,9 @@ Item {
         stdout: StdioCollector { id: setOut }
         stderr: StdioCollector { id: setErr }
         onExited: code => {
-            page.saving = false;
-            if (code === 0) page.show(setOut.text);
-            else page.fail(setErr.text);
+            appsPage.saving = false;
+            if (code === 0) appsPage.show(setOut.text);
+            else appsPage.fail(setErr.text);
         }
     }
 
@@ -95,9 +95,9 @@ Item {
             width: parent.width - 12
 
             Repeater {
-                model: page.shown
+                model: appsPage.shown
                 KindRow {
-                    page: page // qmllint disable incompatible-type
+                    page: appsPage // qmllint disable incompatible-type
                 }
             }
         }
@@ -106,6 +106,6 @@ Item {
     ScrollPill {
         anchors.right: parent.right
         view: flick
-        theme: page.themeData
+        theme: appsPage.themeData
     }
 }

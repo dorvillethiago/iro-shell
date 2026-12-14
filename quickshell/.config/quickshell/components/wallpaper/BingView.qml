@@ -10,7 +10,7 @@ import "../settings"
 // title and credit; the days before in three columns, each with its day and title. A click
 // previews one, as in Search. Asked for once per Settings, when the tab first shows.
 Item {
-    id: view
+    id: bingView
 
     required property WallpaperPage page
     readonly property var theme: page.themeData
@@ -41,19 +41,19 @@ Item {
             errorMessage = res.error;
             return;
         }
-        items = (res.items ?? []).filter(it => it && typeof it.id === "string" && view.page.isBing(it.id));
+        items = (res.items ?? []).filter(it => it && typeof it.id === "string" && bingView.page.isBing(it.id));
     }
 
     onVisibleChanged: if (visible && !asked) load()
 
     Process {
         id: proc
-        command: ["python3", view.page.bing, "list"]
+        command: ["python3", bingView.page.bing, "list"]
         stdout: StdioCollector { id: out }
         onExited: (code) => {
-            view.loading = false;
-            if (code !== 0) view.errorMessage = "Couldn't reach Bing";
-            else view.answered(out.text);
+            bingView.loading = false;
+            if (code !== 0) bingView.errorMessage = "Couldn't reach Bing";
+            else bingView.answered(out.text);
         }
     }
 
@@ -75,7 +75,7 @@ Item {
         contentHeight: body.implicitHeight
         clip: true
         boundsBehavior: Flickable.StopAtBounds
-        opacity: view.items.length > 0 ? 1 : 0
+        opacity: bingView.items.length > 0 ? 1 : 0
         visible: opacity > 0.001
         Behavior on opacity { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
 
@@ -87,27 +87,27 @@ Item {
             Column {
                 width: parent.width
                 spacing: 10
-                visible: view.latest !== null
+                visible: bingView.latest !== null
 
                 OnlineCard {
-                    page: view.page // qmllint disable incompatible-type
-                    modelData: view.latest ?? ({})
+                    page: bingView.page // qmllint disable incompatible-type
+                    modelData: bingView.latest ?? ({})
                     width: parent.width
                     height: Math.round(width * 0.4)
                     thumbWidth: 1280
-                    onPicked: (item) => view.page.previewRequested(item)
+                    onPicked: (item) => bingView.page.previewRequested(item)
                 }
 
                 Column {
                     width: parent.width
                     spacing: 3
-                    Label { theme: view.theme; role: "heading"; width: parent.width; elide: Text.ElideRight; text: view.latest?.title ?? "" }
+                    Label { theme: bingView.theme; role: "heading"; width: parent.width; elide: Text.ElideRight; text: bingView.latest?.title ?? "" }
                     Label {
-                        theme: view.theme
+                        theme: bingView.theme
                         role: "caption"
                         width: parent.width
                         elide: Text.ElideRight
-                        text: [view.dayName(view.latest?.date), view.latest?.about, view.latest?.credit].filter(t => t).join("  ·  ")
+                        text: [bingView.dayName(bingView.latest?.date), bingView.latest?.about, bingView.latest?.credit].filter(t => t).join("  ·  ")
                     }
                 }
             }
@@ -122,7 +122,7 @@ Item {
 
                 Repeater {
                     model: ScriptModel {
-                        values: view.earlier
+                        values: bingView.earlier
                         objectProp: "id"
                     }
 
@@ -133,19 +133,19 @@ Item {
                         spacing: 6
 
                         OnlineCard {
-                            page: view.page // qmllint disable incompatible-type
+                            page: bingView.page // qmllint disable incompatible-type
                             modelData: day.modelData
                             width: grid.cardWidth
                             height: Math.round(width * 9 / 16)
-                            onPicked: (item) => view.page.previewRequested(item)
+                            onPicked: (item) => bingView.page.previewRequested(item)
                         }
 
                         Row {
                             width: parent.width
                             spacing: 8
-                            Label { id: dayLabel; theme: view.theme; role: "caption"; face: "mono"; text: view.dayName(day.modelData.date) }
+                            Label { id: dayLabel; theme: bingView.theme; role: "caption"; face: "mono"; text: bingView.dayName(day.modelData.date) }
                             Label {
-                                theme: view.theme
+                                theme: bingView.theme
                                 role: "caption"
                                 muted: false
                                 width: parent.width - dayLabel.implicitWidth - 8
@@ -163,7 +163,7 @@ Item {
         anchors.right: parent.right
         anchors.rightMargin: -12   // in the dialog's gutter
         view: list
-        theme: view.theme
+        theme: bingView.theme
     }
 
     // While it asks: where the pictures will go, pulsing.
@@ -171,7 +171,7 @@ Item {
         id: placeholders
         width: parent.width
         height: parent.height
-        opacity: view.loading && view.items.length === 0 ? 1 : 0
+        opacity: bingView.loading && bingView.items.length === 0 ? 1 : 0
         visible: opacity > 0.001
         Behavior on opacity { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
 
@@ -188,8 +188,8 @@ Item {
             Rectangle {
                 width: parent.width
                 height: Math.round(width * 0.4)
-                radius: view.page.cardRadius
-                color: view.theme.surface_variant ?? Defaults.surfaceVariant
+                radius: bingView.page.cardRadius
+                color: bingView.theme.surface_variant ?? Defaults.surfaceVariant
             }
             Row {
                 spacing: 10
@@ -198,8 +198,8 @@ Item {
                     Rectangle {
                         width: grid.cardWidth
                         height: Math.round(width * 9 / 16)
-                        radius: view.page.cardRadius
-                        color: view.theme.surface_variant ?? Defaults.surfaceVariant
+                        radius: bingView.page.cardRadius
+                        color: bingView.theme.surface_variant ?? Defaults.surfaceVariant
                     }
                 }
             }
@@ -209,25 +209,25 @@ Item {
     Column {
         anchors.centerIn: parent
         spacing: 10
-        visible: view.items.length === 0 && !view.loading && view.asked
+        visible: bingView.items.length === 0 && !bingView.loading && bingView.asked
         Label {
-            theme: view.theme
+            theme: bingView.theme
             role: "heading"
             anchors.horizontalCenter: parent.horizontalCenter
-            text: view.errorMessage !== "" ? "Couldn't reach Bing" : "No pictures today"
+            text: bingView.errorMessage !== "" ? "Couldn't reach Bing" : "No pictures today"
         }
         Label {
-            theme: view.theme
+            theme: bingView.theme
             role: "caption"
             anchors.horizontalCenter: parent.horizontalCenter
-            text: view.errorMessage !== "" ? view.errorMessage : "Bing sent no pictures"
+            text: bingView.errorMessage !== "" ? bingView.errorMessage : "Bing sent no pictures"
         }
         SettingsButton {
-            theme: view.theme
+            theme: bingView.theme
             anchors.horizontalCenter: parent.horizontalCenter
             icon: "󰑐"
             text: "Try again"
-            onClicked: view.load()
+            onClicked: bingView.load()
         }
     }
 }

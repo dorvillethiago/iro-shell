@@ -56,7 +56,7 @@ Scope {
     }
 
     component Layer: PanelWindow {
-        id: layer
+        id: dimLayer
         required property int index
         readonly property real level: index === dim.front ? dim.shown : 0
 
@@ -80,7 +80,7 @@ Scope {
         Rectangle {
             anchors.fill: parent
             color: "black"
-            opacity: layer.level
+            opacity: dimLayer.level
         }
     }
     Layer { id: first; index: 0 }

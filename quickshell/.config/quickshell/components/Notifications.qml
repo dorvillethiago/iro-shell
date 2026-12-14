@@ -15,7 +15,7 @@ Singleton {
 
     // The core D-Bus NotificationServer instance
     NotificationServer {
-        id: server
+        id: notificationServer
         keepOnReload: true
         actionsSupported: true
         imageSupported: true
@@ -30,7 +30,7 @@ Singleton {
         }
     }
 
-    readonly property alias server: server
+    readonly property alias server: notificationServer
 
     // Persistent Do Not Disturb (DND) state
     PersistentProperties {
@@ -49,12 +49,12 @@ Singleton {
     }
 
     // Active unread / tracked notification count
-    readonly property int count: server.trackedNotifications?.values?.length ?? 0
+    readonly property int count: notificationServer.trackedNotifications?.values?.length ?? 0
 
     // Notification list in reverse-chronological order (newest first)
     readonly property var notificationList: {
-        if (!server || !server.trackedNotifications) return [];
-        const vals = server.trackedNotifications.values;
+        if (!notificationServer || !notificationServer.trackedNotifications) return [];
+        const vals = notificationServer.trackedNotifications.values;
         if (!vals) return [];
         return vals.slice().reverse();
     }
@@ -98,8 +98,8 @@ Singleton {
     }
 
     function dismissAll(): void {
-        if (!server || !server.trackedNotifications) return;
-        const items = server.trackedNotifications.values.slice();
+        if (!notificationServer || !notificationServer.trackedNotifications) return;
+        const items = notificationServer.trackedNotifications.values.slice();
         for (let i = 0; i < items.length; i++) {
             try {
                 items[i].dismiss();
