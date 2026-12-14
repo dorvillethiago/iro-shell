@@ -434,7 +434,8 @@ class LoginTests(SwaybgCase):
     def setUp(self):
         super().setUp()
         self.picture = self.put("saved.png")
-        for name, value in (("get_active_wallpaper", self.picture), ("_screens", []), ("generate_blurred_backdrop", None)):
+        for name, value in (("get_active_wallpaper", self.picture), ("_screens", []), ("generate_blurred_backdrop", None),
+                            ("generate_glass", None)):
             patch = mock.patch.object(self.mod, name, return_value=value)
             patch.start()
             self.addCleanup(patch.stop)
@@ -666,6 +667,61 @@ class LookCacheTests(FolderCase):
             self.assertEqual(self.mod.look_of(tried), {"hues": [1.0]})
             self.assertEqual(self.mod.look_of(tried), {"hues": [1.0]})
         self.assertEqual(measured, [tried])
+
+
+class GlassTests(FolderCase):
+    """The shell's glass: the wallpaper blurred as niri would at the Blur setting, with its grain."""
+
+    def setUp(self):
+        super().setUp()
+        self.picture = self.put("wall.jpg")
+        self.calls = []
+
+        def ffmpeg(args, dest, timeout):
+            self.calls.append(args)
+            pathlib.Path(dest).write_bytes(b"jpg")
+            return True
+        for name, kw in (("_ffmpeg_to_file", {"side_effect": ffmpeg}), ("_screens", {"return_value": [(2560, 1080)]}),
+                         ("_picture_size", {"return_value": (3840, 2160)}), ("_tell_shell_blurred", {})):
+            patch = mock.patch.object(self.mod, name, **kw)
+            started = patch.start()
+            self.addCleanup(patch.stop)
+            if name == "_tell_shell_blurred":
+                self.told = started
+
+    def filters(self):
+        return self.calls[-1][self.calls[-1].index("-vf") + 1]
+
+    def test_the_blur_matches_niris_on_the_largest_screen(self):
+        # 50: niri reaches 24 screen pixels; a sigma of 0.9 times that, in the picture's pixels
+        self.assertEqual(self.mod.glass_sigma(50, (1920, 1080), [(2560, 1080)]), 16.2, "fill shows a pixel as 4/3")
+        self.assertEqual(self.mod.glass_sigma(100, (1920, 1080), [(1920, 1080)]), 43.2)
+        self.assertEqual(self.mod.glass_sigma(50, (1920, 1080), [(1920, 1080), (3840, 2160)]), 10.8, "the largest")
+        self.assertEqual(self.mod.glass_sigma(50, (1920, 1080), []), 21.6, "no screens known: as the picture")
+        self.assertLess(self.mod.glass_sigma(10, (1920, 1080), []), self.mod.glass_sigma(20, (1920, 1080), []))
+
+    def test_it_follows_the_settings_and_tells_the_shell(self):
+        pathlib.Path(self.mod.THEME_JSON).write_text(json.dumps({"blur": 50, "grain": 20}))
+        self.assertEqual(self.mod.generate_glass(self.picture), self.mod.GLASS_WALLPAPER)
+        self.assertEqual(self.filters(), "scale=1920:1080,gblur=sigma=16.2:steps=6,noise=alls=3:allf=u")
+        self.assertTrue(os.path.isfile(self.mod.GLASS_WALLPAPER))
+        self.assertEqual(self.told.call_count, 1)
+        self.mod.generate_glass(self.picture, 100, 0)
+        self.assertEqual(self.filters(), "scale=1920:1080,gblur=sigma=32.4:steps=6", "no grain: no noise")
+
+    def test_with_the_blur_off_it_is_the_wallpaper_as_it_is(self):
+        self.mod.generate_glass(self.picture, 0, 50)
+        self.assertEqual(self.filters(), "scale=1920:1080", "no blur and no grain")
+        pathlib.Path(self.mod.THEME_JSON).write_text(json.dumps({"blur": 0}))
+        self.mod.generate_glass(self.picture)
+        self.assertEqual(self.filters(), "scale=1920:1080")
+        self.assertEqual(self.told.call_count, 2)
+
+    def test_settings_that_make_no_sense_read_as_the_defaults(self):
+        pathlib.Path(self.mod.THEME_JSON).write_text(json.dumps({"blur": "foggy", "grain": True}))
+        self.assertEqual(self.mod._blur_settings(), (50, 20))
+        pathlib.Path(self.mod.THEME_JSON).write_text(json.dumps({"blur": 400, "grain": -5}))
+        self.assertEqual(self.mod._blur_settings(), (100, 0))
 
 
 if __name__ == "__main__":

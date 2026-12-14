@@ -32,6 +32,9 @@ SIZES_JSON = os.path.join(CACHE_DIR, "wallpaper-sizes.json")   # asking ffprobe 
 LOOKS_JSON = os.path.join(CACHE_DIR, "wallpaper-looks.json")   # measuring takes ~0.2 s a picture
 SYMLINK_PATH = os.path.join(CACHE_DIR, "active-wallpaper")
 BLUR_WALLPAPER = os.path.join(CACHE_DIR, "wallpaper_blur.jpg")
+# The shell's glass: the wallpaper blurred as the Blur setting asks, with its grain (see WallpaperGlass.qml)
+GLASS_WALLPAPER = os.path.join(CACHE_DIR, "wallpaper_glass.jpg")
+GLASS_WIDTH = 1920          # blurred, a bigger picture shows nothing more and decodes slower
 # Wallhaven pictures tried without downloading (wallhaven.py --try): the last few, to go back to.
 TRY_DIR = os.path.join(CACHE_DIR, "wallhaven-try")
 TRIED_KEPT = 6   # also in WallpaperPage.qml
@@ -685,18 +688,74 @@ def generate_blurred_backdrop(path: str) -> str:
     args = ["-i", displayable, "-vframes", "1", "-update", "1",
             "-vf", "scale=1920:-1:flags=fast_bilinear,boxblur=25:5", "-q:v", "3"]
     if _ffmpeg_to_file(args, BLUR_WALLPAPER, timeout=5):
-        # Notify QuickShell backdrop window if active
-        try:
-            subprocess.run(
-                ["qs", "ipc", "call", "backdrop", "reload"],
-                check=False,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                timeout=1.0,
-            )
-        except Exception:
-            pass
+        _tell_shell_blurred()
     return BLUR_WALLPAPER
+
+
+def _tell_shell_blurred():
+    """Asks the shell to load the blurred pictures again (the overview backdrop and the glass)."""
+    try:
+        subprocess.run(["qs", "ipc", "call", "backdrop", "reload"], check=False,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=1.0)
+    except Exception:
+        pass
+
+
+def _blur_settings() -> tuple:
+    """The Blur and Grain settings (0 to 100) the theme engine last wrote."""
+    try:
+        theme = load_json_object(THEME_JSON)
+    except OSError:
+        theme = {}
+    def number(key, default):
+        val = theme.get(key, default)
+        return min(100, max(0, int(val))) if isinstance(val, (int, float)) and not isinstance(val, bool) else default
+    return number("blur", 50), number("grain", 20)
+
+
+def glass_sigma(strength: int, picture: tuple, screens: list) -> float:
+    """The Gaussian blur, in the glass picture's pixels, that looks like niri's at `strength`.
+
+    niri blurs with dual kawase, reaching 24 screen pixels at 50 (theme/apply.py's blur_params);
+    a Gaussian with a sigma of 0.9 times that reach comes within 1% of it. "fill" shows each
+    picture pixel as `scale` screen pixels, on the largest screen.
+    """
+    reach = 24 * strength / 50
+    pw, ph = picture
+    sw, sh = max(screens, key=lambda s: s[0] * s[1]) if screens else picture
+    scale = max(sw / pw, sh / ph)
+    return round(0.9 * reach / scale, 2)
+
+
+def generate_glass(path: str, strength: int = None, grain: int = None) -> str:
+    """Makes the shell's glass: the wallpaper blurred as niri would at the Blur setting, with its grain.
+
+    With the blur off it is the wallpaper as it is, without grain: the shell never shows the
+    windows under it, whose text would show through the cards.
+    """
+    ensure_dirs()
+    saved = _blur_settings()
+    strength = saved[0] if strength is None else strength
+    grain = saved[1] if grain is None else grain
+    if not path or not os.path.exists(path):
+        return GLASS_WALLPAPER
+    displayable = resolve_displayable_image(path)
+    size = _picture_size(displayable)
+    if not size:
+        return GLASS_WALLPAPER
+    out_w = min(GLASS_WIDTH, size[0]) // 2 * 2
+    out_h = max(2, round(size[1] * out_w / size[0]) // 2 * 2)
+    vf = f"scale={out_w}:{out_h}"
+    if strength > 0:
+        vf += f",gblur=sigma={glass_sigma(strength, (out_w, out_h), _screens())}:steps=6"
+        # niri's grain: noise of grain / 1000 either way, in 8-bit steps; none without the blur
+        noise = round(grain / 1000 * 127)
+        if noise > 0:
+            vf += f",noise=alls={noise}:allf=u"
+    if _ffmpeg_to_file(["-i", displayable, "-vframes", "1", "-update", "1", "-vf", vf, "-q:v", "2"],
+                       GLASS_WALLPAPER, timeout=10):
+        _tell_shell_blurred()
+    return GLASS_WALLPAPER
 
 
 def _pids(name: str) -> list:
@@ -923,8 +982,9 @@ def _show_wallpaper(path: str, shown: bool = False):
     except Exception:
         pass
 
-    # 5. Generate blurred overview backdrop for Niri Mod+O and workspace transitions
+    # 5. Generate blurred overview backdrop for Niri Mod+O and workspace transitions, and the glass
     generate_blurred_backdrop(path)
+    generate_glass(path)
 
     return True, bool(state.get("auto_accent", False) or state.get("auto_look", False) or state.get("support") == "wallpaper")
 
@@ -948,6 +1008,8 @@ def start_daemon(wait: float = 3.0):
         show_wallpaper(active)
     if not os.path.isfile(BLUR_WALLPAPER):
         generate_blurred_backdrop(active)
+    if not os.path.isfile(GLASS_WALLPAPER):
+        generate_glass(active)
 
 
 def main():
@@ -957,6 +1019,7 @@ def main():
     parser.add_argument("--set", type=str, help="Set active wallpaper to the specified file path")
     parser.add_argument("--active", action="store_true", help="Print the active wallpaper path")
     parser.add_argument("--blur", action="store_true", help="Generate blurred overview backdrop for active wallpaper")
+    parser.add_argument("--glass", action="store_true", help="Make the shell's glass for the active wallpaper and the Blur setting")
     parser.add_argument("--extract-accent", type=str, nargs="?", const="", help="Extract dominant accent color from specified wallpaper (or active if omitted)")
     parser.add_argument("--start", action="store_true", help="Show the saved wallpaper (at login)")
     parser.add_argument("--show", type=str, help="Show this picture now, without saving it (used by the shell's fade)")
@@ -979,6 +1042,10 @@ def main():
         active = get_active_wallpaper()
         res = generate_blurred_backdrop(active)
         print(f"Generated blurred backdrop: {res}")
+        return
+
+    if args.glass:
+        print(generate_glass(get_active_wallpaper()))
         return
 
     if args.extract_accent is not None:

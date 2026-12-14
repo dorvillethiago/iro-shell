@@ -559,7 +559,7 @@
                 t.eq([picture.x, picture.y], [-glass.x, -glass.y], "the picture where it is on the screen");
                 t.eq([picture.width, picture.height], [appLauncher.width, appLauncher.height], "filling the screen");
             };
-            t.eq(glass.source, root.backdropSource);
+            t.eq(glass.source, root.glassSource);
             t.ok(card.opacity < 0.95, "found mid fade-in");
             same();
             t.wait(() => card.opacity === 1 && card.yOffset === 0);
@@ -585,7 +585,7 @@
                     // As drawn: the glass's own opacity times its parents', as the card's is.
                     const drawn = i => { let o = 1; for (; i && i !== sidebarPopovers.contentItem; i = i.parent) o *= i.opacity; return o; };
                     t.eq(Math.round(drawn(g) * 1000), Math.round(drawn(card) * 1000), name + ": as see-through as the card");
-                    t.eq(g.source, root.backdropSource);
+                    t.eq(g.source, root.glassSource);
                 }
                 sidebarPopovers.close();
                 t.wait(() => glasses().length === 0, name + ": gone with the card");
@@ -618,7 +618,7 @@
             check("fading in");
             t.wait(() => menu.opacity === 1);
             check("open");
-            t.eq(g.source, root.backdropSource);
+            t.eq(g.source, root.glassSource);
             HubState.close();
             t.wait(() => glass().length === 0, "gone with the card");
             t.wait(() => chassis.cutoutW === rest, "the bar back to the frame");
@@ -629,7 +629,7 @@
             const glass = t.find(chassis.contentItem, i => i.objectName === "frameGlass");
             t.eq(glass.length, 1, "drawn");
             t.eq([glass[0].x, glass[0].y, glass[0].width, glass[0].height], [0, 0, chassis.width, chassis.height], "over the whole screen, under the frame");
-            t.eq(String(glass[0].children[0].source), root.backdropSource);
+            t.eq(String(glass[0].children[0].source), root.glassSource);
             const shape = chassis.frameGlassShape;
             const opening = () => [shape.cutoutX, shape.cutoutY, shape.cutoutW, shape.cutoutH, shape.cornerR];
             const cutout = () => [chassis.cutoutX, chassis.cutoutY, chassis.cutoutW, chassis.cutoutH, chassis.cornerR];
@@ -640,5 +640,20 @@
             t.eq(opening(), cutout(), "and follows the hub's bar");
             HubState.toggle(chassis.screen.name);
             t.wait(() => chassis.cutoutW === rest);
+        },
+        "the glass is its own picture, also with the blur off: never the windows under the cards": function () {
+            const chassis = chassisWindows.instances[0];
+            const frame = () => t.find(chassis.contentItem, i => i.objectName === "frameGlass").length;
+            t.ok(root.glassSource.includes("/.cache/theme/wallpaper_glass.jpg?v="), "the glass's picture, not the overview's");
+            const before = root.themeData;
+            root.themeData = Object.assign({}, before, { blur: 0 });
+            t.wait(() => root.themeData.blur === 0);
+            t.ok(root.glassSource.includes("/.cache/theme/wallpaper_glass.jpg?v="), "off: still the glass's picture");
+            t.eq(frame(), 1, "the frame keeps it");
+            appLauncher.open(Quickshell.screens[0]);
+            t.wait(() => t.find(appLauncher.contentItem, i => i.objectName === "wallpaperGlass").length === 1, "and the launcher's card");
+            appLauncher.close();
+            t.wait(() => !appLauncher.visible);
+            root.themeData = before;
         }
     })

@@ -378,6 +378,9 @@ ShellRoot {
     // Dynamic Overview Backdrop source state (refreshes on wallpaper change)
     property double backdropEpoch: Date.now()
     readonly property string backdropSource: "file://" + Quickshell.env("HOME") + "/.cache/theme/wallpaper_blur.jpg?v=" + backdropEpoch
+    // The glass of the frame and the cards: the wallpaper blurred as the Blur setting asks, and
+    // as it is with the blur off (wallpaper.py --glass), never the windows under them.
+    readonly property string glassSource: "file://" + Quickshell.env("HOME") + "/.cache/theme/wallpaper_glass.jpg?v=" + backdropEpoch
 
     function reloadBackdrop(): void {
         backdropEpoch = Date.now();
@@ -420,7 +423,7 @@ ShellRoot {
     AppLauncher {
         id: appLauncher
         themeData: root.themeData
-        glassSource: root.backdropSource
+        glassSource: root.glassSource
         settingsTabs: settingsDialog.tabs
         onSettingsRequested: tab => settingsDialog.open(appLauncher.targetScreen, tab)
     }
@@ -440,7 +443,7 @@ ShellRoot {
     SidebarPopovers {
         id: sidebarPopovers
         themeData: root.themeData
-        glassSource: root.backdropSource
+        glassSource: root.glassSource
     }
 
     // Floating Notification Toast Overlay (Top-Right Heads-Up Display)
@@ -648,7 +651,7 @@ ShellRoot {
                     openR: win.cornerR
                 }
 
-                // The frame's glass: the blurred wallpaper, cut to the frame, so it fades in with it
+                // The frame's glass: the blurred wallpaper (root.glassSource), cut to the frame, so it fades in with it
                 // (see WallpaperGlass; niri's blur can't fade).
                 ChassisCutout {
                     id: frameShape
@@ -664,7 +667,7 @@ ShellRoot {
                 Item {
                     objectName: "frameGlass"
                     anchors.fill: parent
-                    visible: root.backdropSource !== ""
+                    visible: root.glassSource !== ""
                     layer.enabled: true
                     layer.effect: MultiEffect {
                         maskEnabled: true
@@ -674,7 +677,7 @@ ShellRoot {
                     }
                     Image {
                         anchors.fill: parent
-                        source: root.backdropSource
+                        source: root.glassSource
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
                         retainWhileLoading: true
@@ -733,7 +736,7 @@ ShellRoot {
                     anchors.fill: parent
                     screenName: win.screen?.name ?? ""
                     themeData: root.themeData
-                    glassSource: root.backdropSource
+                    glassSource: root.glassSource
                     onSettingsRequested: {
                         sidebarPopovers.close();
                         settingsDialog.open(win.screen);

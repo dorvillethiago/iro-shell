@@ -28,7 +28,8 @@ class ApplyStateTests(unittest.TestCase):
         scripts = {n: "exit 0" for n in ("qs", "niri", "alacritty", "pkill")}
         # swaybg stays up for a while, then ends by itself so no test leaves it behind
         scripts["swaybg"] = "trap 'exit 0' TERM\ni=0; while [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done"
-        scripts["ffmpeg"] = """case "$*" in *slow*) : >"$HOME/ffmpeg-running"; sleep 1 ;; esac
+        scripts["ffmpeg"] = """echo "$*" >> "$HOME/ffmpeg.log"
+case "$*" in *slow*) : >"$HOME/ffmpeg-running"; sleep 1 ;; esac
 case "$*" in *blue*) px='\\036\\036\\310' ;; *black*) px='\\000\\000\\000' ;; *) px='\\310\\036\\036' ;; esac
 n=2304; case "$*" in *scale=96:40*) n=3840 ;; esac
 i=0; while [ $i -lt $n ]; do printf "$px"; i=$((i+1)); done"""
@@ -403,6 +404,27 @@ i=0; while [ $i -lt $n ]; do printf "$px"; i=$((i+1)); done"""
         self.write_state('{"grain": "sandy"}')
         self.apply()
         self.assertEqual(theme()["grain"], 20)
+
+    def test_the_shells_glass_is_made_again_when_the_blur_or_grain_changes(self):
+        log = self.home / "ffmpeg.log"
+
+        def glass_runs():
+            return [line for line in log.read_text().splitlines() if "wallpaper_glass" in line] if log.exists() else []
+
+        self.apply()
+        self.assertEqual(glass_runs(), [], "nothing about the blur asked")
+        self.apply("--blur", "100")
+        self.assertEqual(len(glass_runs()), 1)
+        self.assertIn("gblur=sigma=", glass_runs()[-1])
+        self.apply("--grain", "0")
+        self.assertEqual(len(glass_runs()), 2)
+        self.assertNotIn("noise=", glass_runs()[-1], "no grain")
+        self.apply("--accent", "#ff0000")
+        self.assertEqual(len(glass_runs()), 2, "other settings leave it")
+        self.apply("--blur", "0")
+        self.assertEqual(len(glass_runs()), 3)
+        self.assertNotIn("gblur", glass_runs()[-1], "off: the wallpaper as it is")
+        self.assertIn("gblur", glass_runs()[0])
 
     def test_more_blur_reaches_further_and_the_offset_stays_clean(self):
         import importlib.util

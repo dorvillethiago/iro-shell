@@ -212,7 +212,8 @@ def window_shadow_block(strength: str) -> str:
             f"        offset x=0 y={down}\n        color \"#000000{alpha:02x}\"\n    }}")
 
 
-# niri's blur behind see-through windows and the shell's frame, one strength for all, 0 to 100.
+# The blur behind see-through windows (niri's) and the shell's frame and cards (its glass,
+# wallpaper.generate_glass, made to look the same), one strength for all, 0 to 100.
 # 50 is niri's own default: 3 dual kawase passes with offset 3, a reach of 3 * 2^3 = 24.
 # The reach grows with the strength; niri advises raising the offset first and adding a pass
 # only when the offset gets big enough to show artifacts (past 4 here).
@@ -395,7 +396,7 @@ def main():
     parser.add_argument(
         "--blur",
         type=int,
-        help="How strongly niri blurs what is behind see-through windows and the shell's frame, 0 (off) to 100 (default: 50)",
+        help="How strongly what is behind see-through windows and the shell's frame and cards is blurred, 0 (off) to 100 (default: 50)",
     )
     parser.add_argument(
         "--focus-border",
@@ -411,7 +412,7 @@ def main():
     parser.add_argument(
         "--grain",
         type=int,
-        help="How much grain niri adds to the blur, 0 (none) to 100 (default: 20)",
+        help="How much grain is added to the blur, 0 (none) to 100 (default: 20)",
     )
     parser.add_argument(
         "--window-opacity",
@@ -920,6 +921,12 @@ format = "[$all_status$ahead_behind]($style)"
     }
     theme_json_str = json.dumps(theme_json_data, indent=2) + "\n"
     atomic_write_text(os.path.join(CACHE_DIR, "theme.json"), theme_json_str)
+
+    # The shell's glass is the wallpaper blurred as this setting asks (see wallpaper.generate_glass).
+    if args.blur is not None or args.grain is not None:
+        import wallpaper as wp_engine
+        wp_engine.generate_glass(active.get("wallpaper") or wp_engine.get_active_wallpaper(),
+                                 active.get("blur", BLUR_DEFAULT), active.get("grain", GRAIN_DEFAULT))
 
     # 6. Fastfetch (JSONC). With a support color the banner runs from the accent to it through
     # the terminal's BANNER_INDEXES (written with Alacritty's colors); without one it is the accent.

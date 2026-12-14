@@ -180,7 +180,7 @@ Item {
                 onChosen: v => appearanceRoot.draftBlur = Math.round(v)
             }
 
-            // The grain is part of niri's blur, so it folds away when the blur is off.
+            // The grain is part of the blur (niri's and the glass's), so it folds away when the blur is off.
             Unfold {
                 open: appearanceRoot.draftBlur > 0
                 gap: 0
