@@ -496,6 +496,8 @@ Item {
 
         Flickable {
             id: galleryFlickable
+            layer.enabled: visibleArea.heightRatio < 1.0
+            layer.effect: ScrollFade { view: galleryFlickable }
             anchors.top: header.bottom
             anchors.topMargin: 10
             anchors.bottom: parent.bottom

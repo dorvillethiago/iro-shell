@@ -84,6 +84,8 @@ Item {
 
     Flickable {
         id: flick
+        layer.enabled: visibleArea.heightRatio < 1.0
+        layer.effect: ScrollFade { view: flick }
         anchors.fill: parent
         contentWidth: width
         contentHeight: rows.implicitHeight

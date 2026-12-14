@@ -37,6 +37,8 @@ Item {
 
     ListView {
         id: listView
+        layer.enabled: visibleArea.heightRatio < 1.0
+        layer.effect: ScrollFade { view: listView }
         anchors.fill: parent
         anchors.margins: Math.max(2, Math.round(internalPadding / 3))
         // While it can scroll, room for the scroll pill and a gap before it.

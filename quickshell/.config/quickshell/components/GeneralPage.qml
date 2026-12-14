@@ -55,6 +55,8 @@ Item {
         boundsBehavior: Flickable.StopAtBounds
         clip: true
         visible: UserSettings.ready
+        layer.enabled: visibleArea.heightRatio < 1.0
+        layer.effect: ScrollFade { view: flick }
 
         Column {
             id: sections

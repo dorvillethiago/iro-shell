@@ -421,5 +421,31 @@
             settingsDialog.close();
             t.wait(() => !settingsDialog.visible);
             root.leaving = false;
+        },
+        "a list fades an edge only while content is hidden past it, and only while it can scroll": function () {
+            settingsDialog.open(Quickshell.screens[0], "appearance");
+            t.wait(() => settingsDialog.visible && root.dialog("AppearancePage") !== undefined);
+            t.wait(150);
+            const page = root.dialog("AppearancePage");
+            const view = Array.from(page.children).find(c => t.isType(c, "ScrollPill")).view;
+            t.ok(view.contentHeight > view.height + 100, "it scrolls: " + view.contentHeight + " in " + view.height);
+            t.ok(view.layer.enabled, "the fade is on");
+            const fade = t.find(page, i => t.isType(i, "ScrollFade"))[0];
+            t.ok(fade && fade.view === view, "the fade follows the list");
+            view.contentY = view.originY - view.topMargin;
+            t.wait(() => fade.topFade === 0 && fade.bottomFade === 1);
+            view.contentY = (view.contentHeight - view.height) / 2;
+            t.wait(() => fade.topFade === 1 && fade.bottomFade === 1);
+            view.contentY = view.originY + view.contentHeight + view.bottomMargin - view.height;
+            t.wait(() => fade.topFade === 1 && fade.bottomFade === 0);
+            view.contentY = view.originY - view.topMargin;
+            for (const [tab, type] of [["colors", "ColorsPage"], ["webapps", "WebAppsPage"], ["apps", "DefaultAppsPage"], ["display", "DisplayPage"], ["input", "InputPage"], ["windows", "WindowsPage"], ["general", "GeneralPage"]]) {
+                settingsDialog.open(Quickshell.screens[0], tab);
+                t.wait(150);
+                const v = Array.from(root.dialog(type).children).find(c => t.isType(c, "ScrollPill")).view;
+                t.eq(v.layer.enabled, v.visibleArea.heightRatio < 1.0, tab + ": a layer only while it scrolls");
+            }
+            settingsDialog.close();
+            t.wait(() => !settingsDialog.visible);
         }
     })

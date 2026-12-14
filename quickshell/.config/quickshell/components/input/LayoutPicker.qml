@@ -114,6 +114,8 @@ Rectangle {
 
     ListView {
         id: list
+        layer.enabled: visibleArea.heightRatio < 1.0
+        layer.effect: ScrollFade { view: list }
         anchors.top: line.bottom
         anchors.topMargin: 4
         anchors.left: parent.left

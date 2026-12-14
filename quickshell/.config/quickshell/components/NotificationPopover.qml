@@ -292,6 +292,8 @@ Item {
 
                 ListView {
                     id: notifList
+                    layer.enabled: visibleArea.heightRatio < 1.0
+                    layer.effect: ScrollFade { view: notifList }
                     anchors.fill: parent
                     clip: true
                     spacing: 8

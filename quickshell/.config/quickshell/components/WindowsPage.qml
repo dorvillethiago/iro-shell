@@ -17,6 +17,8 @@ Item {
 
     Flickable {
         id: flick
+        layer.enabled: visibleArea.heightRatio < 1.0
+        layer.effect: ScrollFade { view: flick }
         anchors.top: parent.top
         anchors.bottom: footer.top
         anchors.left: parent.left

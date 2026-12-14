@@ -165,6 +165,8 @@ Item {
 
     ListView {
         id: appsListView
+        layer.enabled: visibleArea.heightRatio < 1.0
+        layer.effect: ScrollFade { view: appsListView }
         anchors.top: pageHeader.bottom
         anchors.topMargin: 10
         anchors.bottom: parent.bottom

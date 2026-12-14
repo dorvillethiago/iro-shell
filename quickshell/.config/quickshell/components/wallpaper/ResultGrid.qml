@@ -38,6 +38,8 @@ Item {
 
     GridView {
         id: list
+        layer.enabled: visibleArea.heightRatio < 1.0
+        layer.effect: ScrollFade { view: list }
         // A cell is a card and the gap after it; the last column's gap lies past the edge.
         width: parent.width + grid.spacing
         height: parent.height
