@@ -27,11 +27,8 @@ PanelWindow {
 
     visible: launcherState.isOpen || openAnim.running || closeAnim.running
 
-    // Background blur effect matching the chassis
-    BackgroundEffect.blurRegion: Region {
-        item: card
-        radius: launcherRoot.radiusContainer
-    }
+    // The blurred wallpaper behind the card (see WallpaperGlass), shell.qml's backdropSource
+    property string glassSource: ""
 
     // Theme Color Tokens
     readonly property real chassisOpacity: themeData.chassis_opacity ?? 0.92
@@ -311,6 +308,11 @@ PanelWindow {
     }
 
     CardShadow { target: card }
+    WallpaperGlass {
+        target: card
+        source: launcherRoot.glassSource
+        radius: card.radius
+    }
     // Main Floating Launcher Card
     Rectangle {
         id: card

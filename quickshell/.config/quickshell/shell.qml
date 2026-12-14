@@ -419,6 +419,7 @@ ShellRoot {
     AppLauncher {
         id: appLauncher
         themeData: root.themeData
+        glassSource: root.backdropSource
         settingsTabs: settingsDialog.tabs
         onSettingsRequested: tab => settingsDialog.open(appLauncher.targetScreen, tab)
     }

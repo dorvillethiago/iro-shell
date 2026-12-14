@@ -553,5 +553,28 @@
             t.wait(() => String(cluster.supportColor) === "#61c7db");
             t.eq(cards.map(c => String(c.supportColor)), ["#61c7db", "#61c7db", "#61c7db"]);
             root.themeData = before;
+        },
+        "the launcher's glass is the blurred wallpaper where the card is, and fades and moves with it": function () {
+            const speed = Motion.speedFactor;
+            Motion.setSpeed(1.4);
+            appLauncher.open(Quickshell.screens[0]);
+            t.wait(() => t.find(appLauncher.contentItem, i => t.isType(i, "WallpaperGlass")).length === 1, "seen as the card fades in");
+            const glass = t.find(appLauncher.contentItem, i => t.isType(i, "WallpaperGlass"))[0];
+            const picture = t.find(glass, i => i.objectName === "glassImage")[0];
+            const card = glass.target;
+            const same = () => {
+                t.eq([glass.x, glass.y, glass.width, glass.height], [card.x, card.y, card.width, card.height], "on the card");
+                t.eq(glass.opacity, card.opacity, "as see-through as the card");
+                t.eq([picture.x, picture.y], [-glass.x, -glass.y], "the picture where it is on the screen");
+                t.eq([picture.width, picture.height], [appLauncher.width, appLauncher.height], "filling the screen");
+            };
+            t.eq(glass.source, root.backdropSource);
+            t.ok(card.opacity < 0.95, "found mid fade-in");
+            same();
+            t.wait(() => card.opacity === 1 && card.yOffset === 0);
+            same();
+            appLauncher.close();
+            t.wait(() => !appLauncher.visible);
+            Motion.setSpeed(speed);
         }
     })

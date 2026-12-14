@@ -18,6 +18,7 @@ singleton Shadow 1.0 Shadow.qml
 Backdrop 1.0 Backdrop.qml
 FrameShadow 1.0 FrameShadow.qml
 CardShadow 1.0 CardShadow.qml
+WallpaperGlass 1.0 WallpaperGlass.qml
 PowerDialog 1.0 PowerDialog.qml
 PolkitDialog 1.0 PolkitDialog.qml
 CalendarPopover 1.0 CalendarPopover.qml
