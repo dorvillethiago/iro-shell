@@ -655,11 +655,13 @@ ShellRoot {
                 // (see WallpaperGlass; niri's blur can't fade).
                 ChassisCutout {
                     id: frameShape
-                    cutoutX: win.cutoutX
-                    cutoutY: win.cutoutY
-                    cutoutW: win.cutoutW
-                    cutoutH: win.cutoutH
-                    cornerR: win.cornerR
+                    // 1 px short of the opening: on the frame's soft edge pixels the bright
+                    // picture showed as a light ring
+                    cutoutX: win.cutoutX - 1
+                    cutoutY: win.cutoutY - 1
+                    cutoutW: win.cutoutW + 2
+                    cutoutH: win.cutoutH + 2
+                    cornerR: win.cornerR + 1
                     chassisBg: "white"
                     visible: false
                     layer.enabled: true

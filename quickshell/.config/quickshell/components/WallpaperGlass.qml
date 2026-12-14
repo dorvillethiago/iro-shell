@@ -8,6 +8,8 @@ import QtQuick.Effects
 // Put it just before the card, beside it, as CardShadow is: it follows the card's place, size,
 // corners and fade; `via` is the item that holds the card when that is what moves (a column
 // of panels). `originX`/`originY` say where its parent is on the screen.
+// It stays inside the card's border: under a see-through border, or the soft pixels of the
+// card's edge, the bright picture showed as a light ring.
 Item {
     id: glass
 
@@ -16,6 +18,7 @@ Item {
     property string source: ""
     property real originX: 0
     property real originY: 0
+    readonly property real inset: (target as Rectangle)?.border.width ?? 0
 
     objectName: "wallpaperGlass"
     x: target.x + (via ? via.x : 0)
@@ -28,13 +31,16 @@ Item {
     Rectangle {
         id: shape
         anchors.fill: parent
-        radius: (glass.target as Rectangle)?.radius ?? 0
+        anchors.margins: glass.inset
+        radius: Math.max(0, ((glass.target as Rectangle)?.radius ?? 0) - glass.inset)
         visible: false
         layer.enabled: true
     }
 
     Item {
+        objectName: "glassArea"
         anchors.fill: parent
+        anchors.margins: glass.inset
         layer.enabled: true
         layer.effect: MultiEffect {
             maskEnabled: true
@@ -45,8 +51,8 @@ Item {
 
         Image {
             objectName: "glassImage"
-            x: -(glass.originX + glass.x)
-            y: -(glass.originY + glass.y)
+            x: -(glass.originX + glass.x + glass.inset)
+            y: -(glass.originY + glass.y + glass.inset)
             width: glass.Window.width
             height: glass.Window.height
             source: glass.source

@@ -28,6 +28,8 @@ class ApplyStateTests(unittest.TestCase):
         scripts = {n: "exit 0" for n in ("qs", "niri", "alacritty", "pkill")}
         # swaybg stays up for a while, then ends by itself so no test leaves it behind
         scripts["swaybg"] = "trap 'exit 0' TERM\ni=0; while [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done"
+        # ffprobe: every picture is 3840x2160 (CI has no ffmpeg tools)
+        scripts["ffprobe"] = "echo 3840,2160"
         scripts["ffmpeg"] = """echo "$*" >> "$HOME/ffmpeg.log"
 case "$*" in *slow*) : >"$HOME/ffmpeg-running"; sleep 1 ;; esac
 case "$*" in *blue*) px='\\036\\036\\310' ;; *black*) px='\\000\\000\\000' ;; *) px='\\310\\036\\036' ;; esac

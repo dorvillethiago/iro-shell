@@ -556,7 +556,11 @@
             const same = () => {
                 t.eq([glass.x, glass.y, glass.width, glass.height], [card.x, card.y, card.width, card.height], "on the card");
                 t.eq(glass.opacity, card.opacity, "as see-through as the card");
-                t.eq([picture.x, picture.y], [-glass.x, -glass.y], "the picture where it is on the screen");
+                const corner = picture.mapToItem(appLauncher.contentItem, 0, 0);
+                t.eq([Math.round(corner.x), Math.round(corner.y)], [0, 0], "the picture where it is on the screen");
+                const area = t.find(glass, i => i.objectName === "glassArea")[0].mapToItem(appLauncher.contentItem, 0, 0);
+                const at = card.mapToItem(appLauncher.contentItem, 0, 0);
+                t.eq([Math.round(area.x - at.x), Math.round(area.y - at.y)], [card.border.width, card.border.width], "inside the border");
                 t.eq([picture.width, picture.height], [appLauncher.width, appLauncher.height], "filling the screen");
             };
             t.eq(glass.source, root.glassSource);
@@ -580,7 +584,10 @@
                 for (const g of glasses()) {
                     const at = g.target.mapToItem(sidebarPopovers.contentItem, 0, 0);
                     const picture = t.find(g, i => i.objectName === "glassImage")[0];
-                    t.eq([Math.round(-picture.x), Math.round(-picture.y)], [Math.round(at.x), Math.round(at.y)], name + ": the picture where the panel is on the screen");
+                    const corner = picture.mapToItem(sidebarPopovers.contentItem, 0, 0);
+                    t.eq([Math.round(corner.x), Math.round(corner.y)], [0, 0], name + ": the picture where it is on the screen");
+                    const area = t.find(g, i => i.objectName === "glassArea")[0].mapToItem(sidebarPopovers.contentItem, 0, 0);
+                    t.eq([Math.round(area.x - at.x), Math.round(area.y - at.y)], [g.target.border.width, g.target.border.width], name + ": inside the border");
                     t.eq([g.width, g.height], [g.target.width, g.target.height], name + ": the panel's size");
                     // As drawn: the glass's own opacity times its parents', as the card's is.
                     const drawn = i => { let o = 1; for (; i && i !== sidebarPopovers.contentItem; i = i.parent) o *= i.opacity; return o; };
@@ -611,7 +618,10 @@
             const check = what => {
                 const at = menu.mapToItem(chassis.contentItem, 0, 0);
                 const picture = t.find(g, i => i.objectName === "glassImage")[0];
-                t.eq([Math.round(-picture.x), Math.round(-picture.y)], [Math.round(at.x), Math.round(at.y)], what + ": the picture where the card is on the screen");
+                const corner = picture.mapToItem(chassis.contentItem, 0, 0);
+                t.eq([Math.round(corner.x), Math.round(corner.y)], [0, 0], what + ": the picture where it is on the screen");
+                const area = t.find(g, i => i.objectName === "glassArea")[0].mapToItem(chassis.contentItem, 0, 0);
+                t.eq([Math.round(area.x - at.x), Math.round(area.y - at.y)], [menu.border.width, menu.border.width], what + ": inside the border");
                 t.eq([g.x, g.y, g.width, g.height], [menu.x, menu.y, menu.width, menu.height], what + ": on the card");
                 t.eq(g.opacity, menu.opacity, what + ": as see-through as the card");
             };
@@ -632,7 +642,8 @@
             t.eq(String(glass[0].children[0].source), root.glassSource);
             const shape = chassis.frameGlassShape;
             const opening = () => [shape.cutoutX, shape.cutoutY, shape.cutoutW, shape.cutoutH, shape.cornerR];
-            const cutout = () => [chassis.cutoutX, chassis.cutoutY, chassis.cutoutW, chassis.cutoutH, chassis.cornerR];
+            // 1 px short of the opening, off the frame's soft edge
+            const cutout = () => [chassis.cutoutX - 1, chassis.cutoutY - 1, chassis.cutoutW + 2, chassis.cutoutH + 2, chassis.cornerR + 1];
             t.eq(opening(), cutout(), "cut where the opening is");
             const rest = chassis.cutoutW;
             HubState.toggle(chassis.screen.name);
