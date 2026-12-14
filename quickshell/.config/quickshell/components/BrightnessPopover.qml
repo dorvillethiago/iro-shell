@@ -12,6 +12,7 @@ Item {
     property alias cardItem: card
     property color bgColor: Defaults.popoverBackground
     property real bgOpacity: 0.92
+    property string glassSource: ""
     property color borderColor: Defaults.border
     property color fgColor: Defaults.foreground
     property color mutedColor: Defaults.foregroundMuted
@@ -71,6 +72,7 @@ Item {
     }
 
     CardShadow { target: card }
+    WallpaperGlass { target: card; source: popover.glassSource; originX: popover.x; originY: popover.y }
     Rectangle {
         id: card
         x: -8 * (1 - opacity)   // out of the sidebar as it fades in, back as it fades out (as the hub's card)

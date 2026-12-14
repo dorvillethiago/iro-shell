@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -439,6 +440,7 @@ ShellRoot {
     SidebarPopovers {
         id: sidebarPopovers
         themeData: root.themeData
+        glassSource: root.backdropSource
     }
 
     // Floating Notification Toast Overlay (Top-Right Heads-Up Display)
@@ -559,6 +561,7 @@ ShellRoot {
             readonly property int cornerR: root.themeData.container_radius ?? 16
             readonly property real chassisOpacity: root.themeData.chassis_opacity ?? 0.92
             readonly property Item frameShadow: frameShadowItem   // for the tests
+            readonly property Item frameGlassShape: frameShape    // for the tests
             readonly property color chassisBg: {
                 let base = Qt.color(root.themeData.background ?? Defaults.background);
                 return Qt.rgba(base.r, base.g, base.b, chassisOpacity);
@@ -589,19 +592,6 @@ ShellRoot {
                 }
                 Region {
                     item: hubBar.menuCard.visible ? hubBar.menuCard : null
-                    intersection: Intersection.Combine
-                }
-            }
-
-            BackgroundEffect.blurRegion: Region {
-                item: maskRoot
-                Region {
-                    item: maskCutout
-                    intersection: Intersection.Subtract
-                }
-                Region {
-                    item: hubBar.menuCard.visible ? hubBar.menuCard : null
-                    radius: hubBar.menuCard.radius
                     intersection: Intersection.Combine
                 }
             }
@@ -658,6 +648,39 @@ ShellRoot {
                     openR: win.cornerR
                 }
 
+                // The frame's glass: the blurred wallpaper, cut to the frame, so it fades in with it
+                // (see WallpaperGlass; niri's blur can't fade).
+                ChassisCutout {
+                    id: frameShape
+                    cutoutX: win.cutoutX
+                    cutoutY: win.cutoutY
+                    cutoutW: win.cutoutW
+                    cutoutH: win.cutoutH
+                    cornerR: win.cornerR
+                    chassisBg: "white"
+                    visible: false
+                    layer.enabled: true
+                }
+                Item {
+                    objectName: "frameGlass"
+                    anchors.fill: parent
+                    visible: root.backdropSource !== ""
+                    layer.enabled: true
+                    layer.effect: MultiEffect {
+                        maskEnabled: true
+                        maskSource: frameShape
+                        maskThresholdMin: 0.5
+                        maskSpreadAtMin: 1.0
+                    }
+                    Image {
+                        anchors.fill: parent
+                        source: root.backdropSource
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
+                        retainWhileLoading: true
+                    }
+                }
+
                 // The Solid Chassis with the Hollow Desktop Cutout
                 ChassisCutout {
                     cutoutX: win.cutoutX
@@ -710,6 +733,7 @@ ShellRoot {
                     anchors.fill: parent
                     screenName: win.screen?.name ?? ""
                     themeData: root.themeData
+                    glassSource: root.backdropSource
                     onSettingsRequested: {
                         sidebarPopovers.close();
                         settingsDialog.open(win.screen);

@@ -18,6 +18,7 @@ Item {
 
     property color bgColor: Defaults.popoverBackground
     property real bgOpacity: 0.92
+    property string glassSource: ""
     property color borderColor: Defaults.border
     property color fgColor: Defaults.foreground
     property color mutedColor: Defaults.foregroundMuted
@@ -254,6 +255,9 @@ Item {
         CardShadow { target: volPanel; via: cardCol }
         CardShadow { target: outPanel; via: cardCol }
         CardShadow { target: inPanel; via: cardCol }
+        WallpaperGlass { target: volPanel; via: cardCol; source: audioCard.glassSource; originX: audioCard.x + card.x; originY: audioCard.y + card.y }
+        WallpaperGlass { target: outPanel; via: cardCol; source: audioCard.glassSource; originX: audioCard.x + card.x; originY: audioCard.y + card.y }
+        WallpaperGlass { target: inPanel; via: cardCol; source: audioCard.glassSource; originX: audioCard.x + card.x; originY: audioCard.y + card.y }
         Column {
             id: cardCol
             width: parent.width

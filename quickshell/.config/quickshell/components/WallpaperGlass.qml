@@ -5,25 +5,30 @@ import QtQuick.Effects
 // can't fade, so a card that faded in showed its blur first; this is a picture, so it fades
 // and moves with the card. It shows the wallpaper, never the windows under the card, and
 // fills the screen as the overview backdrop does, so the two line up.
-// Put it just before the card, as a sibling, in a window that fills the screen.
+// Put it just before the card, beside it, as CardShadow is: it follows the card's place, size,
+// corners and fade; `via` is the item that holds the card when that is what moves (a column
+// of panels). `originX`/`originY` say where its parent is on the screen.
 Item {
     id: glass
 
     required property Item target
+    property Item via: null
     property string source: ""
-    property real radius: 0
+    property real originX: 0
+    property real originY: 0
 
-    x: target.x
-    y: target.y
+    objectName: "wallpaperGlass"
+    x: target.x + (via ? via.x : 0)
+    y: target.y + (via ? via.y : 0)
     width: target.width
     height: target.height
-    opacity: target.opacity
-    visible: target.visible && target.opacity > 0 && source !== ""
+    opacity: target.opacity * (via ? via.opacity : 1)
+    visible: target.visible && (!via || via.visible) && opacity > 0.001 && source !== ""
 
     Rectangle {
         id: shape
         anchors.fill: parent
-        radius: glass.radius
+        radius: (glass.target as Rectangle)?.radius ?? 0
         visible: false
         layer.enabled: true
     }
@@ -40,10 +45,10 @@ Item {
 
         Image {
             objectName: "glassImage"
-            x: -glass.x
-            y: -glass.y
-            width: glass.parent ? glass.parent.width : 0
-            height: glass.parent ? glass.parent.height : 0
+            x: -(glass.originX + glass.x)
+            y: -(glass.originY + glass.y)
+            width: glass.Window.width
+            height: glass.Window.height
             source: glass.source
             fillMode: Image.PreserveAspectCrop
             asynchronous: true

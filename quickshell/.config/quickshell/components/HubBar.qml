@@ -17,6 +17,7 @@ Item {
 
     required property string screenName
     property var themeData: ({})
+    property string glassSource: ""    // the blurred wallpaper the card's glass shows
     // The apps' tray items; tests give stand-ins. Passive ones say they have nothing to show.
     property var trayItems: SystemTray.items.values
     readonly property var apps: trayItems.filter(i => i && i.status !== Status.Passive)
@@ -321,6 +322,7 @@ Item {
     }
 
     CardShadow { target: menu }
+    WallpaperGlass { target: menu; source: bar.glassSource }   // the bar fills the screen's window
     // The card beside the bar, toward the middle, level with the icon that opened it.
     Rectangle {
         id: menu

@@ -444,15 +444,6 @@
                          && images.filter(i => String(i.source) !== "").length === 1);
             Motion.setSpeed(speed);
         },
-        "a popover's blur is there only while its card can be seen": function () {
-            const card = (opacity, visible, animating) => ({ visible: visible, animating: animating, cardItem: { opacity: opacity } });
-            t.ok(!sidebarPopovers.seen(card(0, true, true)), "fading in, not drawn yet: no blur on its own");
-            t.ok(sidebarPopovers.seen(card(0.5, true, true)), "fading in");
-            t.ok(sidebarPopovers.seen(card(1, true, false)), "open");
-            t.ok(sidebarPopovers.seen(card(0.3, false, true)), "fading out");
-            t.ok(!sidebarPopovers.seen(card(0.005, false, true)), "faded out, still animating: the blur is gone with it");
-            t.ok(!sidebarPopovers.seen(card(1, false, false)), "closed");
-        },
         "toasts sit at the top middle of the desktop, between the left bar and the right frame": function () {
             const theme = notificationToasts.themeData, pad = theme.outer_padding ?? 14, side = theme.sidebar_width ?? 50;
             const w = notificationToasts.screen.width;
@@ -576,5 +567,78 @@
             appLauncher.close();
             t.wait(() => !appLauncher.visible);
             Motion.setSpeed(speed);
+        },
+        "each popover card and panel has the glass where it is on the screen, fading and sliding with it": function () {
+            const speed = Motion.speedFactor;
+            Motion.setSpeed(1.4);
+            const check = (open, name, panels) => {
+                open(Quickshell.screens[0]);
+                const glasses = () => t.find(sidebarPopovers.cards[name], i => i.objectName === "wallpaperGlass");
+                t.wait(() => glasses().length === panels, name + ": one glass per panel, mid fade-in");
+                const card = sidebarPopovers.cards[name].cardItem;
+                const midFade = card.opacity < 0.95;
+                for (const g of glasses()) {
+                    const at = g.target.mapToItem(sidebarPopovers.contentItem, 0, 0);
+                    const picture = t.find(g, i => i.objectName === "glassImage")[0];
+                    t.eq([Math.round(-picture.x), Math.round(-picture.y)], [Math.round(at.x), Math.round(at.y)], name + ": the picture where the panel is on the screen");
+                    t.eq([g.width, g.height], [g.target.width, g.target.height], name + ": the panel's size");
+                    // As drawn: the glass's own opacity times its parents', as the card's is.
+                    const drawn = i => { let o = 1; for (; i && i !== sidebarPopovers.contentItem; i = i.parent) o *= i.opacity; return o; };
+                    t.eq(Math.round(drawn(g) * 1000), Math.round(drawn(card) * 1000), name + ": as see-through as the card");
+                    t.eq(g.source, root.backdropSource);
+                }
+                sidebarPopovers.close();
+                t.wait(() => glasses().length === 0, name + ": gone with the card");
+                return midFade;
+            };
+            const fading = [check(sidebarPopovers.openCalendar, "calendar", 1), check(sidebarPopovers.openAudio, "audio", 2),
+                            check(sidebarPopovers.openBrightness, "brightness", 1)];
+            t.ok(fading.some(f => f), "seen at least once mid fade-in");
+            t.wait(() => !sidebarPopovers.visible);
+            Motion.setSpeed(speed);
+        },
+        "the hub's card has the glass where it is on the screen, fading and sliding with it": function () {
+            const chassis = chassisWindows.instances[0];
+            const speed = Motion.speedFactor;
+            Motion.setSpeed(1.4);
+            const rest = chassis.cutoutW;
+            HubState.open(chassis.screen.name, "key");
+            HubState.show("color");
+            const glass = () => t.find(chassis.contentItem, i => i.objectName === "wallpaperGlass");
+            t.wait(() => glass().length === 1, "seen as the card fades in");
+            const g = glass()[0], menu = g.target;
+            t.eq(menu.objectName, "hubMenu");
+            const check = what => {
+                const at = menu.mapToItem(chassis.contentItem, 0, 0);
+                const picture = t.find(g, i => i.objectName === "glassImage")[0];
+                t.eq([Math.round(-picture.x), Math.round(-picture.y)], [Math.round(at.x), Math.round(at.y)], what + ": the picture where the card is on the screen");
+                t.eq([g.x, g.y, g.width, g.height], [menu.x, menu.y, menu.width, menu.height], what + ": on the card");
+                t.eq(g.opacity, menu.opacity, what + ": as see-through as the card");
+            };
+            check("fading in");
+            t.wait(() => menu.opacity === 1);
+            check("open");
+            t.eq(g.source, root.backdropSource);
+            HubState.close();
+            t.wait(() => glass().length === 0, "gone with the card");
+            t.wait(() => chassis.cutoutW === rest, "the bar back to the frame");
+            Motion.setSpeed(speed);
+        },
+        "the frame's glass is the blurred wallpaper, cut to the frame as the hub's bar widens it": function () {
+            const chassis = chassisWindows.instances[0];
+            const glass = t.find(chassis.contentItem, i => i.objectName === "frameGlass");
+            t.eq(glass.length, 1, "drawn");
+            t.eq([glass[0].x, glass[0].y, glass[0].width, glass[0].height], [0, 0, chassis.width, chassis.height], "over the whole screen, under the frame");
+            t.eq(String(glass[0].children[0].source), root.backdropSource);
+            const shape = chassis.frameGlassShape;
+            const opening = () => [shape.cutoutX, shape.cutoutY, shape.cutoutW, shape.cutoutH, shape.cornerR];
+            const cutout = () => [chassis.cutoutX, chassis.cutoutY, chassis.cutoutW, chassis.cutoutH, chassis.cornerR];
+            t.eq(opening(), cutout(), "cut where the opening is");
+            const rest = chassis.cutoutW;
+            HubState.toggle(chassis.screen.name);
+            t.wait(() => chassis.cutoutW < rest - 20);
+            t.eq(opening(), cutout(), "and follows the hub's bar");
+            HubState.toggle(chassis.screen.name);
+            t.wait(() => chassis.cutoutW === rest);
         }
     })

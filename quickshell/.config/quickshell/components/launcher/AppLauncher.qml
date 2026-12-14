@@ -311,7 +311,6 @@ PanelWindow {
     WallpaperGlass {
         target: card
         source: launcherRoot.glassSource
-        radius: card.radius
     }
     // Main Floating Launcher Card
     Rectangle {
