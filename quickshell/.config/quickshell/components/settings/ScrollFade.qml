@@ -12,7 +12,7 @@ MultiEffect {
     id: fade
 
     required property Flickable view
-    property int depth: 32
+    property int depth: 24
     // 0 shows the edge whole, 1 fades it fully.
     property real topFade: view.atYBeginning ? 0 : 1
     property real bottomFade: view.atYEnd ? 0 : 1
