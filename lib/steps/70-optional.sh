@@ -44,6 +44,12 @@ plan_optional() {
     if [ "$(choices_get opt_webapps no)" = yes ] && ! rpm -q chromium >/dev/null 2>&1; then
         plan_add optional "install Chromium (for web apps)"
     fi
+    if [ "$(choices_get opt_webapps no)" = yes ]; then
+        firefox_theme_current || firefox_other_startup_script ||
+            plan_add optional "let web apps change colors without a restart (two files in Firefox's folder)"
+    elif firefox_theme_present; then
+        plan_add optional "take the web apps' theme out of Firefox's folder"
+    fi
     local pick id; pick="$(browser_to_install)"; id="$(browser_to_set_default)"
     if [ -n "$pick" ]; then
         plan_add optional "install $(browser_name "$pick")"
@@ -59,7 +65,16 @@ apply_optional() {
         if ! rpm -q chromium >/dev/null 2>&1; then
             ui_spin "Installing Chromium" sudo dnf install -y chromium || return 1
         fi
+        if firefox_theme_current; then
+            :
+        elif firefox_other_startup_script; then
+            ui_warn "Firefox already runs another startup script, so web apps change colors only when they restart."
+        else
+            ui_spin "Letting web apps change colors without a restart" install_firefox_theme || return 1
+        fi
         ui_spin "Creating web app launchers" "$HOME/.local/bin/webapp" sync || return 1
+    elif firefox_theme_present; then
+        ui_spin "Taking the web apps' theme out of Firefox's folder" remove_firefox_theme || return 1
     fi
     # Vesktop for this user only: no sudo, and Flathub is added for this user if missing.
     # The theme engine themes it once it's installed, before its first start.

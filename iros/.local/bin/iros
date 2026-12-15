@@ -218,6 +218,10 @@ cmd_uninstall() {
     if [ -f "$DOTFILES_DIR/theme/zen.py" ]; then
         python3 "$DOTFILES_DIR/theme/zen.py" --remove || ui_warn "Couldn't remove the theme from Zen"
     fi
+    if firefox_theme_present; then
+        ui_info "Taking the web apps' theme out of Firefox's folder; sudo may ask for your password."
+        remove_firefox_theme || ui_warn "Couldn't remove it. To do it yourself: sudo rm -f $(firefox_lib)/iro-webapps.cfg $(firefox_lib)/defaults/pref/iro-webapps.js"
+    fi
     # After the restore: this may create folders that a backup needs to put back.
     keep_machine_local_files
     choices_set stowed ""

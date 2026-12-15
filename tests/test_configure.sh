@@ -190,6 +190,39 @@ test_vesktop_already_there_is_not_installed_again() {
     plan_optional; assert_eq "${#PLAN[@]}" 0
     apply_optional >/dev/null 2>&1; assert_not_contains "$(cat "$STUB_LOG")" "flatpak install"
 }
+# with_web_apps: web apps picked, their files in the repo, a fake webapp that logs its call
+with_web_apps() {
+    choices_set opt_browser keep; choices_set opt_webapps yes; echo chromium > "$STUB_RPM_INSTALLED"
+    cp -r "$REPO_DIR/theme/firefox" "$DOTFILES_DIR/theme/"
+    mkdir -p "$HOME/.local/bin"; printf '#!/bin/sh\necho "webapp $*" >> "$STUB_LOG"\n' > "$HOME/.local/bin/webapp"
+    chmod +x "$HOME/.local/bin/webapp"
+}
+test_web_apps_get_the_live_theme_in_firefoxs_folder() {
+    setup; with_web_apps
+    plan_optional; assert_contains "${PLAN[*]}" "without a restart"
+    apply_optional >/dev/null 2>&1; assert_status $? 0
+    cmp -s "$REPO_DIR/theme/firefox/iro-webapps.cfg" "$DOTS_FIREFOX_LIB/iro-webapps.cfg" || _fail "the script isn't in Firefox's folder"
+    cmp -s "$REPO_DIR/theme/firefox/iro-webapps.js" "$DOTS_FIREFOX_LIB/defaults/pref/iro-webapps.js" || _fail "the pref that runs it isn't"
+    assert_contains "$(cat "$STUB_LOG")" "sudo install"
+    # the profiles are brought in line after it
+    assert_eq "$(grep -n -e 'sudo install' -e 'webapp sync' "$STUB_LOG" | tail -1 | cut -d: -f2-)" "webapp sync"
+    PLAN=(); plan_optional; assert_eq "${#PLAN[@]}" 0
+}
+test_live_theme_stays_out_beside_another_startup_script() {
+    setup; with_web_apps; mkdir -p "$DOTS_FIREFOX_LIB/defaults/pref"
+    echo 'pref("general.config.filename", "mine.cfg");' > "$DOTS_FIREFOX_LIB/defaults/pref/mine.js"
+    plan_optional; assert_eq "${#PLAN[@]}" 0
+    local out; out="$(apply_optional 2>&1)"; assert_status $? 0 "$out"
+    assert_contains "$out" "another startup script"
+    [ ! -e "$DOTS_FIREFOX_LIB/iro-webapps.cfg" ] || _fail "installed beside someone else's script"
+}
+test_live_theme_taken_out_when_web_apps_are_turned_off() {
+    setup; with_web_apps; apply_optional >/dev/null 2>&1
+    choices_set opt_webapps no; PLAN=(); plan_optional; assert_contains "${PLAN[*]}" "theme out of Firefox"
+    apply_optional >/dev/null 2>&1; assert_status $? 0
+    [ ! -e "$DOTS_FIREFOX_LIB/iro-webapps.cfg" ] && [ ! -e "$DOTS_FIREFOX_LIB/defaults/pref/iro-webapps.js" ] || _fail "still in Firefox's folder"
+    PLAN=(); plan_optional; assert_eq "${#PLAN[@]}" 0
+}
 test_chsh_not_called_under_yes_without_consent() {
     setup; DOTS_ASSUME_DEFAULTS=1 STUB_LOGIN_SHELL=/bin/bash
     plan_shell >/dev/null; assert_contains "${PENDING_CONSENT[*]}" "chsh_zsh"

@@ -30,6 +30,9 @@ with_stubs() {
     export STUB_FLATPAK_INSTALLED; STUB_FLATPAK_INSTALLED="$(mktemp)"
     # The theme engine looks for a system-wide Vesktop here, not on this machine
     export IRO_FLATPAK_SYSTEM; IRO_FLATPAK_SYSTEM="$(mktemp -d)"
+    # Firefox's folder, for the web apps' live theme: a fake, never this machine's
+    export DOTS_FIREFOX_LIB WEBAPP_FIREFOX_LIBS; DOTS_FIREFOX_LIB="$(mktemp -d)"; WEBAPP_FIREFOX_LIBS="$DOTS_FIREFOX_LIB"
+    touch "$DOTS_FIREFOX_LIB/application.ini"
 }
 
 # fake_release: the pinned downloads (starship, yazi) as small fakes shaped like the

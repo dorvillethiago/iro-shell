@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """The CSS of web apps that run in Firefox (`webapp`, engine firefox).
 
-Each such app's profile links two files from CACHE: userChrome.css, the window (no
-toolbars, the base at the terminal's opacity, so niri's blur shows as in Files), and
-userContent.css, the sites. Their large surfaces are cleared to that glass, and what
-sits on them (message bubbles, cards, the message box) takes the theme's surfaces, as
-in Files and Discord. Firefox reads both when the app starts, so an open app takes a
-new theme when it opens again.
+Two files in CACHE: userChrome.css, the window (no toolbars, the base at the terminal's
+opacity, so niri's blur shows as in Files), and userContent.css, the sites. Their large
+surfaces are cleared to that glass, and what sits on them (message bubbles, cards, the
+message box) takes the theme's surfaces, as in Files and Discord. With the live theme
+in Firefox's folder (theme/firefox) a running app swaps them in within a second;
+without it each profile links them, and an open app takes a new theme when it opens again.
 
 Sites name few of their elements in a lasting way, so the rules use their color
 variables, ids, data-testid attributes and named classes, never hashed classes.

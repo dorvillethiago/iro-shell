@@ -52,12 +52,15 @@ After `add`, the app is immediately searchable in the App Launcher (`Super`) by 
 
 ## Firefox apps
 
-On each `open`, `webapp` writes the profile's `user.js` (see-through window, `userChrome.css` read, no first-run pages or prompts, links to new windows) and links `chrome/userChrome.css` and `chrome/userContent.css` to the files the theme engine writes to `~/.cache/theme/webapps/` (`theme/webapps.py`). Links, not `@import`: Firefox ignores a `file:` import in `userContent.css`.
+On each `open`, `webapp` writes the profile's `user.js` (see-through window, `userChrome.css` read, no first-run pages or prompts, links to new windows). The theme engine writes the CSS to `~/.cache/theme/webapps/` (`theme/webapps.py`), and it reaches the app one of two ways:
+
+- **Live** (the installer's way, with web apps picked): two files in Firefox's own folder, `iro-webapps.cfg` and `defaults/pref/iro-webapps.js` (`theme/firefox/`). Firefox runs the script at startup; in a profile under `~/.local/share/webapps/firefox/` it loads both sheets and looks at them once a second, so a new theme reaches a running app within a second; in any other profile it does nothing. Firefox runs one such script only: if another is set up (`general.config.filename`), the installer leaves Iro's out and says so. The profiles then link no CSS (Firefox would load it after the live sheets, and it would win); `webapp sync` takes out the links of profiles made before.
+- **On restart**, when those files are missing: `webapp` links `chrome/userChrome.css` and `chrome/userContent.css` to the theme engine's files. Links, not `@import`: Firefox ignores a `file:` import in `userContent.css`.
 
 - `userChrome.css` hides the toolbars and paints the window with the theme's base at the terminal's opacity, on `body`, where Firefox paints its backdrop since version 153. niri's blur does the rest.
 - `userContent.css` has one block per site (`@-moz-document domain(...)`). WhatsApp: the rail, chat list and conversation are cleared to the glass, its wallpaper is hidden, received messages take the theme's surface and sent ones the base tinted toward the accent, and the message box is a veil of the text color. Notion: the sidebar, page and tables are cleared to the glass. Rules use the sites' color variables, ids, `data-testid` and named classes, never hashed class names.
 
-Firefox reads both files when it starts: an open app takes a new theme when it opens again. A site's redesign can bring back an opaque panel; the rules then need a look.
+A site's redesign can bring back an opaque panel; the rules then need a look.
 
 Fedora's Firefox accepts only signed extensions, so nothing here is an extension.
 

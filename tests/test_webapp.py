@@ -274,6 +274,38 @@ class FirefoxTests(CommandTests):
         fox.chmod(0o755)
         self.env["WEBAPP_FIREFOX"] = str(fox)
         self.profile = self.data / "firefox/chat"
+        # Firefox's folder, without the live theme until a test installs it
+        self.firefox_lib = self.home / "firefox-lib"
+        self.firefox_lib.mkdir()
+        self.env["WEBAPP_FIREFOX_LIBS"] = str(self.firefox_lib)
+
+    def install_live_theme(self):
+        (self.firefox_lib / "defaults/pref").mkdir(parents=True)
+        (self.firefox_lib / "iro-webapps.cfg").write_text("// cfg\n")
+        (self.firefox_lib / "defaults/pref/iro-webapps.js").write_text("// pref\n")
+
+    def test_with_the_live_theme_profiles_link_no_css_and_old_links_go(self):
+        self.webapp("open", "chat")
+        self.assertTrue((self.profile / "chrome/userContent.css").is_symlink())
+        own = self.profile / "chrome/userChrome.css"
+        own.unlink()
+        own.write_text("/* the user's own */\n")
+        self.install_live_theme()
+        self.webapp("sync")  # what the installer runs after putting the theme in Firefox's folder
+        self.assertFalse((self.profile / "chrome/userContent.css").exists())
+        self.assertEqual(own.read_text(), "/* the user's own */\n")
+        self.webapp("open", "chat")
+        self.assertFalse((self.profile / "chrome/userContent.css").exists())
+        self.assertIn("toolkit.legacyUserProfileCustomizations.stylesheets", (self.profile / "user.js").read_text())
+
+    def test_without_the_live_theme_sync_links_the_css_again(self):
+        self.install_live_theme()
+        self.webapp("open", "chat")
+        self.assertFalse((self.profile / "chrome/userContent.css").exists())
+        for f in self.firefox_lib.rglob("iro-webapps.*"):
+            f.unlink()
+        self.webapp("sync")
+        self.assertTrue((self.profile / "chrome/userContent.css").is_symlink())
 
     def test_open_starts_firefox_in_the_apps_own_profile(self):
         self.webapp("open", "chat")
@@ -320,3 +352,28 @@ class FirefoxTests(CommandTests):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LiveThemeScriptTests(unittest.TestCase):
+    """theme/firefox/iro-webapps.cfg runs inside Firefox, so only a live web app shows it
+    working; this keeps it pointed at the folders webapp and the theme engine use."""
+
+    def test_the_script_looks_where_profiles_and_the_themes_css_are(self):
+        root = SCRIPT.parents[3]
+        cfg = (root / "theme/firefox/iro-webapps.cfg").read_text()
+        self.assertTrue(cfg.startswith("//"))  # Firefox skips the first line
+        mod = load("/home/u")
+        self.assertEqual(mod.FIREFOX_DIR, pathlib.Path("/home/u/.local/share/webapps/firefox"))
+        self.assertIn('data + "/webapps/firefox/"', cfg)
+        self.assertEqual(mod.THEME_CSS, pathlib.Path("/home/u/.cache/theme/webapps"))
+        self.assertIn('home + "/.cache/theme/webapps/"', cfg)
+        sys.path.insert(0, str(root / "theme"))
+        try:
+            import webapps
+        finally:
+            sys.path.pop(0)
+        self.assertEqual(webapps.CACHE, os.path.expanduser("~/.cache/theme/webapps"))
+        for sheet in ("userChrome.css", "userContent.css"):
+            self.assertIn(f'"{sheet}"', cfg)
+        pref = (root / "theme/firefox/iro-webapps.js").read_text()
+        self.assertIn('pref("general.config.filename", "iro-webapps.cfg");', pref)

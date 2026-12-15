@@ -202,3 +202,55 @@ ask_system_many() {
 # ---------------------------------------------------------------- plan
 
 plan_add() { PLAN+=("$1"$'\t'"$2"); }
+
+# ----- web apps' live theme (theme/firefox): two files in Firefox's own folder -----
+# Firefox runs iro-webapps.cfg at startup (iro-webapps.js names it); in a web app's profile
+# it loads the theme's CSS and swaps it when the theme changes. webapp then stops linking
+# that CSS into the profiles.
+
+# firefox_lib: Firefox's folder (where the package puts it), or the usual one before it's installed.
+firefox_lib() {
+    if [ -n "${DOTS_FIREFOX_LIB:-}" ]; then echo "$DOTS_FIREFOX_LIB"; return; fi
+    local d
+    for d in /usr/lib64/firefox /usr/lib/firefox; do
+        [ -f "$d/application.ini" ] && { echo "$d"; return; }
+    done
+    echo /usr/lib64/firefox
+}
+
+# firefox_theme_files: "source<TAB>destination under firefox_lib", the script before its pref.
+firefox_theme_files() {
+    printf '%s\t%s\n' "$DOTFILES_DIR/theme/firefox/iro-webapps.cfg" iro-webapps.cfg \
+        "$DOTFILES_DIR/theme/firefox/iro-webapps.js" defaults/pref/iro-webapps.js
+}
+
+firefox_theme_current() {
+    local lib src dst; lib="$(firefox_lib)"
+    while IFS=$'\t' read -r src dst; do cmp -s "$src" "$lib/$dst" || return 1; done < <(firefox_theme_files)
+}
+
+firefox_theme_present() {
+    local lib; lib="$(firefox_lib)"
+    [ -e "$lib/iro-webapps.cfg" ] || [ -e "$lib/defaults/pref/iro-webapps.js" ]
+}
+
+# firefox_other_startup_script: does something else already give Firefox a startup script?
+# Firefox runs one only, so Iro's stays out then.
+firefox_other_startup_script() {
+    local lib f; lib="$(firefox_lib)"
+    for f in "$lib"/defaults/pref/*.js; do
+        [ -f "$f" ] && [ "${f##*/}" != iro-webapps.js ] && grep -q 'general\.config\.filename' "$f" && return 0
+    done
+    return 1
+}
+
+install_firefox_theme() {
+    local lib src dst; lib="$(firefox_lib)"
+    [ -f "$lib/application.ini" ] || return 1
+    while IFS=$'\t' read -r src dst; do sudo install -D -m 0644 "$src" "$lib/$dst" || return 1; done < <(firefox_theme_files)
+}
+
+remove_firefox_theme() {
+    local lib; lib="$(firefox_lib)"
+    sudo rm -f "$lib/defaults/pref/iro-webapps.js" "$lib/iro-webapps.cfg"
+}

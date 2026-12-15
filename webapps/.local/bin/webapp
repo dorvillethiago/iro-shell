@@ -53,6 +53,8 @@ DESKTOP_PREFIX = "webapp-"
 
 FIREFOX_DIR = STATE_DIR / "firefox"
 THEME_CSS = HOME / ".cache/theme/webapps"
+# Where Iro's installer puts the live theme (theme/firefox): Firefox's own folder.
+FIREFOX_LIBS = tuple(Path(p) for p in os.environ.get("WEBAPP_FIREFOX_LIBS", "/usr/lib64/firefox:/usr/lib/firefox").split(":") if p)
 ENGINES = ("chromium", "firefox")
 # A Firefox web app's settings: the window lets niri's blur through (with the CSS from the
 # theme engine), sites are dark, nothing asks or welcomes, and what would open in a tab,
@@ -214,15 +216,29 @@ def own_profile(app: dict) -> bool:
     return engine_of(app) == "firefox" or bool(app.get("isolated"))
 
 
+def live_theme() -> bool:
+    """Is the live theme installed? Firefox then loads the theme's CSS itself, and swaps it
+    when the theme changes."""
+    return any((lib / "iro-webapps.cfg").is_file() and (lib / "defaults/pref/iro-webapps.js").is_file()
+               for lib in FIREFOX_LIBS)
+
+
 def prepare_firefox_profile(profile: Path) -> None:
-    """Writes the profile's settings, and links its CSS to the theme engine's.
+    """Writes the profile's settings. Without the live theme it links the theme engine's
+    CSS into the profile, which Firefox reads at startup; with it, those links go, as
+    Firefox would load them after the live theme's and they would win.
 
     Links, not @import: Firefox ignores a file: @import in userContent.css."""
     prefs = "".join(f"user_pref({json.dumps(k)}, {json.dumps(v)});\n" for k, v in FIREFOX_PREFS.items())
     atomic_write_text(profile / "user.js", "// Written by webapp: changes are replaced\n" + prefs)
+    live = live_theme()
     (profile / "chrome").mkdir(parents=True, exist_ok=True)
     for sheet in ("userChrome.css", "userContent.css"):
         link = profile / "chrome" / sheet
+        if live:
+            if link.is_symlink() and Path(os.readlink(link)) == THEME_CSS / sheet:
+                link.unlink()
+            continue
         if link.is_symlink() and Path(os.readlink(link)) == THEME_CSS / sheet:
             continue
         tmp = link.with_name(f".{sheet}.tmp")
@@ -445,6 +461,9 @@ def sync(fetch_missing_icons: bool = True) -> list[str]:
         for name, app in apps.items():
             write_desktop(name, app)
             written.append(name)
+            # profiles made before the live theme was installed (or after it was removed)
+            if engine_of(app) == "firefox" and profile_for(name, app).is_dir():
+                prepare_firefox_profile(profile_for(name, app))
         # drop entries for apps that no longer exist
         for f in DESKTOP_DIR.glob(f"{DESKTOP_PREFIX}*.desktop"):
             n = f.stem[len(DESKTOP_PREFIX):]
