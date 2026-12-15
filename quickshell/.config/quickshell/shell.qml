@@ -562,7 +562,7 @@ ShellRoot {
             readonly property int cutoutW: Math.max(100, width - cutoutX - Math.round(hubBar.rightWidth))
             readonly property int cutoutH: Math.max(100, height - pad * 2)
             readonly property int cornerR: root.themeData.container_radius ?? 16
-            readonly property real chassisOpacity: root.themeData.chassis_opacity ?? 0.92
+            readonly property real chassisOpacity: Glass.opacity(root.themeData.chassis_opacity ?? 0.92, root.themeData.background ?? Defaults.background, false)
             readonly property Item frameShadow: frameShadowItem   // for the tests
             readonly property Item frameGlassShape: frameShape    // for the tests
             readonly property color chassisBg: {

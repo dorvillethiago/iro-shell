@@ -31,7 +31,7 @@ PanelWindow {
     property string glassSource: ""
 
     // Theme Color Tokens
-    readonly property real chassisOpacity: themeData.chassis_opacity ?? 0.92
+    readonly property real chassisOpacity: Glass.opacity(themeData.chassis_opacity ?? 0.92, themeData.background ?? Defaults.background, true)
     readonly property color colBg: {
         let base = Qt.color(themeData.background ?? Defaults.background);
         return Qt.rgba(base.r, base.g, base.b, chassisOpacity);

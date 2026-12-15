@@ -359,10 +359,10 @@ i=0; while [ $i -lt $n ]; do printf "$px"; i=$((i+1)); done"""
             return json.loads(read("theme.json"))
 
         self.apply()
-        self.assertEqual([theme()["blur"], theme()["window_opacity"]], [50, 0.8])
+        self.assertEqual([theme()["blur"], theme()["window_opacity"]], [50, 0.95])
         self.assertRegex(read("niri.kdl"), r"blur \{\s*passes 3\s*offset 3.0\s*noise 0.02\s*\}", "niri's own default")
-        self.assertRegex(read("alacritty.toml"), r"\[window\]\nopacity = 0.8\n")
-        self.assertIn(", 0.8);", read("gtk-4.css"))
+        self.assertRegex(read("alacritty.toml"), r"\[window\]\nopacity = 0.95\n")
+        self.assertIn(", 0.95);", read("gtk-4.css"))
         self.apply("--blur", "100", "--window-opacity", "0.65")
         self.assertEqual([self.saved()["blur"], self.saved()["window_opacity"]], [100, 0.65])
         self.assertRegex(read("niri.kdl"), r"blur \{\s*passes 4\s*offset 3.0")
@@ -377,7 +377,31 @@ i=0; while [ $i -lt $n ]; do printf "$px"; i=$((i+1)); done"""
             self.assertNotEqual(self.apply(*bad, ok=False).returncode, 0, bad)
         self.write_state('{"blur": "foggy", "window_opacity": 0.3}')
         self.apply()
-        self.assertEqual([theme()["blur"], theme()["window_opacity"]], [50, 0.8])
+        self.assertEqual([theme()["blur"], theme()["window_opacity"]], [50, 0.95])
+
+    def test_over_a_dark_glass_the_windows_let_more_through_and_the_setting_is_kept(self):
+        def read(name):
+            return (self.cache / name).read_text()
+
+        def glass(behind, level=0.1):
+            self.cache.mkdir(parents=True, exist_ok=True)
+            (self.cache / "wallpaper_glass.json").write_text(json.dumps({"level": level, "behind": behind}))
+
+        glass(0.5)
+        self.apply("--base", "oled", "--window-opacity", "0.95")
+        theme = json.loads(read("theme.json"))
+        self.assertEqual([theme["window_opacity"], theme["window_opacity_shown"]], [0.95, 0.83], "the theme's is kept")
+        self.assertIn("opacity = 0.83\n", read("alacritty.toml"))
+        self.assertIn("alpha(#000000, 0.83);", read("gtk-4.css"))
+        glass(0.9, level=0.05)
+        self.apply()
+        self.assertIn("opacity = 0.9\n", read("alacritty.toml"), "bright behind the windows: solid, however dark the rest")
+        (self.cache / "wallpaper_glass.json").write_text('{"level": 0.1}')
+        self.apply()
+        self.assertIn("opacity = 0.95\n", read("alacritty.toml"), "a glass measured before the windows' measure")
+        (self.cache / "wallpaper_glass.json").unlink()
+        self.apply()
+        self.assertIn("opacity = 0.95\n", read("alacritty.toml"), "an unknown glass too")
 
     def test_grain_is_kept_and_becomes_niris_blur_noise(self):
         def read(name):
@@ -549,6 +573,18 @@ i=0; while [ $i -lt $n ]; do printf "$px"; i=$((i+1)); done"""
         colors = self.btop_colors()
         self.assertEqual((colors["hi_fg"], colors["main_fg"]), ("#0000ff", catalog["bases"]["minimal"]["foreground"]))
 
+    def test_btops_process_list_stays_readable_top_to_bottom(self):
+        # proc_gradient fades the rows to inactive_fg, and proc_colors paints idle processes with the CPU ramp's start
+        self.apply("--base", "oled", "--accent", "#ff00ff", "--support", "off")
+        colors = self.btop_colors()
+        oled = json.loads((REPO / "theme/colors.json").read_text())["bases"]["oled"]
+        self.assertEqual(oled["foreground_muted"], "#828282")
+        self.assertEqual(colors["inactive_fg"], "#a8a8a8", "40% of the way from the muted gray to the foreground")
+        self.assertEqual(colors["graph_text"], "#828282", "the graphs' own text stays muted")
+        self.assertEqual({colors[f"{g}_start"] for g in ("cpu", "temp", "process")}, {"#bf00bf"},
+                         "three quarters of the way to the accent, not a dark shade of it")
+        self.assertEqual(colors["used_start"], "#730073", "the meters' ramps start dim as before")
+
     def test_btop_theme_of_the_users_own_is_left_alone(self):
         own = self.home / ".config/btop/themes/iro.theme"
         own.parent.mkdir(parents=True)
@@ -703,6 +739,25 @@ i=0; while [ $i -lt $n ]; do printf "$px"; i=$((i+1)); done"""
         self.assertEqual(indexed(), {str(88 + i): c for i, c in enumerate(steps)}, "the terminal has them from the accent to the support color")
         self.apply("--support", "off")
         self.assertEqual(set(indexed().values()), {"#61c7db"}, "off: a banner already shown turns to the accent")
+
+
+class GlassTests(unittest.TestCase):
+    """glass.py: how see-through windows are over the wallpaper's glass."""
+
+    def test_a_window_is_as_see_through_as_its_text_allows(self):
+        sys.path.insert(0, str(REPO / "lib"))
+        import glass
+        # the brightest tenth comes through at most 22/255 above the window's color
+        self.assertEqual(glass.see_through(0.95, "#000000", 0.5), 0.83, "1 - (22/255) / 0.5")
+        self.assertEqual(glass.see_through(0.95, "#000000", 1.0), 0.91, "even white behind it: never the theme's, which shows more")
+        self.assertEqual(glass.see_through(0.95, "#000000", 0.1), 0.75, "a dark glass: never more than 0.2 under the theme's")
+        self.assertEqual(glass.see_through(0.92, "#000000", 0.5), 0.83, "the theme's opacity only bounds it")
+        self.assertEqual(glass.see_through(0.8, "#000000", 1.0), 0.8, "never more solid than the theme's")
+        self.assertEqual(glass.see_through(0.95, "#000000", None), 0.95, "not known: the theme's")
+        self.assertEqual(glass.see_through(0.95, "#808080", 0.5), 0.75, "it is the glass above the window's color that shows")
+        self.assertLess(glass.see_through(0.95, "#000000", 0.3), glass.see_through(0.95, "#000000", 0.6), "brighter, more solid")
+        self.assertEqual(glass.brightness(0, 0, 1), 0.5361, "a vivid blue counts as brighter than its luma (0.07)")
+        self.assertEqual(glass.brightness(0.5, 0.5, 0.5), 0.5, "a gray is its luma")
 
 
 if __name__ == "__main__":

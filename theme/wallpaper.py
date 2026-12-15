@@ -35,6 +35,8 @@ BLUR_WALLPAPER = os.path.join(CACHE_DIR, "wallpaper_blur.jpg")
 # The shell's glass: the wallpaper blurred as the Blur setting asks, with its grain (see WallpaperGlass.qml)
 GLASS_WALLPAPER = os.path.join(CACHE_DIR, "wallpaper_glass.jpg")
 GLASS_WIDTH = 1920          # blurred, a bigger picture shows nothing more and decodes slower
+# How bright the glass is, for the shell: a dark glass gets see-through cards (components/Glass.qml)
+GLASS_LEVEL_JSON = os.path.join(CACHE_DIR, "wallpaper_glass.json")
 # Wallhaven pictures tried without downloading (wallhaven.py --try): the last few, to go back to.
 TRY_DIR = os.path.join(CACHE_DIR, "wallhaven-try")
 TRIED_KEPT = 6   # also in WallpaperPage.qml
@@ -754,8 +756,49 @@ def generate_glass(path: str, strength: int = None, grain: int = None) -> str:
             vf += f",noise=alls={noise}:allf=u"
     if _ffmpeg_to_file(["-i", displayable, "-vframes", "1", "-update", "1", "-vf", vf, "-q:v", "2"],
                        GLASS_WALLPAPER, timeout=10):
+        write_glass_level()
         _tell_shell_blurred()
     return GLASS_WALLPAPER
+
+
+def glass_level(raw: bytes, width: int = 96, height: int = 40):
+    """The median brightness of an RGB sample, 0 (black) to 1 (white); None if it is too short.
+
+    The median, so a sun in one corner doesn't count as a bright glass.
+    """
+    if not raw or len(raw) < width * height * 3:
+        return None
+    lumas = sorted(0.2126 * raw[i] + 0.7152 * raw[i + 1] + 0.0722 * raw[i + 2]
+                   for i in range(0, width * height * 3, 3))
+    return round(lumas[len(lumas) // 2] / 255, 3)
+
+
+def glass_behind_windows(raw: bytes, width: int = 96, height: int = 40, edge: int = 3):
+    """How bright the glass is behind the windows, 0 to 1: the brightness (glass.brightness,
+    which counts vivid colors as they look) only its brightest tenth exceeds, inside the frame
+    (all but the outer `edge` pixels). None if too short.
+
+    Text breaks on the brightest spot behind it, so a sunlit middle counts, however dark the
+    edges are.
+    """
+    import glass
+    if not raw or len(raw) < width * height * 3:
+        return None
+    values = sorted(glass.brightness(raw[i] / 255, raw[i + 1] / 255, raw[i + 2] / 255)
+                    for y in range(edge, height - edge) for x in range(edge, width - edge)
+                    for i in [(y * width + x) * 3])
+    return round(values[len(values) * 9 // 10], 3)
+
+
+def write_glass_level() -> None:
+    """Saves how bright the glass picture is, for the shell and the windows (GLASS_LEVEL_JSON)."""
+    raw = _sample_pixels(GLASS_WALLPAPER, 96, 40)
+    level = glass_level(raw)
+    if level is not None:
+        try:
+            atomic_write_json(GLASS_LEVEL_JSON, {"level": level, "behind": glass_behind_windows(raw)})
+        except OSError:
+            pass
 
 
 def _pids(name: str) -> list:
@@ -895,6 +938,22 @@ def _stop_awww() -> None:
             pass
 
 
+def _window_opacity_changed() -> bool:
+    """Whether the windows' opacity over the glass now differs from what the theme last wrote (glass.py)."""
+    import glass
+    try:
+        theme = load_json_object(THEME_JSON)
+    except OSError:
+        return False
+    chosen, background = theme.get("window_opacity"), theme.get("background")
+    if not isinstance(chosen, (int, float)) or not isinstance(background, str):
+        return False
+    try:
+        return glass.see_through(chosen, background, glass.behind_windows(CACHE_DIR)) != theme.get("window_opacity_shown", chosen)
+    except ValueError:
+        return False
+
+
 def set_wallpaper(path: str, retheme: bool = True, shown: bool = False) -> bool:
     """Sets the active wallpaper, saves state, and updates the live display.
 
@@ -915,13 +974,14 @@ def set_wallpaper(path: str, retheme: bool = True, shown: bool = False) -> bool:
         return False
 
     # 6. If the accent, the look or the support color follows the wallpaper, re-theme for the new one.
-    # apply.py reads the current wallpaper under the lock, so a newer pick wins.
-    if retheme and auto_theme:
+    # apply.py reads the current wallpaper under the lock, so a newer pick wins. Without those,
+    # the theme is written again only if the windows' opacity changes with the new glass.
+    if retheme and (auto_theme or _window_opacity_changed()):
         try:
             apply_py = os.path.join(os.path.dirname(__file__), "apply.py")
             if os.path.isfile(apply_py):
                 subprocess.run(
-                    ["python3", apply_py, "--extract-accent", "--keep-auto-accent"],
+                    ["python3", apply_py] + (["--extract-accent", "--keep-auto-accent"] if auto_theme else []),
                     check=False,
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL,
@@ -1010,6 +1070,8 @@ def start_daemon(wait: float = 3.0):
         generate_blurred_backdrop(active)
     if not os.path.isfile(GLASS_WALLPAPER):
         generate_glass(active)
+    elif "behind" not in load_json_object(GLASS_LEVEL_JSON):   # none yet, or from before the windows' measure
+        write_glass_level()
 
 
 def main():

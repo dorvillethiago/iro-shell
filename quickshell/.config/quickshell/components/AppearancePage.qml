@@ -20,7 +20,6 @@ Item {
     property int draftBorderWidth: typeof themeData.border_width === "number" ? themeData.border_width : 1
     property int draftBlur: typeof themeData.blur === "number" ? themeData.blur : 50
     property int draftGrain: typeof themeData.grain === "number" ? themeData.grain : 20
-    property real draftWindowOpacity: typeof themeData.window_opacity === "number" ? themeData.window_opacity : 0.8
     readonly property var shadowChoices: ["off", "faint", "soft", "deep"].map(v => ({ label: v[0].toUpperCase() + v.slice(1), value: v }))
     property bool isApplying: false
 
@@ -35,7 +34,6 @@ Item {
         if (draftBorderWidth !== (typeof themeData.border_width === "number" ? themeData.border_width : 1)) return true;
         if (draftBlur !== (typeof themeData.blur === "number" ? themeData.blur : 50)) return true;
         if (draftGrain !== (typeof themeData.grain === "number" ? themeData.grain : 20)) return true;
-        if (Math.abs(draftWindowOpacity - (themeData.window_opacity ?? 0.8)) > 0.005) return true;
         return false;
     }
 
@@ -50,7 +48,6 @@ Item {
         draftBorderWidth = typeof themeData.border_width === "number" ? themeData.border_width : 1;
         draftBlur = typeof themeData.blur === "number" ? themeData.blur : 50;
         draftGrain = typeof themeData.grain === "number" ? themeData.grain : 20;
-        draftWindowOpacity = typeof themeData.window_opacity === "number" ? themeData.window_opacity : 0.8;
     }
 
     onThemeDataChanged: {
@@ -79,8 +76,7 @@ Item {
             "--focus-border", draftFocusBorder,
             "--border-width", String(draftBorderWidth),
             "--blur", String(draftBlur),
-            "--grain", String(draftGrain),
-            "--window-opacity", String(draftWindowOpacity)
+            "--grain", String(draftGrain)
         ];
         Motion.setSpeed(draftSpeed);
         appearanceRoot.applyRequested(args);
@@ -156,18 +152,6 @@ Item {
                     current: appearanceRoot.draftFocusBorder
                     onChosen: v => appearanceRoot.draftFocusBorder = v
                 }
-            }
-
-            SliderSection {
-                theme: appearanceRoot.themeData
-                title: "Window opacity"
-                description: "The background of the terminal and Files"
-                value: shown >= 1 ? "Solid" : Math.round(shown * 100) + "%"
-                from: 0.5
-                to: 1
-                step: 0.05
-                current: appearanceRoot.draftWindowOpacity
-                onChosen: v => appearanceRoot.draftWindowOpacity = v
             }
 
             SliderSection {

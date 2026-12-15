@@ -104,7 +104,12 @@ python3 ~/dotfiles/theme/apply.py --frame-shadow soft --window-shadow faint
 
 # Background blur, 0 (off) to 100 (50 is niri's default), for windows and the shell's frame alike:
 # niri has one blur strength for everything (blur_params in apply.py). And the background
-# opacity of the terminal and the Files window, 0.5 to 1.0
+# opacity of the terminal and the Files window, 0.5 to 1.0 (default 0.95). It isn't in Settings:
+# a light wallpaper needs it high for the text, a dark one low for the blur to show, so a window
+# is as see-through as its text allows (glass.py): the brightest tenth of the glass inside the
+# frame may come through at most 22/255 above the window's color, never more solid than this
+# value nor more than 0.2 under it; vivid colors count as bright as they look. theme.json keeps
+# this value and `window_opacity_shown`, and a new wallpaper re-themes when that changes
 python3 ~/dotfiles/theme/apply.py --blur 70 --window-opacity 0.85
 
 # The focused window's border: lit (default; muted accent at the top fading down), accent, soft
@@ -139,7 +144,7 @@ Each application hooks into `~/.cache/theme/` through its native extension or in
 | **Fastfetch** | `~/.local/bin/fastfetch` | Wrapper script forces `-c ~/.cache/theme/fastfetch.jsonc` | Real-time ANSI palette re-indexing (instant GPU morphing) |
 | **Yazi** | `yazi/.config/yazi/theme.toml` (linked) | Not generated: it uses only terminal color names, which Alacritty's generated colors fill in (`cyan` is the accent, `darkgray` the muted gray, `black` the raised surface). Its icons are Yazi's own without their fixed colors: folders in the accent, the rest the color of their name. `tests/test_hygiene.sh` refuses a hex color there | Alacritty's own reload |
 | **Neovim** | `nvim/.local/share/nvim/site` (linked file by file; Neovim isn't installed by Iro) | Not generated: the `iro` color scheme reads `accent` and `background` from `theme.json` and works out every color from the accent (`lua/iro/palette.lua`, in OKLCH; tested by `tests/nvim_palette.lua`). Nobody's config is touched: `:colorscheme iro` picks it, and plain Neovim with no color scheme chosen starts with it (`plugin/iro.lua`). lazy.nvim skips that file, so LazyVim users pick it themselves. Keep those two keys in `theme.json`: without them Neovim quietly keeps its own colors | Watches `~/.cache/theme` while `iro` is the color scheme. `:IroAccent #rrggbb` tries an accent in one window |
-| **btop** | `~/.config/btop/btop.conf` (seeded by the installer, not linked: btop rewrites it) | `color_theme = "iro"`; `apply.py` links `~/.config/btop/themes/iro.theme` to `~/.cache/theme/btop.theme`, and leaves a file or link of the user's own there alone. Every graph ramps from a dim accent through the accent to near-white (no yellow or red for heat: it clashed with cold accents) | `pkill -USR2 -x btop`: btop reads its config and theme again |
+| **btop** | `~/.config/btop/btop.conf` (seeded by the installer, not linked: btop rewrites it) | `color_theme = "iro"`; `apply.py` links `~/.config/btop/themes/iro.theme` to `~/.cache/theme/btop.theme`, and leaves a file or link of the user's own there alone. Every graph ramps from a dim accent through the accent to near-white (no yellow or red for heat: it clashed with cold accents). The CPU, temperature and process ramps start three quarters of the way to the accent, since the process list paints idle processes with that start; and `inactive_fg`, which btop's `proc_gradient` fades the process list to, is 40% of the way from the muted gray to the foreground, so the bottom rows stay readable over a see-through window's blur | `pkill -USR2 -x btop`: btop reads its config and theme again |
 
 ---
 

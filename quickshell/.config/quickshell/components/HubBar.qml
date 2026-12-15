@@ -65,7 +65,7 @@ Item {
     readonly property color colMuted: themeData.foreground_muted ?? Defaults.foregroundMuted
     readonly property color colAccent: themeData.accent ?? Defaults.accent
     readonly property color colHover: themeData.surface_variant ?? Defaults.surfaceVariant
-    readonly property real chassisOpacity: themeData.chassis_opacity ?? 0.92
+    readonly property real chassisOpacity: Glass.opacity(themeData.chassis_opacity ?? 0.92, colBg, false)
 
     // Where the icon of the n-th app is, from the top of the screen (for the frame's dot).
     function appY(n: int): real {

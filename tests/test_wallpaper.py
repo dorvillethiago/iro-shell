@@ -723,6 +723,65 @@ class GlassTests(FolderCase):
         pathlib.Path(self.mod.THEME_JSON).write_text(json.dumps({"blur": 400, "grain": -5}))
         self.assertEqual(self.mod._blur_settings(), (100, 0))
 
+    def test_it_saves_how_bright_the_glass_is_for_the_shell(self):
+        # Mostly dark, with a bright patch: the median, so a sun in one corner doesn't count
+        raw = bytes([20, 20, 20]) * (96 * 40 - 500) + bytes([250, 250, 250]) * 500
+        with mock.patch.object(self.mod, "_sample_pixels", return_value=raw) as sample:
+            self.mod.generate_glass(self.picture, 50, 0)
+        self.assertEqual(sample.call_args.args[0], self.mod.GLASS_WALLPAPER, "the glass, not the wallpaper")
+        self.assertEqual(json.loads(pathlib.Path(self.mod.GLASS_LEVEL_JSON).read_text()), {"level": 0.078, "behind": 0.078},
+                         "the bright patch is the last rows, the frame's edge: not behind the windows")
+
+    def test_behind_the_windows_the_brightest_tenth_counts_and_the_frames_edge_doesnt(self):
+        def picture(bright):
+            """A dark 96x40 sample with the pixels `bright(x, y)` says at 250."""
+            return b"".join(bytes([250] * 3) if bright(x, y) else bytes([20] * 3) for y in range(40) for x in range(96))
+        sunlit = picture(lambda x, y: 30 <= x < 66 and 12 <= y < 28)   # a sunlit middle, a sixth of the picture
+        self.assertEqual(self.mod.glass_level(sunlit), 0.078, "the middle value calls it dark")
+        self.assertEqual(self.mod.glass_behind_windows(sunlit), 0.98, "behind the windows it is bright")
+        self.assertEqual(self.mod.glass_behind_windows(picture(lambda x, y: x < 3 or y >= 37)), 0.078, "the frame's edge")
+        self.assertIsNone(self.mod.glass_behind_windows(b"\x00" * 30))
+        blue = b"".join(bytes([0, 0, 255]) if y < 20 else bytes([20] * 3) for y in range(40) for x in range(96))
+        self.assertEqual(self.mod.glass_behind_windows(blue), 0.536, "a vivid blue counts as it looks, not by its luma")
+
+    def test_a_glass_that_cant_be_read_leaves_the_last_level(self):
+        pathlib.Path(self.mod.GLASS_LEVEL_JSON).write_text('{"level": 0.5}')
+        with mock.patch.object(self.mod, "_sample_pixels", return_value=None):
+            self.mod.generate_glass(self.picture, 50, 0)
+        self.assertEqual(json.loads(pathlib.Path(self.mod.GLASS_LEVEL_JSON).read_text()), {"level": 0.5})
+        self.assertIsNone(self.mod.glass_level(b"\x00" * 30), "too short a sample")
+        self.assertEqual(self.mod.glass_level(bytes([255, 0, 0]) * (96 * 40)), 0.213, "by luma")
+
+
+class WindowOpacityTests(FolderCase):
+    """Without a theme that follows the wallpaper, a new glass still re-themes the windows' opacity."""
+
+    def theme(self, **kw):
+        data = {"window_opacity": 0.95, "background": "#000000", "window_opacity_shown": 0.95}
+        data.update(kw)
+        pathlib.Path(self.mod.THEME_JSON).write_text(json.dumps(data))
+
+    def test_it_re_themes_only_when_the_windows_opacity_changes(self):
+        pathlib.Path(self.mod.GLASS_LEVEL_JSON).write_text('{"level": 0.7, "behind": 0.125}')
+        self.theme()
+        self.assertTrue(self.mod._window_opacity_changed(), "a dark glass: 0.75, not 0.95")
+        self.theme(window_opacity_shown=0.75)
+        self.assertFalse(self.mod._window_opacity_changed(), "already written")
+        pathlib.Path(self.mod.GLASS_LEVEL_JSON).write_text('{"level": 0.125, "behind": 0.7}')
+        self.assertTrue(self.mod._window_opacity_changed(), "back to a light one: what is behind the windows counts")
+        self.theme(background="not a color")
+        self.assertFalse(self.mod._window_opacity_changed())
+
+    def test_setting_a_wallpaper_runs_the_theme_engine_for_it(self):
+        picture = self.put("wall.png")
+        runs = []
+        with mock.patch.object(self.mod, "_show_wallpaper", return_value=(True, False)), \
+             mock.patch.object(self.mod, "_window_opacity_changed", side_effect=[True, False]), \
+             mock.patch.object(self.mod.subprocess, "run", side_effect=lambda cmd, **kw: runs.append(cmd[2:])):
+            self.mod.set_wallpaper(picture)
+            self.mod.set_wallpaper(picture)
+        self.assertEqual(runs, [[]], "once, with nothing changed but what follows the glass")
+
 
 if __name__ == "__main__":
     unittest.main()

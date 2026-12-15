@@ -35,7 +35,7 @@ PanelWindow {
     visible: activePopup !== "" || isAnimating
 
     // Theme Tokens
-    readonly property real chassisOpacity: themeData.chassis_opacity ?? 0.92
+    readonly property real chassisOpacity: Glass.opacity(themeData.chassis_opacity ?? 0.92, colBg, false)
     readonly property color colBg: themeData.background ?? Defaults.background
     readonly property color colBorder: themeData.border ?? Defaults.border
     readonly property color colFg: themeData.foreground ?? Defaults.foreground
