@@ -759,6 +759,55 @@ i=0; while [ $i -lt $n ]; do printf "$px"; i=$((i+1)); done"""
         self.apply("--support", "off")
         self.assertEqual(set(indexed().values()), {"#61c7db"}, "off: a banner already shown turns to the accent")
 
+    def vesktop(self, settings=None):
+        data = self.home / ".var/app/dev.vencord.Vesktop/config/vesktop"
+        (data / "settings").mkdir(parents=True)
+        if settings is not None:
+            (data / "settings/settings.json").write_text(json.dumps(settings))
+        return data
+
+    def test_discord_has_the_terminals_glass_and_keeps_the_users_settings(self):
+        data = self.vesktop({"notifyAboutUpdates": False, "enabledThemes": ["mine.css"]})
+        self.apply("--base", "oled", "--accent", "#ff0000", "--window-opacity", "0.7")
+        terminal = (self.cache / "alacritty.toml").read_text()
+        background = re.search(r'\[colors.primary\]\nbackground = "#(\w{6})"', terminal)[1]
+        opacity = float(re.search(r"\[window\]\nopacity = ([\d.]+)", terminal)[1])
+        r, g, b = (int(background[i:i + 2], 16) for i in (0, 2, 4))
+        css = (data / "themes/iro.css").read_text()
+        self.assertIn(f"html {{ background: rgba({r}, {g}, {b}, {opacity}) !important; }}", css, "the terminal's color and opacity")
+        self.assertIn("--background-brand: #ff0000 !important;", css)
+        settings = json.loads((data / "settings/settings.json").read_text())
+        self.assertEqual(settings, {"notifyAboutUpdates": False, "enabledThemes": ["mine.css", "iro.css"], "transparent": True})
+        self.apply("--accent", "#00ff00")
+        self.assertIn("--background-brand: #00ff00 !important;", (data / "themes/iro.css").read_text(), "it follows the theme")
+        self.assertEqual(json.loads((data / "settings/settings.json").read_text())["enabledThemes"], ["mine.css", "iro.css"], "once")
+
+    def test_discords_settings_wait_until_vesktop_is_closed(self):
+        data = self.vesktop({"transparent": False})
+        os.symlink("host-1", data / "SingletonLock")
+        self.apply()
+        self.assertTrue((data / "themes/iro.css").exists(), "a running Vesktop takes the colors at once")
+        self.assertEqual(json.loads((data / "settings/settings.json").read_text()), {"transparent": False},
+                         "Vesktop would write its own copy back over a change")
+        os.remove(data / "SingletonLock")
+        self.apply()
+        self.assertEqual(json.loads((data / "settings/settings.json").read_text()), {"transparent": True, "enabledThemes": ["iro.css"]})
+
+    def test_without_vesktop_nothing_is_made_for_it(self):
+        self.apply()
+        self.assertFalse((self.home / ".var").exists())
+        self.assertFalse((self.home / ".config/vesktop").exists())
+
+    def test_removing_takes_out_only_iros_theme(self):
+        data = self.vesktop({"enabledThemes": ["mine.css"]})
+        (data / "themes").mkdir()
+        (data / "themes/mine.css").write_text("/* the user's */")
+        self.apply()
+        subprocess.run(["python3", str(REPO / "theme/vesktop.py"), "--remove"], env=self.env, check=True)
+        self.assertEqual(sorted(p.name for p in (data / "themes").iterdir()), ["mine.css"])
+        self.assertEqual(json.loads((data / "settings/settings.json").read_text()), {"enabledThemes": ["mine.css"], "transparent": True},
+                         "transparency stays: the user may want it for a theme of their own")
+
 
 class GlassTests(unittest.TestCase):
     """glass.py: how see-through windows are over the wallpaper's glass."""
