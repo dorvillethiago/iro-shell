@@ -12,6 +12,7 @@ swayidle                # locks the screen and turns it off when idle
 gnome-keyring-pam       # the login password unlocks the keyring, so apps don't ask for it again
 wlsunset                # night light
 nautilus
+firefox                 # web apps: WhatsApp and Notion in glass windows; also a browser
 loupe                   # image viewer
 papirus-icon-theme      # icons: app icons in one style, which the launcher tints as one set
 papirus-icon-theme-dark # Papirus-Dark, its light symbols for a dark desktop

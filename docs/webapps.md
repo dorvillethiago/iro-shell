@@ -1,10 +1,13 @@
 # Web Apps (`webapp`)
 
-`webapp` runs websites such as WhatsApp Web as standalone desktop apps. Each one opens in a **Chromium `--app` window** (no tabs, no URL bar) and appears in the **QuickShell App Launcher** like any installed application. All web apps share **one Chromium profile and process** by default. An app can opt into its own isolated profile.
+`webapp` runs websites such as WhatsApp Web as standalone desktop apps, in windows with no tabs and no URL bar, listed in the **QuickShell App Launcher** like any installed application. Each app runs on one of two engines (`"engine"` in its entry):
+
+- **`chromium`** (the default for `add`): a Chromium `--app` window. All such apps share **one Chromium profile and process** by default; an app can opt into its own isolated profile. Chromium can't draw a see-through window, so these are opaque.
+- **`firefox`** (WhatsApp and Notion in the defaults): Firefox in the app's own profile, `~/.local/share/webapps/firefox/NAME/`, with its own window class `webapp-NAME`. Its toolbars are hidden and its window is glass like the terminal's: see "Firefox apps" below.
 
 - **Script:** `webapps/.local/bin/webapp` (Python 3, stdlib only) → stowed to `~/.local/bin/webapp`
 - **Defaults:** `webapps/.config/webapps/defaults.json` → stowed to `~/.config/webapps/defaults.json`
-- **Engine:** Chromium (`chromium-browser`). Your default browser remains the everyday one.
+- **Engines:** Chromium (`chromium-browser`, installed with the web apps option) and Firefox (`firefox`, installed with Iro; or `WEBAPP_FIREFOX`). Your default browser remains the everyday one.
 
 > [!IMPORTANT]
 > Stow this package with **`--no-folding`**:
@@ -18,8 +21,9 @@
 ## Usage
 
 ```bash
-webapp add whatsapp https://web.whatsapp.com          # register + launcher + icon
-webapp add gmail mail.google.com --title Gmail        # https:// is implied
+webapp add web.whatsapp.com                          # named from the site: whatsapp
+webapp add mail.google.com --title Gmail             # named from the title: gmail; https:// is implied
+webapp add whatsapp https://web.whatsapp.com          # or give the name yourself
 webapp add notion notion.so --icon ~/Pictures/n.png   # custom icon (file or URL)
 
 webapp open whatsapp          # focus its window if open, otherwise launch it
@@ -32,6 +36,7 @@ webapp icon whatsapp          # re-fetch icon
 webapp icon whatsapp ~/x.svg  # replace icon
 
 webapp add work-slack slack.com --isolated   # own profile: e.g. a 2nd account on a site
+webapp add chat chat.example.com --engine firefox   # glass window, own profile
 
 webapp remove gmail           # remove launcher, keep login data
 webapp remove gmail --purge   # isolated app: delete its profile; shared: see "Profiles"
@@ -39,13 +44,23 @@ webapp remove gmail --purge   # isolated app: delete its profile; shared: see "P
 webapp sync                   # regenerate all launchers from the registry
 ```
 
-Names must be lowercase letters, digits and dashes (`whatsapp`, `google-chat`).
+Names must be lowercase letters, digits and dashes (`whatsapp`, `google-chat`). Without one, `add` makes it from `--title`, or else from the site (`mail.google.com` is `google-mail`), adds `-2`, `-3`… when it's taken, and prints it (`added NAME: URL`).
 
 After `add`, the app is immediately searchable in the App Launcher (`Super`) by its title.
 
 ---
 
-## Architecture
+## Firefox apps
+
+On each `open`, `webapp` writes the profile's `user.js` (see-through window, `userChrome.css` read, no first-run pages or prompts, links to new windows) and links `chrome/userChrome.css` and `chrome/userContent.css` to the files the theme engine writes to `~/.cache/theme/webapps/` (`theme/webapps.py`). Links, not `@import`: Firefox ignores a `file:` import in `userContent.css`.
+
+- `userChrome.css` hides the toolbars and paints the window with the theme's base at the terminal's opacity, on `body`, where Firefox paints its backdrop since version 153. niri's blur does the rest.
+- `userContent.css` has one block per site (`@-moz-document domain(...)`). WhatsApp: the rail, chat list and conversation are cleared to the glass, its wallpaper is hidden, received messages take the theme's surface and sent ones the base tinted toward the accent, and the message box is a veil of the text color. Notion: the sidebar, page and tables are cleared to the glass. Rules use the sites' color variables, ids, `data-testid` and named classes, never hashed class names.
+
+Firefox reads both files when it starts: an open app takes a new theme when it opens again. A site's redesign can bring back an opaque panel; the rules then need a look.
+
+Fedora's Firefox accepts only signed extensions, so nothing here is an extension.
+
 
 ```mermaid
 flowchart LR

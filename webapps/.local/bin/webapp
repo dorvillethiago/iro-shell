@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
-"""webapp - run websites (WhatsApp Web, etc.) as standalone Chromium app windows.
+"""webapp - run websites (WhatsApp Web, etc.) as standalone app windows.
 
-Each web app gets:
-  * a Chromium profile: by default ONE shared profile for all web apps
+Each web app runs in one of two engines (`engine` in its entry, Chromium when unset):
+  * chromium: an --app window. By default ONE shared profile for all web apps
     (~/.local/share/webapps/profiles/shared/), so they run in a single Chromium
     instance; `add --isolated` gives an app its own profile (profiles/<name>/),
     e.g. a second account on a site you already use
+  * firefox: a Firefox window with its toolbars hidden, in the theme's glass (Chromium
+    can't draw a see-through window). Always its own profile
+    (~/.local/share/webapps/firefox/<name>/), whose CSS files are links to what the
+    theme engine writes to ~/.cache/theme/webapps/, read when the app starts
   * a desktop entry            (~/.local/share/applications/webapp-<name>.desktop) -> shows in app launcher
   * an icon                    (~/.local/share/webapps/icons/<name>.<ext>)
 
@@ -47,6 +51,33 @@ ICONS_DIR = STATE_DIR / "icons"
 DESKTOP_DIR = XDG_DATA / "applications"
 DESKTOP_PREFIX = "webapp-"
 
+FIREFOX_DIR = STATE_DIR / "firefox"
+THEME_CSS = HOME / ".cache/theme/webapps"
+ENGINES = ("chromium", "firefox")
+# A Firefox web app's settings: the window lets niri's blur through (with the CSS from the
+# theme engine), sites are dark, nothing asks or welcomes, and what would open in a tab,
+# which can't be seen without the tab bar, opens in a window
+FIREFOX_PREFS = {
+    "toolkit.legacyUserProfileCustomizations.stylesheets": True,
+    "browser.tabs.allow_transparent_browser": True,
+    "widget.transparent-windows": True,
+    "mozilla.widget.use-argb-visuals": True,
+    "layout.css.prefers-color-scheme.content-override": 0,
+    "browser.link.open_newwindow": 2,
+    "browser.link.open_newwindow.restriction": 0,
+    "browser.link.open_newwindow.override.external": 2,
+    "browser.aboutwelcome.enabled": False,
+    "browser.startup.homepage_override.mstone": "ignore",
+    "startup.homepage_welcome_url": "",
+    "datareporting.policy.dataSubmissionPolicyBypassNotification": True,
+    "browser.shell.checkDefaultBrowser": False,
+    "browser.sessionstore.resume_from_crash": False,
+    "browser.tabs.warnOnClose": False,
+    "browser.warnOnQuit": False,
+    "browser.toolbars.bookmarks.visibility": "never",
+    "sidebar.revamp": False,
+    "sidebar.verticalTabs": False,
+}
 BROWSER_CANDIDATES = ("chromium-browser", "chromium", "google-chrome-stable", "google-chrome", "brave-browser")
 USER_AGENT = (
     "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
@@ -103,6 +134,17 @@ def find_browser() -> str:
     return ""  # unreachable
 
 
+def engine_of(app: dict) -> str:
+    return app.get("engine") if app.get("engine") in ENGINES else "chromium"
+
+
+def find_firefox() -> str:
+    path = os.environ.get("WEBAPP_FIREFOX") or shutil.which("firefox")
+    if not path:
+        die("Firefox isn't installed (install firefox)")
+    return path
+
+
 def self_path() -> str:
     """Absolute path for Exec= lines; niri/launcher may not have ~/.local/bin on PATH."""
     stowed = HOME / ".local/bin/webapp"
@@ -121,6 +163,34 @@ def normalize_url(url: str) -> str:
     return url
 
 
+def slug(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+
+
+def name_for(url: str, title: str | None, taken) -> str:
+    """A free name made from the title, or else from the site: web.whatsapp.com is
+    'whatsapp', mail.google.com 'google-mail'. A name in use gets -2, -3..."""
+    base = slug(title or "")
+    if not base:
+        labels = (urllib.parse.urlsplit(url).hostname or "").split(".")
+        while len(labels) > 1 and labels[0] in ("www", "web", "app", "m"):
+            labels.pop(0)
+        if len(labels) > 1:
+            labels.pop()  # the top-level domain
+        if len(labels) > 1 and labels[-1] in ("co", "com", "org", "net", "gov", "ac", "edu"):
+            labels.pop()  # example.co.uk
+        base = slug("-".join(reversed(labels))) or "app"
+    name, n = base, 2
+    while name in taken:
+        name, n = f"{base}-{n}", n + 1
+    return name
+
+
+def app_id(name: str, app: dict) -> str:
+    """The Wayland app_id of the app's windows."""
+    return f"webapp-{name}" if engine_of(app) == "firefox" else app_id_for(app["url"])
+
+
 def app_id_for(url: str) -> str:
     """Wayland app_id Chromium assigns to an --app=URL window.
 
@@ -134,8 +204,31 @@ def app_id_for(url: str) -> str:
 
 
 def profile_for(name: str, app: dict) -> Path:
-    """Chromium --user-data-dir for an app: shared by default, own dir if isolated."""
+    """The app's profile: Firefox's own, or Chromium's --user-data-dir, shared unless isolated."""
+    if engine_of(app) == "firefox":
+        return FIREFOX_DIR / name
     return PROFILES_DIR / name if app.get("isolated") else SHARED_PROFILE
+
+
+def own_profile(app: dict) -> bool:
+    return engine_of(app) == "firefox" or bool(app.get("isolated"))
+
+
+def prepare_firefox_profile(profile: Path) -> None:
+    """Writes the profile's settings, and links its CSS to the theme engine's.
+
+    Links, not @import: Firefox ignores a file: @import in userContent.css."""
+    prefs = "".join(f"user_pref({json.dumps(k)}, {json.dumps(v)});\n" for k, v in FIREFOX_PREFS.items())
+    atomic_write_text(profile / "user.js", "// Written by webapp: changes are replaced\n" + prefs)
+    (profile / "chrome").mkdir(parents=True, exist_ok=True)
+    for sheet in ("userChrome.css", "userContent.css"):
+        link = profile / "chrome" / sheet
+        if link.is_symlink() and Path(os.readlink(link)) == THEME_CSS / sheet:
+            continue
+        tmp = link.with_name(f".{sheet}.tmp")
+        tmp.unlink(missing_ok=True)
+        tmp.symlink_to(THEME_CSS / sheet)
+        os.replace(tmp, link)
 
 
 # --------------------------------------------------------------------------- registry
@@ -331,7 +424,7 @@ def write_desktop(name: str, app: dict) -> None:
         f"Comment={app['url']}",
         f"Exec={exec_arg(self_path())} open {exec_arg(name)}",
         f"Icon={icon_for(name, app)}",
-        f"StartupWMClass={app_id_for(app['url'])}",
+        f"StartupWMClass={app_id(name, app)}",
         "Categories=Network;WebApp;",
         "Terminal=false",
         f"X-WebApp-Name={name}",
@@ -372,8 +465,8 @@ def niri_windows() -> list[dict]:
         return []
 
 
-def running_window(app: dict, windows: list[dict] | None = None) -> dict | None:
-    want = app_id_for(app["url"])
+def running_window(name: str, app: dict, windows: list[dict] | None = None) -> dict | None:
+    want = app_id(name, app)
     for w in windows if windows is not None else niri_windows():
         if w.get("app_id") == want:
             return w
@@ -383,10 +476,13 @@ def running_window(app: dict, windows: list[dict] | None = None) -> dict | None:
 # --------------------------------------------------------------------------- commands
 
 def cmd_add(args) -> None:
-    name = args.name.lower()
-    if not NAME_RE.match(name):
-        die("name must be lowercase letters, digits and dashes (e.g. 'whatsapp', 'google-chat')")
     url = normalize_url(args.url)
+    if args.name:
+        name = args.name.lower()
+        if not NAME_RE.match(name):
+            die("name must be lowercase letters, digits and dashes (e.g. 'whatsapp', 'google-chat')")
+    else:
+        name = name_for(url, args.title, load_apps())
 
     def refuse_duplicate(apps: dict) -> None:
         if name in apps and not args.force:
@@ -395,13 +491,14 @@ def cmd_add(args) -> None:
     existing = load_apps()
     refuse_duplicate(existing)  # fail before downloading anything
 
-    for other, app in existing.items():
-        if other != name and app_id_for(app["url"]) == app_id_for(url):
-            warn(f"'{other}' uses the same host/path; both windows will share one app-id")
-
     entry = {"title": args.title or name.replace("-", " ").title(), "url": url}
-    if args.isolated:
+    if args.engine == "firefox":
+        entry["engine"] = "firefox"
+    elif args.isolated:
         entry["isolated"] = True
+    for other, app in existing.items():
+        if other != name and app_id(other, app) == app_id(name, entry):
+            warn(f"'{other}' uses the same host/path; both windows will share one app-id")
     icon = None if args.no_icon else install_icon(name, url, args.icon)
     with registry_lock():
         existing = load_apps()  # it may have changed during the download
@@ -420,8 +517,8 @@ def cmd_add(args) -> None:
         write_desktop(name, load_apps()[name])
     print(f"added {name}: {url}")
     print(f"  desktop entry: {desktop_path(name)}")
-    print(f"  niri app-id:   {app_id_for(url)}")
-    print(f"  profile:       {profile_for(name, entry)}" + (" (isolated)" if args.isolated else " (shared)"))
+    print(f"  niri app-id:   {app_id(name, entry)}")
+    print(f"  profile:       {profile_for(name, entry)}" + (" (own)" if own_profile(entry) else " (shared)"))
 
 
 def cmd_remove(args) -> None:
@@ -448,16 +545,16 @@ def _remove(args) -> None:
         f.unlink()
 
     profile = profile_for(name, app)
-    if app.get("isolated"):
+    if own_profile(app):
         if args.purge and profile.exists():
             shutil.rmtree(profile)
-            print(f"removed {name} (isolated profile and login data deleted)")
+            print(f"removed {name} (its profile and login data deleted)")
         else:
             print(f"removed {name}" + (f" (profile kept at {profile}; use --purge to delete it)" if profile.exists() else ""))
         return
 
     # Shared profile: only delete it when no other app still uses it.
-    others = [n for n, a in load_apps().items() if not a.get("isolated")]
+    others = [n for n, a in load_apps().items() if not own_profile(a)]
     if args.purge and not others and profile.exists():
         shutil.rmtree(profile)
         print(f"removed {name} (last app on the shared profile; profile deleted)")
@@ -473,7 +570,7 @@ def _remove(args) -> None:
 def cmd_open(args) -> None:
     app = get_app(args.name)
     if not args.new:
-        win = running_window(app)
+        win = running_window(args.name, app)
         if win:
             subprocess.run(["niri", "msg", "action", "focus-window", "--id", str(win["id"])], check=False)
             return
@@ -482,10 +579,19 @@ def cmd_open(args) -> None:
     if not desktop_path(args.name).exists():
         sync(fetch_missing_icons=False)
 
-    # With the shared profile, a second launch is handed to the already-running
-    # Chromium and just opens another --app window (no new browser instance).
     profile = profile_for(args.name, app)
     profile.mkdir(parents=True, exist_ok=True)
+    if engine_of(app) == "firefox":
+        # Its settings and CSS are written each time, so a newer webapp's reach older profiles.
+        # A second launch is handed to the running Firefox, which opens a new window.
+        prepare_firefox_profile(profile)
+        cmd = [find_firefox(), "--profile", str(profile), "--name", app_id(args.name, app), app["url"]]
+        subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, start_new_session=True)
+        return
+
+    # With the shared profile, a second launch is handed to the already-running
+    # Chromium and just opens another --app window (no new browser instance).
     cmd = [
         find_browser(),
         f"--user-data-dir={profile}",
@@ -502,17 +608,18 @@ def cmd_list(args) -> None:
     windows = niri_windows()
     rows = []
     for name, app in sorted(apps.items()):
-        win = running_window(app, windows)
+        win = running_window(name, app, windows)
         rows.append({
             "name": name,
             "title": app.get("title") or name.capitalize(),
             "url": app["url"],
             "icon": icon_for(name, app),
-            "app_id": app_id_for(app["url"]),
+            "app_id": app_id(name, app),
+            "engine": engine_of(app),
             "desktop": str(desktop_path(name)),
             "source": app["source"],
             "profile": str(profile_for(name, app)),
-            "isolated": bool(app.get("isolated")),
+            "isolated": own_profile(app),
             "running": win is not None,
             "window_id": win["id"] if win else None,
         })
@@ -520,7 +627,7 @@ def cmd_list(args) -> None:
         print(json.dumps(rows, indent=2))
         return
     if not rows:
-        print("no web apps (add one: webapp add NAME URL)")
+        print("no web apps (add one: webapp add URL)")
         return
     w = max(len(r["name"]) for r in rows)
     for r in rows:
@@ -548,11 +655,11 @@ def cmd_icon(args) -> None:
 
 
 def main() -> None:
-    p = argparse.ArgumentParser(prog="webapp", description="Run websites as standalone Chromium app windows.")
+    p = argparse.ArgumentParser(prog="webapp", description="Run websites as standalone app windows.")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     a = sub.add_parser("add", help="register a web app and create its launcher")
-    a.add_argument("name", help="short id: lowercase letters, digits, dashes")
+    a.add_argument("name", nargs="?", help="lowercase letters, digits, dashes (default: from the title or the site)")
     a.add_argument("url")
     a.add_argument("--title", help="display name (default: from name)")
     a.add_argument("--icon", help="icon file path or image URL (default: auto-fetch)")
@@ -560,6 +667,8 @@ def main() -> None:
     a.add_argument("-f", "--force", action="store_true", help="replace an existing app")
     a.add_argument("--isolated", action="store_true",
                    help="give this app its own Chromium profile (e.g. a second account on the same site)")
+    a.add_argument("--engine", choices=ENGINES, default="chromium",
+                   help="firefox: in the theme's glass, always its own profile (default: chromium)")
     a.set_defaults(func=cmd_add)
 
     r = sub.add_parser("remove", aliases=["rm"], help="remove a web app's launcher")

@@ -90,8 +90,9 @@ esac""",
     "webapp": r"""log
 case "$1 $2" in
   "list "*) cat "$HOME/apps.json" ;;
-  "add fail") echo "webapp: 'fail' already exists (https://x.example.com); use --force to replace it" >&2; exit 1 ;;
-  "add slow") sleep 0.6; echo "webapp-finished slow" >>"$HOME/calls.log" ;;
+  "add https://fail.example.com") echo "webapp: couldn't reach https://fail.example.com (retry with --icon PATH|URL)" >&2; exit 1 ;;
+  "add https://slow.example.com") sleep 0.6; echo "webapp-finished slow" >>"$HOME/calls.log"; echo "added example-slow: https://slow.example.com" ;;
+  "add "*) echo "added made-by-webapp: $2" ;;
   "sync "*) sleep 0.6; echo "webapp-finished sync" >>"$HOME/calls.log" ;;
   "remove missing") echo "webapp: unknown web app 'missing'" >&2; exit 1 ;;
 esac""",

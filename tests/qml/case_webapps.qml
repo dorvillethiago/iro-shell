@@ -18,57 +18,76 @@ ShellRoot {
         }
     }
     property var cases: ({
-        "opening the dialog puts the cursor in the identifier": function () {
+        "opening the dialog puts the cursor in the address": function () {
             dlg.open();
-            t.click(t.inputs(dlg)[2]);
+            t.click(t.inputs(dlg)[1]);
             dlg.close();
             t.wait(() => !dlg.visible);
             dlg.open();
             t.wait(100);
-            t.eq(t.inputs(dlg).map(i => i.activeFocus), [true, false, false]);
+            t.eq(t.inputs(dlg).map(i => i.activeFocus), [true, false], "address and name: no identifier to fill in");
         },
-        "Enter with nothing filled in asks for the identifier": function () {
-            t.click(t.inputs(dlg)[2]);
-            t.input.keyClick(Qt.Key_Return);
-            t.ok(dlg.errorMessage.startsWith("Identifier"), dlg.errorMessage);
-            t.eq(t.inputs(dlg).map(i => i.activeFocus), [true, false, false]);
-        },
-        "Enter without a URL moves to the URL field": function () {
-            t.type(t.inputs(dlg)[0], "figma");
+        "Enter without an address asks for it": function () {
+            t.click(t.inputs(dlg)[1]);
             t.input.keyClick(Qt.Key_Return);
             t.ok(dlg.errorMessage.includes("URL"), dlg.errorMessage);
-            t.eq(t.inputs(dlg)[2].activeFocus, true);
+            t.eq(t.inputs(dlg)[0].activeFocus, true);
         },
-        "adding runs webapp with the entered values": function () {
-            t.type(t.inputs(dlg)[2], "figma.example.com");
+        "adding runs webapp in Firefox and webapp names it": function () {
+            t.type(t.inputs(dlg)[0], "figma.example.com");
+            t.eq(t.find(dlg, i => t.isType(i, "ChoiceSection") && i.title === "Profile")[0].opacity, 0, "Firefox apps always have their own logins");
+            t.clickText(dlg, "Add app");
+            t.wait(() => !dlg.isOpen);
+            t.eq(t.calls("webapp add"), ["webapp add https://figma.example.com --engine firefox"]);
+            t.eq(root.created, ["made-by-webapp"]);
+        },
+        "Chromium offers the profile choice": function () {
+            dlg.open();
+            t.wait(60);
+            t.type(t.inputs(dlg)[0], "chat.example.com");
+            t.type(t.inputs(dlg)[1], "Team Chat");
+            t.clickText(dlg, "Chromium");
+            const profile = t.find(dlg, i => t.isType(i, "ChoiceSection") && i.title === "Profile")[0];
+            t.wait(() => profile.opacity === 1 && profile.parent.height === profile.y + profile.implicitHeight);
+            t.wait(100);   // the dialog lays itself out again on the next frame
             t.clickText(dlg, "Isolated");
             t.clickText(dlg, "Add app");
             t.wait(() => !dlg.isOpen);
-            t.eq(t.calls("webapp add"), ["webapp add figma https://figma.example.com --isolated"]);
-            t.eq(root.created, ["figma"]);
+            t.eq(t.calls("webapp add").pop(), "webapp add https://chat.example.com --engine chromium --title Team Chat --isolated");
+        },
+        "back on Firefox, a Chromium profile choice is left out": function () {
+            dlg.open();
+            t.wait(60);
+            dlg.appUrl = "mail.example.com";
+            dlg.engine = "chromium";
+            dlg.isIsolated = true;
+            dlg.engine = "firefox";
+            dlg.submit();
+            t.wait(() => !dlg.isOpen);
+            t.eq(t.calls("webapp add").pop(), "webapp add https://mail.example.com --engine firefox");
         },
         "a failed add stays open and says why": function () {
             dlg.open();
-            dlg.appName = "fail";
-            dlg.appUrl = "x.example.com";
+            dlg.appUrl = "fail.example.com";
             dlg.submit();
             t.wait(() => dlg.errorMessage !== "");
-            t.eq(dlg.errorMessage, "'fail' already exists (https://x.example.com)");
+            t.eq(dlg.errorMessage, "couldn't reach https://fail.example.com");
             t.eq(dlg.isOpen, true);
         },
         "a second Enter doesn't restart a running add": function () {
             const n = t.calls("webapp add").length;
-            dlg.appName = "slow";
+            dlg.appUrl = "slow.example.com";
             dlg.submit();
             t.wait(() => t.calls("webapp add").length === n + 1);
             dlg.submit();
             t.wait(() => !dlg.isOpen);
             t.eq(t.calls("webapp add").length, n + 1);
             t.eq(t.calls("webapp-finished"), ["webapp-finished slow"]);
+            t.eq(root.created.pop(), "example-slow");
         },
-        "Add app does nothing until the required fields are filled": function () {
+        "Add app does nothing until there is an address": function () {
             dlg.open();
-            dlg.appName = "only-a-name";
+            dlg.appTitle = "only-a-name";
             t.wait(60);
             t.clickText(dlg, "Add app");
             t.wait(100);
@@ -76,14 +95,15 @@ ShellRoot {
             t.eq(dlg.errorMessage, "", "the button is off, so it doesn't even complain");
             t.eq(dlg.isOpen, true);
         },
-        "reopening starts with empty fields": function () {
+        "reopening starts with empty fields and Firefox": function () {
             t.type(t.inputs(dlg)[1], "typed");
+            t.clickText(dlg, "Chromium");
             t.clickText(dlg, "Cancel");
             t.wait(() => !dlg.visible);
             dlg.open();
             t.wait(60);
-            t.eq(t.inputs(dlg).map(i => i.text), ["", "", ""]);
-            t.eq(dlg.isIsolated, false);
+            t.eq(t.inputs(dlg).map(i => i.text), ["", ""]);
+            t.eq([dlg.engine, dlg.isIsolated], ["firefox", false]);
             dlg.close();
         },
         "clicking outside the dialog closes it, but not during an add": function () {

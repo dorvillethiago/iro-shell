@@ -235,12 +235,87 @@ esac""")):
             slow.wait(30)
         self.assertEqual(sorted(self.listed()), ["quick", "slow"])
 
+    def test_add_with_only_an_address_makes_a_free_name_and_says_it(self):
+        self.assertTrue(self.webapp("add", "x.example.com", "--no-icon").stdout.startswith("added example-x: https://x.example.com\n"))
+        self.assertTrue(self.webapp("add", "x.example.com/2", "--no-icon").stdout.startswith("added example-x-2: "))
+        self.assertTrue(self.desktop("example-x-2").exists())
+        self.webapp("add", "a", "b", "x.example.com", "--no-icon", status=2)
+
     def test_invalid_registry_is_reported_and_kept(self):
         self.data.mkdir(parents=True)
         (self.data / "apps.json").write_text("{broken")
         res = self.webapp("add", "mail", "a.example.com", "--no-icon", status=1)
         self.assertIn("invalid JSON", res.stderr)
         self.assertEqual((self.data / "apps.json").read_text(), "{broken")
+
+
+class NameTests(unittest.TestCase):
+    def test_a_name_comes_from_the_site(self):
+        mod = load(tempfile.mkdtemp())
+        for url, name in (("https://web.whatsapp.com", "whatsapp"), ("https://www.figma.com/files", "figma"),
+                          ("https://mail.google.com", "google-mail"), ("https://app.notion.com", "notion"),
+                          ("https://www.bbc.co.uk", "bbc"), ("http://localhost:8080", "localhost")):
+            self.assertEqual(mod.name_for(url, None, {}), name, url)
+
+    def test_a_title_names_it_and_a_taken_name_gets_a_number(self):
+        mod = load(tempfile.mkdtemp())
+        self.assertEqual(mod.name_for("https://x.example.com", "My Mail!", {}), "my-mail")
+        self.assertEqual(mod.name_for("https://web.whatsapp.com", None, {"whatsapp": {}, "whatsapp-2": {}}), "whatsapp-3")
+
+
+class FirefoxTests(CommandTests):
+    """Apps on the Firefox engine: their own profile, toolbars hidden, the theme's CSS."""
+
+    def setUp(self):
+        super().setUp()
+        self.defaults.write_text(json.dumps({"apps": {"chat": {"title": "Chat", "url": "https://chat.example.com", "engine": "firefox"}}}))
+        fox = self.home / "bin/firefox"
+        fox.write_text(f"""#!/bin/sh\necho "firefox $*" >>'{self.log}'\n""")
+        fox.chmod(0o755)
+        self.env["WEBAPP_FIREFOX"] = str(fox)
+        self.profile = self.data / "firefox/chat"
+
+    def test_open_starts_firefox_in_the_apps_own_profile(self):
+        self.webapp("open", "chat")
+        call = self.calls("firefox ")
+        self.assertIn(f"--profile {self.profile} --name webapp-chat https://chat.example.com", call)
+        self.assertNotIn("browser ", call)
+        self.assertIn("StartupWMClass=webapp-chat\n", self.desktop("chat").read_text())
+
+    def test_the_profile_is_see_through_and_takes_the_themes_css(self):
+        self.webapp("open", "chat")
+        self.calls("firefox ")
+        prefs = (self.profile / "user.js").read_text()
+        for pref in ("browser.tabs.allow_transparent_browser", "widget.transparent-windows",
+                     "toolkit.legacyUserProfileCustomizations.stylesheets"):
+            self.assertIn(f'user_pref("{pref}", true);', prefs)
+        theme = self.home / ".cache/theme/webapps"
+        for sheet in ("userChrome.css", "userContent.css"):
+            link = self.profile / "chrome" / sheet
+            self.assertTrue(link.is_symlink(), sheet)  # Firefox ignores a file: @import in userContent.css
+            self.assertEqual(pathlib.Path(os.readlink(link)), theme / sheet)
+
+    def test_a_running_app_is_found_by_its_own_window(self):
+        (self.home / "windows.json").write_text(json.dumps([{"id": 7, "app_id": "webapp-chat"}]))
+        row = self.listed()["chat"]
+        self.assertTrue(row["running"])
+        self.assertEqual((row["engine"], row["isolated"]), ("firefox", True))
+        self.webapp("open", "chat")
+        self.assertEqual(self.calls("focus-window").strip(), "niri msg action focus-window --id 7")
+
+    def test_purge_deletes_its_profile(self):
+        self.profile.mkdir(parents=True)
+        self.webapp("remove", "chat", "--purge")
+        self.assertFalse(self.profile.exists())
+
+    def test_add_can_pick_firefox(self):
+        self.webapp("add", "mail", "a.example.com", "--no-icon", "--engine", "firefox")
+        self.assertEqual(self.listed()["mail"]["engine"], "firefox")
+        self.assertIn("StartupWMClass=webapp-mail\n", self.desktop("mail").read_text())
+
+    # inherited tests about Chromium's shared profile don't apply to this default app
+    test_open_starts_browser_with_the_app = test_open_focuses_a_running_window = None
+    test_purge_keeps_shared_profile_while_in_use = None
 
 
 if __name__ == "__main__":

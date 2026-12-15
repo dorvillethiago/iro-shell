@@ -28,11 +28,11 @@ Item {
     property bool isExecuting: false
     property string errorMessage: ""
 
-    // Form inputs
-    property string appName: ""
+    // Form inputs. The name is made by `webapp add` from the title or the site.
     property string appUrl: ""
     property string appTitle: ""
-    property bool isIsolated: false
+    property string engine: "firefox"    // firefox: glass, its own logins; chromium: opaque
+    property bool isIsolated: false      // chromium only
 
     signal appCreated(string name)
 
@@ -45,8 +45,8 @@ Item {
         onExited: (code) => {
             modalRoot.isExecuting = false;
             if (code === 0) {
-                let createdName = modalRoot.appName.trim().toLowerCase();
-                modalRoot.appCreated(createdName);
+                const made = /^added ([a-z0-9-]+):/m.exec(addStdout.text);
+                modalRoot.appCreated(made ? made[1] : "");
                 modalRoot.resetForm();
                 modalRoot.close();
             } else {
@@ -61,7 +61,7 @@ Item {
     function open(): void {
         resetForm();
         isOpen = true;
-        nameField.focusInput();
+        urlField.focusInput();
     }
 
     function close(): void {
@@ -70,23 +70,16 @@ Item {
     }
 
     function resetForm(): void {
-        appName = "";
         appUrl = "";
         appTitle = "";
+        engine = "firefox";
         isIsolated = false;
         errorMessage = "";
     }
 
     function submit(): void {
         if (isExecuting) return;    // Enter again would kill the running add
-        let name = appName.trim().toLowerCase().replace(/[^a-z0-9-]/g, "");
         let url = appUrl.trim();
-
-        if (!name) {
-            errorMessage = "Identifier is required (lowercase letters, numbers, hyphens).";
-            nameField.focusInput();
-            return;
-        }
 
         if (!url) {
             errorMessage = "Application URL is required.";
@@ -98,11 +91,11 @@ Item {
             url = "https://" + url;
         }
 
-        let args = [webappBin, "add", name, url];
+        let args = [webappBin, "add", url, "--engine", engine];
         if (appTitle.trim().length > 0) {
             args.push("--title", appTitle.trim());
         }
-        if (isIsolated) {
+        if (engine === "chromium" && isIsolated) {
             args.push("--isolated");
         }
 
@@ -185,7 +178,7 @@ Item {
                     id: heading
                     spacing: 3
                     Label { theme: modalRoot.themeData; role: "title"; text: "Add web app" }
-                    Label { theme: modalRoot.themeData; role: "caption"; text: "Standalone Chromium window managed by Iro Shell" }
+                    Label { theme: modalRoot.themeData; role: "caption"; text: "A site in its own window, listed in the launcher" }
                 }
                 SettingsButton { theme: modalRoot.themeData; icon: "✕"; anchors.right: parent.right; onClicked: modalRoot.close() }
             }
@@ -194,14 +187,14 @@ Item {
                 width: parent.width
                 spacing: 12
                 Field {
-                    id: nameField
+                    id: urlField
                     theme: modalRoot.themeData
                     width: (parent.width - 12) / 2
-                    label: "Identifier"
+                    label: "Address"
                     face: "mono"
-                    placeholder: "figma"
-                    text: modalRoot.appName
-                    onTextChanged: modalRoot.appName = text
+                    placeholder: "www.figma.com"
+                    text: modalRoot.appUrl
+                    onTextChanged: modalRoot.appUrl = text
                     onSubmitted: modalRoot.submit()
                 }
                 Field {
@@ -215,25 +208,42 @@ Item {
                 }
             }
 
-            Field {
-                id: urlField
-                theme: modalRoot.themeData
+            // Profile only matters for Chromium: it slides in under Browser, without a jump
+            Item {
+                id: browserBox
+                readonly property bool chromium: modalRoot.engine === "chromium"
                 width: parent.width
-                label: "Address"
-                face: "mono"
-                placeholder: "www.figma.com"
-                text: modalRoot.appUrl
-                onTextChanged: modalRoot.appUrl = text
-                onSubmitted: modalRoot.submit()
-            }
+                height: browserChoice.implicitHeight + (chromium ? 16 + profileChoice.implicitHeight : 0)
+                clip: true
+                Behavior on height {
+                    NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
+                }
 
-            ChoiceSection {
-                theme: modalRoot.themeData
-                title: "Profile"
-                description: modalRoot.isIsolated ? "Its own logins, for example a second account" : "Shares logins with your other web apps"
-                choices: [{ label: "Shared", value: false }, { label: "Isolated", value: true }]
-                current: modalRoot.isIsolated
-                onChosen: v => modalRoot.isIsolated = v
+                ChoiceSection {
+                    id: browserChoice
+                    theme: modalRoot.themeData
+                    width: parent.width
+                    title: "Browser"
+                    description: browserBox.chromium ? "A solid window; shares logins with your other Chromium web apps" : "See-through like the terminal, with its own logins"
+                    choices: [{ label: "Firefox", value: "firefox" }, { label: "Chromium", value: "chromium" }]
+                    current: modalRoot.engine
+                    onChosen: v => modalRoot.engine = v
+                }
+                ChoiceSection {
+                    id: profileChoice
+                    theme: modalRoot.themeData
+                    y: browserChoice.implicitHeight + 16
+                    width: parent.width
+                    opacity: browserBox.chromium ? 1 : 0
+                    Behavior on opacity {
+                        NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
+                    }
+                    title: "Profile"
+                    description: modalRoot.isIsolated ? "Its own logins, for example a second account" : "Shares logins with your other web apps"
+                    choices: [{ label: "Shared", value: false }, { label: "Isolated", value: true }]
+                    current: modalRoot.isIsolated
+                    onChosen: v => modalRoot.isIsolated = v
+                }
             }
 
             // Error Strip
@@ -251,7 +261,7 @@ Item {
                     theme: modalRoot.themeData
                     height: 32
                     kind: "primary"
-                    enabled: !modalRoot.isExecuting && modalRoot.appName.trim() !== "" && modalRoot.appUrl.trim() !== ""
+                    enabled: !modalRoot.isExecuting && modalRoot.appUrl.trim() !== ""
                     text: modalRoot.isExecuting ? "Adding..." : "Add app"
                     onClicked: modalRoot.submit()
                 }

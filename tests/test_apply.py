@@ -783,6 +783,72 @@ i=0; while [ $i -lt $n ]; do printf "$px"; i=$((i+1)); done"""
         self.assertIn("--background-brand: #00ff00 !important;", (data / "themes/iro.css").read_text(), "it follows the theme")
         self.assertEqual(json.loads((data / "settings/settings.json").read_text())["enabledThemes"], ["mine.css", "iro.css"], "once")
 
+    def zen_profile(self, user_js="", user_chrome=None):
+        root = self.home / ".config/zen"
+        profile = root / "abc.Default (release)"
+        (profile / "chrome").mkdir(parents=True)
+        (root / "profiles.ini").write_text("[General]\nVersion=2\n\n[Profile0]\nName=Default\nIsRelative=1\nPath=abc.Default (release)\n")
+        (profile / "user.js").write_text(user_js)
+        (profile / "chrome/zen-themes.css").write_text("/* Zen Mods */\n")
+        if user_chrome is not None:
+            (profile / "chrome/userChrome.css").write_text(user_chrome)
+        return profile
+
+    def test_zen_has_the_terminals_glass_and_keeps_the_users_own(self):
+        profile = self.zen_profile('user_pref("zen.theme.content-element-separation", 20);\n', "#mine { color: red; }\n")
+        self.apply("--base", "oled", "--accent", "#ff0000", "--window-opacity", "0.7")
+        terminal = (self.cache / "alacritty.toml").read_text()
+        background = re.search(r'\[colors.primary\]\nbackground = "#(\w{6})"', terminal)[1]
+        opacity = float(re.search(r"\[window\]\nopacity = ([\d.]+)", terminal)[1])
+        r, g, b = (int(background[i:i + 2], 16) for i in (0, 2, 4))
+        chrome = (profile / "chrome/userChrome.css").read_text()
+        self.assertTrue(chrome.startswith("#mine { color: red; }\n"), "the user's own rules stay")
+        self.assertIn(f"body {{ background: rgba({r}, {g}, {b}, {opacity}) !important; }}", chrome, "the terminal's color and opacity")
+        self.assertIn("--zen-primary-color: #ff0000 !important;", chrome)
+        self.assertIn('url-prefix("about:newtab")', (profile / "chrome/userContent.css").read_text(), "Zen's own pages on the glass too")
+        prefs = (profile / "user.js").read_text()
+        self.assertTrue(prefs.startswith('user_pref("zen.theme.content-element-separation", 20);\n'), "the user's settings stay")
+        for pref in ("toolkit.legacyUserProfileCustomizations.stylesheets", "zen.widget.linux.transparency", "browser.tabs.allow_transparent_browser"):
+            self.assertIn(f'user_pref("{pref}", true);', prefs)
+        self.assertEqual((profile / "chrome/zen-themes.css").read_text(), "/* Zen Mods */\n", "Zen Mods' file is Zen's")
+        self.apply("--accent", "#00ff00")
+        chrome = (profile / "chrome/userChrome.css").read_text()
+        self.assertIn("--zen-primary-color: #00ff00 !important;", chrome, "it follows the theme")
+        self.assertEqual(chrome.count("Iro Shell theme: begin"), 1, "once")
+        self.assertEqual((profile / "user.js").read_text().count("Iro Shell theme: begin"), 1)
+
+    def test_without_zen_nothing_is_made_for_it(self):
+        self.apply()
+        self.assertFalse((self.home / ".config/zen").exists())
+        self.assertFalse((self.home / ".zen").exists())
+
+    def test_removing_takes_out_only_iros_part_of_zens_files(self):
+        profile = self.zen_profile('user_pref("a.b", 1);\n', "#mine { color: red; }\n")
+        self.apply()
+        env = {**os.environ, "HOME": str(self.home)}
+        subprocess.run([sys.executable, "-B", str(REPO / "theme/zen.py"), "--remove"], env=env, check=True)
+        self.assertEqual((profile / "chrome/userChrome.css").read_text(), "#mine { color: red; }\n")
+        self.assertEqual((profile / "user.js").read_text(), 'user_pref("a.b", 1);\n')
+        self.assertFalse((profile / "chrome/userContent.css").exists() and (profile / "chrome/userContent.css").read_text().strip())
+
+    def test_web_apps_have_the_terminals_glass_and_the_themes_colors(self):
+        self.apply("--base", "oled", "--accent", "#ff0000", "--window-opacity", "0.7")
+        terminal = (self.cache / "alacritty.toml").read_text()
+        background = re.search(r'\[colors.primary\]\nbackground = "#(\w{6})"', terminal)[1]
+        opacity = float(re.search(r"\[window\]\nopacity = ([\d.]+)", terminal)[1])
+        r, g, b = (int(background[i:i + 2], 16) for i in (0, 2, 4))
+        window = (self.cache / "webapps/userChrome.css").read_text()
+        self.assertIn(f"body {{ background: rgba({r}, {g}, {b}, {opacity}) !important; }}", window, "the terminal's color and opacity")
+        self.assertIn("#navigator-toolbox", window, "no toolbars")
+        sites = (self.cache / "webapps/userContent.css").read_text()
+        self.assertIn('@-moz-document domain("web.whatsapp.com")', sites)
+        self.assertIn('domain("notion.com")', sites)
+        sent = re.search(r"--WDS-systems-bubble-surface-outgoing: #(\w{6})", sites)[1]
+        self.assertGreater(int(sent[:2], 16), max(int(sent[2:4], 16), int(sent[4:], 16)), "sent messages lean to the accent")
+        self.apply("--accent", "#00ff00")
+        sent = re.search(r"--WDS-systems-bubble-surface-outgoing: #(\w{6})", (self.cache / "webapps/userContent.css").read_text())[1]
+        self.assertGreater(int(sent[2:4], 16), int(sent[:2], 16), "it follows the theme")
+
     def test_discords_settings_wait_until_vesktop_is_closed(self):
         data = self.vesktop({"transparent": False})
         os.symlink("host-1", data / "SingletonLock")

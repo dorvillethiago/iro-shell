@@ -215,6 +215,9 @@ cmd_uninstall() {
     if [ -f "$DOTFILES_DIR/theme/vesktop.py" ]; then
         python3 "$DOTFILES_DIR/theme/vesktop.py" --remove || ui_warn "Couldn't remove Discord's theme from Vesktop"
     fi
+    if [ -f "$DOTFILES_DIR/theme/zen.py" ]; then
+        python3 "$DOTFILES_DIR/theme/zen.py" --remove || ui_warn "Couldn't remove the theme from Zen"
+    fi
     # After the restore: this may create folders that a backup needs to put back.
     keep_machine_local_files
     choices_set stowed ""

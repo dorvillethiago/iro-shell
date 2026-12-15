@@ -5,7 +5,7 @@
 choose_optional() {
     choose_browser
     local -a items=(
-        "opt_webapps|Web apps (WhatsApp, Notion… as app windows; installs Chromium)|off"
+        "opt_webapps|Web apps (WhatsApp, Notion, Figma as app windows; installs Chromium for Figma)|off"
         "opt_vesktop|Discord in the theme's colors and glass (installs Vesktop from Flathub)|off"
     )
     local entry key
@@ -40,6 +40,7 @@ plan_optional() {
     if [ "$(choices_get opt_vesktop no)" = yes ] && ! vesktop_installed; then
         plan_add optional "install Vesktop (Discord) from Flathub, for you only"
     fi
+    # WhatsApp and Notion run in Firefox, a base package; Figma still in Chromium
     if [ "$(choices_get opt_webapps no)" = yes ] && ! rpm -q chromium >/dev/null 2>&1; then
         plan_add optional "install Chromium (for web apps)"
     fi

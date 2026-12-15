@@ -135,4 +135,8 @@ test_zen_declined_earlier_does_not_block_install() {
     setup; all_installed; choices_set copr_repos yes; choices_set opt_browser zen; choices_set copr_zen no
     plan_repos >/dev/null; assert_status $? 0; assert_not_contains "${PLAN[*]}" "zen"
 }
+test_firefox_ships_with_iro_for_the_web_apps_glass() {
+    setup; assert_contains "$(read_package_list "$REPO_DIR/packages/fedora.txt")" "firefox"
+    assert_contains "$(cat "$REPO_DIR/webapps/.config/webapps/defaults.json")" '"engine": "firefox"'
+}
 run_tests
