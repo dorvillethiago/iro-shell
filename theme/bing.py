@@ -8,8 +8,6 @@
       saves the picture in ~/Wallpapers as ID.jpg (IDs start with bing-) and prints its path;
       one tried before is moved there, not downloaded again. --try saves it in
       ~/.cache/theme/wallhaven-try instead, the folder Wallhaven's tried pictures share
-  bing.py measure ID
-      the look of a picture, from its smallest size, as JSON
 
 Bing keeps 8 days a request and answers two: today back to 15 days ago. Its pictures are
 licensed as wallpapers only, so each one keeps its photographer's credit.
@@ -136,25 +134,6 @@ def download(picture_id: str, trying: bool = False) -> str:
     return path
 
 
-def measure(picture_id: str) -> dict:
-    """The look of a picture not downloaded, from Bing's smallest size (a few KB)."""
-    found = ID.match(picture_id or "")
-    if not found:
-        raise Failed("That isn't a Bing picture")
-    import tempfile
-    sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
-    import wallpaper
-    data = _get(_url(found.group(1), "400x240"))
-    with tempfile.TemporaryDirectory(prefix="iro-measure-") as folder:
-        path = os.path.join(folder, picture_id + ".jpg")
-        with open(path, "wb") as f:
-            f.write(data)
-        measured = wallpaper.measure_look(path)
-    if not measured:
-        raise Failed("Couldn't read that picture")
-    return measured
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = parser.add_subparsers(dest="command", required=True)
@@ -162,14 +141,10 @@ def main() -> int:
     d = sub.add_parser("download")
     d.add_argument("id")
     d.add_argument("--try", dest="trying", action="store_true", help="into the cache, not ~/Wallpapers")
-    m = sub.add_parser("measure", help="the look of a picture, from its smallest size, as JSON")
-    m.add_argument("id")
     args = parser.parse_args()
     try:
         if args.command == "list":
             print(json.dumps(listing()))
-        elif args.command == "measure":
-            print(json.dumps(measure(args.id)))
         else:
             print(download(args.id, args.trying))
     except Failed as e:

@@ -199,7 +199,7 @@ With `auto_look` on (Settings > Colors > Look > Match wallpaper), the base and t
 
 The thresholds were tuned by eye on 78 wallpapers; `tests/test_look.py` holds the cases they must keep.
 
-`look.measure()` keeps what doesn't depend on the accent (the edge, the concentration, and the chroma in each 10° slice of hue), and `look.choose()` gives the look for any accent from it. The gallery uses this to show each wallpaper's look before it is picked: `wallpaper.py --prepare` measures each downloaded picture once, in the background, keeps it in `~/.cache/theme/wallpaper-looks.json` (by size and modification time) and adds it to `wallpapers.json` as `look`; `wallhaven.py measure ID` and `bing.py measure ID` measure a picture not downloaded from a small thumbnail. `ThemePalette.choose()` repeats `look.choose()` for Settings; `test_look.py` and `case_wallpaper.qml` expect the same picks of both.
+`look.measure()` keeps what doesn't depend on the accent (the edge, the concentration, and the chroma in each 10° slice of hue), and `look.choose()` gives the look for any accent from it. The gallery uses this to show each wallpaper's look before it is picked: `wallpaper.py --prepare` measures each downloaded picture once, in the background, keeps it in `~/.cache/theme/wallpaper-looks.json` (by size and modification time) and adds it to `wallpapers.json` as `look`. Find shows no look for a picture not downloaded. `ThemePalette.choose()` repeats `look.choose()` for Settings; `test_look.py` and `case_wallpaper.qml` expect the same picks of both.
 
 ### 4.5 Dominant Wallpaper Accent Extraction Algorithm
 When `auto_accent` is active, changing wallpapers triggers automatic palette extraction implemented in [theme/wallpaper.py](../theme/wallpaper.py):
