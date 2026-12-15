@@ -120,9 +120,7 @@ def btop_theme(base: dict, accent: str, support: str = "") -> str:
         "hi_fg": accent,
         "selected_bg": base["selection_bg"],
         "selected_fg": base["foreground"],
-        # Also what btop's proc_gradient fades the process list to: the muted gray drowned the
-        # bottom rows over a see-through window's blur, so a lighter one
-        "inactive_fg": mix(base["foreground_muted"], base["foreground"], 0.4),
+        "inactive_fg": base["foreground_muted"],
         "graph_text": base["foreground_muted"],
         "meter_bg": base["surface_variant"],
         "proc_misc": accent,

@@ -98,6 +98,15 @@ class AccentColorTests(unittest.TestCase):
     def test_stray_colored_pixels_do_not(self):
         self.assertEqual(self.accent(self.greys(self.PIXELS - 10) + [(255, 0, 0)] * 10), "#e0e0e0")
 
+    def test_a_near_white_highlight_does_not_pick_a_hue(self):
+        # A black hole: blue-gray clouds, a blue glint, and a highlight one unit off white. To HLS,
+        # #fffeff is a fully saturated magenta, and it used to win the accent over the clouds.
+        clouds = [(79, 88, 104)] * (self.PIXELS - 60) + [(40, 80, 160)] * 50
+        for highlight in ((255, 254, 255), (253, 255, 255), (2, 0, 2)):
+            accent = self.accent(clouds + [highlight] * 10)
+            r, g, b = (int(accent[i:i + 2], 16) for i in (1, 3, 5))
+            self.assertGreater(b, max(r, g), f"blue, whatever the highlight: {highlight} gave {accent}")
+
 
 class FfmpegOutputTests(unittest.TestCase):
     def setUp(self):

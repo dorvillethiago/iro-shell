@@ -573,13 +573,13 @@ i=0; while [ $i -lt $n ]; do printf "$px"; i=$((i+1)); done"""
         colors = self.btop_colors()
         self.assertEqual((colors["hi_fg"], colors["main_fg"]), ("#0000ff", catalog["bases"]["minimal"]["foreground"]))
 
-    def test_btops_process_list_stays_readable_top_to_bottom(self):
-        # proc_gradient fades the rows to inactive_fg, and proc_colors paints idle processes with the CPU ramp's start
+    def test_btops_idle_processes_are_readable(self):
+        # proc_colors paints idle processes with the CPU ramp's start; proc_gradient still fades the rows to inactive_fg
         self.apply("--base", "oled", "--accent", "#ff00ff", "--support", "off")
         colors = self.btop_colors()
         oled = json.loads((REPO / "theme/colors.json").read_text())["bases"]["oled"]
         self.assertEqual(oled["foreground_muted"], "#828282")
-        self.assertEqual(colors["inactive_fg"], "#a8a8a8", "40% of the way from the muted gray to the foreground")
+        self.assertEqual(colors["inactive_fg"], "#828282", "the fade to the bottom ends in the muted gray, as it always has")
         self.assertEqual(colors["graph_text"], "#828282", "the graphs' own text stays muted")
         self.assertEqual({colors[f"{g}_start"] for g in ("cpu", "temp", "process")}, {"#bf00bf"},
                          "three quarters of the way to the accent, not a dark shade of it")

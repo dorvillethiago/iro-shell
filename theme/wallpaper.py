@@ -306,6 +306,8 @@ def _sample_pixels(path: str, width: int = 48, height: int = 48):
 # Accent for images with no real color, and the color strength below which an image counts as one.
 NEUTRAL_ACCENT = "#e0e0e0"
 MIN_COLOR_STRENGTH = 24
+# Pixels whose channels lie closer than this (of 255) are gray and have no hue to pick from
+GRAY_CHROMA = 8
 
 
 def _color_strength(raw: bytes) -> int:
@@ -437,8 +439,10 @@ def extract_accent_color(path: str) -> str:
         h, lightness, s = colorsys.rgb_to_hls(rf, gf, bf)
         _, _, v = colorsys.rgb_to_hsv(rf, gf, bf)
 
-        # Exclude extreme shadow noise (<0.12) and blown-out highlights (>0.95 with low saturation)
-        if v < 0.12 or (lightness > 0.95 and s < 0.12):
+        # Exclude extreme shadow noise (<0.12) and blown-out highlights (>0.95 with low saturation),
+        # and grays: their hue is noise, and near white or black a gray's saturation reads as high
+        # (#fffeff is a fully saturated magenta to HLS), so one stray pixel could win the accent.
+        if v < 0.12 or (lightness > 0.95 and s < 0.12) or max(r, g, b) - min(r, g, b) < GRAY_CHROMA:
             continue
 
         h_bin = round(h * 36) % 36
