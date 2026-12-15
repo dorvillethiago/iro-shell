@@ -117,9 +117,9 @@ python3 ~/dotfiles/theme/apply.py --blur 70 --window-opacity 0.85
 # whole screen, each window showing its part). The width, 0 to 3 px, is every window's; 0 turns the borders off
 python3 ~/dotfiles/theme/apply.py --focus-border spread --border-width 2
 
-# Grain over the blur, 0 (none) to 100, niri's blur noise from 0 to 0.1 (default 20, 0.02):
+# Grain over the blur, 0 (none) to 100, niri's blur noise from 0 to 0.1 (default 50, 0.05):
 # fine noise that also hides the blur's banding. Kept while the blur is off
-python3 ~/dotfiles/theme/apply.py --grain 50
+python3 ~/dotfiles/theme/apply.py --grain 20
 
 # Reset all runtime overrides back to colors.json template defaults
 python3 ~/dotfiles/theme/apply.py --reset

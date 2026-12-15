@@ -360,7 +360,7 @@ i=0; while [ $i -lt $n ]; do printf "$px"; i=$((i+1)); done"""
 
         self.apply()
         self.assertEqual([theme()["blur"], theme()["window_opacity"]], [50, 0.95])
-        self.assertRegex(read("niri.kdl"), r"blur \{\s*passes 3\s*offset 3.0\s*noise 0.02\s*\}", "niri's own default")
+        self.assertRegex(read("niri.kdl"), r"blur \{\s*passes 3\s*offset 3.0\s*noise 0.05\s*\}", "niri's own default")
         self.assertRegex(read("alacritty.toml"), r"\[window\]\nopacity = 0.95\n")
         self.assertIn(", 0.95);", read("gtk-4.css"))
         self.apply("--blur", "100", "--window-opacity", "0.65")
@@ -411,8 +411,8 @@ i=0; while [ $i -lt $n ]; do printf "$px"; i=$((i+1)); done"""
             return json.loads(read("theme.json"))
 
         self.apply()
-        self.assertEqual(theme()["grain"], 20)
-        self.assertRegex(read("niri.kdl"), r"blur \{\s*passes 3\s*offset 3.0\s*noise 0.02\s*\}")
+        self.assertEqual(theme()["grain"], 50)
+        self.assertRegex(read("niri.kdl"), r"blur \{\s*passes 3\s*offset 3.0\s*noise 0.05\s*\}")
         self.apply("--grain", "60")
         self.assertEqual(self.saved()["grain"], 60)
         self.assertRegex(read("niri.kdl"), r"blur \{\s*passes 3\s*offset 3.0\s*noise 0.06\s*\}")
@@ -429,7 +429,7 @@ i=0; while [ $i -lt $n ]; do printf "$px"; i=$((i+1)); done"""
             self.assertNotEqual(self.apply(*bad, ok=False).returncode, 0, bad)
         self.write_state('{"grain": "sandy"}')
         self.apply()
-        self.assertEqual(theme()["grain"], 20)
+        self.assertEqual(theme()["grain"], 50)
 
     def test_the_shells_glass_is_made_again_when_the_blur_or_grain_changes(self):
         log = self.home / "ffmpeg.log"

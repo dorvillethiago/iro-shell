@@ -19,7 +19,7 @@ Item {
     property string draftFocusBorder: themeData.focus_border ?? "lit"
     property int draftBorderWidth: typeof themeData.border_width === "number" ? themeData.border_width : 1
     property int draftBlur: typeof themeData.blur === "number" ? themeData.blur : 50
-    property int draftGrain: typeof themeData.grain === "number" ? themeData.grain : 20
+    property int draftGrain: typeof themeData.grain === "number" ? themeData.grain : 50
     readonly property var shadowChoices: ["off", "faint", "soft", "deep"].map(v => ({ label: v[0].toUpperCase() + v.slice(1), value: v }))
     property bool isApplying: false
 
@@ -33,7 +33,7 @@ Item {
         if (draftFocusBorder !== (themeData.focus_border ?? "lit")) return true;
         if (draftBorderWidth !== (typeof themeData.border_width === "number" ? themeData.border_width : 1)) return true;
         if (draftBlur !== (typeof themeData.blur === "number" ? themeData.blur : 50)) return true;
-        if (draftGrain !== (typeof themeData.grain === "number" ? themeData.grain : 20)) return true;
+        if (draftGrain !== (typeof themeData.grain === "number" ? themeData.grain : 50)) return true;
         return false;
     }
 
@@ -47,7 +47,7 @@ Item {
         draftFocusBorder = themeData.focus_border ?? "lit";
         draftBorderWidth = typeof themeData.border_width === "number" ? themeData.border_width : 1;
         draftBlur = typeof themeData.blur === "number" ? themeData.blur : 50;
-        draftGrain = typeof themeData.grain === "number" ? themeData.grain : 20;
+        draftGrain = typeof themeData.grain === "number" ? themeData.grain : 50;
     }
 
     onThemeDataChanged: {

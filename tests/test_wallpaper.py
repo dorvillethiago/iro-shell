@@ -728,7 +728,7 @@ class GlassTests(FolderCase):
 
     def test_settings_that_make_no_sense_read_as_the_defaults(self):
         pathlib.Path(self.mod.THEME_JSON).write_text(json.dumps({"blur": "foggy", "grain": True}))
-        self.assertEqual(self.mod._blur_settings(), (50, 20))
+        self.assertEqual(self.mod._blur_settings(), (50, 50))
         pathlib.Path(self.mod.THEME_JSON).write_text(json.dumps({"blur": 400, "grain": -5}))
         self.assertEqual(self.mod._blur_settings(), (100, 0))
 

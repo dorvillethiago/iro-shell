@@ -66,7 +66,7 @@ ShellRoot {
             t.clickText(t.find(page, i => t.isType(i, "ChoiceSection") && i.title === "Corner radius")[0], "0");
             t.wait(60);
             t.clickText(page, "Save Changes");
-            t.eq(root.applied, ["--radius 0 --internal-padding 12 --anim-speed 0 --anim-style grow --frame-shadow off --window-shadow off --focus-border lit --border-width 1 --blur 50 --grain 20"]);
+            t.eq(root.applied, ["--radius 0 --internal-padding 12 --anim-speed 0 --anim-style grow --frame-shadow off --window-shadow off --focus-border lit --border-width 1 --blur 50 --grain 50"]);
         },
         "saved values the page doesn't list still show": function () {
             root.themeData = Object.assign({}, root.saved, { border_radius: 13, anim_speed: 0.9 });
@@ -105,7 +105,7 @@ ShellRoot {
             t.clickText(page, "Ink");
             t.wait(60);
             t.clickText(page, "Save Changes");
-            t.eq(root.applied.pop(), "--radius 16 --internal-padding 12 --anim-speed 1 --anim-style ink --frame-shadow off --window-shadow off --focus-border lit --border-width 1 --blur 50 --grain 20");
+            t.eq(root.applied.pop(), "--radius 16 --internal-padding 12 --anim-speed 1 --anim-style ink --frame-shadow off --window-shadow off --focus-border lit --border-width 1 --blur 50 --grain 50");
         },
         "each shadow has its own select, and Save sends both": function () {
             page.resetDraft();
@@ -130,7 +130,7 @@ ShellRoot {
             t.eq(root.applied, []);
             t.clickText(page, "Save Changes");
             const sent = root.applied.pop();
-            t.ok(sent.includes("--blur 80 --grain 20"), "sent");
+            t.ok(sent.includes("--blur 80 --grain 50"), "sent");
             t.ok(!sent.includes("--window-opacity"), "a saved window opacity is left alone");
             slider("Blur").chosen(0);
             t.eq(slider("Blur").value, "Off");
@@ -143,7 +143,7 @@ ShellRoot {
             root.applied = [];
             const slider = title => t.find(page, i => t.isType(i, "SliderSection") && i.title === title)[0];
             const fold = t.find(page, i => t.isType(i, "Unfold") && t.find(i, j => j === slider("Grain")).length > 0)[0];
-            t.eq([slider("Grain").value, fold.open], ["20%", true]);
+            t.eq([slider("Grain").value, fold.open], ["50%", true]);
             slider("Grain").chosen(60);
             t.eq([page.draftGrain, slider("Grain").value, page.hasChanges], [60, "60%", true]);
             t.clickText(page, "Save Changes");

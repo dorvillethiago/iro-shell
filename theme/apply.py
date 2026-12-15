@@ -232,9 +232,10 @@ def blur_params(strength: int) -> tuple[int, float] | None:
     return passes, round(reach / 2 ** passes, 1)
 
 
-# The grain niri adds to the blur, 0 to 100, as its noise from 0 to 0.1. 20 is niri's own example,
-# 0.02, about enough to hide the blur's banding; its window rules example uses 0.05.
-GRAIN_DEFAULT = 20
+# The grain niri adds to the blur, 0 to 100, as its noise from 0 to 0.1. 50 is 0.05, niri's window
+# rules example: a visible grain that, with the default blur, reads as frosted glass. Its other
+# example, 0.02, is about enough to hide the blur's banding.
+GRAIN_DEFAULT = 50
 
 
 def blur_block(strength: int, grain: int = GRAIN_DEFAULT) -> str:
@@ -413,7 +414,7 @@ def main():
     parser.add_argument(
         "--grain",
         type=int,
-        help="How much grain is added to the blur, 0 (none) to 100 (default: 20)",
+        help="How much grain is added to the blur, 0 (none) to 100 (default: 50)",
     )
     parser.add_argument(
         "--window-opacity",
