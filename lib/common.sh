@@ -203,10 +203,11 @@ ask_system_many() {
 
 plan_add() { PLAN+=("$1"$'\t'"$2"); }
 
-# ----- web apps' live theme (theme/firefox): two files in Firefox's own folder -----
-# Firefox runs iro-webapps.cfg at startup (iro-webapps.js names it); in a web app's profile
-# it loads the theme's CSS and swaps it when the theme changes. webapp then stops linking
-# that CSS into the profiles.
+# ----- the live theme (theme/firefox): two files in a browser's own folder -----
+# The browser runs NAME.cfg at startup (defaults/pref/NAME.js names it): Firefox as
+# iro-webapps, for the web apps' profiles (webapp then stops linking their CSS), and Zen
+# as iro-zen, for all its profiles (zen.py then keeps its CSS out of them). Both are
+# theme/firefox/iro.cfg, which looks at the theme's CSS and swaps it when it changes.
 
 # firefox_lib: Firefox's folder (where the package puts it), or the usual one before it's installed.
 firefox_lib() {
@@ -218,39 +219,41 @@ firefox_lib() {
     echo /usr/lib64/firefox
 }
 
-# firefox_theme_files: "source<TAB>destination under firefox_lib", the script before its pref.
-firefox_theme_files() {
-    printf '%s\t%s\n' "$DOTFILES_DIR/theme/firefox/iro-webapps.cfg" iro-webapps.cfg \
-        "$DOTFILES_DIR/theme/firefox/iro-webapps.js" defaults/pref/iro-webapps.js
+# zen_lib: Zen's folder (the zen-browser package's).
+zen_lib() { echo "${DOTS_ZEN_LIB:-/opt/zen}"; }
+
+# live_theme_files NAME: "source<TAB>destination under the browser's folder", the script before its pref.
+live_theme_files() {
+    printf '%s\t%s\n' "$DOTFILES_DIR/theme/firefox/iro.cfg" "$1.cfg" \
+        "$DOTFILES_DIR/theme/firefox/$1.js" "defaults/pref/$1.js"
 }
 
-firefox_theme_current() {
-    local lib src dst; lib="$(firefox_lib)"
-    while IFS=$'\t' read -r src dst; do cmp -s "$src" "$lib/$dst" || return 1; done < <(firefox_theme_files)
+# same_contents A B: no cmp, which a minimal Fedora lacks (diffutils); the x keeps final newlines
+same_contents() {
+    [ -f "$1" ] && [ -f "$2" ] && [ "$(cat -- "$1"; echo x)" = "$(cat -- "$2"; echo x)" ]
 }
 
-firefox_theme_present() {
-    local lib; lib="$(firefox_lib)"
-    [ -e "$lib/iro-webapps.cfg" ] || [ -e "$lib/defaults/pref/iro-webapps.js" ]
+# live_theme_current LIB NAME, live_theme_present LIB NAME
+live_theme_current() {
+    local src dst
+    while IFS=$'\t' read -r src dst; do same_contents "$src" "$1/$dst" || return 1; done < <(live_theme_files "$2")
 }
+live_theme_present() { [ -e "$1/$2.cfg" ] || [ -e "$1/defaults/pref/$2.js" ]; }
 
-# firefox_other_startup_script: does something else already give Firefox a startup script?
-# Firefox runs one only, so Iro's stays out then.
-firefox_other_startup_script() {
-    local lib f; lib="$(firefox_lib)"
-    for f in "$lib"/defaults/pref/*.js; do
-        [ -f "$f" ] && [ "${f##*/}" != iro-webapps.js ] && grep -q 'general\.config\.filename' "$f" && return 0
+# other_startup_script LIB NAME: does something else already give the browser a startup
+# script? It runs one only, so Iro's stays out then.
+other_startup_script() {
+    local f
+    for f in "$1"/defaults/pref/*.js; do
+        [ -f "$f" ] && [ "${f##*/}" != "$2.js" ] && grep -q 'general\.config\.filename' "$f" && return 0
     done
     return 1
 }
 
-install_firefox_theme() {
-    local lib src dst; lib="$(firefox_lib)"
-    [ -f "$lib/application.ini" ] || return 1
-    while IFS=$'\t' read -r src dst; do sudo install -D -m 0644 "$src" "$lib/$dst" || return 1; done < <(firefox_theme_files)
+# install_live_theme LIB NAME, remove_live_theme LIB NAME
+install_live_theme() {
+    local src dst
+    [ -f "$1/application.ini" ] || return 1
+    while IFS=$'\t' read -r src dst; do sudo install -D -m 0644 "$src" "$1/$dst" || return 1; done < <(live_theme_files "$2")
 }
-
-remove_firefox_theme() {
-    local lib; lib="$(firefox_lib)"
-    sudo rm -f "$lib/defaults/pref/iro-webapps.js" "$lib/iro-webapps.cfg"
-}
+remove_live_theme() { sudo rm -f "$1/defaults/pref/$2.js" "$1/$2.cfg"; }

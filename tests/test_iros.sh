@@ -67,13 +67,16 @@ test_uninstall_round_trip_restores_original() {
     assert_eq "$leftover" "" "links into the repo remain"
     assert_contains "$out" "dnf remove"
 }
-test_uninstall_takes_the_web_apps_theme_out_of_firefox() {
+test_uninstall_takes_the_live_theme_out_of_firefox_and_zen() {
     setup; mkdir -p "$DOTS_FIREFOX_LIB/defaults/pref"
     echo mine > "$DOTS_FIREFOX_LIB/defaults/pref/mine.js"
-    cp "$REPO_DIR/theme/firefox/iro-webapps.cfg" "$DOTS_FIREFOX_LIB/"; cp "$REPO_DIR/theme/firefox/iro-webapps.js" "$DOTS_FIREFOX_LIB/defaults/pref/"
+    cp "$REPO_DIR/theme/firefox/iro.cfg" "$DOTS_FIREFOX_LIB/iro-webapps.cfg"; cp "$REPO_DIR/theme/firefox/iro-webapps.js" "$DOTS_FIREFOX_LIB/defaults/pref/"
+    mkdir -p "$DOTS_ZEN_LIB/defaults/pref"
+    cp "$REPO_DIR/theme/firefox/iro.cfg" "$DOTS_ZEN_LIB/iro-zen.cfg"; cp "$REPO_DIR/theme/firefox/iro-zen.js" "$DOTS_ZEN_LIB/defaults/pref/"
     install_links
     local out; out="$(bash "$DOTS" uninstall --yes 2>&1)"; assert_status $? 0 "$out"
     [ ! -e "$DOTS_FIREFOX_LIB/iro-webapps.cfg" ] && [ ! -e "$DOTS_FIREFOX_LIB/defaults/pref/iro-webapps.js" ] || _fail "still in Firefox's folder"
+    [ ! -e "$DOTS_ZEN_LIB/iro-zen.cfg" ] && [ ! -e "$DOTS_ZEN_LIB/defaults/pref/iro-zen.js" ] || _fail "still in Zen's folder"
     assert_file "$DOTS_FIREFOX_LIB/defaults/pref/mine.js"
 }
 test_uninstall_removes_only_our_folder_icons() {

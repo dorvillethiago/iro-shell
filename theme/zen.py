@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Zen Browser in the theme's colors and on the same glass as the terminal.
 
-For each profile in Zen's profiles.ini (~/.config/zen, or the older ~/.zen), three files
-get a block between Iro's marks, and whatever else is in them stays:
+The CSS goes to CACHE, and for each profile in Zen's profiles.ini (~/.config/zen, or the
+older ~/.zen) three files get a block between Iro's marks; whatever else is in them stays:
 
 - chrome/userChrome.css: the window clear and painted with the base at the terminal's
   opacity (on <body>, where Firefox paints its backdrop), so niri's blur shows as in
@@ -13,7 +13,10 @@ get a block between Iro's marks, and whatever else is in them stays:
   Zen copies user.js over its settings at every start, so these stay on; the user's
   other settings, here or in Zen's own settings, aren't touched.
 
-Zen reads all three when it starts: an open Zen takes a new theme when it opens again.
+With the live theme in Zen's folder (iro-zen.cfg, theme/firefox/iro.cfg) Zen loads the CSS
+from CACHE and swaps it within a second of a change; the profiles' CSS files then lose
+Iro's block, as Zen would load it after the live CSS and it would win. Without it, Zen
+reads the profiles' files when it starts: an open Zen takes a new theme when it opens again.
 Zen Mods' chrome/zen-themes.css is Zen's and is never touched. Zen 1.25 sets some of its
 colors on the element that uses them (the search bar, each tab), so those rules name
 that element; a later Zen may rename them.
@@ -29,6 +32,9 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..
 from fileio import atomic_write_text  # noqa: E402
 
 ROOTS = ("~/.config/zen", "~/.zen")
+CACHE = os.path.expanduser("~/.cache/theme/zen")
+# Zen's folder (the zen-browser package's), where the installer puts the live theme
+ZEN_LIBS = tuple(p for p in os.environ.get("IRO_ZEN_LIBS", "/opt/zen").split(":") if p)
 BEGIN, END = "Iro Shell theme: begin", "Iro Shell theme: end"
 PREFS = {
     "toolkit.legacyUserProfileCustomizations.stylesheets": True,
@@ -151,11 +157,25 @@ def _put(path: str, comment: str, body: str | None) -> None:
 CSS, JS = "/* {} */", "// {}"
 
 
+def live() -> bool:
+    """Is the live theme in Zen's folder?"""
+    return any(os.path.isfile(os.path.join(lib, "iro-zen.cfg")) and os.path.isfile(os.path.join(lib, "defaults/pref/iro-zen.js"))
+               for lib in ZEN_LIBS)
+
+
 def apply(base: dict, accent: str, opacity: float) -> None:
-    for profile in profiles():
+    found = profiles()
+    if not found:
+        return
+    chrome, content = chrome_css(base, accent, opacity), content_css(base)
+    os.makedirs(CACHE, exist_ok=True)
+    atomic_write_text(os.path.join(CACHE, "userChrome.css"), chrome)
+    atomic_write_text(os.path.join(CACHE, "userContent.css"), content)
+    in_profiles = not live()
+    for profile in found:
         os.makedirs(os.path.join(profile, "chrome"), exist_ok=True)
-        _put(os.path.join(profile, "chrome", "userChrome.css"), CSS, chrome_css(base, accent, opacity))
-        _put(os.path.join(profile, "chrome", "userContent.css"), CSS, content_css(base))
+        _put(os.path.join(profile, "chrome", "userChrome.css"), CSS, chrome if in_profiles else None)
+        _put(os.path.join(profile, "chrome", "userContent.css"), CSS, content if in_profiles else None)
         _put(os.path.join(profile, "user.js"), JS, prefs_js())
 
 
@@ -166,6 +186,11 @@ def remove() -> None:
                               (os.path.join(profile, "chrome", "userContent.css"), CSS),
                               (os.path.join(profile, "user.js"), JS)):
             _put(path, comment, None)
+    for name in ("userChrome.css", "userContent.css"):
+        try:
+            os.remove(os.path.join(CACHE, name))
+        except FileNotFoundError:
+            pass
 
 
 if __name__ == "__main__":

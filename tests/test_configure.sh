@@ -190,10 +190,12 @@ test_vesktop_already_there_is_not_installed_again() {
     plan_optional; assert_eq "${#PLAN[@]}" 0
     apply_optional >/dev/null 2>&1; assert_not_contains "$(cat "$STUB_LOG")" "flatpak install"
 }
+# same_file A B: without cmp, which CI's Fedora lacks
+same_file() { python3 -c 'import filecmp, sys; sys.exit(not filecmp.cmp(sys.argv[1], sys.argv[2], shallow=False))' "$1" "$2"; }
 # with_web_apps: web apps picked, their files in the repo, a fake webapp that logs its call
 with_web_apps() {
     choices_set opt_browser keep; choices_set opt_webapps yes; echo chromium > "$STUB_RPM_INSTALLED"
-    cp -r "$REPO_DIR/theme/firefox" "$DOTFILES_DIR/theme/"
+    cp -R "$REPO_DIR/theme/firefox" "$DOTFILES_DIR/theme/"
     mkdir -p "$HOME/.local/bin"; printf '#!/bin/sh\necho "webapp $*" >> "$STUB_LOG"\n' > "$HOME/.local/bin/webapp"
     chmod +x "$HOME/.local/bin/webapp"
 }
@@ -201,8 +203,8 @@ test_web_apps_get_the_live_theme_in_firefoxs_folder() {
     setup; with_web_apps
     plan_optional; assert_contains "${PLAN[*]}" "without a restart"
     apply_optional >/dev/null 2>&1; assert_status $? 0
-    cmp -s "$REPO_DIR/theme/firefox/iro-webapps.cfg" "$DOTS_FIREFOX_LIB/iro-webapps.cfg" || _fail "the script isn't in Firefox's folder"
-    cmp -s "$REPO_DIR/theme/firefox/iro-webapps.js" "$DOTS_FIREFOX_LIB/defaults/pref/iro-webapps.js" || _fail "the pref that runs it isn't"
+    same_file "$REPO_DIR/theme/firefox/iro.cfg" "$DOTS_FIREFOX_LIB/iro-webapps.cfg" || _fail "the script isn't in Firefox's folder"
+    same_file "$REPO_DIR/theme/firefox/iro-webapps.js" "$DOTS_FIREFOX_LIB/defaults/pref/iro-webapps.js" || _fail "the pref that runs it isn't"
     assert_contains "$(cat "$STUB_LOG")" "sudo install"
     # the profiles are brought in line after it
     assert_eq "$(grep -n -e 'sudo install' -e 'webapp sync' "$STUB_LOG" | tail -1 | cut -d: -f2-)" "webapp sync"
@@ -222,6 +224,36 @@ test_live_theme_taken_out_when_web_apps_are_turned_off() {
     apply_optional >/dev/null 2>&1; assert_status $? 0
     [ ! -e "$DOTS_FIREFOX_LIB/iro-webapps.cfg" ] && [ ! -e "$DOTS_FIREFOX_LIB/defaults/pref/iro-webapps.js" ] || _fail "still in Firefox's folder"
     PLAN=(); plan_optional; assert_eq "${#PLAN[@]}" 0
+}
+# with_zen: Zen installed, Iro's script in the repo, a theme engine that logs its runs
+with_zen() {
+    choices_set opt_browser keep; touch "$DOTS_ZEN_LIB/application.ini"
+    cp -R "$REPO_DIR/theme/firefox" "$DOTFILES_DIR/theme/"
+    printf 'import os\nopen(os.environ["STUB_LOG"], "a").write("apply.py\\n")\n' > "$DOTFILES_DIR/theme/apply.py"
+}
+test_zen_gets_the_live_theme_and_the_theme_runs_again() {
+    setup; with_zen
+    plan_optional; assert_contains "${PLAN[*]}" "Zen change colors without a restart"
+    apply_optional >/dev/null 2>&1; assert_status $? 0
+    same_file "$REPO_DIR/theme/firefox/iro.cfg" "$DOTS_ZEN_LIB/iro-zen.cfg" || _fail "the script isn't in Zen's folder"
+    same_file "$REPO_DIR/theme/firefox/iro-zen.js" "$DOTS_ZEN_LIB/defaults/pref/iro-zen.js" || _fail "the pref that runs it isn't"
+    # after it, so the profiles lose the CSS that would win over the live one
+    assert_eq "$(grep -n -e 'sudo install' -e 'apply.py' "$STUB_LOG" | tail -1 | cut -d: -f2-)" "apply.py"
+    [ ! -e "$DOTS_FIREFOX_LIB/iro-webapps.cfg" ] || _fail "web apps weren't picked"
+    PLAN=(); plan_optional; assert_eq "${#PLAN[@]}" 0
+}
+test_without_zen_nothing_goes_into_its_folder() {
+    setup; choices_set opt_browser keep; cp -R "$REPO_DIR/theme/firefox" "$DOTFILES_DIR/theme/"
+    plan_optional; assert_eq "${#PLAN[@]}" 0
+    apply_optional >/dev/null 2>&1; [ ! -e "$DOTS_ZEN_LIB/iro-zen.cfg" ] || _fail "installed without Zen"
+}
+test_zen_live_theme_stays_out_beside_another_startup_script() {
+    setup; with_zen; mkdir -p "$DOTS_ZEN_LIB/defaults/pref"
+    echo 'pref("general.config.filename", "mine.cfg");' > "$DOTS_ZEN_LIB/defaults/pref/mine.js"
+    plan_optional; assert_eq "${#PLAN[@]}" 0
+    local out; out="$(apply_optional 2>&1)"; assert_status $? 0 "$out"
+    assert_contains "$out" "another startup script"
+    [ ! -e "$DOTS_ZEN_LIB/iro-zen.cfg" ] || _fail "installed beside someone else's script"
 }
 test_chsh_not_called_under_yes_without_consent() {
     setup; DOTS_ASSUME_DEFAULTS=1 STUB_LOGIN_SHELL=/bin/bash

@@ -44,10 +44,11 @@ plan_optional() {
     if [ "$(choices_get opt_webapps no)" = yes ] && ! rpm -q chromium >/dev/null 2>&1; then
         plan_add optional "install Chromium (for web apps)"
     fi
+    local fox; fox="$(firefox_lib)"
     if [ "$(choices_get opt_webapps no)" = yes ]; then
-        firefox_theme_current || firefox_other_startup_script ||
+        live_theme_current "$fox" iro-webapps || other_startup_script "$fox" iro-webapps ||
             plan_add optional "let web apps change colors without a restart (two files in Firefox's folder)"
-    elif firefox_theme_present; then
+    elif live_theme_present "$fox" iro-webapps; then
         plan_add optional "take the web apps' theme out of Firefox's folder"
     fi
     local pick id; pick="$(browser_to_install)"; id="$(browser_to_set_default)"
@@ -57,24 +58,31 @@ plan_optional() {
     elif [ -n "$id" ]; then
         plan_add optional "make $(browser_name "$(choices_get opt_browser)") the default browser"
     fi
+    if zen_wanted && ! live_theme_current "$(zen_lib)" iro-zen && ! other_startup_script "$(zen_lib)" iro-zen; then
+        plan_add optional "let Zen change colors without a restart (two files in Zen's folder)"
+    fi
     return 0
 }
+
+# zen_wanted: is Zen there, or about to be installed?
+zen_wanted() { [ -f "$(zen_lib)/application.ini" ] || [ "$(browser_to_install)" = zen ]; }
 
 apply_optional() {
     if [ "$(choices_get opt_webapps no)" = yes ]; then
         if ! rpm -q chromium >/dev/null 2>&1; then
             ui_spin "Installing Chromium" sudo dnf install -y chromium || return 1
         fi
-        if firefox_theme_current; then
+        local fox; fox="$(firefox_lib)"
+        if live_theme_current "$fox" iro-webapps; then
             :
-        elif firefox_other_startup_script; then
+        elif other_startup_script "$fox" iro-webapps; then
             ui_warn "Firefox already runs another startup script, so web apps change colors only when they restart."
         else
-            ui_spin "Letting web apps change colors without a restart" install_firefox_theme || return 1
+            ui_spin "Letting web apps change colors without a restart" install_live_theme "$fox" iro-webapps || return 1
         fi
         ui_spin "Creating web app launchers" "$HOME/.local/bin/webapp" sync || return 1
-    elif firefox_theme_present; then
-        ui_spin "Taking the web apps' theme out of Firefox's folder" remove_firefox_theme || return 1
+    elif live_theme_present "$(firefox_lib)" iro-webapps; then
+        ui_spin "Taking the web apps' theme out of Firefox's folder" remove_live_theme "$(firefox_lib)" iro-webapps || return 1
     fi
     # Vesktop for this user only: no sudo, and Flathub is added for this user if missing.
     # The theme engine themes it once it's installed, before its first start.
@@ -93,6 +101,17 @@ apply_optional() {
     id="$(browser_to_set_default)"
     if [ -n "$id" ]; then
         ui_spin "Setting the default browser" set_default_browser "$id" || return 1
+    fi
+    # After the browser: Zen may have just been installed. Then the theme engine runs again,
+    # to take its CSS out of Zen's profiles, where it would win over the live one.
+    local zen; zen="$(zen_lib)"
+    if [ -f "$zen/application.ini" ] && ! live_theme_current "$zen" iro-zen; then
+        if other_startup_script "$zen" iro-zen; then
+            ui_warn "Zen already runs another startup script, so it changes colors only when it restarts."
+        else
+            ui_spin "Letting Zen change colors without a restart" install_live_theme "$zen" iro-zen || return 1
+            ui_spin "Giving Zen the theme" python3 "$DOTFILES_DIR/theme/apply.py" || return 1
+        fi
     fi
     return 0
 }

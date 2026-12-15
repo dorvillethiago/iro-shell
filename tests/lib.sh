@@ -33,6 +33,8 @@ with_stubs() {
     # Firefox's folder, for the web apps' live theme: a fake, never this machine's
     export DOTS_FIREFOX_LIB WEBAPP_FIREFOX_LIBS; DOTS_FIREFOX_LIB="$(mktemp -d)"; WEBAPP_FIREFOX_LIBS="$DOTS_FIREFOX_LIB"
     touch "$DOTS_FIREFOX_LIB/application.ini"
+    # Zen's folder: a fake, and no Zen in it until a test installs one
+    export DOTS_ZEN_LIB IRO_ZEN_LIBS; DOTS_ZEN_LIB="$(mktemp -d)"; IRO_ZEN_LIBS="$DOTS_ZEN_LIB"
 }
 
 # fake_release: the pinned downloads (starship, yazi) as small fakes shaped like the

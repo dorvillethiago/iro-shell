@@ -40,7 +40,9 @@ i=0; while [ $i -lt $n ]; do printf "$px"; i=$((i+1)); done"""
             f.write_text(f"#!/bin/sh\n{body}\n")
             f.chmod(0o755)
         self.env = {"HOME": str(self.home), "PATH": f"{stubs}:/usr/bin:/bin", "PYTHONDONTWRITEBYTECODE": "1",
-                    "IRO_FLATPAK_SYSTEM": str(self.home / "system-flatpak")}
+                    "IRO_FLATPAK_SYSTEM": str(self.home / "system-flatpak"),
+                    # Zen's folder, without the live theme unless a test puts it there
+                    "IRO_ZEN_LIBS": str(self.home / "zen-lib")}
         self.cache = self.home / ".cache/theme"
         self.icons = self.home / ".local/share/icons/Papirus-Dark"
         # Like Papirus-Dark: sizes whose folder names link to blue drawings, one size a link
@@ -825,11 +827,29 @@ i=0; while [ $i -lt $n ]; do printf "$px"; i=$((i+1)); done"""
     def test_removing_takes_out_only_iros_part_of_zens_files(self):
         profile = self.zen_profile('user_pref("a.b", 1);\n', "#mine { color: red; }\n")
         self.apply()
-        env = {**os.environ, "HOME": str(self.home)}
+        env = {**os.environ, "HOME": str(self.home), "IRO_ZEN_LIBS": self.env["IRO_ZEN_LIBS"]}
         subprocess.run([sys.executable, "-B", str(REPO / "theme/zen.py"), "--remove"], env=env, check=True)
         self.assertEqual((profile / "chrome/userChrome.css").read_text(), "#mine { color: red; }\n")
         self.assertEqual((profile / "user.js").read_text(), 'user_pref("a.b", 1);\n')
         self.assertFalse((profile / "chrome/userContent.css").exists() and (profile / "chrome/userContent.css").read_text().strip())
+
+    def test_with_the_live_theme_zen_takes_the_css_from_the_cache_not_the_profile(self):
+        profile = self.zen_profile("", "#mine { color: red; }\n")
+        self.apply("--accent", "#ff0000")
+        self.assertIn("--zen-primary-color: #ff0000", (profile / "chrome/userChrome.css").read_text())
+        lib = pathlib.Path(self.env["IRO_ZEN_LIBS"])
+        (lib / "defaults/pref").mkdir(parents=True)
+        (lib / "iro-zen.cfg").write_text("// cfg\n")
+        (lib / "defaults/pref/iro-zen.js").write_text("// pref\n")
+        self.apply("--accent", "#00ff00")
+        self.assertEqual((profile / "chrome/userChrome.css").read_text(), "#mine { color: red; }\n",
+                         "Zen would load the profile's after the live CSS, and it would win")
+        self.assertIn("zen.widget.linux.transparency", (profile / "user.js").read_text(), "the settings stay")
+        self.assertIn("--zen-primary-color: #00ff00", (self.cache / "zen/userChrome.css").read_text())
+        self.assertIn('url-prefix("about:newtab")', (self.cache / "zen/userContent.css").read_text())
+        env = {**os.environ, "HOME": str(self.home), "IRO_ZEN_LIBS": self.env["IRO_ZEN_LIBS"]}
+        subprocess.run([sys.executable, "-B", str(REPO / "theme/zen.py"), "--remove"], env=env, check=True)
+        self.assertFalse((self.cache / "zen/userChrome.css").exists())
 
     def test_web_apps_have_the_terminals_glass_and_the_themes_colors(self):
         self.apply("--base", "oled", "--accent", "#ff0000", "--window-opacity", "0.7")
@@ -848,6 +868,28 @@ i=0; while [ $i -lt $n ]; do printf "$px"; i=$((i+1)); done"""
         self.apply("--accent", "#00ff00")
         sent = re.search(r"--WDS-systems-bubble-surface-outgoing: #(\w{6})", (self.cache / "webapps/userContent.css").read_text())[1]
         self.assertGreater(int(sent[2:4], 16), int(sent[:2], 16), "it follows the theme")
+
+    def test_whatsapps_greens_take_the_accent_even_when_set_inline(self):
+        self.apply("--base", "oled", "--accent", "#ff0000")
+        sites = (self.cache / "webapps/userContent.css").read_text()
+        block = re.search(r'body\.dark, body\.dark \[style\*="--WDS-"\] \{(.*?)\}', sites, re.S)
+        self.assertIsNotNone(block, "WhatsApp sets them inline, on body or deeper")
+        tokens = dict(re.findall(r"(--[\w-]+): ([^;]+?) !important;", block[1]))
+        self.assertEqual(tokens["--WDS-accent"], "#ff0000", "the new-chat button")
+        self.assertEqual(tokens["--WDS-accent-RGB"], "255, 0, 0")
+        self.assertEqual(tokens["--WDS-content-action-emphasized"], "#ff0000")
+        self.assertEqual(tokens["--WDS-content-external-link"], "#ff0000")
+        chip = tokens["--WDS-accent-deemphasized"]   # the picked filter chip: dark, leaning red
+        self.assertGreater(int(chip[1:3], 16), int(chip[3:5], 16))
+        self.assertLess(int(chip[1:3], 16), 0x80)
+        self.assertEqual(tokens["--WDS-accent-deemphasized-RGB"], ", ".join(str(int(chip[i:i + 2], 16)) for i in (1, 3, 5)))
+        for name in ("--WDS-accent-emphasized", "--WDS-content-on-accent"):
+            self.assertIn(name + "-RGB", tokens)
+        self.apply("--accent", "#ffff80")   # a pale accent takes dark text, a deep one light text
+        light = re.search(r"--WDS-content-on-accent: (#\w{6})", (self.cache / "webapps/userContent.css").read_text())[1]
+        self.apply("--accent", "#202080")
+        dark = re.search(r"--WDS-content-on-accent: (#\w{6})", (self.cache / "webapps/userContent.css").read_text())[1]
+        self.assertLess(int(light[1:3], 16), int(dark[1:3], 16))
 
     def test_discords_settings_wait_until_vesktop_is_closed(self):
         data = self.vesktop({"transparent": False})

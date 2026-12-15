@@ -36,6 +36,23 @@ def mix(a: str, b: str, t: float) -> str:
     return "#" + "".join(f"{round(x + (y - x) * t):02x}" for x, y in zip(_rgb(a), _rgb(b), strict=True))
 
 
+def _luminance(hex_code: str) -> float:
+    def lin(c: int) -> float:
+        c = c / 255
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+    r, g, b = (lin(c) for c in _rgb(hex_code))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def on(color: str, base: dict) -> str:
+    """The base's text or background, whichever reads better on color."""
+    lum = _luminance(color)
+    def contrast(other: str) -> float:
+        hi, lo = sorted((lum, _luminance(other)), reverse=True)
+        return (hi + 0.05) / (lo + 0.05)
+    return max((base["background"], base["foreground"]), key=contrast)
+
+
 def chrome_css(base: dict, opacity: float) -> str:
     # Firefox paints its backdrop on <body> since version 153: that is where the glass goes
     return (
@@ -57,11 +74,20 @@ def whatsapp_css(base: dict, accent: str) -> str:
         "--outgoing-background": sent, "--WDS-systems-bubble-surface-outgoing": sent,
         "--panel-input-background": veil, "--border-bubble": base["border"],
     }
+    # WhatsApp's greens: buttons, the picked filter chip, actions and links
+    pale, deep = mix(accent, fg, 0.6), mix(base["background"], accent, 0.22)
+    for name, color in (("--WDS-accent", accent), ("--WDS-accent-emphasized", pale),
+                        ("--WDS-accent-deemphasized", deep), ("--WDS-content-on-accent", on(accent, base))):
+        tokens[name] = color
+        tokens[name + "-RGB"] = ", ".join(map(str, _rgb(color)))
+    tokens["--WDS-content-action-emphasized"] = accent
+    tokens["--WDS-content-external-link"] = accent
     lines = "".join(f"    {k}: {v} !important;\n" for k, v in tokens.items())
     return (
         '@-moz-document domain("web.whatsapp.com") {\n'
         "  html, body, #app { background: transparent !important; }\n"
-        f"  body.dark {{\n{lines}  }}\n"
+        # WhatsApp sets its colors inline from its scripts, on body or deeper: these win over those
+        f'  body.dark, body.dark [style*="--WDS-"] {{\n{lines}  }}\n'
         '  #app > div > div, .two, #side, #pane-side, #main, header, [data-testid="cell-frame-container"],\n'
         '  [data-testid="message-yourself-row"], [data-testid="intro-panel"] { background: transparent !important; }\n'
         '  [data-testid^="conversation-background"] { display: none !important; }\n'

@@ -360,20 +360,25 @@ class LiveThemeScriptTests(unittest.TestCase):
 
     def test_the_script_looks_where_profiles_and_the_themes_css_are(self):
         root = SCRIPT.parents[3]
-        cfg = (root / "theme/firefox/iro-webapps.cfg").read_text()
+        cfg = (root / "theme/firefox/iro.cfg").read_text()
         self.assertTrue(cfg.startswith("//"))  # Firefox skips the first line
         mod = load("/home/u")
         self.assertEqual(mod.FIREFOX_DIR, pathlib.Path("/home/u/.local/share/webapps/firefox"))
         self.assertIn('data + "/webapps/firefox/"', cfg)
         self.assertEqual(mod.THEME_CSS, pathlib.Path("/home/u/.cache/theme/webapps"))
-        self.assertIn('home + "/.cache/theme/webapps/"', cfg)
+        self.assertIn('home + "/.cache/theme/" + (zen ? "zen/" : "webapps/")', cfg)
         sys.path.insert(0, str(root / "theme"))
         try:
             import webapps
+            import zen
         finally:
             sys.path.pop(0)
         self.assertEqual(webapps.CACHE, os.path.expanduser("~/.cache/theme/webapps"))
         for sheet in ("userChrome.css", "userContent.css"):
             self.assertIn(f'"{sheet}"', cfg)
-        pref = (root / "theme/firefox/iro-webapps.js").read_text()
-        self.assertIn('pref("general.config.filename", "iro-webapps.cfg");', pref)
+        self.assertIn('Services.appinfo.name === "Zen"', cfg)
+        self.assertIn("!zen && !profile.startsWith(webapps)", cfg, "in Firefox, web apps only; in Zen, every profile")
+        self.assertEqual(zen.CACHE, os.path.expanduser("~/.cache/theme/zen"))
+        for name in ("iro-webapps", "iro-zen"):
+            pref = (root / f"theme/firefox/{name}.js").read_text()
+            self.assertIn(f'pref("general.config.filename", "{name}.cfg");', pref)
