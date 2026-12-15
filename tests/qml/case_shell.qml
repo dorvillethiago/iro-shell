@@ -757,5 +757,29 @@
             t.wait(() => Glass.behind === 0.3);
             t.eq(Glass.level, 0.5, "a damaged value keeps the last level");
             root.themeData = before;
+        },
+        "launcher icons: a web app's file gives way to the theme's icon of its name; only the selected one in color": function () {
+            appLauncher.open(Quickshell.screens[0]);
+            t.wait(() => appLauncher.filteredApps.length === 3);
+            const tiles = () => t.find(appLauncher.contentItem, i => i.glyph !== undefined && i.selected !== undefined && i.icon !== undefined);
+            const tile = name => tiles().find(i => i.name === name);
+            t.wait(() => tile("Editor") && tile("Terminal") && tile("Files"));
+            t.eq(tile("Editor").source, "file:///nowhere/webapps/icons/iro-site.png", "no theme icon of its name");
+            t.eq(tile("Files").source, "");
+            const editor = tile("Editor");
+            editor.lookup = name => name === "iro-site" ? "image://icon/iro-site" : "";
+            t.eq(editor.source, "image://icon/iro-site");
+            editor.lookup = name => "";
+            t.eq(editor.source, "file:///nowhere/webapps/icons/iro-site.png");
+            // Read even while hidden: the test's icons are files that don't exist
+            const image = i => i.children.find(c => t.isType(c, "QQuickImage"));
+            const gray = i => i.children.find(c => String(c).includes("MultiEffect"));
+            for (let step = 0; step < 3; step++) {
+                // The colored icon shows only on the selected tile, the gray one on the others
+                t.wait(() => tiles().every(i => image(i).opacity === (i.selected ? 1 : 0) && gray(i).opacity === (i.selected ? 0 : 1)));
+                t.eq(tiles().filter(i => i.selected).length, 1);
+                appLauncher.navigateDown();
+            }
+            appLauncher.close();
         }
     })

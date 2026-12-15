@@ -64,6 +64,20 @@ test_cursor_not_claimed_when_it_was_not_saved() {
     local out; out="$(apply_configure 2>&1)"
     assert_contains "$out" "Couldn't save the cursor"
 }
+test_apps_set_to_papirus_icons() {
+    setup; plan_configure; assert_contains "${PLAN[*]}" "Papirus"
+    apply_configure >/dev/null 2>&1
+    assert_eq "$(gsettings get org.gnome.desktop.interface icon-theme)" "'Papirus-Dark'"
+    local v; for v in 3.0 4.0; do
+        assert_contains "$(cat "$REPO_DIR/gtk/.config/gtk-$v/settings.ini")" "gtk-icon-theme-name=$ICON_THEME"
+    done
+    assert_contains "$(cat "$REPO_DIR/packages/fedora.txt")" "papirus-icon-theme-dark"
+}
+test_icons_not_claimed_when_they_were_not_saved() {
+    setup; export STUB_GSETTINGS=/dev/null
+    local out; out="$(apply_configure 2>&1)"
+    assert_contains "$out" "Couldn't save the icons"
+}
 test_btop_seeded_only_if_missing() {
     setup; plan_configure; assert_contains "${PLAN[*]}" "btop"
     apply_configure >/dev/null 2>&1

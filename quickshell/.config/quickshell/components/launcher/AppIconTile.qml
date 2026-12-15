@@ -1,0 +1,101 @@
+import QtQuick
+import QtQuick.Effects
+import Quickshell
+import ".."
+
+// An app's icon in the launcher, in gray on a quiet tile; the selected one fades to its own
+// colors and its tile takes the accent. The icon theme (Papirus) gives the icons one style. With no icon the tile
+// shows the entry's glyph (Settings and its pages) or its first letter.
+Item {
+    id: tile
+
+    property string icon: ""         // a theme name or a file path, as in a .desktop file
+    property string glyph: ""
+    property string name: ""
+    property color accentColor: Defaults.accent
+    property color fgColor: Defaults.foreground
+    property bool selected: false
+    property int radius: 8
+
+    // A theme icon's path, or "" when the icon theme has none (tests put their own here)
+    property var lookup: name => Quickshell.iconPath(name, true)
+    // A web app's icon is a file named after the site: the icon theme's own drawing of it
+    // goes first when there is one
+    readonly property string source: {
+        if (icon === "") return "";
+        if (icon.startsWith("/")) {
+            const base = icon.slice(icon.lastIndexOf("/") + 1).replace(/\.[^.]+$/, "");
+            const themed = base !== "" ? lookup(base) : "";
+            return themed !== "" ? themed : "file://" + icon;
+        }
+        return lookup(icon);
+    }
+
+    implicitWidth: 32
+    implicitHeight: 32
+
+    Rectangle {
+        anchors.fill: parent
+        radius: tile.radius
+        color: tile.selected ? Qt.rgba(tile.accentColor.r, tile.accentColor.g, tile.accentColor.b, 0.22)
+                             : Qt.rgba(tile.fgColor.r, tile.fgColor.g, tile.fgColor.b, 0.07)
+
+        Behavior on color {
+            ColorAnimation { duration: Motion.durFast; easing.type: Motion.easeSnappy }
+        }
+        Behavior on radius {
+            NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
+        }
+    }
+
+    Image {
+        id: image
+        anchors.centerIn: parent
+        width: 22
+        height: 22
+        source: tile.source
+        sourceSize.width: 44
+        sourceSize.height: 44
+        smooth: true
+        asynchronous: true
+        fillMode: Image.PreserveAspectFit
+        visible: status === Image.Ready
+        opacity: tile.selected ? 1 : 0
+
+        Behavior on opacity {
+            NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard }
+        }
+    }
+
+    // The gray version, on top of the colored one, fading out when selected
+    MultiEffect {
+        anchors.fill: image
+        source: image
+        visible: image.status === Image.Ready
+        saturation: -1
+        opacity: tile.selected ? 0 : 1
+
+        Behavior on opacity {
+            NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard }
+        }
+    }
+
+    Text {
+        anchors.centerIn: parent
+        visible: image.status !== Image.Ready && tile.glyph !== ""
+        text: tile.glyph
+        font.family: Type.glyphs
+        font.pixelSize: 16
+        color: tile.accentColor
+    }
+
+    Text {
+        anchors.centerIn: parent
+        visible: image.status !== Image.Ready && tile.glyph === ""
+        text: tile.name.length > 0 ? tile.name.charAt(0).toUpperCase() : "?"
+        font.family: Type.sans
+        font.pixelSize: Type.heading
+        font.weight: Type.strong
+        color: tile.accentColor
+    }
+}

@@ -68,10 +68,10 @@ ShellRoot {
             page.resetDraft();
             const colors = () => t.find(page, i => t.isType(i, "FolderPreview")).map(f => [f.tab, f.front, f.symbol].map(String).join(" "));
             page.draftAccent = "#f39f4d";
-            t.eq(colors(), ["#444444 #5b5b5b #f39f4d", "#675646 #796958 #f39f4d", "#bb7c3e #f6ba7f #a46d38", "#438de6 #a4caee #438de6"]);
+            t.eq(colors(), ["#444444 #5b5b5b #f39f4d", "#675646 #796958 #f39f4d", "#bb7c3e #f6ba7f #a46d38", "#4877b1 #5294e2 #1d344f"]);
             page.draftBase = "grayish";
             page.draftAccent = "#90d5ff";
-            t.eq(colors().map(c => c.split(" ")[1]), ["#65676b", "#6d7d88", "#afe1ff", "#a4caee"]);
+            t.eq(colors().map(c => c.split(" ")[1]), ["#65676b", "#6d7d88", "#afe1ff", "#5294e2"]);
             page.resetDraft();
         },
         "a swatch sets the accent": function () {

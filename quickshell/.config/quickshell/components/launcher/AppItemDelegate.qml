@@ -97,60 +97,18 @@ Rectangle {
             visible: delegateRoot.isSelected
         }
 
-        // App Icon Container
-        Item {
+        AppIconTile {
             id: iconBox
-            width: 28
-            height: 28
             anchors.left: parent.left
-            anchors.leftMargin: 12
+            anchors.leftMargin: 10
             anchors.verticalCenter: parent.verticalCenter
-
-            Image {
-                id: iconImage
-                anchors.fill: parent
-                source: appEntry?.icon ? Quickshell.iconPath(appEntry.icon, true) : ""
-                sourceSize.width: 56
-                sourceSize.height: 56
-                smooth: true
-                asynchronous: true
-                fillMode: Image.PreserveAspectFit
-                visible: status === Image.Ready
-            }
-
-            // Fallback letter avatar if icon cannot be loaded
-            Rectangle {
-                anchors.fill: parent
-                radius: delegateRoot.itemRadius === 0 ? 0 : 6
-                visible: iconImage.status !== Image.Ready
-                color: Qt.rgba(delegateRoot.accentColor.r, delegateRoot.accentColor.g, delegateRoot.accentColor.b, 0.14)
-                border.width: 1
-                border.color: Qt.rgba(delegateRoot.accentColor.r, delegateRoot.accentColor.g, delegateRoot.accentColor.b, 0.3)
-
-                Behavior on radius {
-                    NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
-                }
-
-                // Settings and its pages have a glyph
-                Text {
-                    anchors.centerIn: parent
-                    visible: text !== ""
-                    text: delegateRoot.appEntry?.glyph ?? ""
-                    font.family: Type.glyphs
-                    font.pixelSize: 16
-                    color: delegateRoot.accentColor
-                }
-
-                Text {
-                    anchors.centerIn: parent
-                    visible: !delegateRoot.appEntry?.glyph
-                    text: (appEntry?.name && appEntry.name.length > 0) ? appEntry.name.charAt(0).toUpperCase() : "?"
-                    font.family: Type.sans
-                    font.pixelSize: Type.heading
-                    font.weight: Type.strong
-                    color: delegateRoot.accentColor
-                }
-            }
+            icon: delegateRoot.appEntry?.icon ?? ""
+            glyph: delegateRoot.appEntry?.glyph ?? ""
+            name: delegateRoot.appEntry?.name ?? ""
+            accentColor: delegateRoot.accentColor
+            fgColor: delegateRoot.fgColor
+            selected: delegateRoot.isSelected
+            radius: delegateRoot.itemRadius === 0 ? 0 : Math.max(4, delegateRoot.itemRadius - 4)
         }
 
         // App Information Column

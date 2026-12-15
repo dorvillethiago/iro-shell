@@ -13,6 +13,8 @@ gnome-keyring-pam       # the login password unlocks the keyring, so apps don't 
 wlsunset                # night light
 nautilus
 loupe                   # image viewer
+papirus-icon-theme      # icons: app icons in one style, which the launcher tints as one set
+papirus-icon-theme-dark # Papirus-Dark, its light symbols for a dark desktop
 
 # Shell
 zsh

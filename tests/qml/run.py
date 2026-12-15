@@ -274,8 +274,11 @@ def make_home(home, url):
         {"kind": "files", "title": "Files", "current": "", "apps": []},
         {"kind": "terminal", "title": "Terminal", "current": "term.desktop", "apps": [choice("term", "<b>Term</b>")]},
         {"kind": "text", "title": "Text", "current": "", "apps": [choice("edit", "Editor")]}]))
+    # Icons as web apps give them: a file named after the site
+    icons = {"Editor": "/nowhere/webapps/icons/iro-site.png", "Terminal": "/nowhere/webapps/icons/iro-none.png"}
     for name in ("Files", "Terminal", "Editor"):
-        (home / f".local/share/applications/{name}.desktop").write_text(f"[Desktop Entry]\nType=Application\nName={name}\nExec=true\n")
+        icon = f"Icon={icons[name]}\n" if name in icons else ""
+        (home / f".local/share/applications/{name}.desktop").write_text(f"[Desktop Entry]\nType=Application\nName={name}\nExec=true\n{icon}")
     for f in ("calls.log", "http.log"):
         (home / f).touch()
     return {"HOME": str(home), "PATH": f"{home}/bin:/usr/bin:/bin", "HTTP": url, "SETTINGS_PY": str(HERE.parent.parent / "settings/settings.py"), "XDG_RUNTIME_DIR": f"{home}/run",

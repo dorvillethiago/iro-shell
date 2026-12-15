@@ -18,6 +18,11 @@ DARK_KEY=(org.gnome.desktop.interface color-scheme)
 CURSOR_KEY=(org.gnome.desktop.interface cursor-theme)
 CURSOR_THEME=Windows-11-Cursors-Concept-Dark
 CURSOR_SIZE=24
+# Icons: Papirus (papirus-icon-theme-dark), whose app icons share one style, so the launcher
+# can tint them as one set. GTK 4 and Qt apps (QT_QPA_PLATFORMTHEME=gnome, the shell too)
+# take it from this key; settings.ini names it for GTK 3.
+ICON_KEY=(org.gnome.desktop.interface icon-theme)
+ICON_THEME=Papirus-Dark
 
 # in_session CMD...: gsettings saves through dconf over the session bus. Without one (a text
 # console without a user session, a container) it warns, exits 0 and saves nothing, so a
@@ -38,6 +43,14 @@ set_apps_cursor() {
         sh "${CURSOR_KEY[@]}" "$CURSOR_THEME" "$CURSOR_SIZE"
 }
 
+set_apps_icons() {
+    in_session gsettings set "${ICON_KEY[@]}" "$ICON_THEME"
+}
+
+apps_icons() {
+    ! command -v gsettings >/dev/null 2>&1 || [ "$(gsettings get "${ICON_KEY[@]}" 2>/dev/null)" = "'$ICON_THEME'" ]
+}
+
 apps_cursor() {
     ! command -v gsettings >/dev/null 2>&1 || [ "$(gsettings get "${CURSOR_KEY[@]}" 2>/dev/null)" = "'$CURSOR_THEME'" ]
 }
@@ -56,6 +69,7 @@ plan_configure() {
     wallpapers_empty && plan_add configure "add the default wallpaper to ~/Wallpapers"
     apps_dark || plan_add configure "open apps in dark mode"
     apps_cursor || plan_add configure "use the Iro cursor in apps"
+    apps_icons || plan_add configure "use the Papirus icons in apps"
     [ -f "$BTOP_CONF" ] || plan_add configure "give btop the theme's colors and a see-through background"
     btop_on_default && plan_add configure "give btop the theme's colors"
     return 0
@@ -105,5 +119,10 @@ apply_configure() {
         set_apps_cursor
         if apps_cursor; then ui_ok "Apps use the Iro cursor"
         else ui_warn "Couldn't save the cursor for apps; in Iro, run: gsettings set ${CURSOR_KEY[*]} $CURSOR_THEME"; fi
+    fi
+    if ! apps_icons; then
+        set_apps_icons
+        if apps_icons; then ui_ok "Apps use the Papirus icons"
+        else ui_warn "Couldn't save the icons for apps; in Iro, run: gsettings set ${ICON_KEY[*]} $ICON_THEME"; fi
     fi
 }

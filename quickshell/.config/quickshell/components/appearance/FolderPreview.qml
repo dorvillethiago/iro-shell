@@ -10,9 +10,9 @@ Item {
     property color light
     property color accent
     readonly property color dark: "#111111"
-    readonly property color tab: look === "original" ? "#438de6" : look === "accent" ? mix(accent, dark, 0.25) : mix(mix(gray, light, 0.18), accent, tint)
-    readonly property color front: look === "original" ? "#a4caee" : look === "accent" ? mix(accent, "#ffffff", 0.28) : mix(mix(gray, light, 0.3), accent, tint)
-    readonly property color symbol: look === "original" ? "#438de6" : look === "accent" ? mix(accent, dark, 0.35) : accent
+    readonly property color tab: look === "original" ? "#4877b1" : look === "accent" ? mix(accent, dark, 0.25) : mix(mix(gray, light, 0.18), accent, tint)
+    readonly property color front: look === "original" ? "#5294e2" : look === "accent" ? mix(accent, "#ffffff", 0.28) : mix(mix(gray, light, 0.3), accent, tint)
+    readonly property color symbol: look === "original" ? "#1d344f" : look === "accent" ? mix(accent, dark, 0.35) : accent
     readonly property real corner: width * 0.09
     width: 46
     height: width * 0.86
