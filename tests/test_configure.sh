@@ -173,6 +173,23 @@ test_a_default_that_is_gone_counts_as_unset() {
     setup; choices_set opt_browser firefox; echo firefox > "$STUB_RPM_INSTALLED"; add_browser org.mozilla.firefox.desktop
     set_default gone.desktop; plan_optional; assert_contains "${PLAN[*]}" "make Firefox the default"
 }
+test_vesktop_is_off_unless_asked_for() {
+    setup; unattended; assert_eq "$(choices_get opt_vesktop)" no
+    plan_optional; assert_not_contains "${PLAN[*]}" "Vesktop"
+}
+test_vesktop_is_installed_for_the_user_and_themed_before_its_first_start() {
+    setup; choices_set opt_browser keep; choices_set opt_vesktop yes
+    plan_optional; assert_contains "${PLAN[*]}" "install Vesktop"
+    apply_optional >/dev/null 2>&1; assert_status $? 0
+    assert_contains "$(cat "$STUB_LOG")" "flatpak install --user -y --noninteractive flathub dev.vencord.Vesktop"
+    assert_not_contains "$(cat "$STUB_LOG")" "sudo flatpak"
+    assert_file "$HOME/.cache/theme/niri.kdl"   # the theme engine (a fake here) ran after it; test_apply.py covers what it writes
+}
+test_vesktop_already_there_is_not_installed_again() {
+    setup; choices_set opt_browser keep; choices_set opt_vesktop yes; echo dev.vencord.Vesktop > "$STUB_FLATPAK_INSTALLED"
+    plan_optional; assert_eq "${#PLAN[@]}" 0
+    apply_optional >/dev/null 2>&1; assert_not_contains "$(cat "$STUB_LOG")" "flatpak install"
+}
 test_chsh_not_called_under_yes_without_consent() {
     setup; DOTS_ASSUME_DEFAULTS=1 STUB_LOGIN_SHELL=/bin/bash
     plan_shell >/dev/null; assert_contains "${PENDING_CONSENT[*]}" "chsh_zsh"

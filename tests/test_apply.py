@@ -39,7 +39,8 @@ i=0; while [ $i -lt $n ]; do printf "$px"; i=$((i+1)); done"""
             f = stubs / name
             f.write_text(f"#!/bin/sh\n{body}\n")
             f.chmod(0o755)
-        self.env = {"HOME": str(self.home), "PATH": f"{stubs}:/usr/bin:/bin", "PYTHONDONTWRITEBYTECODE": "1"}
+        self.env = {"HOME": str(self.home), "PATH": f"{stubs}:/usr/bin:/bin", "PYTHONDONTWRITEBYTECODE": "1",
+                    "IRO_FLATPAK_SYSTEM": str(self.home / "system-flatpak")}
         self.cache = self.home / ".cache/theme"
         self.icons = self.home / ".local/share/icons/Papirus-Dark"
         # Like Papirus-Dark: sizes whose folder names link to blue drawings, one size a link
@@ -797,6 +798,23 @@ i=0; while [ $i -lt $n ]; do printf "$px"; i=$((i+1)); done"""
         self.apply()
         self.assertFalse((self.home / ".var").exists())
         self.assertFalse((self.home / ".config/vesktop").exists())
+
+    def test_a_vesktop_never_started_has_the_theme_on_its_first_start(self):
+        (self.home / "system-flatpak/app/dev.vencord.Vesktop").mkdir(parents=True)
+        self.apply()
+        data = self.home / ".var/app/dev.vencord.Vesktop/config/vesktop"
+        self.assertTrue((data / "themes/iro.css").exists())
+        self.assertEqual(json.loads((data / "settings/settings.json").read_text()), {"transparent": True, "enabledThemes": ["iro.css"]})
+
+    def test_dialogs_take_the_colors_too(self):
+        data = self.vesktop()
+        self.apply("--accent", "#ff0000")
+        scope = (data / "themes/iro.css").read_text().split("{", 1)[0]
+        self.assertIn(".theme-darker", scope, "Settings and other dialogs carry it, and Discord sets its colors there too")
+        self.assertRegex((data / "themes/iro.css").read_text(), r'\[class\*="badge_"\]\[class\*=" primary_"\] \{ background: #ff0000 !important;',
+                         "a badge such as NEW takes the accent, not Discord's blurple")
+        self.assertIn('[style*="background-color: rgb(88, 101, 242)"] { background-color: #ff0000 !important; }',
+                      (data / "themes/iro.css").read_text(), "switches, which paint the blurple inline")
 
     def test_removing_takes_out_only_iros_theme(self):
         data = self.vesktop({"enabledThemes": ["mine.css"]})

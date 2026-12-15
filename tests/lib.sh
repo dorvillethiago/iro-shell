@@ -27,6 +27,9 @@ with_stubs() {
     export STUB_LOG; STUB_LOG="$(mktemp)"
     export STUB_RPM_INSTALLED; STUB_RPM_INSTALLED="$(mktemp)"
     export STUB_GSETTINGS; STUB_GSETTINGS="$(mktemp)"
+    export STUB_FLATPAK_INSTALLED; STUB_FLATPAK_INSTALLED="$(mktemp)"
+    # The theme engine looks for a system-wide Vesktop here, not on this machine
+    export IRO_FLATPAK_SYSTEM; IRO_FLATPAK_SYSTEM="$(mktemp -d)"
 }
 
 # fake_release: the pinned downloads (starship, yazi) as small fakes shaped like the

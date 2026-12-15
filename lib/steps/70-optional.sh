@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Step: optional components the user picked (a web browser, web apps).
+# Step: optional components the user picked (a web browser, web apps, Vesktop).
 # choose_optional runs before planning so the links step knows about web apps.
 
 choose_optional() {
     choose_browser
     local -a items=(
         "opt_webapps|Web apps (WhatsApp, Notion… as app windows; installs Chromium)|off"
+        "opt_vesktop|Discord in the theme's colors and glass (installs Vesktop from Flathub)|off"
     )
     local entry key
     if [ "$DOTS_ASSUME_DEFAULTS" = 1 ]; then
@@ -32,7 +33,13 @@ choose_optional() {
     done
 }
 
+VESKTOP_ID=dev.vencord.Vesktop
+vesktop_installed() { command -v flatpak >/dev/null 2>&1 && flatpak info "$VESKTOP_ID" >/dev/null 2>&1; }
+
 plan_optional() {
+    if [ "$(choices_get opt_vesktop no)" = yes ] && ! vesktop_installed; then
+        plan_add optional "install Vesktop (Discord) from Flathub, for you only"
+    fi
     if [ "$(choices_get opt_webapps no)" = yes ] && ! rpm -q chromium >/dev/null 2>&1; then
         plan_add optional "install Chromium (for web apps)"
     fi
@@ -52,6 +59,16 @@ apply_optional() {
             ui_spin "Installing Chromium" sudo dnf install -y chromium || return 1
         fi
         ui_spin "Creating web app launchers" "$HOME/.local/bin/webapp" sync || return 1
+    fi
+    # Vesktop for this user only: no sudo, and Flathub is added for this user if missing.
+    # The theme engine themes it once it's installed, before its first start.
+    if [ "$(choices_get opt_vesktop no)" = yes ] && ! vesktop_installed; then
+        if ! command -v flatpak >/dev/null 2>&1; then
+            ui_spin "Installing Flatpak" sudo dnf install -y flatpak || return 1
+        fi
+        ui_spin "Adding Flathub" flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || return 1
+        ui_spin "Installing Vesktop" flatpak install --user -y --noninteractive flathub "$VESKTOP_ID" || return 1
+        ui_spin "Giving Vesktop the theme" python3 "$DOTFILES_DIR/theme/apply.py" || return 1
     fi
     local pick id; pick="$(browser_to_install)"
     if [ -n "$pick" ]; then
