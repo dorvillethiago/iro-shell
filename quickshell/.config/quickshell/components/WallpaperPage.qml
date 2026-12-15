@@ -22,7 +22,8 @@ Item {
     readonly property int cardRadius: themeRadius === 0 ? 0 : Math.max(4, Math.round(themeRadius * 0.70))
 
     property var wallpapersList: []
-    property string tab: "downloaded"   // or search, bing, seen, favorites
+    property string tab: "downloaded"   // or find, seen, favorites
+    property string source: "wallhaven"  // what Find shows: wallhaven or bing
     readonly property string wallhaven: Quickshell.env("HOME") + "/dotfiles/theme/wallhaven.py"
     readonly property string bing: Quickshell.env("HOME") + "/dotfiles/theme/bing.py"
 
@@ -136,7 +137,8 @@ Item {
     }
 
     function moreLike(item): void {
-        tab = "search";
+        tab = "find";
+        source = "wallhaven";
         searchView.moreLike(item);
     }
 
@@ -161,7 +163,7 @@ Item {
 
     // onPage: Settings was showing this page. preview: the picture open in the preview, if any.
     function remember(onPage, preview): void {
-        resumeFile.setText(JSON.stringify({ at: Date.now(), onPage: onPage === true, tab: tab,
+        resumeFile.setText(JSON.stringify({ at: Date.now(), onPage: onPage === true, tab: tab, source: source,
                                             preview: preview ?? null, search: searchView.snapshot() }) + "\n");
     }
 
@@ -177,7 +179,8 @@ Item {
         }
         if (!saved || typeof saved.at !== "number" || Date.now() - saved.at > resumeFor || Date.now() < saved.at) return null;
         searchView.restore(saved.search);   // before its tab shows it, or it would search afresh
-        if (["downloaded", "search", "bing", "seen", "favorites"].includes(saved.tab) && (saved.tab !== "seen" || seen.length > 0)) tab = saved.tab;
+        if (["downloaded", "find", "seen", "favorites"].includes(saved.tab) && (saved.tab !== "seen" || seen.length > 0)) tab = saved.tab;
+        if (saved.source === "wallhaven" || saved.source === "bing") source = saved.source;
         resumed = saved;
         return saved;
     }
@@ -227,7 +230,7 @@ Item {
     onPreviewRequested: (item) => see(item)
 
     // Seen pictures all gone (the file removed): nothing to show there.
-    onSeenChanged: if (seen.length === 0 && tab === "seen") tab = "search"
+    onSeenChanged: if (seen.length === 0 && tab === "seen") tab = "find"
 
     // A tried picture lives in the cache until it's downloaded or one of many tried.
     function isTried(path): bool {
@@ -464,8 +467,7 @@ Item {
         theme: wpPage.themeData
         current: wpPage.tab
         model: [{ id: "downloaded", name: "Downloaded", count: wpPage.wallpapersList.length },
-                { id: "search", name: "Search", count: -1 },
-                { id: "bing", name: "Bing", count: -1 },
+                { id: "find", name: "Find", count: -1 },
                 { id: "seen", name: "Seen", count: wpPage.seen.length, hidden: wpPage.seen.length === 0 },
                 { id: "favorites", name: "Favorites", count: wpPage.favoriteWallpapers.length }]
         onChosen: (id) => wpPage.tab = id
@@ -556,19 +558,24 @@ Item {
         }
     }
 
-    SearchView {
-        id: searchView
+    // Find with Bing chosen: under the search field, which keeps the source menu above it.
+    BingView {
         page: wpPage // qmllint disable incompatible-type
-        anchors.fill: downloadedView
-        opacity: wpPage.tab === "search" ? 1 : 0
+        anchors.top: downloadedView.top
+        anchors.topMargin: searchView.fieldBottom + 14
+        anchors.bottom: downloadedView.bottom
+        anchors.left: downloadedView.left
+        anchors.right: downloadedView.right
+        opacity: wpPage.tab === "find" && wpPage.source === "bing" ? 1 : 0
         visible: opacity > 0.001
         Behavior on opacity { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
     }
 
-    BingView {
+    SearchView {
+        id: searchView
         page: wpPage // qmllint disable incompatible-type
         anchors.fill: downloadedView
-        opacity: wpPage.tab === "bing" ? 1 : 0
+        opacity: wpPage.tab === "find" ? 1 : 0
         visible: opacity > 0.001
         Behavior on opacity { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
     }

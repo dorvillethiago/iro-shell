@@ -16,7 +16,7 @@ ShellRoot {
         }
     }
     readonly property string dir: Quickshell.env("HOME") + "/Wallpapers/"
-    // The Search and Favorites tabs; found among the page's own children, hidden or not.
+    // The Find and Favorites tabs; found among the page's own children, hidden or not.
     function child(type): var {
         for (let i = 0; i < page.children.length; i++)
             if (t.isType(page.children[i], type)) return page.children[i];
@@ -31,6 +31,14 @@ ShellRoot {
     }
     // Waits until `text` in a menu stands still: its rows are laid out a moment after it opens,
     // later on a busy machine.
+    // Opens a filter's own menu as a click does: the icon at the field's end, then its row.
+    function openFilter(view, name): void {
+        const area = t.find(t.find(view, i => i.objectName === "filters")[0], i => t.isType(i, "QQuickMouseArea"))[0];
+        for (let i = 0; i < 2 && view.openMenu !== "filters"; i++) t.click(area);
+        t.eq(view.openMenu, "filters");
+        root.settled(view, name);
+        t.clickText(view, name);
+    }
     function settled(view, text): void {
         let last = "";
         t.wait(() => {
@@ -275,7 +283,7 @@ ShellRoot {
         },
         "four tabs, the downloaded and favorites counted, and Seen hidden until something is seen": function () {
             const tabs = t.find(page, i => t.isType(i, "Tabs"))[0];
-            t.eq(tabs.model.map(m => [m.name, m.count, m.hidden === true]), [["Downloaded", page.wallpapersList.length, false], ["Search", -1, false], ["Bing", -1, false], ["Seen", 0, true], ["Favorites", 0, false]]);
+            t.eq(tabs.model.map(m => [m.name, m.count, m.hidden === true]), [["Downloaded", page.wallpapersList.length, false], ["Find", -1, false], ["Seen", 0, true], ["Favorites", 0, false]]);
             t.eq(page.tab, "downloaded");
             t.clickText(tabs, "Favorites");
             t.eq(page.tab, "favorites");
@@ -287,20 +295,20 @@ ShellRoot {
             root.answer(1, ["aaaa11", "bbbb22"], 2, 30);
             root.answer(2, ["cccc33", "bbbb22"], 2, 30);   // a picture can come again on the next page
             t.eq(root.searches(), [], "not before it is shown");
-            page.tab = "search";
+            page.tab = "find";
             t.wait(() => root.child("SearchView").results.length === 3);
             const first = root.searches()[0];
             t.ok(first.includes("--sorting favorites --page 1") && !first.includes("--range"), first);
             t.ok(first.includes("--atleast screens"), "the biggest screen: " + first);
             t.ok(root.lastSearch().includes("--page 2"), "the first page didn't fill the view, so the next came");
             t.eq(t.find(page, i => t.isType(i, "OnlineCard")).length, 3);
-            t.textItem(page, "30 pictures");
+            t.eq(root.child("SearchView").total, 30, "counted; shown with the filters that narrow it");
             t.wait(300);
             t.eq(root.searches().length, 2, "no page after the last");
         },
         "each filter is asked for, a menu at a time, and Reset undoes them all": function () {
             const view = root.child("SearchView");
-            t.clickText(view, "Any category");
+            root.openFilter(view, "Category");
             root.settled(view, "Mountains");
             t.eq(view.openMenu, "category");
             t.clickText(view, "Mountains");
@@ -308,22 +316,22 @@ ShellRoot {
             t.clickText(view, "Night");
             t.wait(() => root.lastSearch().includes("--tags mountains,night"));
             t.eq(view.openMenu, "category", "several at once: it stays open");
-            t.clickText(view, "Most liked");
+            root.openFilter(view, "Sort");
             root.settled(view, "Top · this year");
-            t.eq(view.openMenu, "sort", "another chip opens its own menu instead");
+            t.eq(view.openMenu, "sort", "another filter opens from the list");
             t.clickText(view, "Top · this year");
             t.eq(view.openMenu, "", "one choice: it closes");
             t.wait(() => root.lastSearch().includes("--sorting top") && root.lastSearch().includes("--range year"));
-            t.clickText(view, "Any color");
+            root.openFilter(view, "Color");
             root.settled(view, "Mostly this color");
             const swatch = t.find(view, i => i.modelData === "0066cc")[0];
             t.click(t.find(swatch, i => t.isType(i, "QQuickMouseArea"))[0]);
             t.wait(() => root.lastSearch().includes("--color 0066cc"));
-            t.clickText(view, "Any shape");
+            root.openFilter(view, "Shape");
             root.settled(view, "Fits my screens");
             t.clickText(view, "Fits my screens");
             t.wait(() => root.lastSearch().includes("--ratios " + view.screenRatios));
-            t.clickText(view, "All kinds");
+            root.openFilter(view, "Kind");
             root.settled(view, "People");
             t.clickText(view, "People");
             t.wait(() => root.lastSearch().includes("--kinds general,anime"));
@@ -416,11 +424,11 @@ ShellRoot {
             const view = root.child("SearchView");
             page.tab = "downloaded";
             page.moreLike(root.result("aaaa11"));
-            t.eq(page.tab, "search");
+            t.eq(page.tab, "find");
             t.wait(() => root.lastSearch().includes("--like aaaa11"));
             t.ok(!root.lastSearch().includes("--query") && !root.lastSearch().includes("--tags"));
             t.textItem(view, "Like the picked one  ✕");
-            t.clickText(view, "Any category");
+            root.openFilter(view, "Category");
             root.settled(view, "Space");
             t.clickText(view, "Space");
             t.wait(() => root.lastSearch().includes("--tags space"));
@@ -507,7 +515,7 @@ ShellRoot {
         "closing saves the search, and the next Settings comes back to it once, scrolled where it was": function () {
             const ids = Array.from({ length: 24 }, (_, i) => "rr" + String(i).padStart(4, "0"));
             root.answer(1, ids, 3, 72);
-            page.tab = "search";
+            page.tab = "find";
             const sv = root.child("SearchView");
             t.type(t.inputs(sv)[0], "lake");
             sv.choose(() => { sv.color = "336600"; sv.shape = "21x9"; sv.size = "any"; sv.sorting = "random"; });
@@ -528,7 +536,7 @@ ShellRoot {
             const back = next.resume();
             t.eq(back.onPage, true);
             t.eq(back.preview.id, "rr0005");
-            t.eq(next.tab, "search");
+            t.eq(next.tab, "find");
             t.eq([sv2.color, sv2.shape, sv2.size, sv2.sorting, sv2.seed], ["336600", "21x9", "any", "random", "abc123"]);
             t.eq([sv2.total, sv2.loadedPage, sv2.lastPage, sv2.results.map(r => r.id)], was);
             t.eq(t.inputs(sv2)[0].text, "lake");
@@ -540,7 +548,7 @@ ShellRoot {
             next.destroy();
 
             // An hour later it's forgotten: a fresh search, on the first tab.
-            root.sh('printf %s "$1" >"$HOME/.cache/theme/wallpaper-page.json"', JSON.stringify({ at: Date.now() - 61 * 60 * 1000, onPage: true, tab: "search", search: sv.snapshot() }));
+            root.sh('printf %s "$1" >"$HOME/.cache/theme/wallpaper-page.json"', JSON.stringify({ at: Date.now() - 61 * 60 * 1000, onPage: true, tab: "find", search: sv.snapshot() }));
             t.wait(() => t.read(".cache/theme/wallpaper-page.json").includes('"onPage":true'));
             const late = pageMaker.createObject(stage, { width: 700, height: 560 });
             t.eq(late.resume(), null);
@@ -566,22 +574,22 @@ ShellRoot {
             t.eq(page.seen.length, 30);
             t.eq(page.seen[0].id, "sm0031");
             page.seen = [];
-            t.eq(page.tab, "search", "nothing left to show there");
+            t.eq(page.tab, "find", "nothing left to show there");
             page.tab = "downloaded";
         },
         "any size drops the screen's size, Relevance sorts by the words, and Reset brings back the size and Most liked": function () {
-            page.tab = "search";
+            page.tab = "find";
             const view = root.child("SearchView");
             view.reset();
             t.wait(() => !view.searching);
-            t.clickText(view, "Big enough");
+            root.openFilter(view, "Size");
             root.settled(view, "Any size");
             t.eq(view.openMenu, "size");
             t.clickText(view, "Any size");
             t.eq(view.openMenu, "", "one choice: it closes");
             t.wait(() => !view.searching && !root.lastSearch().includes("--atleast"));
             t.textItem(view, "Reset");
-            t.clickText(view, "Most liked");
+            root.openFilter(view, "Sort");
             root.settled(view, "Relevance");
             t.clickText(view, "Relevance");
             t.wait(() => root.lastSearch().includes("--sorting relevance"));
@@ -652,7 +660,7 @@ ShellRoot {
             t.ok(overlays().every(o => o.ready && o.supportColor === ThemePalette.support("#4ade80", "neighbor", [])));
             root.themeData = saved;
         },
-        "the Bing tab shows the newest big with its credit, the days before by name, and knows the ones you have": function () {
+        "Find from Bing shows the newest big with its credit, the days before by name, and knows the ones you have": function () {
             const day = n => { const d = new Date(); d.setDate(d.getDate() - n);
                                return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
             const bing = (name, n) => ({ id: "bing-" + name + "_EN-US1", thumb: "", picture: "", resolution: "3840x2160", date: day(n),
@@ -660,8 +668,10 @@ ShellRoot {
             sh('printf %s "$1" >"$HOME/bing.json"', JSON.stringify({ items: [bing("Horses", 0), bing("Flower", 1), bing("Peaks", 2), { id: "aaaa11" }] }));
             t.wait(() => t.read("bing.json") !== "");
             const view = root.child("BingView");
-            t.eq(t.calls("python3").filter(c => c.includes("bing.py list")).length, 0, "not asked before the tab shows");
-            page.tab = "bing";
+            page.tab = "find";
+            t.wait(100);
+            t.eq(t.calls("python3").filter(c => c.includes("bing.py list")).length, 0, "not asked while Find shows Wallhaven");
+            page.source = "bing";
             t.wait(() => view.items.length === 3);
             t.eq(view.items.map(i => i.id), ["bing-Horses_EN-US1", "bing-Flower_EN-US1", "bing-Peaks_EN-US1"], "only Bing's");
             t.textItem(view, "Horses title");
@@ -677,7 +687,7 @@ ShellRoot {
             t.eq(page.installedPath("Flower_EN-US1"), "", "a Wallhaven id never finds a Bing file");
 
             page.tab = "downloaded";
-            page.tab = "bing";
+            page.tab = "find";
             t.wait(100);
             t.eq(t.calls("python3").filter(c => c.includes("bing.py list")).length, 1, "asked once");
 
@@ -692,6 +702,88 @@ ShellRoot {
             t.clickText(view, "Try again");
             t.wait(() => view.items.length === 3 && view.errorMessage === "");
             page.wallpapersList = page.wallpapersList.filter(w => w.path !== path);
+            page.tab = "downloaded";
+            page.source = "wallhaven";
+        },
+        "Find's source is a menu in its field: Bing takes Wallhaven's place, is remembered, and More like this goes back": function () {
+            const sv = root.child("SearchView");
+            const bv = root.child("BingView");
+            page.tab = "find";
+            t.wait(() => sv.visible);
+            t.eq(page.source, "wallhaven");
+            t.clickText(sv, "Wallhaven");
+            t.eq(sv.openMenu, "source");
+            t.textItem(sv, "Search millions of pictures");
+            t.clickText(sv, "A new picture every day");
+            t.eq([page.source, sv.openMenu], ["bing", ""]);
+            t.wait(() => bv.visible && bv.items.length > 0);
+            t.textItem(sv, "A new picture every day; here are the last 15");
+            t.wait(() => t.find(sv, i => t.isType(i, "FilterChip") || t.isType(i, "ResultGrid")).length === 0, "Wallhaven's chips and results fold away");
+            t.ok(t.inputs(sv)[0].readOnly, "no words for Bing");
+            t.ok(bv.y >= sv.y + sv.fieldBottom, "under the field");
+
+            page.remember(true, null);
+            t.wait(() => t.read(".cache/theme/wallpaper-page.json").includes('"source":"bing"'));
+            const next = pageMaker.createObject(stage, { width: 700, height: 560 });
+            next.resume();
+            t.eq([next.tab, next.source], ["find", "bing"]);
+            next.destroy();
+
+            page.moreLike(root.result("aaaa11"));
+            t.eq([page.tab, page.source], ["find", "wallhaven"]);
+            t.wait(() => root.lastSearch().includes("--like aaaa11"));
+            t.ok(!t.inputs(sv)[0].readOnly);
+            t.wait(() => !bv.visible);
+            page.tab = "downloaded";
+        },
+        "the filters wait behind an icon: nothing under the field until one narrows, and its chip clears it": function () {
+            page.tab = "find";
+            const view = root.child("SearchView");
+            t.wait(() => view.visible);
+            view.like = null;
+            view.reset();
+            t.wait(() => !view.searching);
+            const chips = () => t.find(view, i => t.isType(i, "FilterChip"));
+            t.wait(() => chips().length === 0, "nothing set: no chips");
+            const field = t.find(view, i => t.isType(i, "Field"))[0];
+            t.ok(field.insetEnd > 0, "the words stop short of the icon");
+
+            root.openFilter(view, "Shape");
+            t.eq(view.openMenu, "shape");
+            t.clickText(view, "Filters");
+            t.eq(view.openMenu, "filters", "back to the list");
+            t.textItem(view, "Any shape");
+            t.clickText(view, "Shape");
+            root.settled(view, "21:9");
+            t.clickText(view, "21:9");
+            t.wait(() => root.lastSearch().includes("--ratios 21x9"));
+            t.wait(() => chips().length === 2, "its chip and Reset");
+            t.textItem(view, "Reset");
+            t.clickText(view, "21:9  ✕");
+            t.wait(() => !view.searching && !root.lastSearch().includes("--ratios"));
+            t.wait(() => chips().length === 0);
+            page.tab = "downloaded";
+        },
+        "the menu grows downward from the filters to one filter's own, never sideways, and keeps what it shows while it fades out": function () {
+            page.tab = "find";
+            const view = root.child("SearchView");
+            t.wait(() => view.visible);
+            const menu = t.find(view, i => i.objectName === "filters")[0].parent.children;
+            const speed = Motion.speedFactor;
+            Motion.setSpeed(1.4);
+            root.openFilter(view, "Category");
+            const box = Array.from(menu).find(c => c.shown !== undefined && c.head !== undefined);
+            const sizes = [];
+            const right = box.x + box.width;
+            const widths = new Set();
+            t.wait(() => { sizes.push(box.height); widths.add(box.width); return sizes.length > 5 && box.height === sizes[sizes.length - 2]; });
+            t.ok(sizes.some(h => h !== sizes[0] && h !== sizes[sizes.length - 1]), "in between: " + sizes.join(","));
+            t.eq(widths.size, 1, "the width doesn't ease");
+            t.eq(box.x + box.width, right, "its right edge stays under the icon");
+            view.openMenu = "";
+            t.eq(box.shown, "category", "still the categories as it fades");
+            t.wait(() => !box.visible);
+            Motion.setSpeed(speed);
             page.tab = "downloaded";
         }
     })

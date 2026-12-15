@@ -846,7 +846,7 @@ PanelWindow {
             }
         }
 
-        // A Wallhaven picture before it's downloaded (the Wallpaper page's Search tab)
+        // A Wallhaven picture before it's downloaded (the Wallpaper page's Find tab)
         Loader {
             id: previewLoader
             anchors.fill: parent

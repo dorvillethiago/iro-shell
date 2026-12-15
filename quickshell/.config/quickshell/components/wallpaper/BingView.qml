@@ -6,9 +6,9 @@ import Quickshell.Io
 import ".."
 import "../settings"
 
-// The Bing tab: Bing's picture of the day for the last two weeks. The newest big, with its
+// Find from Bing: Bing's picture of the day for the last two weeks. The newest big, with its
 // title and credit; the days before in three columns, each with its day and title. A click
-// previews one, as in Search. Asked for once per Settings, when the tab first shows.
+// previews one, as from Wallhaven. Asked for once per Settings, when it first shows.
 Item {
     id: bingView
 

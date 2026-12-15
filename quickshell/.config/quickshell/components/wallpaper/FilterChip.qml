@@ -2,7 +2,7 @@ import QtQuick
 import ".."
 import "../settings"
 
-// One filter of the Search tab. Outlined in the accent when it narrows the search;
+// One filter of the Find tab. Outlined in the accent when it narrows the search;
 // `menu` adds the arrow of the small menu it opens.
 Rectangle {
     id: chip

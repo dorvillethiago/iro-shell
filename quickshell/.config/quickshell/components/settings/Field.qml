@@ -9,6 +9,9 @@ Column {
     property string placeholder: ""
     property string face: "sans"
     property alias text: input.text
+    property int inset: 0        // room at the start, for something placed over it
+    property int insetEnd: 0     // and at the end
+    property string note: ""     // shown instead of the input, which then takes no typing
     signal submitted()
     spacing: 6
 
@@ -29,8 +32,11 @@ Column {
         TextInput {
             id: input
             anchors.fill: parent
-            anchors.leftMargin: 10
-            anchors.rightMargin: 10
+            anchors.leftMargin: 10 + field.inset
+            anchors.rightMargin: 10 + field.insetEnd
+            readOnly: field.note !== ""
+            opacity: field.note === "" ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
             verticalAlignment: TextInput.AlignVCenter
             font.family: Type.family(field.face)
             font.pixelSize: Type.body
@@ -41,6 +47,18 @@ Column {
             Keys.onEnterPressed: field.submitted()
 
             Label { theme: field.theme; face: field.face; muted: true; text: field.placeholder; visible: input.text === ""; opacity: 0.7; anchors.fill: parent; verticalAlignment: Text.AlignVCenter }
+        }
+
+        Label {
+            theme: field.theme
+            muted: true
+            anchors.fill: input
+            verticalAlignment: Text.AlignVCenter
+            elide: Text.ElideRight
+            text: field.note
+            opacity: field.note === "" ? 0 : 1
+            visible: opacity > 0.001
+            Behavior on opacity { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
         }
     }
 }

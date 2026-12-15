@@ -211,7 +211,7 @@
         },
         "Escape closes an open filter menu before Settings": function () {
             const page = root.dialog("WallpaperPage");
-            page.tab = "search";
+            page.tab = "find";
             let view = null;
             for (let i = 0; i < page.children.length; i++)
                 if (t.isType(page.children[i], "SearchView")) view = page.children[i];
@@ -304,13 +304,13 @@
             const page = root.dialog("WallpaperPage");
             let shown;   // found while it shows: find skips hidden items
             const preview = () => shown;
-            page.tab = "search";
+            page.tab = "find";
             page.previewRequested(item);
             t.wait(() => (shown = t.find(settingsDialog.contentItem, i => t.isType(i, "PreviewDialog"))[0])?.isOpen);
             settingsDialog.close();
             t.wait(() => !settingsDialog.visible);
             const saved = JSON.parse(t.read(".cache/theme/wallpaper-page.json"));
-            t.eq([saved.onPage, saved.tab, saved.preview.id], [true, "search", "gggg77"]);
+            t.eq([saved.onPage, saved.tab, saved.preview.id], [true, "find", "gggg77"]);
 
             // A new Settings: as this process would be, had it exited.
             page.resumed = undefined;
@@ -320,7 +320,7 @@
             settingsDialog.open(Quickshell.screens[0], "");
             t.wait(() => settingsDialog.visible);
             t.eq(settingsDialog.currentTab, "wallpaper");
-            t.eq(page.tab, "search");
+            t.eq(page.tab, "find");
             t.wait(() => preview()?.isOpen && preview().item.id === "gggg77");
             preview().close();
             t.wait(() => !preview().isOpen);
