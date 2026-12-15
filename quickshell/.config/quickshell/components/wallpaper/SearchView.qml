@@ -515,26 +515,42 @@ Item {
     Rectangle {
         id: menu
         z: 3
-        // What was last open: kept while the menu fades out, so it doesn't change as it goes.
+        // What it shows. One menu at a time: going to another (Filters to Sort, and back), this
+        // one fades out whole, and the next fades in in its place, as if opened on its own.
         property string shown: ""
         readonly property string open: shown
         readonly property Item chip: shown === "source" ? sourcePicker : filtersButton
         readonly property int head: searchView.filterIds.includes(shown) ? back.height + 4 : 0   // the way back to Filters
         Connections {
             target: searchView
-            function onOpenMenuChanged(): void {
-                if (searchView.openMenu !== "") menu.shown = searchView.openMenu;
+            function onOpenMenuChanged(): void { menu.follow(); }
+        }
+        function follow(): void {
+            const want = searchView.openMenu;
+            swap.stop();
+            fadeIn.stop();
+            fadeOut.stop();
+            if (want === "") {
+                fadeOut.start();
+            } else if (!visible || shown === "" || shown === want) {
+                shown = want;
+                fadeIn.start();
+            } else {
+                swap.start();   // out with this one, then in with the next
             }
         }
+        NumberAnimation { id: fadeIn; target: menu; property: "opacity"; to: 1; duration: Motion.durFast; easing.type: Motion.easeStandard }
+        NumberAnimation { id: fadeOut; target: menu; property: "opacity"; to: 0; duration: Motion.durFast; easing.type: Motion.easeStandard }
+        SequentialAnimation {
+            id: swap
+            NumberAnimation { target: menu; property: "opacity"; to: 0; duration: Motion.durFast; easing.type: Motion.easeStandard }
+            ScriptAction { script: menu.shown = searchView.openMenu }
+            NumberAnimation { target: menu; property: "opacity"; to: 1; duration: Motion.durFast; easing.type: Motion.easeStandard }
+        }
         visible: opacity > 0.001
-        opacity: searchView.openMenu !== "" ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
-        clip: true   // its contents while it changes size
-        // From one menu to the next it grows or shrinks downward, never sideways; opening from closed, it starts in place.
-        readonly property bool easing: opacity > 0.5
+        opacity: 0
         x: Math.max(0, Math.min(chip.x + (chip === sourcePicker ? 0 : chip.width - width), searchView.width - width))
-        y: chip.y + chip.height + 6
-        Behavior on height { enabled: menu.easing; NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeEmphasized } }
+        y: chip.y + chip.height + 6 - Math.round((1 - opacity) * 4)   // drops 4 px into place as it comes
         width: open === "color" ? colorGrid.width + 28 : open === "category" ? categoryBody.implicitWidth + 16
              : open === "source" ? sourceBody.implicitWidth + 16 : open === "filters" ? filtersBody.implicitWidth + 16 : Math.max(180, options.implicitWidth + 16)
         height: head + (open === "color" ? colorBody.implicitHeight + 28 : open === "category" ? categoryBody.implicitHeight + 16
@@ -571,9 +587,7 @@ Item {
         // The filters, each with what it's set to; one opens its own menu here.
         Column {
             id: filtersBody
-            opacity: menu.shown === "filters" ? 1 : 0
-            visible: opacity > 0.001
-            Behavior on opacity { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
+            visible: menu.shown === "filters"
             x: 8
             y: 8
 
@@ -628,9 +642,7 @@ Item {
 
         Column {
             id: options
-            opacity: !["color", "category", "source", "filters"].includes(menu.shown) ? 1 : 0
-            visible: opacity > 0.001
-            Behavior on opacity { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
+            visible: !["color", "category", "source", "filters"].includes(menu.shown)
             x: 8
             y: 8 + menu.head
 
@@ -688,9 +700,7 @@ Item {
         // The sources, each with what it is.
         Column {
             id: sourceBody
-            opacity: menu.shown === "source" ? 1 : 0
-            visible: opacity > 0.001
-            Behavior on opacity { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
+            visible: menu.shown === "source"
             x: 8
             y: 8
 
@@ -735,9 +745,7 @@ Item {
         // Subjects in two columns, then Styles; several at once, and the menu stays open.
         Row {
             id: categoryBody
-            opacity: menu.shown === "category" ? 1 : 0
-            visible: opacity > 0.001
-            Behavior on opacity { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
+            visible: menu.shown === "category"
             x: 8
             y: 8 + menu.head
             spacing: 4
@@ -790,9 +798,7 @@ Item {
 
         Column {
             id: colorBody
-            opacity: menu.shown === "color" ? 1 : 0
-            visible: opacity > 0.001
-            Behavior on opacity { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
+            visible: menu.shown === "color"
             x: 14
             y: 14 + menu.head
             spacing: 10

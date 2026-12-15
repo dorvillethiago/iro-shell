@@ -764,24 +764,23 @@ ShellRoot {
             t.wait(() => chips().length === 0);
             page.tab = "downloaded";
         },
-        "the menu grows downward from the filters to one filter's own, never sideways, and keeps what it shows while it fades out": function () {
+        "going from the filters to one filter's own, the list fades out whole before that menu fades in: never both": function () {
             page.tab = "find";
             const view = root.child("SearchView");
             t.wait(() => view.visible);
-            const menu = t.find(view, i => i.objectName === "filters")[0].parent.children;
+            const box = Array.from(t.find(view, i => i.objectName === "filters")[0].parent.children).find(c => c.shown !== undefined && c.head !== undefined);
             const speed = Motion.speedFactor;
             Motion.setSpeed(1.4);
             root.openFilter(view, "Category");
-            const box = Array.from(menu).find(c => c.shown !== undefined && c.head !== undefined);
-            const sizes = [];
-            const right = box.x + box.width;
-            const widths = new Set();
-            t.wait(() => { sizes.push(box.height); widths.add(box.width); return sizes.length > 5 && box.height === sizes[sizes.length - 2]; });
-            t.ok(sizes.some(h => h !== sizes[0] && h !== sizes[sizes.length - 1]), "in between: " + sizes.join(","));
-            t.eq(widths.size, 1, "the width doesn't ease");
-            t.eq(box.x + box.width, right, "its right edge stays under the icon");
+            const seen = [];
+            t.wait(() => { seen.push([box.shown, box.opacity, box.width]); return box.shown === "category" && box.opacity === 1; });
+            const first = seen.findIndex(s => s[0] === "category");
+            t.ok(first > 0, "the list showed first");
+            t.ok(seen[first - 1][1] < 0.05, "the list was gone before the categories came: " + seen[first - 1][1]);
+            t.ok(seen.slice(first).some(s => s[1] > 0.05 && s[1] < 0.95), "the categories faded in");
+            t.eq(new Set(seen.slice(first).map(s => s[2])).size, 1, "no resizing in view");
             view.openMenu = "";
-            t.eq(box.shown, "category", "still the categories as it fades");
+            t.eq(box.shown, "category", "still the categories as it fades out");
             t.wait(() => !box.visible);
             Motion.setSpeed(speed);
             page.tab = "downloaded";
