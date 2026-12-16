@@ -492,7 +492,7 @@ i=0; while [ $i -lt $n ]; do printf "$px"; i=$((i+1)); done"""
         self.assertIsNone(apply_mod.blur_params(0))
 
     def test_the_focused_border_is_lit_from_the_top_with_a_muted_accent(self):
-        self.apply("--base", "minimal", "--accent", "#e0b55f")
+        self.apply("--base", "minimal", "--accent", "#e0b55f", "--focus-border", "lit")
         niri = (self.cache / "niri.kdl").read_text()
         border = niri[niri.index("    border {"):]
         border = border[:border.index("}")]
@@ -512,13 +512,16 @@ i=0; while [ $i -lt $n ]; do printf "$px"; i=$((i+1)); done"""
             return json.loads((self.cache / "theme.json").read_text())
 
         self.apply("--base", "minimal", "--accent", "#e0b55f")
-        self.assertEqual([theme()["focus_border"], theme()["border_width"]], ["lit", 1])
+        self.assertEqual([theme()["focus_border"], theme()["border_width"]], ["plain", 1])
         self.assertIn("width 1\n", border())
+        self.assertIn('active-color "#2a2a2a"', border(), "the focused window is plain gray by default")
+        self.assertNotIn("active-gradient", border())
         expected = {
             "accent": ('active-color "#e0b55f"', None),
             "soft": ('active-color "#c4ae84"', None),
             "neutral": ('active-color "#8c8c8c"', None),
             "spread": ('active-color "#e0b55f"', 'active-gradient from="#e0b55f" to="#5b5b5b" angle=135 relative-to="workspace-view"'),
+            "plain": ('active-color "#2a2a2a"', None),
             "lit": ('active-color "#c4ae84"', 'active-gradient from="#c4ae84" to="#2a2a2a" angle=180'),
         }
         for style, (color, gradient) in expected.items():
@@ -538,7 +541,7 @@ i=0; while [ $i -lt $n ]; do printf "$px"; i=$((i+1)); done"""
             self.assertNotEqual(self.apply(*bad, ok=False).returncode, 0, bad)
         self.write_state('{"focus_border": "glow", "border_width": true}')
         self.apply()
-        self.assertEqual([theme()["focus_border"], theme()["border_width"]], ["lit", 1])
+        self.assertEqual([theme()["focus_border"], theme()["border_width"]], ["plain", 1])
 
     def niri_animations(self):
         text = (self.cache / "niri.kdl").read_text()

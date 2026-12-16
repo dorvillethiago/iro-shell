@@ -16,7 +16,7 @@ Item {
     property string draftStyle: themeData.anim_style ?? "grow"
     property string draftFrameShadow: themeData.frame_shadow ?? "off"
     property string draftWindowShadow: themeData.window_shadow ?? "off"
-    property string draftFocusBorder: themeData.focus_border ?? "lit"
+    property string draftFocusBorder: themeData.focus_border ?? "plain"
     property int draftBorderWidth: typeof themeData.border_width === "number" ? themeData.border_width : 1
     property int draftBlur: typeof themeData.blur === "number" ? themeData.blur : 80
     property int draftGrain: typeof themeData.grain === "number" ? themeData.grain : 50
@@ -30,7 +30,7 @@ Item {
         if (draftStyle !== (themeData.anim_style ?? "grow")) return true;
         if (draftFrameShadow !== (themeData.frame_shadow ?? "off")) return true;
         if (draftWindowShadow !== (themeData.window_shadow ?? "off")) return true;
-        if (draftFocusBorder !== (themeData.focus_border ?? "lit")) return true;
+        if (draftFocusBorder !== (themeData.focus_border ?? "plain")) return true;
         if (draftBorderWidth !== (typeof themeData.border_width === "number" ? themeData.border_width : 1)) return true;
         if (draftBlur !== (typeof themeData.blur === "number" ? themeData.blur : 80)) return true;
         if (draftGrain !== (typeof themeData.grain === "number" ? themeData.grain : 50)) return true;
@@ -44,7 +44,7 @@ Item {
         draftStyle = themeData.anim_style ?? "grow";
         draftFrameShadow = themeData.frame_shadow ?? "off";
         draftWindowShadow = themeData.window_shadow ?? "off";
-        draftFocusBorder = themeData.focus_border ?? "lit";
+        draftFocusBorder = themeData.focus_border ?? "plain";
         draftBorderWidth = typeof themeData.border_width === "number" ? themeData.border_width : 1;
         draftBlur = typeof themeData.blur === "number" ? themeData.blur : 80;
         draftGrain = typeof themeData.grain === "number" ? themeData.grain : 50;
@@ -137,7 +137,8 @@ Item {
                 open: appearanceRoot.draftBorderWidth > 0
                 gap: 0
                 // Lit fades the muted accent down from the top edge; Spread lays one gradient over
-                // the whole screen, so each window shows its own part of it.
+                // the whole screen, so each window shows its own part of it. Plain gives the focused
+                // window the same gray as the others.
                 ChoiceSection {
                     theme: appearanceRoot.themeData
                     title: "Focus border"
@@ -147,7 +148,8 @@ Item {
                         { label: "Accent", value: "accent" },
                         { label: "Soft", value: "soft" },
                         { label: "Neutral", value: "neutral" },
-                        { label: "Spread", value: "spread" }
+                        { label: "Spread", value: "spread" },
+                        { label: "Plain", value: "plain" }
                     ]
                     current: appearanceRoot.draftFocusBorder
                     onChosen: v => appearanceRoot.draftFocusBorder = v

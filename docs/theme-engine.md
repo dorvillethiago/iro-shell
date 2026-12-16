@@ -112,9 +112,9 @@ python3 ~/dotfiles/theme/apply.py --frame-shadow soft --window-shadow faint
 # this value and `window_opacity_shown`, and a new wallpaper re-themes when that changes
 python3 ~/dotfiles/theme/apply.py --blur 70 --window-opacity 0.85
 
-# The focused window's border: lit (default; muted accent at the top fading down), accent, soft
-# (the muted accent all around), neutral (the base's muted gray) or spread (one gradient over the
-# whole screen, each window showing its part). The width, 0 to 3 px, is every window's; 0 turns the borders off
+# The focused window's border: lit (muted accent at the top fading down), accent, soft
+# (the muted accent all around), neutral (the base's muted gray), spread (one gradient over the
+# whole screen, each window showing its part) or plain (default; no focus mark: the focused window keeps the same gray border as the others). The width, 0 to 3 px, is every window's; 0 turns the borders off
 python3 ~/dotfiles/theme/apply.py --focus-border spread --border-width 2
 
 # Grain over the blur, 0 (none) to 100, niri's blur noise from 0 to 0.1 (default 50, 0.05):

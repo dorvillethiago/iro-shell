@@ -75,8 +75,9 @@ def focus_light(accent: str) -> str:
 # lit: the muted accent at the top fading down to the base's border, as light catching the top edge.
 # accent / soft / neutral: one color all around: the accent, the muted accent, or the base's muted text gray.
 # spread: one gradient laid over the whole screen, so each window's border shows its own slice of it.
-FOCUS_BORDERS = ("lit", "accent", "soft", "neutral", "spread")
-FOCUS_BORDER_DEFAULT = "lit"
+# plain: no focus mark; every window keeps the base's border gray, as the launcher and the frame do.
+FOCUS_BORDERS = ("lit", "accent", "soft", "neutral", "spread", "plain")
+FOCUS_BORDER_DEFAULT = "plain"
 # The fastfetch banner's gradient lives in these of the terminal's 256 colors, so a terminal
 # already open recolors it when the theme changes (as it does the 16 ANSI colors). Dark reds and
 # purples of the color cube: an app that asks for exactly these gets the gradient instead.
@@ -96,6 +97,8 @@ def border_block(style: str, width: int, accent: str, base: dict, urgent: str) -
         color, gradient = focus_light(accent), None
     elif style == "neutral":
         color, gradient = base["foreground_muted"], None
+    elif style == "plain":
+        color, gradient = rest, None
     elif style == "spread":
         color = accent
         far = mix(rest, base["foreground_muted"], 0.5)
@@ -408,7 +411,7 @@ def main():
     parser.add_argument(
         "--focus-border",
         choices=FOCUS_BORDERS,
-        help="How the focused window's border is drawn (default: lit)",
+        help="How the focused window's border is drawn (default: plain)",
     )
     parser.add_argument(
         "--border-width",
