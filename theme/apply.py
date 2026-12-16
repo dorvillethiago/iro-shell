@@ -221,14 +221,16 @@ def window_shadow_block(strength: str) -> str:
 # 50 is niri's own default: 3 dual kawase passes with offset 3, a reach of 3 * 2^3 = 24.
 # The reach grows with the strength; niri advises raising the offset first and adding a pass
 # only when the offset gets big enough to show artifacts (past 4 here).
-BLUR_DEFAULT = 50
+BLUR_NIRI = 50
+# Iro ships stronger than niri: 4 passes with offset 2.4, a reach of 38.4.
+BLUR_DEFAULT = 80
 
 
 def blur_params(strength: int) -> tuple[int, float] | None:
     """niri's passes and offset for a strength; None when blur is off."""
     if strength <= 0:
         return None
-    reach = 24 * strength / BLUR_DEFAULT
+    reach = 24 * strength / BLUR_NIRI
     passes = 1
     while reach / 2 ** passes > 4.0:
         passes += 1
@@ -401,7 +403,7 @@ def main():
     parser.add_argument(
         "--blur",
         type=int,
-        help="How strongly what is behind see-through windows and the shell's frame and cards is blurred, 0 (off) to 100 (default: 50)",
+        help="How strongly what is behind see-through windows and the shell's frame and cards is blurred, 0 (off) to 100 (default: 80)",
     )
     parser.add_argument(
         "--focus-border",

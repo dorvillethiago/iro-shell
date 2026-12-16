@@ -716,7 +716,7 @@ def _blur_settings() -> tuple:
     def number(key, default):
         val = theme.get(key, default)
         return min(100, max(0, int(val))) if isinstance(val, (int, float)) and not isinstance(val, bool) else default
-    return number("blur", 50), number("grain", 50)
+    return number("blur", 80), number("grain", 50)
 
 
 def glass_sigma(strength: int, picture: tuple, screens: list) -> float:

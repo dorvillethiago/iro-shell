@@ -102,7 +102,7 @@ python3 ~/dotfiles/theme/apply.py --anim-style slide --anim-speed 0.6
 # drawn by QuickShell, and the windows', drawn by niri (WINDOW_SHADOWS in apply.py)
 python3 ~/dotfiles/theme/apply.py --frame-shadow soft --window-shadow faint
 
-# Background blur, 0 (off) to 100 (50 is niri's default), for windows and the shell's frame alike:
+# Background blur, 0 (off) to 100 (default 80; 50 is niri's own), for windows and the shell's frame alike:
 # niri has one blur strength for everything (blur_params in apply.py). And the background
 # opacity of the terminal and the Files window, 0.5 to 1.0 (default 0.95). It isn't in Settings:
 # a light wallpaper needs it high for the text, a dark one low for the blur to show, so a window
