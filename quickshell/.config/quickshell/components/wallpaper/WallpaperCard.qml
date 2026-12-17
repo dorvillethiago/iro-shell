@@ -125,7 +125,7 @@ Item {
         id: activeCheckBadge
         anchors.top: parent.top
         anchors.left: parent.left
-        anchors.margins: 6
+        anchors.margins: 8   // the same inset as the star and the trash
         width: 20
         height: 20
         radius: wpCard.page.themeRadius === 0 ? 0 : 10

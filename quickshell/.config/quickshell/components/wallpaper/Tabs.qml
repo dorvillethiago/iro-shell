@@ -62,7 +62,7 @@ Item {
                     visible: (tab.modelData.count ?? -1) >= 0
                     x: tab.gap + name.implicitWidth + 8
                     opacity: name.opacity
-                    y: 8
+                    anchors.verticalCenter: name.verticalCenter   // on the name's middle, whatever its size
                     height: 18
                     width: countText.implicitWidth + 12
                     radius: (tabs.theme.border_radius ?? 16) === 0 ? 0 : 9
