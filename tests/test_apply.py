@@ -894,6 +894,18 @@ i=0; while [ $i -lt $n ]; do printf "$px"; i=$((i+1)); done"""
         dark = re.search(r"--WDS-content-on-accent: (#\w{6})", (self.cache / "webapps/userContent.css").read_text())[1]
         self.assertLess(int(light[1:3], 16), int(dark[1:3], 16))
 
+    def test_whatsapps_chat_list_fades_out_under_a_side_panel(self):
+        self.apply()
+        sites = (self.cache / "webapps/userContent.css").read_text()
+        chat_list = ':is(#side, [data-testid="chatlist-header"]):not([data-testid="drawer-left"] *)'
+        rule = re.search(r'#app:has\(([^)]*)\)\s*' + re.escape(chat_list) + r' \{\s*([^}]*)\}', sites)
+        self.assertIsNotNone(rule, "the chats, title, search and filters; not Calls' own list, also named #side")
+        # the panel's slot always holds an empty span (drawer-left > div > span), which fills when one opens
+        self.assertEqual(rule[1], '[data-testid="drawer-left"] > div > span > *', "only while a panel is open")
+        self.assertIn("opacity: 0", rule[2])
+        self.assertIn("pointer-events: none", rule[2], "clicks reach the panel, not the hidden list")
+        self.assertRegex(sites, re.escape(chat_list) + r" \{ transition: opacity \d+ms", "a fade, not a cut")
+
     def test_discords_settings_wait_until_vesktop_is_closed(self):
         data = self.vesktop({"transparent": False})
         os.symlink("host-1", data / "SingletonLock")

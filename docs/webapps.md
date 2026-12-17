@@ -58,7 +58,7 @@ On each `open`, `webapp` writes the profile's `user.js` (see-through window, `us
 - **On restart**, when those files are missing: `webapp` links `chrome/userChrome.css` and `chrome/userContent.css` to the theme engine's files. Links, not `@import`: Firefox ignores a `file:` import in `userContent.css`.
 
 - `userChrome.css` hides the toolbars and paints the window with the theme's base at the terminal's opacity, on `body`, where Firefox paints its backdrop since version 153. niri's blur does the rest.
-- `userContent.css` has one block per site (`@-moz-document domain(...)`). WhatsApp: the rail, chat list and conversation are cleared to the glass, its wallpaper is hidden, received messages take the theme's surface and sent ones the base tinted toward the accent, and the message box is a veil of the text color. Notion: the sidebar, page and tables are cleared to the glass. Rules use the sites' color variables, ids, `data-testid` and named classes, never hashed class names.
+- `userContent.css` has one block per site (`@-moz-document domain(...)`). WhatsApp: the rail, chat list and conversation are cleared to the glass, its wallpaper is hidden, received messages take the theme's surface and sent ones the base tinted toward the accent, and the message box is a veil of the text color. Archived, Calls, Status and settings open in a panel laid over the chat list, so the list fades out while that panel is open instead of showing through it. Notion: the sidebar, page and tables are cleared to the glass. Rules use the sites' color variables, ids, `data-testid` and named classes, never hashed class names.
 
 A site's redesign can bring back an opaque panel; the rules then need a look.
 

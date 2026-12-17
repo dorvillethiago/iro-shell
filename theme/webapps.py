@@ -91,6 +91,13 @@ def whatsapp_css(base: dict, accent: str) -> str:
         '  #app > div > div, .two, #side, #pane-side, #main, header, [data-testid="cell-frame-container"],\n'
         '  [data-testid="message-yourself-row"], [data-testid="intro-panel"] { background: transparent !important; }\n'
         '  [data-testid^="conversation-background"] { display: none !important; }\n'
+        # Archived, Calls, Status, settings… open in a panel laid over the chat list; on the glass the list
+        # would show through it, so the list fades out while one is open. The panel's slot always holds an
+        # empty span, which fills when one opens; Calls names its own list #side too, so the drawer's is spared
+        '  :is(#side, [data-testid="chatlist-header"]):not([data-testid="drawer-left"] *) { transition: opacity 200ms ease !important; }\n'
+        '  #app:has([data-testid="drawer-left"] > div > span > *)\n'
+        '    :is(#side, [data-testid="chatlist-header"]):not([data-testid="drawer-left"] *) {\n'
+        "    opacity: 0 !important; pointer-events: none !important; }\n"
         f"  #main footer > div, #main footer [contenteditable] {{ background-color: {veil} !important; color: {fg} !important; }}\n"
         "}\n"
     )
