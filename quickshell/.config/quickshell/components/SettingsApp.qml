@@ -18,25 +18,41 @@ Scope {
     property bool shown: false     // asked to show, and not gone since
     readonly property bool visible: shown
     property var screen: null
+    // Settings' pages are out on `screen`: that screen's frame grows to hold them (HubBar).
+    // Set at once when asked, so the frame doesn't wait; Settings says "opening" and "closing" on
+    // the socket, which also covers a toggle that only changed page and a close from Settings
+    // itself, and its exit folds it for good.
+    property bool panelOut: false
+    readonly property string panelScreen: panelOut ? (screen?.name ?? "") : ""
     // How long after the shell starts, or Settings exits, the next one is started to wait.
     property int standbyDelay: 2000
     property int standbyFails: 0   // hidden ones that ended before being shown, in a row
 
     function open(scr, tab): void {
         [scr, tab] = args(scr, tab);
+        screen = scr;
+        panelOut = true;
         running ? show("open", scr, tab, scr) : start(scr, tab, false, false);
     }
 
     function toggle(scr, tab): void {
         [scr, tab] = args(scr, tab);
+        if (!panelOut) {
+            screen = scr;
+            panelOut = true;
+        }
         running ? show("toggle", scr, tab, scr) : start(scr, tab, false, false);
     }
 
     function openCreateWebApp(scr): void {
+        [scr] = args(scr, "");
+        screen = scr;
+        panelOut = true;
         running ? show("createWebApp", scr ?? null, scr?.name ?? "") : start(scr ?? null, "webapps", true, false);
     }
 
     function close(): void {
+        panelOut = false;
         if (running && shown)
             send("close");
     }
@@ -49,17 +65,22 @@ Scope {
         send(fn, ...rest);
     }
 
-    // (screen, tab), (tab) or (): the dialog's own calls took all three.
+    // (screen, tab), (tab) or (): the dialog's own calls took all three. With no screen, where it
+    // is already, or the one with the focused workspace, so the shell knows which frame to grow.
     function args(scr, tab): var {
-        if (typeof scr === "string")
-            return [null, scr];
-        return [scr ?? null, tab ?? ""];
+        if (typeof scr === "string") {
+            tab = scr;
+            scr = null;
+        }
+        if (!scr)
+            scr = (panelOut ? screen : null) ?? Quickshell.screens.find(s => s.name === HubState.focusedScreen()) ?? Quickshell.screens[0] ?? null;
+        return [scr, tab ?? ""];
     }
 
     function start(scr, tab, webApp, standby): void {
         standbyLater.stop();
         shown = !standby;
-        screen = standby ? null : scr;
+        if (standby) screen = null;
         proc.environment = {
             "IRO_SETTINGS_SCREEN": scr?.name ?? "",
             "IRO_SETTINGS_TAB": tab ?? "",
@@ -120,6 +141,18 @@ Scope {
     Socket {
         id: socket
         path: app.socketPath
+        parser: SplitParser {
+            onRead: line => {
+                let m;
+                try {
+                    m = JSON.parse(line);
+                } catch (e) {
+                    return;
+                }
+                if (m?.[0] === "opening") app.panelOut = true;
+                else if (m?.[0] === "closing") app.panelOut = false;
+            }
+        }
         onConnectionStateChanged: if (connected && app.sending) {
             app.sending = false;
             app.sendNext();
@@ -128,6 +161,14 @@ Scope {
             app.sending = false;   // not listening yet: socketTried, so `qs ipc` next
             app.sendNext();
         }
+    }
+
+    // Kept connected while a Settings runs, so what it says reaches us even when nothing was sent.
+    Timer {
+        interval: 200
+        repeat: true
+        running: app.running && !socket.connected && !app.sending
+        onTriggered: socket.connected = true
     }
 
     Process {
@@ -148,6 +189,7 @@ Scope {
             app.standbyFails = app.shown ? 0 : app.standbyFails + 1;
             app.running = false;
             app.shown = false;
+            app.panelOut = false;
             app.screen = null;
             app.queue = [];   // for an app that has gone
             socket.connected = false;

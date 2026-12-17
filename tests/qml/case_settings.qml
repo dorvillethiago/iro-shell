@@ -93,17 +93,13 @@
             t.input.keyClick(Qt.Key_Escape);
             t.wait(() => !settingsDialog.visible);
         },
-        "clicking outside the settings card closes it, inside doesn't": function () {
+        "the pages sit in the frame's right side, beside the hub's bar, and only they take clicks": function () {
             settingsDialog.open(Quickshell.screens[0], "appearance");
             t.wait(400);
-            const scrims = t.find(settingsDialog.contentItem, i => t.isType(i, "Scrim") && i.visible);
-            t.eq(scrims.map(s => s.dim), [0.4]);
-            t.eq([scrims[0].width, scrims[0].height], [settingsDialog.contentItem.width, settingsDialog.contentItem.height]);
-            t.input.mouseClick(scrims[0], scrims[0].width / 2, scrims[0].height / 2);
-            t.wait(400);
-            t.eq(settingsDialog.visible, true);
-            t.input.mouseClick(scrims[0], 4, 4);
-            t.wait(() => !settingsDialog.visible);
+            const all = settingsDialog.contentItem, card = settingsDialog.pagesItem;
+            t.eq([card.x, card.y, card.width, card.height], [all.width - 14 - 50 - SettingsTabs.panelWidth, 14, SettingsTabs.panelWidth, all.height - 28]);
+            t.eq(t.find(all, i => t.isType(i, "Scrim") && i.visible).length, 0, "nothing dims the desktop");
+            t.ok(settingsDialog.mask !== null && settingsDialog.mask.item === card, "the desktop around it stays usable");
         },
         "Appearance scrolls to its last section": function () {
             settingsDialog.open(Quickshell.screens[0], "appearance");
@@ -251,12 +247,17 @@
             t.wait(() => pill.width === 3);
         },
         "dragging the marker reaches the same end as the wheel, the room above the footer included": function () {
-            settingsDialog.open(Quickshell.screens[0], "input");
-            t.wait(150);
-            const page = root.dialog("InputPage"), all = settingsDialog.contentItem;
-            const pill = Array.from(page.children).find(c => t.isType(c, "ScrollPill"));
+            // A page with room under its last row that is long enough to scroll here.
+            const all = settingsDialog.contentItem;
+            let pill = null;
+            for (const [tab, type] of [["input", "InputPage"], ["general", "GeneralPage"], ["windows", "WindowsPage"]]) {
+                settingsDialog.open(Quickshell.screens[0], tab);
+                t.wait(150);
+                pill = Array.from(root.dialog(type).children).find(c => t.isType(c, "ScrollPill"));
+                if (pill.scrollable) break;
+            }
             const view = pill.view;
-            t.ok(view.bottomMargin > 0 && pill.scrollable, "Input keeps room under its last row, and scrolls");
+            t.ok(view.bottomMargin > 0 && pill.scrollable, "a page keeps room under its last row, and scrolls");
             view.contentY = 0;
             const grab = Array.from(pill.children).find(c => t.isType(c, "QQuickMouseArea"));
             const start = grab.mapToItem(all, grab.width / 2, grab.height / 2);
@@ -447,5 +448,40 @@
             }
             settingsDialog.close();
             t.wait(() => !settingsDialog.visible);
+        },
+        "over a fullscreen window, which covers the shell's frame, it draws that part of the frame itself": function () {
+            const screen = settingsDialog.screen ?? Quickshell.screens[0];
+            const saved = [Niri.workspaces, Niri.windows];
+            const own = settingsDialog.ownFrameItem;
+            const size = on => Niri._handle({ WindowLayoutsChanged: { changes: [[99, { window_size: on ? [screen.width, screen.height] : [400, 300] }]] } });
+            Niri._handle({ WorkspacesChanged: { workspaces: [{ id: 50, idx: 1, output: screen.name, is_active: true, is_focused: true, is_urgent: false, active_window_id: 99 }] } });
+            Niri._handle({ WindowOpenedOrChanged: { window: { id: 99, title: "Video", app_id: "player", workspace_id: 50, is_focused: true,
+                                                              is_floating: false, is_urgent: false, layout: { window_size: [400, 300] } } } });
+            settingsDialog.open(screen, "general");
+            t.wait(() => settingsDialog.pagesItem.opacity === 1);
+            t.eq(own.visible, false, "on the desktop the shell's frame is there");
+            t.ok(settingsDialog.mask.item === settingsDialog.pagesItem, "its pages take the clicks");
+            size(true);
+            t.wait(() => own.opacity === 1);
+            const all = settingsDialog.contentItem;
+            t.eq([own.x, own.width, own.height], [all.width - 14 - 50 - SettingsTabs.panelWidth, 14 + 50 + SettingsTabs.panelWidth, all.height]);
+            t.ok(t.find(all, i => i.objectName === "wallpaperGlass" && i.target === own)[0]?.visible, "on the wallpaper's glass");
+            t.ok(settingsDialog.mask.item === own, "its clicks stay off the window under it");
+            size(false);
+            t.wait(() => !own.visible);
+            settingsDialog.close();
+            t.wait(() => !settingsDialog.visible);
+            Niri.workspaces = saved[0];
+            Niri.windows = saved[1];
+        },
+        "it tells the shell as it opens and as it closes, so the frame grows and folds with it": function () {
+            const said = [];
+            const note = m => said.push(m.join(" "));
+            root.said.connect(note);
+            settingsDialog.open(Quickshell.screens[0], "general");
+            settingsDialog.close();
+            t.wait(() => !settingsDialog.visible);
+            root.said.disconnect(note);
+            t.eq(said, ["opening", "closing"]);
         }
     })

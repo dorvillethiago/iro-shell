@@ -461,6 +461,7 @@ ShellRoot {
         function onOpened() {
             sidebarPopovers.close();
             appLauncher.close();
+            settingsDialog.close();
             if (powerDialog.isOpen) powerDialog.close();
         }
     }
@@ -735,9 +736,10 @@ ShellRoot {
                     screenName: win.screen?.name ?? ""
                     themeData: root.themeData
                     glassSource: root.glassSource
+                    settingsOpen: settingsDialog.panelOut && settingsDialog.panelScreen === (win.screen?.name ?? "")
                     onSettingsRequested: {
                         sidebarPopovers.close();
-                        settingsDialog.open(win.screen);
+                        settingsDialog.toggle(win.screen);
                     }
                 }
 

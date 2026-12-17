@@ -10,7 +10,7 @@ Rectangle {
 
     required property SettingsDialog page
     required property real cardRadius
-    color: sidebarPane.page.themeData.background ?? Defaults.background
+    color: "transparent"   // on the frame's glass, as the pages are
     topLeftRadius: Math.max(0, sidebarPane.cardRadius - 1)
     bottomLeftRadius: Math.max(0, sidebarPane.cardRadius - 1)
     topRightRadius: 0

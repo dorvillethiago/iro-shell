@@ -432,5 +432,39 @@ ShellRoot {
             bar.trayItems = [root.chat, root.quiet, root.vpn];
             t.wait(() => !pull.visible, "the attention dot takes its place");
         },
+        "Settings widens the frame by its pages, with the hub's column beside them and the cog lit": function () {
+            HubState.close();
+            t.wait(() => bar.rightWidth === bar.pad);
+            bar.settingsOpen = true;
+            t.wait(() => bar.rightWidth === bar.pad + bar.sideWidth + bar.settingsWidth);
+            t.eq(HubState.isOpen, false, "the hub itself stays closed");
+            t.eq(named("hubAction-settings").lit, true);
+            const speed = Motion.speedFactor;
+            Motion.setSpeed(1.4);
+            bar.settingsOpen = false;
+            t.wait(Motion.durInstant / 2);
+            t.eq(bar.rightWidth, bar.pad + bar.sideWidth + bar.settingsWidth, "it waits for the pages to fade first");
+            t.wait(() => bar.rightWidth === bar.pad);
+            Motion.setSpeed(speed);
+        },
+        "beside Settings a tool opens the hub, and its card shows once the frame has folded, already in place": function () {
+            HubState.close();
+            bar.settingsOpen = true;
+            t.wait(() => bar.settingsGrow === 1);
+            const speed = Motion.speedFactor;
+            Motion.setSpeed(1.4);
+            const opened = root.opens;
+            const menu = bar.menuCard;
+            press("hubAction-screenshot");
+            t.eq([HubState.isOpen, HubState.view, root.opens], [true, "screenshot", opened + 1], "the shell puts Settings away when the hub opens");
+            t.eq(menu.shown, false, "not over Settings");
+            bar.settingsOpen = false;
+            const xs = [];
+            t.wait(() => { if (menu.opacity > 0.01) xs.push(Math.round(menu.x)); return bar.settingsGrow === 0 && menu.opacity === 1; });
+            t.ok(xs.length > 0 && Math.max(...xs) - Math.min(...xs) <= 8, "only its own small slide: " + xs.join(","));
+            t.eq(Math.round(menu.x + menu.width), Math.round(bar.width - bar.pad - bar.sideWidth - 10), "beside the bar");
+            Motion.setSpeed(speed);
+            HubState.close();
+        }
     })
 }

@@ -63,6 +63,9 @@ ShellRoot {
         themeData: root.themeData
         onThemeReloadRequested: themeFile.reload()
         onDismissed: root.leaving = true
+        // The shell grows its frame for the pages and folds it back: tell it as it starts.
+        onOpening: root.said(["opening"])
+        onClosing: root.said(["closing"])
         // The shell keeps its brightness dimming above whatever opens; this opened apart from it.
         onVisibleChanged: if (visible) {
             root.leaving = false;   // opened again while still finishing: stay
@@ -99,10 +102,21 @@ ShellRoot {
     }
 
     readonly property string socketPath: Quickshell.env("IRO_SETTINGS_SOCKET") ?? ""
+    // To the shell, on the socket it keeps open: one JSON array a line, as it writes to us.
+    signal said(var message)
     SocketServer {
         active: root.socketPath !== ""
         path: root.socketPath
         handler: Socket {
+            id: client
+            // A Socket takes no children: joined to `said` by hand.
+            function tell(message): void {
+                if (!client.connected) return;
+                client.write(JSON.stringify(message) + "\n");
+                client.flush();
+            }
+            Component.onCompleted: root.said.connect(client.tell)
+            Component.onDestruction: root.said.disconnect(client.tell)
             parser: SplitParser {
                 onRead: line => {
                     let m;

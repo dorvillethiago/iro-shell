@@ -874,5 +874,16 @@
             notificationToasts.toasts.clear();
             Niri.workspaces = saved[0];
             Niri.windows = saved[1];
+        },
+        "Settings grows the hub's frame on its screen, and opening the hub puts it away": function () {
+            const chassis = chassisWindows.instances[0];
+            const hub = t.find(chassis.contentItem, i => t.isType(i, "HubBar"))[0];
+            HubState.close();
+            settingsDialog.open(chassis.screen, "general");
+            t.eq(hub.settingsOpen, true);
+            HubState.open(chassis.screen.name, "key");
+            t.eq([settingsDialog.panelScreen, hub.settingsOpen], ["", false]);
+            t.wait(() => !settingsDialog.visible);
+            HubState.close();
         }
     })

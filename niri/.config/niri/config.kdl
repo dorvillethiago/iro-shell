@@ -259,11 +259,11 @@ window-rule {
     }
 }
 
-// QuickShell settings, power and polkit dialogs' background blur. The frame, the launcher and
-// the popovers draw the blurred wallpaper themselves (WallpaperGlass); with this rule and no
-// region, niri would blur the whole screen behind them.
+// QuickShell power and polkit dialogs' background blur. The frame, the launcher, the popovers
+// and Settings (on the frame) draw the blurred wallpaper themselves (WallpaperGlass); with this
+// rule and no region, niri would blur the whole screen behind them.
 layer-rule {
-    match namespace="^shell-(settings-dialog|power-dialog|polkit-dialog)$"
+    match namespace="^shell-(power-dialog|polkit-dialog)$"
 
     background-effect {
         blur true

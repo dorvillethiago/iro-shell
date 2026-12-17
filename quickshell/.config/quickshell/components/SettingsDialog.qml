@@ -33,6 +33,7 @@ PanelWindow {
     readonly property int internalPad: themeData.internal_padding ?? 12
 
     onThemeDataChanged: {
+        glassEpoch = Date.now();   // the glass is made again with the theme
         if (themeData && themeData.anim_speed !== undefined) {
             Motion.setSpeed(themeData.anim_speed);
         }
@@ -59,24 +60,29 @@ PanelWindow {
         property bool isOpen: false
     }
 
-    // niri blurs everything behind the dimmed backdrop
-    BackgroundEffect.blurRegion: Region {
-        item: backdrop
+    // The pages lie on the shell's frame, which grows to hold them (HubBar.settingsWidth): only
+    // they take the pointer, so the windows beside them stay in reach and a click there keeps
+    // Settings open. The full-screen parts (a picture's peek, its preview, a new web app) take it all.
+    readonly property bool fullInput: peeking || (wallpaperPreview?.isOpen ?? false) || createWebAppModal.isOpen
+    mask: fullInput ? null : panelRegion
+    Region {
+        id: panelRegion
+        item: dialogRoot.overFullscreen ? ownFrame : card
     }
+    // A fullscreen window covers the shell's frame (niri puts it over the frame's layer, under
+    // this one): Settings then draws that part of the frame itself, the same glass and shade.
+    readonly property alias pagesItem: card       // for the tests
+    readonly property alias ownFrameItem: ownFrame
+    readonly property bool overFullscreen: Niri.fullscreenOn(dialogRoot.screen)
+    property real glassEpoch: Date.now()
+    readonly property string glassSource: "file://" + Quickshell.env("HOME") + "/.cache/theme/wallpaper_glass.jpg?v=" + glassEpoch
+    readonly property int framePad: themeData.outer_padding ?? 14
+    readonly property int frameSide: themeData.sidebar_width ?? 50
 
     // Modal Entrance & Exit Animations (Fade in from Down)
     ParallelAnimation {
         id: openAnim
         onFinished: dialogRoot.warm = true
-
-        NumberAnimation {
-            target: backdrop
-            property: "opacity"
-            from: 0.0
-            to: 1.0
-            duration: Motion.durNormal
-            easing.type: Motion.easeStandard
-        }
 
         NumberAnimation {
             target: card
@@ -89,7 +95,7 @@ PanelWindow {
 
         NumberAnimation {
             target: card
-            property: "yOffset"
+            property: "slide"
             from: 24
             to: 0
             duration: Motion.durNormal
@@ -100,28 +106,22 @@ PanelWindow {
     ParallelAnimation {
         id: closeAnim
 
-        NumberAnimation {
-            target: backdrop
-            property: "opacity"
-            to: 0.0
-            duration: Motion.durExit
-            easing.type: Motion.easeExit
-        }
-
+        // The pages go first and fast, mostly gone before the frame starts folding
+        // (HubBar.settingsGrow waits Motion.durInstant): never pages left past the frame.
         NumberAnimation {
             target: card
             property: "opacity"
             to: 0.0
-            duration: Motion.durExit
-            easing.type: Motion.easeExit
+            duration: Motion.durFast
+            easing.type: Motion.easeStandard
         }
 
         NumberAnimation {
             target: card
-            property: "yOffset"
+            property: "slide"
             to: 24
-            duration: Motion.durExit
-            easing.type: Motion.easeExit
+            duration: Motion.durFast
+            easing.type: Motion.easeStandard
         }
 
         onFinished: {
@@ -175,11 +175,11 @@ PanelWindow {
         closeAnim.stop();
         peeking = false;
         dialogState.isOpen = true;
+        opening();
         if (currentTab === "wallpaper" && back?.onPage && back.preview) wallpaperPreview?.open(back.preview);
         if (Motion.speedFactor === 0) {
-            backdrop.opacity = 1.0;
             card.opacity = 1.0;
-            card.yOffset = 0;
+            card.slide = 0;
             warm = true;
         } else {
             openAnim.restart();
@@ -190,8 +190,8 @@ PanelWindow {
         if (!dialogState.isOpen && !openAnim.running) return;
         wallpaperPage?.remember(currentTab === "wallpaper", wallpaperPreview?.isOpen ? wallpaperPreview.item : null);
         openAnim.stop();
+        closing();
         if (Motion.speedFactor === 0) {
-            backdrop.opacity = 0.0;
             card.opacity = 0.0;
             dialogState.isOpen = false;
             dialogRoot.dismissed();
@@ -220,6 +220,9 @@ PanelWindow {
 
     // Closed and gone from the screen: settings.qml exits then. (Windows have their own `closed`.)
     signal dismissed()
+    // Starting to show and to go: the shell's frame grows and folds with the pages.
+    signal opening()
+    signal closing()
 
     signal themeReloadRequested()
 
@@ -309,28 +312,34 @@ PanelWindow {
         visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
 
-        // Dimmed Backdrop
-        Scrim {
-            id: backdrop
-            dim: 0.4
-            opacity: 0.0
-            onClicked: dialogRoot.close()
+        // The frame's right part, over a fullscreen window only (overFullscreen).
+        CardShadow { target: ownFrame }
+        WallpaperGlass { target: ownFrame; source: dialogRoot.glassSource }
+        Rectangle {
+            id: ownFrame
+            objectName: "settingsOwnFrame"
+            x: parent.width - dialogRoot.framePad - dialogRoot.frameSide - SettingsTabs.panelWidth
+            width: parent.width - x
+            height: parent.height
+            readonly property color base: dialogRoot.themeData.background ?? Defaults.background
+            color: Qt.rgba(base.r, base.g, base.b, Glass.opacity(dialogRoot.themeData.chassis_opacity ?? 0.92, base, false))
+            opacity: dialogRoot.overFullscreen ? card.opacity : 0
+            visible: opacity > 0.001
         }
 
-        CardShadow { target: card }
-        // Central Two-Pane Card
+        // The pages, in the frame's right side beside the hub's bar. The frame (shell.qml) is their
+        // background: no card of their own. They come in from the right as the frame grows.
         Rectangle {
             id: card
-            property real yOffset: 0
+            property real slide: 0
 
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: Math.round((parent.height - height) / 2 + yOffset)
-            width: 780
-            height: 620
-            radius: dialogRoot.themeData.container_radius ?? 16
-            color: dialogRoot.themeData.surface ?? Defaults.surface
-            border.color: dialogRoot.themeData.border ?? Defaults.border
-            border.width: 1
+            x: Math.round(parent.width - dialogRoot.framePad - dialogRoot.frameSide - width + slide)
+            y: dialogRoot.framePad
+            width: SettingsTabs.panelWidth
+            height: parent.height - dialogRoot.framePad * 2
+            radius: 0
+            color: "transparent"
+            border.width: 0
             clip: true
             opacity: 0.0
 

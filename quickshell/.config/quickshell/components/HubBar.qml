@@ -26,6 +26,10 @@ Item {
     readonly property var walls: HubState.wallSpans(screenName, screens)
 
     signal settingsRequested()
+    // Settings is open on this screen: the frame grows by its width, and settings.qml draws its
+    // pages there, on the frame's own glass. The bar shows beside it, its Settings button lit.
+    property bool settingsOpen: false
+    readonly property int settingsWidth: SettingsTabs.panelWidth
 
     readonly property int pad: themeData.outer_padding ?? 14
     readonly property int sideWidth: themeData.sidebar_width ?? 50
@@ -45,18 +49,39 @@ Item {
                                              Math.min(settingsY - 16 - appsHeight, (height - appsHeight) / 2))
 
     readonly property bool open: HubState.isOpen && HubState.screen === screenName
+    readonly property bool shown: open || settingsOpen   // the bar is out
     // 0 the plain frame, 1 the bar. Reverses smoothly when it changes its mind halfway.
     property bool snap: false   // fold at once, so a screenshot doesn't catch the bar
-    property real grow: open ? 1 : 0
+    property real grow: shown ? 1 : 0
+    // Folding away from Settings, it waits with Settings' part (settingsFold) for the pages to fade.
     Behavior on grow {
+        id: fold
         enabled: !bar.snap
-        NumberAnimation {
-            duration: bar.open ? Motion.durNormal : Motion.durExit
-            easing.type: Motion.easeEmphasized   // both ways: fast at first, settling at the end
+        SequentialAnimation {
+            PauseAnimation { duration: fold.targetValue === 0 && bar.settingsGrow > 0 ? Motion.durInstant : 0 }
+            NumberAnimation {
+                duration: fold.targetValue > 0 ? Motion.durNormal : Motion.durExit
+                easing.type: Motion.easeEmphasized   // both ways: fast at first, settling at the end
+            }
+        }
+    }
+    // 0 without Settings, 1 with it; moves as the bar does, so Settings' pages and the frame keep step.
+    property real settingsGrow: settingsOpen ? 1 : 0
+    // Folding, it waits for Settings' pages to fade (their closeAnim), then folds.
+    // Which way it goes is read from where it goes: settingsOpen may change after it started.
+    Behavior on settingsGrow {
+        id: settingsFold
+        enabled: !bar.snap
+        SequentialAnimation {
+            PauseAnimation { duration: settingsFold.targetValue > 0 ? 0 : Motion.durInstant }
+            NumberAnimation {
+                duration: settingsFold.targetValue > 0 ? Motion.durNormal : Motion.durExit
+                easing.type: Motion.easeEmphasized
+            }
         }
     }
     // The right frame's width: the chassis cuts the desktop this much narrower.
-    readonly property real rightWidth: pad + grow * sideWidth
+    readonly property real rightWidth: pad + grow * sideWidth + settingsGrow * settingsWidth
     readonly property alias menuCard: menu
 
     readonly property color colBg: themeData.background ?? Defaults.background
@@ -115,6 +140,13 @@ Item {
     Keys.onEscapePressed: {
         if (HubState.view !== "") HubState.back();
         else HubState.close();
+    }
+
+    // A card beside the bar. Beside Settings the hub is closed (its column shows for Settings):
+    // it opens again, which puts Settings away (shell.qml), and the card comes as the frame folds.
+    function showCard(name: string, item): void {
+        if (!open) HubState.open(screenName, "hover");
+        HubState.show(name, item);
     }
 
     function shoot(action: string): void {
@@ -182,7 +214,7 @@ Item {
         } else if (buttons === Qt.RightButton || app.onlyMenu) {
             if (app.hasMenu || app.onlyMenu) {
                 menu.anchorY = y;
-                HubState.show("tray", app);
+                bar.showCard("tray", app);
             }
         } else {
             app.activate();
@@ -203,7 +235,7 @@ Item {
         readonly property bool onFrame: mouseX >= width - bar.pad
         onPositionChanged: bar.sawPointer(x + mouseX, mouseY)
         onContainsMouseChanged: if (!containsMouse) bar.lostPointer()
-        onClicked: if (!bar.open && onFrame) HubState.open(bar.screenName, "hover")
+        onClicked: if (!bar.shown && onFrame) HubState.open(bar.screenName, "hover")
     }
 
     // The right frame and, opened, the bar. Clipped, so the icons come in with the frame.
@@ -220,7 +252,7 @@ Item {
         Rectangle {
             objectName: "hubPull"
             readonly property bool lit: strip.containsMouse && strip.onFrame
-            readonly property bool shown: !bar.open && bar.attentionIndex < 0
+            readonly property bool shown: !bar.shown && bar.attentionIndex < 0
             x: side.width - bar.pad / 2 - width / 2
             y: bar.height / 2 - height / 2
             width: 3
@@ -236,7 +268,7 @@ Item {
         // An app asks for attention: a dot on the frame at its icon's height, while folded.
         Rectangle {
             objectName: "hubAttention"
-            readonly property bool shown: bar.attentionIndex >= 0 && !bar.open
+            readonly property bool shown: bar.attentionIndex >= 0 && !bar.shown
             width: 6
             height: 6
             radius: 3
@@ -281,7 +313,7 @@ Item {
                     Component.onDestruction: if (hovered) bar.iconsHovered--
                     onClicked: {
                         menu.anchorY = bar.columnTop;   // every tool's card in one place, at the top
-                        HubState.show(modelData.name);
+                        bar.showCard(modelData.name);
                     }
                 }
             }
@@ -318,6 +350,7 @@ Item {
             objectName: "hubAction-settings"
             y: bar.settingsY
             glyph: "󰒓"
+            lit: bar.settingsOpen
             fgColor: bar.colFg
             mutedColor: bar.colMuted
             accentColor: bar.colAccent
@@ -338,13 +371,15 @@ Item {
         id: menu
         objectName: "hubMenu"
         property real anchorY: bar.columnTop
-        readonly property bool shown: bar.open && HubState.view !== ""
+        // After Settings has gone and the frame has folded back to the bar: one thing at a time,
+        // never a card carried along by the folding frame.
+        readonly property bool shown: bar.open && HubState.view !== "" && bar.settingsGrow < 0.01
         readonly property real maxHeight: bar.height - 2 * inset - 16
         // The last view stays drawn while the card fades.
         property string drawnView: ""
         property var drawnItem: null
 
-        x: side.x - 10 - width + (shown ? 0 : 8)
+        x: bar.width - bar.pad - bar.sideWidth - 10 - width + (shown ? 0 : 8)   // beside the open bar
         // Level with its icon, but inside the desktop: no nearer the screen's edges than the
         // toasts' top.
         readonly property real inset: bar.pad + (bar.themeData.gaps ?? 16) - 8
