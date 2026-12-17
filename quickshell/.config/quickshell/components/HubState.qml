@@ -4,17 +4,18 @@ import QtQuick
 import Quickshell
 
 // The hub: the right frame, widened into a bar with Iro's actions and the apps' tray icons.
-// It opens when the pointer touches the frame where that edge is a wall, with Mod+S, or with a
-// click on the frame. The bar is HubBar.qml. See docs/quickshell.md ("The hub").
+// It opens with a click on the right frame, with Mod+S, and with niri's overview;
+// touching the edge opens nothing. The bar is HubBar.qml. See docs/quickshell.md ("The hub").
 Singleton {
     id: hub
 
     property bool isOpen: false
     property string screen: ""     // name of the screen it is open on
-    property string by: ""         // "hover": closes when the pointer leaves; "key": stays until the pointer has come and gone
+    // "hover": opened by a click, closes when the pointer leaves; "key": stays until the pointer
+    // has come and gone; "overview": stays while niri's overview shows
+    property string by: ""
     property string view: ""       // the card beside the bar: "" | "screenshot" | "tray"
     property var trayItem: null    // the app whose menu is shown, when view is "tray"
-    property bool busy: false      // another shell window is open: hover doesn't open the hub then
     property var colors: []        // the last colors picked, newest first, as #rrggbb
 
     // How long the pointer may be away before a hub opened by hovering closes.
@@ -60,6 +61,17 @@ Singleton {
     function back(): void {
         view = "";
         trayItem = null;
+    }
+
+    // niri's overview opens the hub on the focused screen, and closing it puts away a hub that
+    // it opened. A hub open already stays as it was.
+    function followOverview(shown: bool): void {
+        if (shown && !isOpen) open(focusedScreen(), "overview");
+        else if (!shown && isOpen && by === "overview") close();
+    }
+    Connections {
+        target: Niri
+        function onOverviewOpenChanged() { hub.followOverview(Niri.overviewOpen); }
     }
 
     // The screen with the focused workspace, for the key.

@@ -455,11 +455,6 @@ ShellRoot {
     // The hub: each screen's right frame widens into a bar with Iro's actions and the apps' tray
     // icons (HubBar, in the chassis window below). One thing open at a time: the hub and the
     // other shell windows close each other.
-    Binding {
-        target: HubState
-        property: "busy"
-        value: appLauncher.visible || powerDialog.visible || polkitDialog.visible || sidebarPopovers.visible
-    }
     Connections {
         target: HubState
         function onOpened() {

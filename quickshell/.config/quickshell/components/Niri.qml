@@ -13,6 +13,7 @@ Singleton {
     // id -> niri Window / Workspace objects (as sent by the event stream)
     property var windows: ({})
     property var workspaces: ({})
+    property bool overviewOpen: false   // niri's overview (Mod+O) is showing
 
     // Reassign (never mutate in place) so bindings re-evaluate.
     function _patchWindow(id, fn) {
@@ -80,6 +81,8 @@ Singleton {
         } else if (evt.WindowUrgencyChanged) {
             const e = evt.WindowUrgencyChanged;
             _patchWindow(e.id, w => w.is_urgent = e.urgent);
+        } else if (evt.OverviewOpenedOrClosed) {
+            overviewOpen = evt.OverviewOpenedOrClosed.is_open === true;
         }
     }
 

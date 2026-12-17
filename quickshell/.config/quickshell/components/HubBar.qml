@@ -7,8 +7,8 @@ import Quickshell.Services.SystemTray
 import "."
 import "hub"
 
-// The hub: the right frame of a screen, which widens into a bar like the left one when the
-// pointer touches it, over the windows (they don't move). It holds Iro's actions, a line, and
+// The hub: the right frame of a screen, which widens into a bar like the left one when it is
+// clicked, over the windows (they don't move). It holds Iro's actions, a line, and
 // the apps' tray icons; a choice opens a card beside it toward the middle (the screenshot
 // choices, an app's menu). Lives in the chassis window, so the frame, the bar and the card are
 // one surface and the pointer never crosses between windows. See docs/quickshell.md ("The hub").
@@ -72,12 +72,6 @@ Item {
         return appsTop + n * step + 18;
     }
     readonly property int attentionIndex: apps.findIndex(i => i.status === Status.NeedsAttention)
-
-    // The pointer touched the frame at `y`: opens where that part of the edge is a wall, so
-    // crossing to the next screen never does.
-    function tryOpen(y: real): void {
-        if (!open && !HubState.busy && HubState.isWall(walls, y)) HubState.open(screenName, "hover");
-    }
 
     // A hub opened by hovering closes once the pointer has been away for a moment. One opened
     // with the key stays, until the pointer has come and gone again.
@@ -199,6 +193,7 @@ Item {
     // Watches the pointer over the right frame and the bar. Fixed, not part of the widening frame:
     // there Qt re-sends a still pointer's old position inside the moving area. It only gets the
     // pointer where the chassis takes it: the frame's outer column while closed, the bar when open.
+    // Touching the frame opens nothing (apps used near the edge set it off); a click does.
     MouseArea {
         id: strip
         anchors.right: parent.right
@@ -206,13 +201,9 @@ Item {
         height: parent.height
         hoverEnabled: true
         readonly property bool onFrame: mouseX >= width - bar.pad
-        onEntered: if (onFrame) bar.tryOpen(mouseY)
-        onPositionChanged: {
-            bar.sawPointer(x + mouseX, mouseY);
-            if (onFrame) bar.tryOpen(mouseY);
-        }
+        onPositionChanged: bar.sawPointer(x + mouseX, mouseY)
         onContainsMouseChanged: if (!containsMouse) bar.lostPointer()
-        onClicked: if (!bar.open && onFrame) HubState.open(bar.screenName, "hover")   // anywhere, even beside another screen
+        onClicked: if (!bar.open && onFrame) HubState.open(bar.screenName, "hover")
     }
 
     // The right frame and, opened, the bar. Clipped, so the icons come in with the frame.
@@ -222,6 +213,25 @@ Item {
         width: bar.rightWidth
         height: bar.height
         clip: true
+
+        // The pull: a short bar halfway down the frame, to show that it opens. The whole frame
+        // takes the click, so it brightens while the pointer is anywhere on it. It fades as the
+        // bar opens, and while an app's attention dot is on the frame instead.
+        Rectangle {
+            objectName: "hubPull"
+            readonly property bool lit: strip.containsMouse && strip.onFrame
+            readonly property bool shown: !bar.open && bar.attentionIndex < 0
+            x: side.width - bar.pad / 2 - width / 2
+            y: bar.height / 2 - height / 2
+            width: 3
+            height: lit ? 30 : 24
+            radius: 1.5
+            color: bar.colFg
+            opacity: shown ? (lit ? 0.8 : 0.28) : 0
+            visible: opacity > 0.01
+            Behavior on opacity { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeSnappy } }
+            Behavior on height { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeSnappy } }
+        }
 
         // An app asks for attention: a dot on the frame at its icon's height, while folded.
         Rectangle {

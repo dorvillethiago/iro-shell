@@ -10,7 +10,7 @@ ShellRoot {
     property var themeData: ({})
     readonly property string here: Quickshell.screens[0].name
     property var log: []
-    property int opens: 0   // counted, as a hub opened by hovering may close again before a test looks
+    property int opens: 0   // counted, as a hub opened by a click may close again before a test looks
     Connections { target: HubState; function onOpened() { root.opens++; } }
 
     // A tray app as SystemTray gives it. `menu.children` makes TrayMenu read it directly.
@@ -81,6 +81,11 @@ ShellRoot {
     }
     // The pointer: on the frame at a height, or out over the windows in the middle.
     function touch(y): void { t.input.mouseMove(bar, bar.width - 3, y); }
+    // A test click sends no move, as a real pointer's does first.
+    function clickFrame(y): void {
+        root.touch(y);
+        t.input.mouseClick(bar, bar.width - 3, y);
+    }
     // Out the way a real pointer goes: across the bar first, so never straight from the edge.
     function away(): void {
         t.input.mouseMove(bar, bar.width - bar.pad - 20, bar.height / 2);
@@ -88,7 +93,6 @@ ShellRoot {
     }
     function fresh(): void {
         HubState.close();
-        HubState.busy = false;
         root.away();
         root.log = [];
         t.wait(() => bar.grow === 0);
@@ -118,29 +122,17 @@ ShellRoot {
             t.eq(HubState.wallSpans("A", [one, { name: "B", x: 1000, y: -500, width: 1000, height: 700 }]), [[200, 800]],
                  "offset upwards: below it");
         },
-        "touching the frame where it is a wall opens the hub at once": function () {
-            root.fresh();
-            root.besideAt(300);
-            root.touch(100);
-            t.ok(HubState.isOpen, "no resting first");
-            t.eq([HubState.screen, HubState.by], [root.here, "hover"]);
-            t.wait(() => bar.grow === 1);
-            t.eq(bar.rightWidth, 14 + 50, "the frame is the left bar's width");
-        },
-        "where another screen continues, touching the frame does nothing": function () {
-            root.fresh();
-            root.besideAt(300);
-            root.touch(500);
-            t.eq(root.opens, 0);
-            root.touch(299);
-            t.eq(root.opens, 1, "just above the other screen it is a wall again");
-        },
-        "while another shell window is open, touching the frame doesn't open the hub": function () {
+        "touching the frame opens nothing, a click on it opens the hub": function () {
             root.fresh();
             bar.screens = [{ name: root.here, x: 0, y: 0, width: 1000, height: 800 }];
-            HubState.busy = true;
             root.touch(100);
-            t.eq(root.opens, 0);
+            t.input.mouseMove(bar, bar.width - 1, 300);
+            t.wait(HubState.grace);
+            t.eq(root.opens, 0, "resting on a wall doesn't open it either");
+            root.clickFrame(300);
+            t.eq([HubState.isOpen, HubState.screen, HubState.by], [true, root.here, "hover"]);
+            t.wait(() => bar.grow === 1);
+            t.eq(bar.rightWidth, 14 + 50, "the frame is the left bar's width");
         },
         "a click on the frame opens it, even beside another screen": function () {
             root.fresh();
@@ -155,7 +147,7 @@ ShellRoot {
         "opened by hovering, it closes when the pointer has been away a moment": function () {
             root.fresh();
             bar.screens = [{ name: root.here, x: 0, y: 0, width: 1000, height: 800 }];
-            root.touch(100);
+            root.clickFrame(300);
             t.wait(() => bar.grow === 1);
             root.away();
             t.wait(HubState.grace / 3);
@@ -319,6 +311,7 @@ ShellRoot {
             root.fresh();
             bar.screens = [{ name: root.here, x: 0, y: 0, width: 1000, height: 800 }];
             t.input.mouseMove(bar, bar.width - 1, 300);
+            t.input.mouseClick(bar, bar.width - 1, 300);
             t.wait(() => bar.grow === 1);
             t.eq(bar.lastSeen.x, bar.width - 1, "the position is the screen's, not the widening frame's");
             bar.lostPointer();
@@ -339,7 +332,7 @@ ShellRoot {
         "resting on an icon in the bar keeps it open": function () {
             root.fresh();
             bar.screens = [{ name: root.here, x: 0, y: 0, width: 1000, height: 800 }];
-            root.touch(300);
+            root.clickFrame(300);
             t.wait(() => bar.grow === 1);
             const a = root.areaOf(root.named("hubAction-settings"));
             t.input.mouseMove(a, a.width / 2, a.height / 2);
@@ -405,6 +398,39 @@ ShellRoot {
             t.eq(t.find(bar, i => i.text === "This app has nothing in its menu").filter(i => i.visible).length, 0);
             t.wait(() => t.find(bar, i => i.text === "This app has nothing in its menu" && i.visible).length > 0);
             t.textItem(bar, "Slow");
+        },
+        "niri's overview opens the hub, and closing it puts away the hub it opened": function () {
+            root.fresh();
+            Niri.overviewOpen = true;
+            t.eq([HubState.isOpen, HubState.screen, HubState.by], [true, root.here, "overview"]);
+            root.away();
+            t.wait(HubState.grace * 2);
+            t.ok(HubState.isOpen, "the pointer elsewhere doesn't close it");
+            Niri.overviewOpen = false;
+            t.ok(!HubState.isOpen);
+            root.opened();
+            Niri.overviewOpen = true;
+            Niri.overviewOpen = false;
+            t.eq([HubState.isOpen, HubState.by], [true, "key"], "a hub open before stays open");
+            HubState.close();
+        },
+        "the pull: halfway down the frame, lit by the pointer on the frame, gone while open or an app asks": function () {
+            root.fresh();
+            bar.trayItems = [root.vpn];
+            const pull = root.named("hubPull");
+            t.eq(Math.round(pull.mapToItem(bar, 0, pull.height / 2).y), Math.round(bar.height / 2), "halfway down");
+            t.eq(Math.round(pull.mapToItem(bar, pull.width / 2, 0).x), Math.round(bar.width - 7), "in the middle of the frame");
+            t.wait(() => pull.opacity > 0.2 && pull.opacity < 0.3, "quiet at rest");
+            root.touch(100);
+            t.wait(() => pull.opacity > 0.7, "the pointer anywhere on the frame lights it");
+            t.eq(root.opens, 0, "and opens nothing");
+            root.clickFrame(100);
+            t.wait(() => !pull.visible, "gone while the bar is open");
+            HubState.close();
+            root.away();
+            t.wait(() => pull.visible);
+            bar.trayItems = [root.chat, root.quiet, root.vpn];
+            t.wait(() => !pull.visible, "the attention dot takes its place");
         },
     })
 }
