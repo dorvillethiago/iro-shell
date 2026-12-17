@@ -446,10 +446,11 @@ ShellRoot {
         glassSource: root.glassSource
     }
 
-    // Floating Notification Toast Overlay (Top-Right Heads-Up Display)
+    // Floating Notification Toast Overlay (top middle of the desktop)
     NotificationToasts {
         id: notificationToasts
         themeData: root.themeData
+        glassSource: root.glassSource
     }
 
     // The hub: each screen's right frame widens into a bar with Iro's actions and the apps' tray

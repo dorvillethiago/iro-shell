@@ -12,6 +12,8 @@ PanelWindow {
 
     property var themeData: ({})
     property var targetScreen: null
+    // The blurred wallpaper behind the cards (see WallpaperGlass), shell.qml's glassSource
+    property string glassSource: ""
 
     screen: targetScreen ?? (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null)
     color: "transparent"
@@ -27,10 +29,13 @@ PanelWindow {
     // Offset from screen edges = chassis outer_padding + margin from the inner chassis border
     readonly property int chassisMargin: themeData.gaps ?? 16
 
-    // At the top middle of the desktop (the cutout, not the screen: the left bar is wider than
-    // the right frame), clear of the hub at the right and the popovers at the left.
+    // At the top middle of the desktop, on the launcher's line (the cutout, not the screen: the
+    // left bar is wider than the right frame), clear of the hub at the right and the popovers at
+    // the left. Over a fullscreen window, which covers the frame, the middle of the screen. Decided
+    // when the first toast of a stack comes, so a stack never moves while it shows.
+    property bool overFullscreen: false
     readonly property int baseTop: (themeData.outer_padding ?? 14) + chassisMargin - 8
-    readonly property int baseLeft: Math.round(((screen?.width ?? 1920) + (themeData.sidebar_width ?? 50) - toastWidth) / 2)
+    readonly property int baseLeft: Math.round(((screen?.width ?? 1920) + (overFullscreen ? 0 : (themeData.sidebar_width ?? 50)) - toastWidth) / 2)
     readonly property int toastWidth: 360
     // Room around the toasts for their shadow, which takes no clicks (the mask).
     readonly property int shadowRoom: 80
@@ -47,8 +52,9 @@ PanelWindow {
     visible: toastModel.count > 0
 
     // Theme Tokens
-    readonly property real chassisOpacity: themeData.chassis_opacity ?? 0.92
     readonly property color colBg: themeData.background ?? Defaults.background
+    // Over the glass as see-through as the launcher's card, whose text it shares the middle with
+    readonly property real chassisOpacity: Glass.opacity(themeData.chassis_opacity ?? 0.92, colBg, true)
     readonly property color colBorder: themeData.border ?? Defaults.border
     readonly property color colFg: themeData.foreground ?? Defaults.foreground
     readonly property color colMuted: themeData.foreground_muted ?? Defaults.foregroundMuted
@@ -91,6 +97,9 @@ PanelWindow {
             toastModel.set(i, row);
             return;
         }
+
+        if (toastModel.count === 0)
+            overFullscreen = Niri.fullscreenOn(screen);
 
         // Limit concurrent on-screen toasts to 4
         if (toastModel.count >= 4) {
@@ -155,6 +164,16 @@ PanelWindow {
                 }
 
                 CardShadow { target: toastCard; transform: trans }
+                // It slides with the card (trans), so the picture moves back by as much and stays put.
+                WallpaperGlass {
+                    target: toastCard
+                    transform: trans
+                    source: toastRoot.glassSource
+                    originX: toastRoot.windowLeft + toastColumn.x + toastWrapper.x
+                    originY: toastColumn.y + toastWrapper.y + trans.y
+                    screenWidth: toastRoot.screen?.width ?? 1920
+                    screenHeight: toastRoot.screen?.height ?? 1080
+                }
                 Rectangle {
                     id: toastCard
                     width: parent.width
@@ -162,7 +181,7 @@ PanelWindow {
                     radius: toastRoot.cornerRadius
                     color: {
                         let base = Qt.color(toastRoot.colBg);
-                        return Qt.rgba(base.r, base.g, base.b, 0.95);
+                        return Qt.rgba(base.r, base.g, base.b, toastRoot.chassisOpacity);
                     }
                     border.width: 1
                     border.color: hoverArea.containsMouse ? Qt.rgba(255, 255, 255, 0.16) : toastRoot.colBorder

@@ -7,7 +7,8 @@ import QtQuick.Effects
 // fills the screen as the overview backdrop does, so the two line up.
 // Put it just before the card, beside it, as CardShadow is: it follows the card's place, size,
 // corners and fade; `via` is the item that holds the card when that is what moves (a column
-// of panels). `originX`/`originY` say where its parent is on the screen.
+// of panels). `originX`/`originY` say where its parent is on the screen; `screenWidth`/
+// `screenHeight` are the screen's size, for a window smaller than the screen (the toasts).
 // It stays inside the card's border: under a see-through border, or the soft pixels of the
 // card's edge, the bright picture showed as a light ring.
 Item {
@@ -18,6 +19,8 @@ Item {
     property string source: ""
     property real originX: 0
     property real originY: 0
+    property real screenWidth: Window.width
+    property real screenHeight: Window.height
     readonly property real inset: (target as Rectangle)?.border.width ?? 0
 
     objectName: "wallpaperGlass"
@@ -53,8 +56,8 @@ Item {
             objectName: "glassImage"
             x: -(glass.originX + glass.x + glass.inset)
             y: -(glass.originY + glass.y + glass.inset)
-            width: glass.Window.width
-            height: glass.Window.height
+            width: glass.screenWidth
+            height: glass.screenHeight
             source: glass.source
             fillMode: Image.PreserveAspectCrop
             asynchronous: true

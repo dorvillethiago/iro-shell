@@ -13,6 +13,18 @@
     }
     function ipcSettingsCalls(): int { return t.calls("qs ipc").filter(c => c.includes(" call settings ")).length; }
     function socketReady(): int { return t.calls("settings-socket-ready").length; }
+    // A window on the screen's active workspace that fills the screen, or leaves it; its size
+    // changes as niri says it, with WindowLayoutsChanged
+    function fullscreen(screen, on: bool): void {
+        if (!Niri.windows[99]) {
+            Niri._handle({ WorkspacesChanged: { workspaces: [{ id: 50, idx: 1, output: screen.name, is_active: true, is_focused: true,
+                                                               is_urgent: false, active_window_id: 99 }] } });
+            Niri._handle({ WindowOpenedOrChanged: { window: { id: 99, title: "Video", app_id: "player", workspace_id: 50, is_focused: true,
+                                                              is_floating: false, is_urgent: false, layout: { window_size: [400, 300] } } } });
+        }
+        const size = on ? [screen.width, screen.height] : [screen.width - 100, screen.height - 120];
+        Niri._handle({ WindowLayoutsChanged: { changes: [[99, { window_size: size }]] } });
+    }
     function focusedTitle(): string { return Object.values(Niri.windows).find(w => w.is_focused)?.title ?? ""; }
     function spectrumCalls(): var { return t.calls("python3").filter(c => c.includes("audio-spectrum")); }
     property var testCases: ({
@@ -781,5 +793,86 @@
                 appLauncher.navigateDown();
             }
             appLauncher.close();
+        },
+        "a toast's glass is the blurred wallpaper where the card is on the screen, still as the card slides in": function () {
+            const speed = Motion.speedFactor;
+            Motion.setSpeed(1.4);
+            notificationToasts.toasts.clear();
+            // A real notification: the model's notif role already holds objects from the bus
+            t.run("gdbus", "call", "--session", "--dest", "org.freedesktop.Notifications", "--object-path", "/org/freedesktop/Notifications",
+                  "--method", "org.freedesktop.Notifications.Notify", "app", "0", "", "glass", "", "[]", "{}", "0");
+            const win = notificationToasts.contentItem;
+            const glasses = () => t.find(win, i => i.objectName === "wallpaperGlass");
+            t.wait(() => glasses().length === 1, "seen as the card fades in");
+            const g = glasses()[0], card = g.target;
+            const check = what => {
+                const picture = t.find(g, i => i.objectName === "glassImage")[0];
+                const corner = picture.mapToItem(win, 0, 0);
+                // The window starts windowLeft from the screen's left edge, at its top
+                t.eq([Math.round(corner.x), Math.round(corner.y)], [-notificationToasts.windowLeft, 0], what + ": the picture where it is on the screen");
+                t.eq([picture.width, picture.height], [notificationToasts.screen.width, notificationToasts.screen.height], what + ": the screen's size, not the window's");
+                const area = t.find(g, i => i.objectName === "glassArea")[0].mapToItem(win, 0, 0);
+                const at = card.mapToItem(win, 0, 0);
+                t.eq([Math.round(area.x - at.x), Math.round(area.y - at.y)], [card.border.width, card.border.width], what + ": inside the border");
+                t.eq(g.opacity, card.opacity, what + ": as see-through as the card");
+            };
+            t.eq(g.source, root.glassSource);
+            t.ok(card.opacity < 0.95, "found mid fade-in");
+            check("sliding in");
+            t.wait(() => card.opacity === 1);
+            check("in place");
+            t.ok(card.color.a < 1 && Math.abs(card.color.a - notificationToasts.chassisOpacity) < 0.01, "see-through by the glass's rule");
+            notificationToasts.toasts.clear();
+            Motion.setSpeed(speed);
+        },
+        "the launcher is in the middle of the desktop inside the frame, and of the screen over a fullscreen window": function () {
+            const screen = Quickshell.screens[0], side = root.themeData.sidebar_width ?? 50;
+            const saved = [Niri.workspaces, Niri.windows];
+            appLauncher.open(screen);
+            t.wait(() => t.find(appLauncher.contentItem, i => t.isType(i, "WallpaperGlass")).length === 1);
+            const card = t.find(appLauncher.contentItem, i => t.isType(i, "WallpaperGlass"))[0].target;
+            const middle = () => Math.round(card.mapToItem(appLauncher.contentItem, card.width / 2, 0).x);
+            // The launcher's window is the screen (here a test window, not a layer, so its own width)
+            const w = appLauncher.width;
+            t.eq(middle(), Math.round((w + side) / 2), "inside the frame");
+            root.fullscreen(screen, true);
+            t.wait(() => middle() === Math.round(w / 2), "the screen's middle over a fullscreen window");
+            root.fullscreen(screen, false);
+            t.wait(() => middle() === Math.round((w + side) / 2), "back inside the frame when it leaves fullscreen");
+            appLauncher.close();
+            t.wait(() => !appLauncher.visible);
+            Niri.workspaces = saved[0];
+            Niri.windows = saved[1];
+        },
+        "toasts go to the screen's middle over a fullscreen window, and a stack that shows stays where it is": function () {
+            const screen = notificationToasts.screen, side = root.themeData.sidebar_width ?? 50;
+            const saved = [Niri.workspaces, Niri.windows];
+            const notify = text => t.run("gdbus", "call", "--session", "--dest", "org.freedesktop.Notifications", "--object-path",
+                "/org/freedesktop/Notifications", "--method", "org.freedesktop.Notifications.Notify", "app", "0", "", text, "", "[]", "{}", "0");
+            const middle = () => notificationToasts.windowLeft + notificationToasts.shadowRoom + notificationToasts.toastWidth / 2;
+            const desktop = Math.round((screen.width + side) / 2), whole = Math.round(screen.width / 2);
+            notificationToasts.toasts.clear();
+            notify("one");
+            t.wait(() => notificationToasts.toasts.count === 1);
+            t.eq(middle(), desktop, "inside the frame, on the launcher's line");
+            root.fullscreen(screen, true);
+            notify("two");
+            t.wait(() => notificationToasts.toasts.count === 2);
+            t.eq(middle(), desktop, "a stack that shows stays put when a window goes fullscreen");
+            notificationToasts.toasts.clear();
+            notify("three");
+            t.wait(() => notificationToasts.toasts.count === 1);
+            t.eq(middle(), whole, "a new stack over the fullscreen window is in the screen's middle");
+            root.fullscreen(screen, false);
+            notify("four");
+            t.wait(() => notificationToasts.toasts.count === 2);
+            t.eq(middle(), whole, "and stays there when the window leaves fullscreen");
+            notificationToasts.toasts.clear();
+            notify("five");
+            t.wait(() => notificationToasts.toasts.count === 1);
+            t.eq(middle(), desktop, "the next stack is inside the frame again");
+            notificationToasts.toasts.clear();
+            Niri.workspaces = saved[0];
+            Niri.windows = saved[1];
         }
     })

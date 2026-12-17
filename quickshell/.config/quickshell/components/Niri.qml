@@ -78,12 +78,32 @@ Singleton {
                 w[id] = windows[id].is_focused === isF ? windows[id] : Object.assign({}, windows[id], { is_focused: isF });
             }
             windows = w;
+        } else if (evt.WindowLayoutsChanged) {
+            // Sizes and places, e.g. a window going fullscreen: [[id, layout], ...]
+            const w = Object.assign({}, windows);
+            for (const [id, layout] of evt.WindowLayoutsChanged.changes)
+                if (w[id]) w[id] = Object.assign({}, w[id], { layout: layout });
+            windows = w;
         } else if (evt.WindowUrgencyChanged) {
             const e = evt.WindowUrgencyChanged;
             _patchWindow(e.id, w => w.is_urgent = e.urgent);
         } else if (evt.OverviewOpenedOrClosed) {
             overviewOpen = evt.OverviewOpenedOrClosed.is_open === true;
         }
+    }
+
+    // Whether a fullscreen window is showing on this screen: the active window of the screen's
+    // active workspace fills the whole screen (niri says nothing of fullscreen itself; a
+    // maximized window fills only the desktop inside the frame). Read in a binding, it follows.
+    function fullscreenOn(screen): bool {
+        if (!screen) return false;
+        for (const id in workspaces) {
+            const ws = workspaces[id];
+            if (ws.output !== screen.name || !ws.is_active) continue;
+            const size = windows[ws.active_window_id]?.layout?.window_size;
+            return !!size && size[0] >= screen.width - 2 && size[1] >= screen.height - 2;
+        }
+        return false;
     }
 
     Process {
