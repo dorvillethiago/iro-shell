@@ -784,6 +784,26 @@ ShellRoot {
             t.wait(() => !box.visible);
             Motion.setSpeed(speed);
             page.tab = "downloaded";
+        },
+        "cards moved while they come in still end whole": function () {
+            // A Settings just started lays the gallery out again as its list arrives, while the
+            // cards are still coming in: they once stayed faint and small where they were.
+            const speed = Motion.speedFactor;
+            Motion.setSpeed(1.4);
+            const before = page.wallpapersList;
+            const extra = Object.assign({}, before[0], { name: "x", filename: "x.png", path: "/w/x.png" });
+            page.wallpapersList = before.slice(2);
+            t.wait(() => cards().length === before.length - 2);
+            t.wait(800);
+            page.wallpapersList = before;          // two come in
+            t.wait(80);
+            page.wallpapersList = [extra].concat(before);   // and move before they're in
+            t.wait(2500);
+            const off = cards().filter(c => c.opacity !== 1 || c.scale !== 1).map(c => c.modelData.name + " " + c.opacity.toFixed(2) + "/" + c.scale.toFixed(2));
+            t.eq(off, []);
+            page.wallpapersList = before;
+            t.wait(() => cards().length === before.length);
+            Motion.setSpeed(speed);
         }
     })
     Component { id: pageMaker; WallpaperPage { themeData: root.themeData } }

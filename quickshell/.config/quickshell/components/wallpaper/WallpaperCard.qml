@@ -18,8 +18,12 @@ Item {
 
     // While a change runs the others can't be picked, and say so by fading back.
     readonly property bool locked: page.changing && !isSelected
-    opacity: locked ? 0.6 : 1
-    Behavior on opacity { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
+    property real lockFade: locked ? 0.6 : 1
+    Behavior on lockFade { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
+    // 0 to 1 as it comes into the gallery (the gallery's add and move transitions).
+    property real entered: 1
+    opacity: lockFade * entered
+    scale: 0.94 + 0.06 * entered
 
     readonly property bool isSelected: {
         const cur = wpCard.page.activePath;

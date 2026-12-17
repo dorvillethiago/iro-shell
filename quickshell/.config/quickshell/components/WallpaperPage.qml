@@ -518,12 +518,15 @@ Item {
                 readonly property int cardHeight: Math.round(cardWidth * 9 / 16)
                 width: parent.width
                 spacing: 10
+                // A card comes in through its own `entered`, not its opacity, which has a binding
+                // of its own. A move stops an add halfway (a list that arrives as the cards come
+                // in): it finishes the coming in too, or the card stays faint and small.
                 add: Transition {
-                    NumberAnimation { properties: "opacity"; from: 0; to: 1; duration: Motion.durNormal }
-                    NumberAnimation { properties: "scale"; from: 0.94; to: 1; duration: Motion.durNormal; easing.type: Motion.easeEmphasized }
+                    NumberAnimation { property: "entered"; from: 0; to: 1; duration: Motion.durNormal; easing.type: Motion.easeEmphasized }
                 }
                 move: Transition {
                     NumberAnimation { properties: "x,y"; duration: Motion.durNormal; easing.type: Motion.easeEmphasized }
+                    NumberAnimation { property: "entered"; to: 1; duration: Motion.durNormal; easing.type: Motion.easeEmphasized }
                 }
 
                 Repeater {
