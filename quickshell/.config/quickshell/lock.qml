@@ -80,7 +80,6 @@ ShellRoot {
             screen: modelData
             themeData: root.themeData
             auth: lockAuth
-            info: lockInfo
             wallpaper: root.wallpaper
             blurred: root.blurred
             duration: steps.fade

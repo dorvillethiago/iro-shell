@@ -16,8 +16,6 @@ ShellRoot {
                 id: fake
                 property var player: null
                 property var notices: []
-                property int unread: 0
-                property string layout: "BR"
                 property bool capsLock: false
             }
             LockInfo { id: real }
@@ -61,7 +59,7 @@ ShellRoot {
     }
     Component {
         id: sceneMaker
-        LockScene { width: 300; height: 200; themeData: ({}); info: fake }
+        LockScene { width: 300; height: 200; themeData: ({}) }
     }
     component Player: QtObject {
         property string trackTitle: "Song <img src='" + Quickshell.env("HTTP") + "/title.png'>"
@@ -78,10 +76,9 @@ ShellRoot {
         function togglePlaying(): void { did.push("toggle"); }
     }
     Player { id: player }
-    // The big clock's and date's texts. The week in the side bar shows numbers too, which can equal the hour.
+    // The big clock's and date's texts
     function clockTexts(): var {
-        const inRail = i => { for (let p = i; p; p = p.parent) if (t.isType(p, "LockRail")) return true; return false; };
-        return t.find(screen, i => (i.text === screen.hour || i.text === screen.date) && !inRail(i));
+        return t.find(screen, i => i.text === screen.hour || i.text === screen.date);
     }
     function hourText(): var {
         return clockTexts().find(i => i.text === screen.hour);
@@ -94,7 +91,7 @@ ShellRoot {
     property var cases: ({
         "shows the time, the date and the field": function () {
             screen.tick(new Date(2026, 0, 5, 9, 7));
-            t.eq(["09", "07", "Monday, 5 January", "色"].filter(x => !texts(screen).includes(x)), []);
+            t.eq(["09", "07", "Monday, 5 January"].filter(x => !texts(screen).includes(x)), []);
             UserSettings.values = { clock_24h: false };
             const at = h => { screen.tick(new Date(2026, 0, 5, h, 7)); return screen.hour + ":" + screen.minute + screen.half; };
             t.eq([0, 9, 12, 23].map(at), ["12:07AM", "09:07AM", "12:07PM", "11:07PM"]);
@@ -269,11 +266,10 @@ ShellRoot {
             t.eq(auth.password, "");
             timer.interval = 15000;
         },
-        "the frame is where the desktop's is": function () {
-            const frame = t.find(screen, i => t.isType(i, "ChassisCutout"))[0];
-            t.eq([frame.cutoutX, frame.cutoutY, frame.cutoutW, frame.cutoutH], [64, 14, 700 - 78, 700 - 28]);
-            const c = root.hourText().mapToItem(screen, 0, 0);
-            t.ok(c.x > 64 && c.y > 14, "the clock is inside it");
+        "no frame and no side bar: the wallpaper with the clock in its corner": function () {
+            t.eq(["ChassisCutout", "FrameShadow", "KanjiMark"].filter(root.has), []);
+            t.eq(t.calls("systemctl"), [], "no power action");
+            t.eq(Math.round(root.hourText().mapToItem(screen, 0, 0).x), 14 + screen.inset, "the clock as far from the left edge as the other corner from the right");
             for (const [w, h] of [[2560, 1080], [1280, 720], [800, 600]]) {
                 screen.width = w;
                 screen.height = h;
@@ -315,12 +311,10 @@ ShellRoot {
         },
         "notifications are names and counts, newest on the right": function () {
             fake.notices = [{ app: "New <b>app</b>", count: 12 }, { app: "Old", count: 3 }];
-            fake.unread = 15;
             t.wait(60);
             const n = t.find(screen, i => t.isType(i, "LockNotices"))[0];
             t.eq(["New <b>app</b>", "Old"].filter(x => !texts(n).includes(x)), []);
             t.ok(t.textItem(n, "New <b>app</b>").mapToItem(n, 0, 0).x > t.textItem(n, "Old").mapToItem(n, 0, 0).x);
-            t.ok(texts(screen).includes("󰂚"), "the bell in the bar");
         },
         "nothing is fetched, whatever titles, covers and names contain": function () {
             fake.notices = [{ app: "<img src='" + Quickshell.env("HTTP") + "/app.png'>", count: 1 }];
@@ -358,28 +352,7 @@ ShellRoot {
             root.big();
             fake.player = null;
             fake.notices = [];
-            fake.unread = 0;
             t.wait(60);
-        },
-        "the week": function () {
-            const rail = t.find(screen, i => t.isType(i, "LockRail"))[0];
-            screen.tick(new Date(2026, 10, 29, 12, 0));
-            t.eq(rail.week.map(d => d.letter + d.day).join(" "), "M23 T24 W25 T26 F27 S28 S29");
-            t.eq(rail.week.map(d => d.today), [false, false, false, false, false, false, true]);
-            UserSettings.values = { week_start: "sunday" };
-            t.eq(rail.week.map(d => d.letter + d.day).join(" "), "S29 M30 T1 W2 T3 F4 S5", "across the end of the month");
-            t.eq(rail.week[0].today, true);
-            UserSettings.values = {};
-            screen.tick(new Date(2026, 1, 1, 0, 0));
-            t.eq([rail.week[0].day, rail.week[6].day, rail.week[6].today], [26, 1, true], "across the start of the month");
-        },
-        "the side bar shows the layout, and nothing in it can be clicked": function () {
-            const rail = t.find(screen, i => t.isType(i, "LockRail"))[0];
-            t.ok(texts(rail).includes("BR"));
-            t.ok(!texts(rail).includes("󰂚"), "no bell without notifications");
-            t.eq(t.find(rail, i => t.isType(i, "QQuickMouseArea")).length, 0);
-            t.ok(texts(rail).includes("󰌾"), "the padlock");
-            t.eq(t.calls("systemctl"), [], "no power action");
         },
         "caps lock shows in the field, and the dots still fit": function () {
             fake.capsLock = true;
@@ -398,7 +371,7 @@ ShellRoot {
         "what the shell answers is checked": function () {
             for (const bad of ["", "nonsense", "null", "{}", "3"]) { real.notices = [1]; real.readNotices(bad); t.eq(real.notices, [], bad); }
             real.readNotices('[{"app":"A","count":2},{"app":3,"count":1},{"count":1},{"app":"Z","count":0},{"app":"B","count":1}]');
-            t.eq([real.notices, real.unread], [[{ app: "A", count: 2 }, { app: "B", count: 1 }], 3]);
+            t.eq(real.notices, [{ app: "A", count: 2 }, { app: "B", count: 1 }]);
             real.readNotices(JSON.stringify(Array.from({ length: 9 }, (_, i) => ({ app: "a" + i, count: 1 }))));
             t.eq(real.notices.length, 4);
             real.readNotices("[]");
@@ -409,12 +382,6 @@ ShellRoot {
             t.eq(JSON.parse(told), [{ app: "Chat", count: 2 }, { app: "Mail", count: 1 }, { app: "Unknown app", count: 1 }]);
             t.ok(!told.includes("secret"));
             t.eq(Notifications.summary(), "[]");
-        },
-        "the layout's code": function () {
-            const at = (layout, system) => { UserSettings.systemLayout = system; UserSettings.values = { layout: layout }; return real.layout; };
-            t.eq([at("", "br"), at("br:nodeadkeys", "us"), at("", "us,ru"), at("", "")], ["BR", "BR", "US", ""]);
-            UserSettings.values = {};
-            UserSettings.systemLayout = "";
         },
         "the player that plays is chosen, then a paused one": function () {
             const p = (name, isPlaying, playbackState) => ({ name, isPlaying, playbackState });
@@ -557,21 +524,6 @@ ShellRoot {
             t.wait(50);
             const shown = root.clockTexts().filter(i => { for (let p = i; p; p = p.parent) if (p.opacity === 0) return false; return true; });
             t.eq(shown.length, 0);
-        },
-        "the frame's shadow is on the lock from its first frame, and later changes fade": function () {
-            Motion.setSpeed(1);
-            // The theme arrives while the picture is still loading, as it can when the lock starts.
-            const lock = sceneMaker.createObject(stage, { wallpaper: "file://" + t.home + "/same.ppm" });
-            t.eq(lock.settled, false);
-            lock.themeData = { frame_shadow: "soft" };
-            const shown = () => t.find(lock, i => i.objectName === "frameShadow").map(i => i.parent.parent.opacity);
-            t.eq(shown(), [1], "no fading in");
-            t.wait(() => lock.settled);
-            lock.themeData = { frame_shadow: "deep" };
-            t.wait(60);
-            t.eq(shown().length, 2, "soft fades out as deep fades in");
-            lock.destroy();
-            Motion.setSpeed(0);
         }
     })
 }

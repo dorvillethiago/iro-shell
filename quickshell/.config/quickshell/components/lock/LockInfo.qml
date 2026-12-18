@@ -14,8 +14,6 @@ Scope {
     property bool capsLock: false
     property var notices: []        // [{ app, count }], newest first
     property var player: null
-    readonly property string layout: ((UserSettings.values.layout || UserSettings.systemLayout) ?? "").split(/[:,]/)[0].toUpperCase()
-    readonly property int unread: notices.reduce((n, x) => n + x.count, 0)
 
     // The shell is another process, and may not be running.
     function readNotices(text): void {

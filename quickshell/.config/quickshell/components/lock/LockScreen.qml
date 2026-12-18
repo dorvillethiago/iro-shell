@@ -3,7 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import ".."
 
-// What one monitor shows while locked: the desktop's own frame, closed. The wallpaper is sharp
+// What one monitor shows while locked: the wallpaper, with no frame or side bar. It is sharp
 // and the clock sits in the corner; typing blurs the one and lifts the other for the password.
 Item {
     id: screen
@@ -21,12 +21,9 @@ Item {
     property string minute: ""
     property string half: ""
     property string date: ""
-    property var today: new Date()     // changes once a day
     readonly property bool roomy: width >= 1100 && height >= 620    // for the right side
 
-    // The desktop's geometry, so the frame doesn't move when the screen locks.
     readonly property int pad: themeData.outer_padding ?? 14
-    readonly property int side: themeData.sidebar_width ?? 50
     readonly property int inset: Math.round(Math.max(36, Math.min(72, height * 0.06)))
     readonly property int digits: Math.round(Math.max(96, Math.min(240, height * 0.19)))
 
@@ -41,7 +38,6 @@ Item {
         minute = Qt.formatDateTime(now, "mm");
         half = UserSettings.clock24 ? "" : h < 12 ? "AM" : "PM";
         date = Qt.formatDateTime(now, "dddd, d MMMM");
-        if (now.toDateString() !== today.toDateString()) today = now;
     }
     Connections {
         target: UserSettings
@@ -66,12 +62,9 @@ Item {
     LockScene {
         anchors.fill: parent
         themeData: screen.themeData
-        info: screen.info
         wallpaper: screen.wallpaper
         blurred: screen.blurred
-        today: screen.today
         asking: screen.asking
-        leaving: screen.leaving
     }
     MouseArea {
         anchors.fill: parent
@@ -81,7 +74,7 @@ Item {
 
     Column {
         id: corner
-        x: screen.side + screen.pad + screen.inset
+        x: screen.pad + screen.inset
         anchors.bottom: parent.bottom
         anchors.bottomMargin: screen.pad + screen.inset + (screen.shown && !screen.leaving ? 0 : -24)
         opacity: screen.shown && !screen.leaving ? 1 : 0

@@ -7,7 +7,7 @@ import sys
 FROM_TYPE = re.compile(r"Type\.(sans|mono|glyphs|family\(.*\))")
 HEAVY = re.compile(r"font\.bold\b|Font\.(Bold|ExtraBold|Black)\b|font\.weight:\s*[789]\d\d\b")
 # The 色 is a CJK character and has its own font.
-OWN_FONT = {("KanjiLauncher.qml", "kanjiRoot.fontFamily"), ("KanjiMark.qml", "family")}
+OWN_FONT = {("KanjiLauncher.qml", "kanjiRoot.fontFamily")}
 
 
 def without_strings_and_comments(text):

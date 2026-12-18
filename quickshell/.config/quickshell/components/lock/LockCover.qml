@@ -10,7 +10,6 @@ PanelWindow {
     id: cover
     required property var themeData
     required property LockAuth auth
-    required property var info
     property url wallpaper
     property url blurred
     property int duration: 0        // of fading in and out
@@ -40,10 +39,8 @@ PanelWindow {
         id: scene
         anchors.fill: parent
         themeData: cover.themeData
-        info: cover.info
         wallpaper: cover.wallpaper
         blurred: cover.blurred
-        leaving: cover.letThrough
         opacity: cover.opaque ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: cover.duration; easing.type: Motion.easeInOut } }
     }
