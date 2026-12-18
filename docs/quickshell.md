@@ -247,6 +247,9 @@ quickshell/.config/quickshell/
 │   ├── AudioSpectrum.qml   # The one analyzer, run only while sound plays
 │   ├── VerticalClock.qml   # HH over MM stacked vertical clock
 │   ├── MediaPlayer.qml     # Media capsule: previous, cover, the sound's four bars, next
+│   ├── MediaState.qml      # What plays (MPRIS): the player that counts, its track, trackChanged
+│   ├── AudioState.qml      # The default output's volume and mute, levelChanged, the actions
+│   ├── LauncherModel.qml   # The launcher's apps, search and launching, for any launcher view
 │   ├── ActionCluster.qml   # Bluetooth, network, volume, notifications, brightness and power buttons
 │   ├── SettingsDialog.qml  # Two-pane sidebar Settings modal dialog: tabs, pages, status line
 │   ├── SettingsApp.qml     # In the shell: starts settings.qml, or passes requests to it
@@ -255,6 +258,7 @@ quickshell/.config/quickshell/
 │   ├── ColorsPage.qml      # Settings > Colors: accent, support color, base and color step, folder icons
 │   ├── AppearancePage.qml  # Settings > Appearance: shape, effects and motion
 │   ├── WallpaperPage.qml   # Wallpaper settings: state and calls to wallpaper.py, gallery grid
+│   ├── WallpaperLibrary.qml # The downloaded wallpapers, the one in use, and choosing one
 │   ├── WallpaperFade.qml   # The fade between wallpapers over swaybg (asked for by wallpaper.py)
 │   ├── wallpaper/          # Its cards, tabs, stars, trash, the Find tab (Wallhaven and Bing) and preview
 │   ├── WebAppsPage.qml     # Web app settings: state and calls to `webapp`
@@ -426,6 +430,8 @@ What surrounds the desktop on each screen (the frame, its side bar and the hub) 
 
 A preset gets what it needs from the shell as properties (`modelData`, its screen; `options`; `themeData`, `glassSource`, `kanjiFont`; and the shell's `settings`, `popovers`, `launcher` and `power`, which it opens) and asks for Power with `powerRequested(screen)`; it doesn't look up the shell's ids or read its options itself. It reports where things are through `Frame` (below). Widgets two presets could use stay in `components/`; what only one preset uses goes in its folder. The theme, the services, the launcher, Settings, the popovers, the toasts and the lock are the same for every preset; the lock has no frame or side bar of its own.
 
+**State apart from views.** What two layouts could show differently lives in a model in `components/`, not in the view that shows it today: `LauncherModel` (apps, search, launching; `launcher/AppLauncher.qml` keeps only its query and selection), `MediaState` (what plays), `AudioState` (the output's level) and `WallpaperLibrary` (the downloaded wallpapers and choosing one). A layout draws its own view over them and never reaches into another view.
+
 **A preset's options** are listed in its `preset.json` and drawn by Settings > Layout (`LayoutPage.qml`), which names no preset, so a new preset's options show there on their own. Two kinds: a choice (`{"key", "label", "choices": [[id, label], ...], "default"}`) and a switch (`{"key", "label", "switch": true, "default"}`). `settings.py` turns each into a checked setting `preset_<preset>_<key>`, in a group `preset_<preset>`, so each preset keeps its own and Restore puts back only the chosen one's; an option that doesn't describe itself properly is left out. The shell hands the preset `options`, one object with the defaults filled in (`Presets.options`), and a change shows at once, without a reload. Options are arrangement only: padding, radius and bar width stay in the theme, the same for every preset.
 
 **The presets:**
@@ -516,7 +522,7 @@ The wallpaper subsystem shows still wallpapers on Wayland, without hardcoded pat
 - **Frontend UI (`components/GeneralPage.qml` & `WallpaperPage.qml`):**
   - **Auto-Accent Toggle Card (`GeneralPage.qml`):** Dedicated toggle card with `󰸉` icon, title, description, and an iOS/macOS-style sliding toggle switch animated with `Motion.easeSpring`.
   - **Mode Indicator Badge:** Header displays `AUTO (WALLPAPER)` in the active accent color when enabled or `MANUAL` when disabled.
-  - **Automatic rescan:** `WallpaperPage.qml` watches the folder with a `FolderListModel` and scans after every change and whenever the page opens; Rescan is a fallback. `ScriptModel` keeps the cards that are still there.
+  - **Automatic rescan:** `WallpaperLibrary.qml` (made by the page, and by any layout's own picker) holds the list, the active one and choosing one; it watches the folder with a `FolderListModel` and scans after every change and whenever the page opens; Rescan is a fallback. `ScriptModel` keeps the cards that are still there.
   - **Gallery (`WallpaperPage.qml`):** Two columns of previews; the active one has an accent outline and a check, and the page opens scrolled to it. Videos are marked "Still frame", since the daemon only draws images.
   - **Responsive Gallery Grid:** Scrollable card grid with thumbnail previews, format badges, accent selection ring, and click-to-apply.
   - **Folder Integration:** One-click launcher to open `~/Wallpapers` in Nautilus.

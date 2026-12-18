@@ -21,7 +21,6 @@ Item {
     // Gallery card radius: smoothly scales with theme border_radius
     readonly property int cardRadius: themeRadius === 0 ? 0 : Math.max(4, Math.round(themeRadius * 0.70))
 
-    property var wallpapersList: []
     property string tab: "downloaded"   // or find, seen, favorites
     property string source: "wallhaven"  // what Find shows: wallhaven or bing
     readonly property string wallhaven: Quickshell.env("HOME") + "/dotfiles/theme/wallhaven.py"
@@ -263,189 +262,54 @@ Item {
         }
     }
 
-    // -----------------------------------------------------------------------
-    // Active path: reactive from themeData.wallpaper (ground truth from
-    // theme.json), with an *optimistic* local override applied immediately
-    // on click so the UI feels instant without waiting for the script to
-    // finish and theme.json to reload.
-    //
-    // Design rules:
-    //   - themeData.wallpaper is the ONLY persistent source of truth.
-    //   - optimisticPath is set on click and cleared once themeData catches up.
-    //   - No PersistentProperties → no stale data across modal re-openings.
-    // -----------------------------------------------------------------------
-    property string optimisticPath: ""
     property string errorMessage: ""
-    // A change runs from the click until wallpaper.py --set has exited (saved, blurred,
-    // re-themed) and the shell's fade has had its time. New picks wait it out: the page
-    // ignores them, and a finished download's pick follows it.
-    readonly property bool changing: setting || settle.running
-    property bool setting: false   // our own flag: Process.running turns true late
     // Something here is still being written or fetched: Settings waits for it before it exits.
     readonly property bool busy: setting || savingFavorites || trashQueue.length > 0 || downloadProc.running
-    property string afterChange: ""
-    onChangingChanged: {
-        if (!changing && afterChange !== "") {
-            const next = afterChange;
-            afterChange = "";
-            selectWallpaper(next);
-        }
-    }
-    Timer {
-        id: settle
-        interval: Motion.durWallpaper
-    }
-
-    readonly property string activePath: {
-        if (optimisticPath !== "") return optimisticPath;
-        const tw = themeData?.wallpaper ?? "";
-        if (tw !== "") return tw;
-        return wallpapersList.length > 0 ? wallpapersList[0].path : "";
-    }
-
-    // Clear optimistic override once the persistent source confirms the change
-    onThemeDataChanged: {
-        const tw = themeData?.wallpaper ?? "";
-        if (optimisticPath !== "" && tw === optimisticPath) {
-            optimisticPath = "";
-        }
-    }
-
-    // Static FileView for wallpapers cache (read on init / explicit refresh)
-    FileView {
-        id: wallpapersFile
-        path: Quickshell.env("HOME") + "/.cache/theme/wallpapers.json"
-        watchChanges: true
-        blockLoading: true
-        onFileChanged: wallpapersFile.reload()
-        onLoaded: wpPage.parseWallpapers()
-    }
-
-    function parseWallpapers(): void {
-        try {
-            const data = JSON.parse(wallpapersFile.text());
-            if (data && data.wallpapers) wpPage.show(data.wallpapers);
-        } catch (e) {}
-    }
-
-    // Subprocess execution for live wallpaper switching
-    // Intentionally DOES NOT reload the gallery list on exit:
-    // Wallpaper switching is an instant local state change; the shell fades the desktop (WallpaperFade.qml).
-    // Preserving the card delegates in place guarantees ZERO visual flickering and NO bouncing.
-    Process {
-        id: setProc
-        stderr: StdioCollector {
-            id: setErr
-        }
-        onExited: (code) => {
-            wpPage.setting = false;
-            if (code !== 0) {
-                wpPage.optimisticPath = "";
-                wpPage.errorMessage = "Error: " + (setErr.text.trim().split("\n").pop() || "couldn't switch wallpaper (exit " + code + ")");
-            }
-        }
-    }
-
-    function show(list): void {
-        // A new list rebuilds the gallery, so only when something is different.
-        if (JSON.stringify(list) !== JSON.stringify(wallpapersList)) wallpapersList = list;
-    }
-
-    // Scans the folder. `--wait` holds on while files are still being copied into it.
-    Process {
-        id: refreshProc
-        stdout: SplitParser {
-            onRead: (line) => {
-                try {
-                    const res = JSON.parse(line.trim());
-                    if (res && res.wallpapers) wpPage.show(res.wallpapers);
-                    if (res && res.settled === false) wpPage.scanAgain = true;
-                } catch (e) {}
-            }
-        }
-        onExited: {
-            wpPage.isRefreshing = false;
-            if (wpPage.scanAgain) Qt.callLater(wpPage.scan);
-        }
-    }
-
-    // Anything added to, removed from or renamed in the folder starts a scan.
-    FolderListModel {
-        id: folder
-        folder: "file://" + Quickshell.env("HOME") + "/Wallpapers"
-        showDirs: false
-        // It loads again after every change, renames included.
-        onStatusChanged: if (status === FolderListModel.Ready) wpPage.folderChanged()
-    }
-    property string folderNames: ""
-    property bool folderSeen: false
-
-    function folderChanged(): void {
-        if (folder.status !== FolderListModel.Ready) return;
-        const names = Array.from({ length: folder.count }, (_, i) => folder.get(i, "fileName")).join("/");
-        if (folderSeen && names === folderNames) return;
-        const first = !folderSeen;
-        folderSeen = true;
-        folderNames = names;
-        if (!first) scan();
-    }
-
     // Subprocess to open ~/Wallpapers folder in Nautilus
     Process {
         id: openFolderProc
         command: ["nautilus", Quickshell.env("HOME") + "/Wallpapers"]
     }
 
-    property bool isRefreshing: false   // Process.running turns true too late to tell
-    property bool scanAgain: false      // the folder changed during a scan
-
     function openFolder(): void {
         openFolderProc.running = false;
         openFolderProc.running = true;
     }
 
-    // fade false: the desktop shows this picture already (a tried one, now downloaded).
+    // The downloaded ones and choosing one are the library's (WallpaperLibrary.qml)
+    WallpaperLibrary {
+        id: library
+        themeData: wpPage.themeData
+        onFailed: message => wpPage.errorMessage = message
+    }
+    property alias wallpapersList: library.wallpapersList
+    property alias optimisticPath: library.optimisticPath
+    property alias setting: library.setting
+    readonly property alias changing: library.changing
+    readonly property alias activePath: library.activePath
+    property alias isRefreshing: library.isRefreshing
+    property alias scanAgain: library.scanAgain
+    property alias afterChange: library.afterChange
+    readonly property alias folderSeen: library.folderSeen
     function selectWallpaper(path, fade): void {
-        if (!path || path === wpPage.activePath || wpPage.changing) return;
-        wpPage.optimisticPath = path;  // Instant optimistic UI update
-        wpPage.errorMessage = "";
-        wpPage.setting = true;
-        // The shell fades the desktop at once, from the picture the scan prepared; --set only saves it.
-        if (fade !== false) {
-            settle.restart();
-            const item = wpPage.wallpapersList.find(w => w.path === path);
-            Quickshell.execDetached(["qs", "ipc", "call", "wallpaper", "change", item?.display ?? path]);
-        }
-        setProc.command = ["python3", Quickshell.env("HOME") + "/dotfiles/theme/wallpaper.py", "--set", path, "--shown"];
-        setProc.running = true;
+        library.selectWallpaper(path, fade);
     }
-
     function refresh(): void {
-        scan();
+        library.refresh();
     }
-
     function scan(): void {
-        if (isRefreshing) {
-            scanAgain = true;
-            return;
-        }
-        scanAgain = false;
-        isRefreshing = true;
-        refreshProc.command = ["python3", Quickshell.env("HOME") + "/dotfiles/theme/wallpaper.py", "--list", "--wait"];
-        refreshProc.running = true;
+        library.scan();
     }
-
-    Component.onCompleted: {
-        parseWallpapers();
-        if (wpPage.wallpapersList.length === 0) {
-            refresh();
-        }
+    function show(list): void {
+        library.show(list);
+    }
+    function parseWallpapers(): void {
+        library.parseWallpapers();
     }
 
     onVisibleChanged: {
         if (visible) {
-            wallpapersFile.reload();
-            parseWallpapers();
+            library.reloadList();
             scan();   // a file can be replaced without the folder changing
             Qt.callLater(showActive);   // once the gallery is laid out
         }

@@ -3,7 +3,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Effects
 import Quickshell
-import Quickshell.Services.Mpris
 import "."
 
 Item {
@@ -18,74 +17,13 @@ Item {
     property int capsuleWidth: 42
     property int verticalPad: 8
 
-    // Epoch counter bumped whenever any MPRIS player or active player state changes
-    property int _mprisEpoch: 0
-
-    // React to any player registered in Mpris.players
-    Item {
-        visible: false
-        Repeater {
-            model: Mpris.players
-            Item {
-                id: playerWatch
-                required property var modelData
-                Connections {
-                    target: playerWatch.modelData
-                    function onPlaybackStateChanged() { mediaRoot._mprisEpoch++; }
-                    function onIsPlayingChanged() { mediaRoot._mprisEpoch++; }
-                    function onTrackArtUrlChanged() { mediaRoot._mprisEpoch++; }
-                    function onTrackTitleChanged() { mediaRoot._mprisEpoch++; }
-                    function onCanGoPreviousChanged() { mediaRoot._mprisEpoch++; }
-                    function onCanGoNextChanged() { mediaRoot._mprisEpoch++; }
-                }
-            }
-        }
-    }
-
-    // Direct connection to the currently active player
-    Connections {
-        target: mediaRoot.activePlayer
-        function onPlaybackStateChanged() { mediaRoot._mprisEpoch++; }
-        function onIsPlayingChanged() { mediaRoot._mprisEpoch++; }
-        function onTrackArtUrlChanged() { mediaRoot._mprisEpoch++; }
-        function onTrackTitleChanged() { mediaRoot._mprisEpoch++; }
-        function onCanGoPreviousChanged() { mediaRoot._mprisEpoch++; }
-        function onCanGoNextChanged() { mediaRoot._mprisEpoch++; }
-    }
-
-    // Identify active player: prioritize actively playing player, then paused, else first available
-    readonly property var activePlayer: {
-        let _ = mediaRoot._mprisEpoch;
-        let players = Mpris.players ? Mpris.players.values : null;
-        if (!players || players.length === 0) return null;
-        for (let i = 0; i < players.length; i++) {
-            let p = players[i];
-            if (p && p.isPlaying) return p;
-        }
-        for (let i = 0; i < players.length; i++) {
-            let p = players[i];
-            if (p && p.playbackState === MprisPlaybackState.Paused) return p;
-        }
-        return players[0];
-    }
-
-    readonly property bool isPlaying: {
-        let _ = mediaRoot._mprisEpoch;
-        return activePlayer?.isPlaying ?? false;
-    }
-    readonly property bool hasMedia: activePlayer !== null
-    readonly property string artUrl: {
-        let _ = mediaRoot._mprisEpoch;
-        return activePlayer?.trackArtUrl ?? "";
-    }
-    readonly property bool canPrevious: {
-        let _ = mediaRoot._mprisEpoch;
-        return activePlayer?.canGoPrevious ?? true;
-    }
-    readonly property bool canNext: {
-        let _ = mediaRoot._mprisEpoch;
-        return activePlayer?.canGoNext ?? true;
-    }
+    // What plays is MediaState's; this only shows it
+    readonly property var activePlayer: MediaState.player
+    readonly property bool isPlaying: MediaState.isPlaying
+    readonly property bool hasMedia: MediaState.hasMedia
+    readonly property string artUrl: MediaState.artUrl
+    readonly property bool canPrevious: MediaState.canPrevious
+    readonly property bool canNext: MediaState.canNext
 
     readonly property bool previousEnabled: hasMedia && canPrevious
     readonly property bool nextEnabled: hasMedia && canNext
@@ -95,21 +33,15 @@ Item {
     readonly property bool audioActive: AudioSpectrum.active
 
     function goPrevious(): void {
-        if (activePlayer && previousEnabled) {
-            activePlayer.previous();
-        }
+        MediaState.previous();
     }
 
     function goNext(): void {
-        if (activePlayer && nextEnabled) {
-            activePlayer.next();
-        }
+        MediaState.next();
     }
 
     function togglePlay(): void {
-        if (activePlayer) {
-            activePlayer.togglePlaying();
-        }
+        MediaState.togglePlaying();
     }
 
     implicitWidth: capsuleWidth

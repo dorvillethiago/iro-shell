@@ -424,8 +424,13 @@ ShellRoot {
         id: appLauncher
         themeData: root.themeData
         glassSource: root.glassSource
-        settingsTabs: settingsDialog.tabs
-        onSettingsRequested: tab => settingsDialog.open(appLauncher.targetScreen, tab)
+    }
+    // A Settings entry chosen in any launcher
+    Connections {
+        target: LauncherModel
+        function onSettingsRequested(tab: string, screen: var): void {
+            settingsDialog.open(screen, tab);
+        }
     }
 
     PowerDialog {

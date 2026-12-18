@@ -44,31 +44,20 @@ PanelWindow {
     readonly property int radiusItem: radiusContainer === 0 ? 0 : Math.max(4, Math.min(10, Math.round(radiusContainer * 0.6)))
     readonly property int internalPad: themeData.internal_padding ?? 12
 
-    // Application state
-    property var allApps: []
+    // The apps and the search are LauncherModel's; this keeps the query's results and the selection
+    readonly property var allApps: LauncherModel.apps
     property var filteredApps: []
     property int selectedIndex: 0
-
-    // Settings and its pages, found by searching only: without a search the list is just apps.
-    property var settingsTabs: []
-    signal settingsRequested(string tab)
-    readonly property var settingsEntries: [{ tab: "", name: "Settings", genericName: "Change how the desktop looks and works",
-                                              glyph: "󰒓", comment: "preferences options" }]
-        .concat(settingsTabs.map(t => ({ tab: t.id, name: t.name, genericName: "Settings · " + t.about, glyph: t.icon, comment: t.words ?? "" })))
 
     PersistentProperties {
         id: launcherState
         property bool isOpen: false
     }
 
-    Component.onCompleted: {
-        reloadApps();
-    }
-
+    // New or removed apps show at once in an open search
     Connections {
-        target: DesktopEntries.applications
-        function onValuesChanged() {
-            launcherRoot.reloadApps();
+        target: LauncherModel
+        function onAppsChanged(): void {
             launcherRoot.filterApps(searchHeader.text);
         }
     }
@@ -133,7 +122,7 @@ PanelWindow {
         closeAnim.stop();
         launcherState.isOpen = true;
         searchHeader.clearInput();
-        reloadApps();
+        LauncherModel.reload();
         filterApps("");
         selectedIndex = 0;
 
@@ -161,101 +150,11 @@ PanelWindow {
         }
     }
 
-    function reloadApps(): void {
-        try {
-            const rawApps = DesktopEntries.applications.values;
-            if (!rawApps) return;
-
-            const seenIds = new Set();
-            const list = [];
-
-            for (let i = 0; i < rawApps.length; i++) {
-                const entry = rawApps[i];
-                if (!entry) continue;
-                if (entry.noDisplay) continue;
-                if (!entry.name || entry.name.trim().length === 0) continue;
-                if (!entry.id || entry.id.trim().length === 0) continue;
-
-                // Deduplicate by ID
-                if (seenIds.has(entry.id)) continue;
-                seenIds.add(entry.id);
-
-                list.push(entry);
-            }
-
-            // Default sort: alphabetical by name
-            list.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
-            launcherRoot.allApps = list;
-        } catch (e) {
-            console.warn("Failed to load applications:", e);
-        }
-    }
-
     function filterApps(query): void {
-        if (!query || query.trim().length === 0) {
-            launcherRoot.filteredApps = launcherRoot.allApps;
-            launcherRoot.selectedIndex = 0;
-            return;
-        }
-
-        const q = query.trim().toLowerCase();
-        const scored = [];
-
-        for (const app of launcherRoot.allApps.concat(settingsEntries)) {
-            const name = (app.name ?? "").toLowerCase();
-            const generic = (app.genericName ?? "").toLowerCase();
-            const comment = (app.comment ?? "").toLowerCase();
-            const id = (app.id ?? "").toLowerCase();
-
-            let score = -1;
-
-            if (name === q) {
-                // Exact name match
-                score = 1000;
-            } else if (name.startsWith(q)) {
-                // Name prefix match
-                score = 600 - (name.length - q.length);
-            } else {
-                // Check word boundaries in name (e.g. "Zen Browser" matches "br")
-                const words = name.split(/[\s\-_]+/);
-                for (let w = 0; w < words.length; w++) {
-                    if (words[w].startsWith(q)) {
-                        score = 400 - w * 10;
-                        break;
-                    }
-                }
-            }
-
-            if (score === -1) {
-                if (name.includes(q)) {
-                    // Substring in name
-                    score = 300 - name.indexOf(q);
-                } else if (generic.startsWith(q)) {
-                    score = 250;
-                } else if (generic.includes(q)) {
-                    score = 200;
-                } else if (id.startsWith(q)) {
-                    score = 180;
-                } else if (id.includes(q)) {
-                    score = 150;
-                } else if (comment.includes(q)) {
-                    score = 100;
-                }
-            }
-
-            if (score > 0) {
-                scored.push({ app: app, score: score });
-            }
-        }
-
-        // Sort descending by match score
-        scored.sort((a, b) => b.score - a.score);
-        launcherRoot.filteredApps = scored.map(item => item.app);
-        launcherRoot.selectedIndex = 0;
-
-        if (appList) {
+        filteredApps = LauncherModel.search(query ?? "");
+        selectedIndex = 0;
+        if (appList)
             appList.positionViewAtIndex(0, ListView.Beginning);
-        }
     }
 
     function navigateDown(): void {
@@ -275,29 +174,10 @@ PanelWindow {
         launchApp(filteredApps[selectedIndex]);
     }
 
-    Process {
-        id: fallbackProc
-    }
-
     function launchApp(app): void {
         if (!app) return;
         launcherRoot.close();
-        if (app.tab !== undefined) {
-            settingsRequested(app.tab);
-            return;
-        }
-
-        try {
-            if (typeof app.execute === "function") {
-                app.execute();
-            } else if (app.command && app.command.length > 0) {
-                fallbackProc.command = app.command;
-                fallbackProc.running = false;
-                fallbackProc.running = true;
-            }
-        } catch (e) {
-            console.error("Failed to execute app:", e);
-        }
+        LauncherModel.launch(app, launcherRoot.screen);
     }
 
     // Dismiss when clicking outside the floating card

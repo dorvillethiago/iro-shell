@@ -9,6 +9,7 @@ SettingsDialog 1.0 SettingsDialog.qml
 AppearancePage 1.0 AppearancePage.qml
 ColorsPage 1.0 ColorsPage.qml
 WallpaperPage 1.0 WallpaperPage.qml
+WallpaperLibrary 1.0 WallpaperLibrary.qml
 WebAppsPage 1.0 WebAppsPage.qml
 DefaultAppsPage 1.0 DefaultAppsPage.qml
 CreateWebAppDialog 1.0 CreateWebAppDialog.qml
@@ -61,3 +62,6 @@ singleton HubState 1.0 HubState.qml
 HubBar 1.0 HubBar.qml
 singleton Glass 1.0 Glass.qml
 singleton Presets 1.0 Presets.qml
+singleton LauncherModel 1.0 LauncherModel.qml
+singleton MediaState 1.0 MediaState.qml
+singleton AudioState 1.0 AudioState.qml
