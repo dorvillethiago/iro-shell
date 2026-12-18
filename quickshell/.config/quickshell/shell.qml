@@ -90,19 +90,24 @@ ShellRoot {
 
     // Direct IPC endpoint for Application Launcher toggle
     IpcHandler {
+        id: launcherIpc
         target: "launcher"
 
+        // The layout's own launcher, if it has one (Frame.handle), else the shell's
         function toggle(): void {
+            if (Frame.handle("launcher", "toggle")) return;
             sidebarPopovers.close();
             appLauncher.toggle();
         }
 
         function open(): void {
+            if (Frame.handle("launcher", "open")) return;
             sidebarPopovers.close();
             appLauncher.open();
         }
 
         function close(): void {
+            Frame.handle("launcher", "close");
             appLauncher.close();
         }
     }
@@ -230,6 +235,29 @@ ShellRoot {
         }
     }
 
+    // The downloaded wallpapers to pick from (Mod+Shift+W): the layout's own picker where it has
+    // one (Frame.handle), else Settings > Wallpaper
+    IpcHandler {
+        id: wallpapersIpc
+        target: "wallpapers"
+
+        function toggle(): void {
+            if (!Frame.handle("wallpapers", "toggle")) root.wallpaperSettings();
+        }
+
+        function open(): void {
+            if (!Frame.handle("wallpapers", "open")) root.wallpaperSettings();
+        }
+
+        function close(): void {
+            Frame.handle("wallpapers", "close");
+        }
+    }
+    function wallpaperSettings(): void {
+        const name = Niri.focusedScreen();
+        settingsDialog.open(Quickshell.screens.find(s => s.name === name) ?? null, "wallpaper");
+    }
+
     // The hub (Mod+S), where the layout has one (Frame): on the screen with the focused workspace.
     IpcHandler {
         target: "hub"
@@ -249,17 +277,19 @@ ShellRoot {
 
     // Direct IPC endpoint for Audio popover & controls
     IpcHandler {
+        id: audioIpc
         target: "audio"
 
         function toggle(): void {
-            sidebarPopovers.toggleAudio();
+            if (!Frame.handle("audio", "toggle")) sidebarPopovers.toggleAudio();
         }
 
         function open(): void {
-            sidebarPopovers.openAudio();
+            if (!Frame.handle("audio", "open")) sidebarPopovers.openAudio();
         }
 
         function close(): void {
+            Frame.handle("audio", "close");
             sidebarPopovers.close();
         }
     }
@@ -269,14 +299,15 @@ ShellRoot {
         target: "network"
 
         function toggle(): void {
-            sidebarPopovers.toggleNetwork();
+            if (!Frame.handle("network", "toggle")) sidebarPopovers.toggleNetwork();
         }
 
         function open(): void {
-            sidebarPopovers.openNetwork();
+            if (!Frame.handle("network", "open")) sidebarPopovers.openNetwork();
         }
 
         function close(): void {
+            Frame.handle("network", "close");
             sidebarPopovers.close();
         }
     }
@@ -286,14 +317,15 @@ ShellRoot {
         target: "bluetooth"
 
         function toggle(): void {
-            sidebarPopovers.toggleBluetooth();
+            if (!Frame.handle("bluetooth", "toggle")) sidebarPopovers.toggleBluetooth();
         }
 
         function open(): void {
-            sidebarPopovers.openBluetooth();
+            if (!Frame.handle("bluetooth", "open")) sidebarPopovers.openBluetooth();
         }
 
         function close(): void {
+            Frame.handle("bluetooth", "close");
             sidebarPopovers.close();
         }
     }
@@ -302,14 +334,15 @@ ShellRoot {
         target: "brightness"
 
         function toggle(): void {
-            sidebarPopovers.toggleBrightness();
+            if (!Frame.handle("brightness", "toggle")) sidebarPopovers.toggleBrightness();
         }
 
         function open(): void {
-            sidebarPopovers.openBrightness();
+            if (!Frame.handle("brightness", "open")) sidebarPopovers.openBrightness();
         }
 
         function close(): void {
+            Frame.handle("brightness", "close");
             sidebarPopovers.close();
         }
     }
@@ -319,14 +352,15 @@ ShellRoot {
         target: "notifications"
 
         function toggle(): void {
-            sidebarPopovers.toggleNotifications();
+            if (!Frame.handle("notifications", "toggle")) sidebarPopovers.toggleNotifications();
         }
 
         function open(): void {
-            sidebarPopovers.openNotifications();
+            if (!Frame.handle("notifications", "open")) sidebarPopovers.openNotifications();
         }
 
         function close(): void {
+            Frame.handle("notifications", "close");
             sidebarPopovers.close();
         }
 

@@ -1151,5 +1151,42 @@ FloatingWindow {
             else t.run("sh", "-c", 'printf %s "$1" >"$2"', "sh", before, file);
             t.wait(() => t.read(".config/dotfiles/settings.json") === before);
             t.wait(() => layoutWindows.every(w => w?.frameShadow !== undefined), "back to the frame");
+        },
+
+        "a layout may take the launcher, the popovers, the wallpaper picker and the toasts; what it doesn't take, the shell does": function () {
+            const kept = Frame.reports;
+            const old = kept[0];
+            const asked = [];
+            Frame.reports = [{ screenName: old.screenName, insets: old.insets, opening: old.opening, settingsArea: old.settingsArea,
+                               settingsCard: false, popoverAnchor: n => old.popoverAnchor(n), closePanels: () => {}, toasts: "own",
+                               handle: (target, action) => { asked.push(target + " " + action); return target !== "audio"; } }];
+
+            launcherIpc.toggle();
+            t.eq(asked.pop(), "launcher toggle", "the launcher key asks the layout first");
+            t.ok(!appLauncher.visible, "and the shell's launcher stays shut when the layout took it");
+            wallpapersIpc.open();
+            t.eq(asked.pop(), "wallpapers open", "so does Mod+Shift+W");
+
+            audioIpc.toggle();
+            t.eq(asked.pop(), "audio toggle");
+            t.wait(() => sidebarPopovers.activePopup === "audio", "what the layout doesn't take, the shell's popover does");
+            audioIpc.close();
+            t.wait(() => sidebarPopovers.activePopup === "");
+
+            const before = notificationToasts.toasts.count;
+            notificationToasts.addToast({ id: 4242, urgency: 1, expireTimeout: 0, summary: "Kept by the layout", body: "", appName: "test" });
+            t.eq(notificationToasts.toasts.count, before, "no shell toast on a screen whose layout shows its own");
+
+            const seen = [];
+            const note = (kind, data) => seen.push(kind);
+            Moments.happened.connect(note);
+            MediaState.trackChanged();
+            BrightnessState.levelSet("DP-1", 40);
+            Notifications.toastRequested({ id: 4243, summary: "Hi" });
+            Moments.happened.disconnect(note);
+            t.eq(seen, ["track", "brightness", "notification"], "moments, one place for any layout to listen");
+
+            Frame.reports = kept;
+            t.ok(!Frame.ownsToasts(old.screenName), "the frame keeps the shell's toasts");
         }
     })

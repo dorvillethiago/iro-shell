@@ -300,6 +300,7 @@ binds {
     Mod+Shift+T hotkey-overlay-title="Appearance Studio: QuickShell" { spawn "qs" "ipc" "call" "appearance" "toggle"; }
     // repeat=false: a held key would toggle the hub open and shut again and again
     Mod+S repeat=false hotkey-overlay-title="Open the Hub: QuickShell" { spawn "qs" "ipc" "call" "hub" "toggle"; }
+    Mod+Shift+W repeat=false hotkey-overlay-title="Pick a Wallpaper: QuickShell" { spawn "qs" "ipc" "call" "wallpapers" "toggle"; }
 
     Super_L hotkey-overlay-title="Run an Application: QuickShell" { spawn "qs" "ipc" "call" "launcher" "toggle"; }
     Mod+Space hotkey-overlay-title="Run an Application: QuickShell" { spawn "qs" "ipc" "call" "launcher" "toggle"; }

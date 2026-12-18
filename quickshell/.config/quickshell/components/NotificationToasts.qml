@@ -79,6 +79,7 @@ PanelWindow {
 
     function addToast(notif): void {
         if (!notif) return;
+        if (Frame.ownsToasts(toastRoot.screen?.name ?? "")) return;   // the layout shows them itself
 
         // Determine display duration in ms
         let dur = 1000 * (UserSettings.values.toast_seconds ?? 5);

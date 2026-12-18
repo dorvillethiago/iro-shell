@@ -65,3 +65,4 @@ singleton Presets 1.0 Presets.qml
 singleton LauncherModel 1.0 LauncherModel.qml
 singleton MediaState 1.0 MediaState.qml
 singleton AudioState 1.0 AudioState.qml
+singleton Moments 1.0 Moments.qml

@@ -79,11 +79,15 @@ Singleton {
         listProc.running = true;
     }
 
+    // A screen's brightness was set here (0-100), for whatever shows the change (Moments)
+    signal levelSet(string output, int value)
+
     function set(output: string, value: real): void {
         const s = screenOf(output);
         if (!s) return;
         const v = Math.round(Math.max(s.dims ? lowestDim : lowest, Math.min(100, value)));
         error = "";
+        levelSet(output, v);
         if (s.dims) {
             kept.dims = JSON.stringify(Object.assign({}, dimmed, { [output]: v }));
             return;

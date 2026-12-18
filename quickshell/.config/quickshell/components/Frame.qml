@@ -14,7 +14,13 @@ import Quickshell
 //                                            its top ("top") or bottom ("bottom") at y; null: not here
 //   settingsCard: bool                       whether Settings draws its own card there (the layout has no glass behind it)
 //   closePanels()                            puts away its own panels
-//   handle(target, action): bool             IPC meant for the layout; false if it has no such part
+//   handle(target, action): bool             IPC meant for the layout; false if it has no such part.
+//                                            Asked first for hub, calendar, launcher, wallpapers, audio,
+//                                            network, bluetooth, brightness and notifications; what it
+//                                            doesn't take, the shell's own surface does.
+// And, optionally (left out: the shell's):
+//   toasts: "shell" | "own"                  "own": the layout shows notifications as they come
+//                                            (Moments), and the shell's toasts stay away from its screen
 // What a report leaves out is today's layout, with a warning. Read in a binding, all of it follows.
 Singleton {
     id: frame
@@ -72,6 +78,9 @@ Singleton {
             return r.popoverAnchor(popover);
         return popover === "calendar" ? { x: side + pad, y: pad * 3 + 12, align: "top" }
                                       : { x: side + pad, y: screenSize(name)[1] - pad, align: "bottom" };
+    }
+    function ownsToasts(name: string): bool {
+        return reportFor(name)?.toasts === "own";
     }
     function closePanels(): void {
         for (const r of reports)
