@@ -39,8 +39,6 @@ Singleton {
             if (p && p.playbackState === MprisPlaybackState.Paused) return p;
         return players[0];
     }
-    // The player that counts changed without any of its own signals
-    onPlayerChanged: epoch++
 
     readonly property bool hasMedia: player !== null
     readonly property bool isPlaying: { void epoch; return player?.isPlaying ?? false; }
