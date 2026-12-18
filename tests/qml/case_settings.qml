@@ -97,7 +97,7 @@
             settingsDialog.open(Quickshell.screens[0], "appearance");
             t.wait(400);
             const all = settingsDialog.contentItem, card = settingsDialog.pagesItem;
-            t.eq([card.x, card.y, card.width, card.height], [all.width - 14 - 50 - SettingsTabs.panelWidth, 14, SettingsTabs.panelWidth, all.height - 28]);
+            t.eq([card.x, card.y, card.width, card.height], [all.width - 14 - SettingsTabs.panelWidth, 14, SettingsTabs.panelWidth, all.height - 28], "told nothing: at the screen's right side");
             t.eq(t.find(all, i => t.isType(i, "Scrim") && i.visible).length, 0, "nothing dims the desktop");
             t.ok(settingsDialog.mask !== null && settingsDialog.mask.item === card, "the desktop around it stays usable");
         },
@@ -464,7 +464,7 @@
             size(true);
             t.wait(() => own.opacity === 1);
             const all = settingsDialog.contentItem;
-            t.eq([own.x, own.width, own.height], [all.width - 14 - 50 - SettingsTabs.panelWidth, 14 + 50 + SettingsTabs.panelWidth, all.height]);
+            t.eq([own.x, own.width, own.height], [all.width - 14 - SettingsTabs.panelWidth, 14 + SettingsTabs.panelWidth, all.height]);
             t.ok(t.find(all, i => i.objectName === "wallpaperGlass" && i.target === own)[0]?.visible, "on the wallpaper's glass");
             t.ok(settingsDialog.mask.item === own, "its clicks stay off the window under it");
             size(false);
@@ -487,7 +487,7 @@
         "the pages go where the shell's frame makes room for them, and stay put on nonsense": function () {
             const screen = Quickshell.screens[0];
             const card = settingsDialog.pagesItem, own = settingsDialog.ownFrameItem;
-            t.eq(settingsDialog.areas[screen.name], undefined, "the tests' shell passed none: the pages sat beside a bar as wide as the left one");
+            t.eq(settingsDialog.areas[screen.name], undefined, "the tests' shell passed none");
             root.call("area", screen.name, JSON.stringify([100, 20, 500, 400]));
             settingsDialog.open(screen, "general");
             t.wait(() => card.opacity === 1);

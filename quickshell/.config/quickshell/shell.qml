@@ -508,6 +508,18 @@ ShellRoot {
         }
     }
 
+    // Settings is told where its pages go on each screen, as the layout says (Frame.settingsArea)
+    Variants {
+        model: Quickshell.screens
+
+        QtObject {
+            required property var modelData
+            readonly property var area: Frame.settingsArea(modelData?.name ?? "")
+            onAreaChanged: settingsDialog.setArea(modelData?.name ?? "", area)
+            Component.onCompleted: settingsDialog.setArea(modelData?.name ?? "", area)
+        }
+    }
+
     Variants {
         model: Quickshell.screens
 
@@ -774,10 +786,6 @@ ShellRoot {
                     open: settingsDialog.panelOut && settingsDialog.panelScreen === (win.screen?.name ?? "")
                     snap: hubBar.snap
                     openRight: win.width - hubBar.openWidth
-                    // Settings is told where the pages go, once the window knows its screen
-                    readonly property var report: [win.screen?.name ?? "", area]
-                    onReportChanged: settingsDialog.setArea(report[0], report[1])
-                    Component.onCompleted: settingsDialog.setArea(report[0], report[1])
                 }
 
                 // The hub: the right frame, widening into a bar (HubBar.qml)

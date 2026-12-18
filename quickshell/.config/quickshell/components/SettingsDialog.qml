@@ -93,11 +93,10 @@ PanelWindow {
         next[name] = area;
         areas = next;
     }
-    // Until the shell has said: beside a bar as wide as the left one, as the shell has it
+    // The shell always says; Settings started on its own puts them at the screen's right side.
     readonly property var area: areas[screen?.name ?? ""] ?? (() => {
-        const pad = themeData.outer_padding ?? 14, side = themeData.sidebar_width ?? 50;
-        const w = contentItem.width, h = contentItem.height;
-        return [w - pad - side - SettingsTabs.panelWidth, pad, SettingsTabs.panelWidth, h - pad * 2];
+        const pad = themeData.outer_padding ?? 14, w = contentItem.width, h = contentItem.height;
+        return [w - pad - SettingsTabs.panelWidth, pad, SettingsTabs.panelWidth, h - pad * 2];
     })()
 
     // Modal Entrance & Exit Animations (Fade in from Down)
