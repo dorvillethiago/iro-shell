@@ -243,6 +243,8 @@ PanelWindow {
             contentWidth: current.implicitWidth
             contentHeight: current.implicitHeight
             padding: island.view === "rest" || island.view === "moment" ? win.restPadding : 24
+            // a pill at rest, for a moment and on hover; what opens is a card, as deep as it is wide
+            verticalPadding: island.opened !== "" ? padding : padding / 2
             // In the middle of the screen; split, the pair is
             centerX: win.width / 2 - (sideShape.shown ? (sideShape.contentWidth + 2 * sideShape.padding + 6) / 2 : 0)
 

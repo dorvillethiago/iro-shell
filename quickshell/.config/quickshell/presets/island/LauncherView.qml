@@ -36,7 +36,8 @@ Item {
     visible: opacity > 0.01
     Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
 
-    implicitWidth: style === "bar" ? 720 : 480
+    // The bar is as wide as what it holds, the chosen one's name last
+    implicitWidth: style === "bar" ? grid.x + grid.width + 12 + barName.width : 480
     implicitHeight: style === "bar" ? 44 : search.height + 12 + (results.length === 0 ? empty.height : style === "grid" ? grid.height : list.height)
 
     // Each opening starts afresh, with the keys here
@@ -133,7 +134,7 @@ Item {
         visible: view.style === "list"
         y: search.height + 12
         width: view.width
-        height: Math.min(view.results.length, 6) * 52
+        height: Math.min(view.results.length, 6) * 52 - 4   // rows of 48, 4 between
         clip: true
         spacing: 4
         model: view.style === "list" ? view.results : []
@@ -254,9 +255,10 @@ Item {
     }
     // Bar: the selected one's name, after the icons
     Text {
+        id: barName
         visible: view.style === "bar"
         x: grid.x + grid.width + 12
-        width: Math.max(0, view.width - x)
+        width: Math.min(160, implicitWidth)
         anchors.verticalCenter: search.verticalCenter
         elide: Text.ElideRight
         text: view.results.length === 0 ? "Nothing found" : view.results[view.selected]?.name ?? ""

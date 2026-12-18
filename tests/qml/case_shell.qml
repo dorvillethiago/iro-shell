@@ -1238,9 +1238,18 @@ FloatingWindow {
             t.ok(sidebarPopovers.activePopup === "", "not the shell's popover");
             audioIpc.close();
             t.eq(island.opened, "", "and closes it");
+            island.open("panel", "bluetooth");
+            t.wait(() => BluetoothState.open, "Bluetooth's page looks for devices, as the side bar's does");
+            island.close();
+            t.wait(() => !BluetoothState.open, "and stops when it goes");
 
             island.open("panel", "");
             const panel = t.find(win.contentItem, i => t.isType(i, "ControlPanel"))[0];
+            const dndTile = () => t.find(panel, i => i.modelData === "dnd" && i.info !== undefined)[0];
+            const tileBefore = dndTile(), dndBefore = Notifications.dnd;
+            Notifications.setDnd(!dndBefore);
+            t.ok(dndTile() === tileBefore && tileBefore.on === !dndBefore, "a tile switches in place, so it can animate");
+            Notifications.setDnd(dndBefore);
             let ran = false;
             panel.trayItem = { title: "An app", hasMenu: true, menu: { children: [{ text: "Quit", enabled: true, triggered: () => ran = true }] } };
             panel.pageRequested("tray");

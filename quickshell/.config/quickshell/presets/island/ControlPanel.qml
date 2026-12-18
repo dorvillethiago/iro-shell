@@ -147,32 +147,28 @@ Item {
             columns: 2
             spacing: 12
             Repeater {
-                model: [
-                    { id: "network", name: "Wi-Fi", icon: NetworkState.wifiOn ? "󰖩" : "󰖪", on: NetworkState.wifiOn,
-                      state: NetworkState.plugged ? "Wired" : NetworkState.current?.name ?? (NetworkState.wifiOn ? "Not connected" : "Off") },
-                    { id: "dnd", name: "Do Not Disturb", icon: Notifications.dnd ? "󰂛" : "󰂚", on: Notifications.dnd,
-                      state: Notifications.dnd ? "On" : "Off" },
-                    { id: "bluetooth", name: "Bluetooth", icon: BluetoothState.on ? "󰂯" : "󰂲", on: BluetoothState.on,
-                      state: !BluetoothState.present ? "Not here" : !BluetoothState.on ? "Off"
-                          : (BluetoothState.paired.find(d => d.connected)?.name ?? "On") },
-                    { id: "night", name: "Night Light", icon: "󰖔", on: (UserSettings.values.night_mode ?? "off") !== "off",
-                      state: ({ off: "Off", always: "On", scheduled: "From " + nightStart })[UserSettings.values.night_mode ?? "off"] ?? "Off" }
-                ]
+                // The same four tiles always, each reading its own state: a list rebuilt on every
+                // change would replace the tiles, and nothing would animate
+                model: ["network", "dnd", "bluetooth", "night"]
                 Rectangle {
                     id: tile
-                    required property var modelData
+                    required property string modelData
+                    readonly property var info: panel.tileInfo(modelData)
+                    readonly property bool on: info.on
                     width: (panel.contentWidth - 12) / 2
                     height: 60
                     radius: panel.tileRadius
                     color: tileArea.containsMouse ? Qt.lighter(panel.surface, 1.12) : panel.surface
                     border.color: panel.border
                     Behavior on color { ColorAnimation { duration: Motion.durFast } }
+                    // Switched: the button pops, and settles with a bounce
+                    onOnChanged: pop.restart()
                     MouseArea {
                         id: tileArea
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: panel.openTile(tile.modelData.id)
+                        onClicked: panel.openTile(tile.modelData)
                     }
                     Rectangle {
                         id: knob
@@ -181,19 +177,28 @@ Item {
                         width: 36
                         height: 36
                         radius: 18
-                        color: tile.modelData.on ? panel.accent : panel.idle
-                        Behavior on color { ColorAnimation { duration: Motion.durFast } }
+                        color: tile.on ? panel.accent : panel.idle
+                        Behavior on color { ColorAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
+                        scale: knobArea.pressed ? Motion.scalePress : 1
+                        Behavior on scale { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeSpring; easing.overshoot: 2.5 } }
+                        SequentialAnimation {
+                            id: pop
+                            NumberAnimation { target: knob; property: "scale"; to: 1.14; duration: Motion.durInstant; easing.type: Motion.easeStandard }
+                            NumberAnimation { target: knob; property: "scale"; to: 1; duration: Motion.durSlow; easing.type: Motion.easeSpring; easing.overshoot: 3 }
+                        }
                         Text {
                             anchors.centerIn: parent
-                            text: tile.modelData.icon
-                            color: tile.modelData.on ? panel.accentInk : panel.fg
+                            text: tile.info.icon
+                            color: tile.on ? panel.accentInk : panel.fg
+                            Behavior on color { ColorAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
                             font.family: Type.glyphs
                             font.pixelSize: 15
                         }
                         MouseArea {
+                            id: knobArea
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: panel.switchTile(tile.modelData.id)
+                            onClicked: panel.switchTile(tile.modelData)
                         }
                     }
                     Column {
@@ -204,7 +209,7 @@ Item {
                         Text {
                             width: parent.width
                             elide: Text.ElideRight
-                            text: tile.modelData.name
+                            text: tile.info.name
                             color: panel.fg
                             font.family: Type.sans
                             font.pixelSize: Type.body
@@ -213,7 +218,7 @@ Item {
                         Text {
                             width: parent.width
                             elide: Text.ElideRight
-                            text: tile.modelData.state
+                            text: tile.info.state
                             color: panel.muted
                             font.family: Type.sans
                             font.pixelSize: Type.caption
@@ -475,6 +480,10 @@ Item {
     Component {
         id: audioPage
         AudioPopover {
+            // Does what it does on opening (looks for devices, starts the pairing helper), and
+            // stops it as it goes, here as in the side bar
+            Component.onCompleted: open()
+            Component.onDestruction: closeInstant()
             bgOpacity: 0
             borderColor: "transparent"
             fgColor: panel.fg
@@ -487,6 +496,10 @@ Item {
     Component {
         id: brightnessPage
         BrightnessPopover {
+            // Does what it does on opening (looks for devices, starts the pairing helper), and
+            // stops it as it goes, here as in the side bar
+            Component.onCompleted: open()
+            Component.onDestruction: closeInstant()
             bgOpacity: 0
             borderColor: "transparent"
             fgColor: panel.fg
@@ -499,32 +512,44 @@ Item {
     Component {
         id: networkPage
         NetworkPopover {
+            // Does what it does on opening (looks for devices, starts the pairing helper), and
+            // stops it as it goes, here as in the side bar
+            Component.onCompleted: open()
+            Component.onDestruction: closeInstant()
             bgOpacity: 0
             borderColor: "transparent"
             fgColor: panel.fg
             mutedColor: panel.muted
             accentColor: panel.accent
             cornerRadius: panel.tileRadius
-            maxHeight: 460
+            maxHeight: 700
             onRequestClose: panel.pageRequested("")
         }
     }
     Component {
         id: bluetoothPage
         BluetoothPopover {
+            // Does what it does on opening (looks for devices, starts the pairing helper), and
+            // stops it as it goes, here as in the side bar
+            Component.onCompleted: open()
+            Component.onDestruction: closeInstant()
             bgOpacity: 0
             borderColor: "transparent"
             fgColor: panel.fg
             mutedColor: panel.muted
             accentColor: panel.accent
             cornerRadius: panel.tileRadius
-            maxHeight: 460
+            maxHeight: 700
             onRequestClose: panel.pageRequested("")
         }
     }
     Component {
         id: notificationsPage
         NotificationPopover {
+            // Does what it does on opening (looks for devices, starts the pairing helper), and
+            // stops it as it goes, here as in the side bar
+            Component.onCompleted: open()
+            Component.onDestruction: closeInstant()
             bgOpacity: 0
             borderColor: "transparent"
             fgColor: panel.fg
@@ -541,6 +566,21 @@ Item {
     }
 
     // The round button switches; the rest of the tile opens the details
+    // What a tile shows: its name, icon, whether it is on, and its state in words
+    function tileInfo(id: string): var {
+        const all = [
+            { id: "network", name: "Wi-Fi", icon: NetworkState.wifiOn ? "󰖩" : "󰖪", on: NetworkState.wifiOn,
+              state: NetworkState.plugged ? "Wired" : NetworkState.current?.name ?? (NetworkState.wifiOn ? "Not connected" : "Off") },
+            { id: "dnd", name: "Do Not Disturb", icon: Notifications.dnd ? "󰂛" : "󰂚", on: Notifications.dnd,
+              state: Notifications.dnd ? "On" : "Off" },
+            { id: "bluetooth", name: "Bluetooth", icon: BluetoothState.on ? "󰂯" : "󰂲", on: BluetoothState.on,
+              state: !BluetoothState.present ? "Not here" : !BluetoothState.on ? "Off"
+                  : (BluetoothState.paired.find(d => d.connected)?.name ?? "On") },
+            { id: "night", name: "Night Light", icon: "󰖔", on: (UserSettings.values.night_mode ?? "off") !== "off",
+              state: ({ off: "Off", always: "On", scheduled: "From " + nightStart })[UserSettings.values.night_mode ?? "off"] ?? "Off" }
+        ];
+        return all.find(t => t.id === id) ?? { name: "", icon: "", on: false, state: "" };
+    }
     function switchTile(id: string): void {
         if (id === "network") NetworkState.toggleWifi();
         else if (id === "dnd") Notifications.toggleDnd();

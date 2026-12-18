@@ -13,7 +13,8 @@ Item {
     property real margin: 10             // floating: from the edge
     property real contentWidth: 0
     property real contentHeight: 0
-    property real padding: 14
+    property real padding: 14                     // at the sides
+    property real verticalPadding: padding / 2    // above and below: half, for a pill; the same, for a card
     property real radius: 18
     property color color: Defaults.background
     property color borderColor: Defaults.border
@@ -31,7 +32,7 @@ Item {
 
     // The part off the screen, on a notch
     readonly property real lift: notch ? radius : 0
-    readonly property real visibleHeight: contentHeight + padding   // half the padding above and below
+    readonly property real visibleHeight: contentHeight + 2 * verticalPadding
     readonly property real outer: (notch ? 0 : margin) + visibleHeight   // from the edge to its far side
 
     width: parent ? parent.width : 0
@@ -90,8 +91,8 @@ Item {
             id: holder
             width: card.width
             // against the screen's edge: the card grows away from it
-            y: shape.edge === "top" ? shape.lift + shape.padding * 0.5
-                                    : card.height - shape.lift - shape.padding * 0.5 - height
+            y: shape.edge === "top" ? shape.lift + shape.verticalPadding
+                                    : card.height - shape.lift - shape.verticalPadding - height
             height: shape.contentHeight
         }
     }
