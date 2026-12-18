@@ -1284,6 +1284,19 @@ FloatingWindow {
 
             win.main.clicked(Qt.RightButton);
             t.eq(island.opened, "wallpaper", "a right click opens the wallpapers");
+            const strip = t.find(win.contentItem, i => t.isType(i, "WallpaperStrip"))[0];
+            t.wait(() => strip.library.wallpapersList.length > 0 && !strip.library.isRefreshing, "the library has read its list");
+            t.wait(300);
+            const listWas = strip.library.wallpapersList;
+            const many = n => Array.from({ length: 12 }, (_, i) => ({ path: "/w/" + i + ".jpg", name: "w" + i + n, thumb: "" }));
+            strip.library.wallpapersList = many("");
+            const row = t.find(strip, i => t.isType(i, "QQuickListView"))[0];
+            t.wait(() => row.count === 12);
+            row.contentX = row.originX + 600;
+            strip.library.wallpapersList = many(" again");
+            t.wait(50);
+            t.eq(row.contentX, row.originX + 600, "a new list after a pick leaves the row where it was");
+            strip.library.wallpapersList = listWas;
             wallpapersIpc.toggle();
             t.eq(island.opened, "", "and Mod+Shift+W closes them");
 
@@ -1294,6 +1307,10 @@ FloatingWindow {
             t.wait(() => Frame.insets(name).bottom === win.restReach && Frame.insets(name).top === 0, "at the bottom edge, windows keep clear below");
             t.wait(() => win.side.shown, "split: the slot in a bubble of its own");
             t.ok(win.side.body.x > win.main.body.x + win.main.body.width - 1, "beside the workspaces");
+            const settled = b => Math.abs(b.body.height - (b.visibleHeight + b.lift)) < 0.5;
+            t.wait(() => settled(win.side) && settled(win.main));
+            t.wait(200);
+            t.eq(Math.round(win.main.body.height), Math.round(win.side.body.height), "and as tall as the workspaces' bubble");
             t.ok(layoutWindows[0] === win, "options change the island in place");
 
             if (before === "") t.run("rm", "-f", file);

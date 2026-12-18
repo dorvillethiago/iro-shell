@@ -544,6 +544,8 @@ Item {
     Component {
         id: notificationsPage
         NotificationPopover {
+            maxHeight: 640
+            scrollPill: false   // no padding of its own to sit in; the fade shows there is more
             // Does what it does on opening (looks for devices, starts the pairing helper), and
             // stops it as it goes, here as in the side bar
             Component.onCompleted: open()

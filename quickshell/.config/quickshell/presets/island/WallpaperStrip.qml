@@ -35,6 +35,7 @@ Item {
     }
 
     readonly property var list: lib.wallpapersList
+    readonly property int count: list.length
     readonly property int activeIndex: Math.max(0, list.findIndex(w => w.path === lib.activePath))
 
     // Each opening shows the one in use, in the middle, with the keys here
@@ -78,19 +79,22 @@ Item {
         orientation: ListView.Horizontal
         spacing: 14
         clip: true
-        model: strip.list
-        highlightRangeMode: ListView.ApplyRange
-        preferredHighlightBegin: (width - 216) / 2
-        preferredHighlightEnd: (width + 216) / 2
-        highlightMoveDuration: Motion.durNormal
+        // By count, each card reading its own entry: the library hands over a new list after a
+        // change, and a new model would send the row back to its start
+        // (through `count`, which only changes with the number: handing a ListView the same
+        // number again still starts it over)
+        model: strip.count
+        // No range for the keys' choice: it would pull the row back to it on any change (a pick),
+        // wherever the wheel had taken it. The keys bring their choice into view themselves.
+        highlightRangeMode: ListView.NoHighlightRange
         boundsBehavior: Flickable.StopAtBounds
         layer.enabled: true
         layer.effect: ScrollFade {
             view: row
             horizontal: true
         }
-        Keys.onLeftPressed: decrementCurrentIndex()
-        Keys.onRightPressed: incrementCurrentIndex()
+        Keys.onLeftPressed: strip.choose(currentIndex - 1)
+        Keys.onRightPressed: strip.choose(currentIndex + 1)
         Keys.onReturnPressed: strip.pick(currentIndex)
         Keys.onEnterPressed: strip.pick(currentIndex)
         Keys.onEscapePressed: strip.done()
@@ -118,8 +122,8 @@ Item {
 
         delegate: Rectangle {
             id: card
-            required property var modelData
             required property int index
+            readonly property var modelData: strip.list[index] ?? ({})
             readonly property bool inUse: modelData.path === lib.activePath
             readonly property bool current: ListView.isCurrentItem
             readonly property bool hovered: row.hoveredIndex === index
@@ -181,6 +185,17 @@ Item {
         color: strip.fg
         font.family: Type.sans
         font.pixelSize: Type.caption
+    }
+
+    // The keys' choice, brought into view, eased
+    function choose(i: int): void {
+        if (i < 0 || i >= list.length) return;
+        row.currentIndex = i;
+        const x = row.originX + i * (216 + row.spacing);
+        const to = Math.max(row.originX, Math.min(row.originX + row.contentWidth - row.width,
+                   Math.min(Math.max(row.contentX, x + 216 - row.width + 24), x - 24)));
+        row.wheelTo = to;
+        wheelEase.restart();
     }
 
     function pick(i: int): void {

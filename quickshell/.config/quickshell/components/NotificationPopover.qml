@@ -24,6 +24,8 @@ Item {
     property color urgentColor: Defaults.urgent
     property int cornerRadius: 14
     property int internalPadding: 12
+    property int maxHeight: 480          // past it, the list scrolls
+    property bool scrollPill: true       // beside the list, in the padding: off where there is none
 
     implicitWidth: card.width
     implicitHeight: card.height
@@ -98,7 +100,7 @@ Item {
         id: card
         x: -8 * (1 - opacity)   // out of the sidebar as it fades in, back as it fades out (as the hub's card)
         width: 350
-        height: Notifications.count === 0 ? 180 : Math.min(480, 58 + notifList.contentHeight + 16)
+        height: Notifications.count === 0 ? 180 : Math.min(popoverCard.maxHeight, 58 + notifList.contentHeight + 16)
         radius: popoverCard.cornerRadius
         color: {
             let base = Qt.color(popoverCard.bgColor);
@@ -505,6 +507,7 @@ Item {
                 }
 
                 ScrollPill {
+                    visible: popoverCard.scrollPill && opacity > 0.001   // (ScrollPill hides itself when nothing scrolls)
                     anchors.right: parent.right
                     anchors.rightMargin: -Math.round(popoverCard.internalPadding / 2 + 1.5)   // in the card's padding
                     grabWidth: popoverCard.internalPadding - 2

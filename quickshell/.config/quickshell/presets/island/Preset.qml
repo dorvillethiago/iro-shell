@@ -74,6 +74,27 @@ PanelWindow {
     // the gaps after it). Fixed: what grows over it (moments, hover, what opens) never moves them.
     readonly property int restReach: (notch ? 0 : margin) + restContent + restPadding
 
+    // The main bubble's width at rest: where the slot's own bubble sits beside it
+    readonly property real restWidth: restView.implicitWidth + 2 * restPadding
+    // The slot's own bubble comes back once the main one has mostly shrunk, and goes at once
+    property bool sideReady: island.view === "rest"
+    Connections {
+        target: island
+        function onViewChanged(): void {
+            if (island.view === "rest") {
+                sideTimer.restart();
+            } else {
+                sideTimer.stop();
+                win.sideReady = false;
+            }
+        }
+    }
+    Timer {
+        id: sideTimer
+        interval: Motion.speedFactor === 0 ? 0 : Motion.durNormal
+        onTriggered: win.sideReady = true
+    }
+
     readonly property alias islandState: island    // for the tests
     readonly property Item main: mainShape
     readonly property Item side: sideShape
@@ -214,12 +235,13 @@ PanelWindow {
             radius: win.islandRadius
             color: win.islandColor
             borderColor: win.edgeColor
-            shown: win.split && island.view === "rest" && !sideSlot.empty
+            shown: win.split && win.sideReady && !sideSlot.empty
             contentWidth: sideSlot.implicitWidth
             contentHeight: win.restContent
             onHoveredChanged: island.hovered = hovered || mainShape.hovered
             onClicked: button => button === Qt.RightButton ? island.toggle("wallpaper", "") : island.open("panel", "")
-            centerX: mainShape.centerX + mainShape.body.width / 2 + 6 + (contentWidth + 2 * padding) / 2
+            // Beside where the main bubble comes to rest, not where it is while it shrinks
+            centerX: mainShape.centerX + win.restWidth / 2 + 6 + (contentWidth + 2 * padding) / 2
             SlotView {
                 id: sideSlot
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -241,10 +263,13 @@ PanelWindow {
             readonly property Item current: ({ rest: restView, moment: momentView, hover: hoverView, panel: panelView,
                                                 launcher: launcherView, wallpaper: wallpaperView })[island.view] ?? restView
             contentWidth: current.implicitWidth
-            contentHeight: current.implicitHeight
-            padding: island.view === "rest" || island.view === "moment" ? win.restPadding : 24
-            // a pill at rest, for a moment and on hover; what opens is a card, as deep as it is wide
-            verticalPadding: island.opened !== "" ? padding : padding / 2
+            // At rest, the rest bubble's height always, also with only the dots in it (split)
+            contentHeight: island.view === "rest" ? win.restContent : current.implicitHeight
+            // A notification or a track has two lines: it gets a card's room; a level or a key, a pill's
+            readonly property bool roomy: island.view === "moment" && ["notification", "track"].includes(island.moment?.kind ?? "")
+            padding: roomy ? 20 : island.view === "rest" || island.view === "moment" ? win.restPadding : 24
+            // a pill at rest, for a level and on hover; what opens is a card, as deep as it is wide
+            verticalPadding: island.opened !== "" ? padding : roomy ? 14 : padding / 2
             // In the middle of the screen; split, the pair is
             centerX: win.width / 2 - (sideShape.shown ? (sideShape.contentWidth + 2 * sideShape.padding + 6) / 2 : 0)
 

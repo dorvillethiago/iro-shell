@@ -76,10 +76,10 @@ Item {
         id: note
         visible: view.kind === "notification"
         readonly property var notif: view.info.notification ?? null
-        spacing: 10
+        spacing: 14
         Rectangle {
-            width: 34
-            height: 34
+            width: 40
+            height: 40
             radius: 9
             color: view.surface
             clip: true
@@ -103,7 +103,7 @@ Item {
         }
         Column {
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 2
+            spacing: 4
             Row {
                 spacing: 6
                 Text {
@@ -139,10 +139,10 @@ Item {
     Row {
         id: track
         visible: view.kind === "track"
-        spacing: 10
+        spacing: 14
         Rectangle {
-            width: 32
-            height: 32
+            width: 40
+            height: 40
             radius: 7
             color: view.surface
             clip: true
@@ -156,7 +156,7 @@ Item {
         }
         Column {
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 1
+            spacing: 4
             Text {
                 text: view.info.title ?? ""
                 color: view.fg
