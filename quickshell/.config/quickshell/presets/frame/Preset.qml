@@ -59,6 +59,7 @@ PanelWindow {
         readonly property var insets: ({ left: win.cutoutX, top: win.pad, right: win.pad, bottom: win.pad })
         readonly property var opening: ({ x: win.cutoutX, y: win.cutoutY, width: win.cutoutW, height: win.cutoutH, radius: win.cornerR })
         readonly property var settingsArea: settingsSlot.area
+        readonly property bool settingsCard: false   // the frame's glass is behind the pages
         function popoverAnchor(name: string): var {
             return name === "calendar" ? { x: win.cutoutX, y: calendarSection.y, align: "top" }
                                        : { x: win.cutoutX, y: win.height - win.pad, align: "bottom" };

@@ -502,5 +502,23 @@
             settingsDialog.close();
             t.wait(() => !settingsDialog.visible);
             settingsDialog.areas = ({});
+            settingsDialog.cards = ({});
+        },
+        "where the layout has no glass behind the pages, they get a card of their own": function () {
+            const screen = Quickshell.screens[0], card = settingsDialog.pagesItem;
+            const glass = () => t.find(settingsDialog.contentItem, i => i.objectName === "wallpaperGlass" && i.target === card);
+            root.call("area", screen.name, JSON.stringify({ area: [100, 20, 500, 400], card: true }));
+            settingsDialog.open(screen, "general");
+            t.wait(() => card.opacity === 1);
+            t.eq([card.x, card.y, card.width, card.height], [100, 20, 500, 400], "where the layout says");
+            t.ok(card.radius > 0 && card.color.a > 0.5 && card.border.width === 1, "a card: rounded, shaded, outlined");
+            t.eq(glass().length, 1, "on the wallpaper's glass");
+            root.call("area", screen.name, JSON.stringify([100, 20, 500, 400]));
+            t.wait(() => card.color.a === 0);
+            t.eq([card.radius, card.border.width, glass().length], [0, 0, 0], "on the frame's glass: no card");
+            settingsDialog.close();
+            t.wait(() => !settingsDialog.visible);
+            settingsDialog.areas = ({});
+            settingsDialog.cards = ({});
         }
     })

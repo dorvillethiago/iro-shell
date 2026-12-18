@@ -12,6 +12,7 @@ import Quickshell
 //   settingsArea [x, y, width, height]       where Settings' pages go, or null for nowhere
 //   popoverAnchor(name) { x, y, align }      where a side popover opens: beside the edge at x, with
 //                                            its top ("top") or bottom ("bottom") at y; null: not here
+//   settingsCard: bool                       whether Settings draws its own card there (the layout has no glass behind it)
 //   closePanels()                            puts away its own panels
 //   handle(target, action): bool             IPC meant for the layout; false if it has no such part
 // What a report leaves out is today's layout, with a warning. Read in a binding, all of it follows.
@@ -20,7 +21,7 @@ Singleton {
 
     property var themeData: ({})
     property var reports: []
-    readonly property var parts: ["screenName", "insets", "opening", "settingsArea", "popoverAnchor", "closePanels", "handle"]
+    readonly property var parts: ["screenName", "insets", "opening", "settingsArea", "settingsCard", "popoverAnchor", "closePanels", "handle"]
 
     function attach(report): void {
         if (reports.includes(report))
@@ -61,6 +62,9 @@ Singleton {
             return r.settingsArea;
         const [w, h] = screenSize(name), width = SettingsTabs.panelWidth;
         return [w - pad - side - width, pad, width, h - pad * 2];
+    }
+    function settingsCard(name: string): bool {
+        return reportFor(name)?.settingsCard ?? false;
     }
     function popoverAnchor(name: string, popover: string): var {
         const r = reportFor(name);

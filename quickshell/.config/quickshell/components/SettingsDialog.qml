@@ -67,7 +67,7 @@ PanelWindow {
     mask: fullInput ? null : panelRegion
     Region {
         id: panelRegion
-        item: dialogRoot.overFullscreen ? ownFrame : card
+        item: dialogRoot.overFullscreen && !dialogRoot.ownCard ? ownFrame : card
     }
     // A fullscreen window covers the shell's frame (niri puts it over the frame's layer, under
     // this one): Settings then draws that part of the frame itself, the same glass and shade.
@@ -78,21 +78,25 @@ PanelWindow {
     readonly property string glassSource: "file://" + Quickshell.env("HOME") + "/.cache/theme/wallpaper_glass.jpg?v=" + glassEpoch
 
     // Where the shell's frame makes room for the pages on each screen, by name, as [x, y, width,
-    // height] (SettingsSlot.area): the shell passes them at start and sends each change.
+    // height] (SettingsSlot.area), or { area, card: true } where the layout has no glass behind
+    // them (ownCard): the shell passes them at start and sends each change.
     property var areas: ({})
+    property var cards: ({})
     function setArea(name: string, json: string): void {
-        let area;
+        let given;
         try {
-            area = JSON.parse(json);
+            given = JSON.parse(json);
         } catch (e) {
             return;
         }
+        const card = given?.card === true, area = card ? given.area : given;
         if (!Array.isArray(area) || area.length !== 4 || area.some(v => typeof v !== "number"))
             return;
-        const next = Object.assign({}, areas);
-        next[name] = area;
-        areas = next;
+        areas = Object.assign({}, areas, { [name]: area });
+        cards = Object.assign({}, cards, { [name]: card });
     }
+    // The layout has nothing behind the pages: they get a card of their own
+    readonly property bool ownCard: cards[screen?.name ?? ""] ?? false
     // The shell always says; Settings started on its own puts them at the screen's right side.
     readonly property var area: areas[screen?.name ?? ""] ?? (() => {
         const pad = themeData.outer_padding ?? 14, w = contentItem.width, h = contentItem.height;
@@ -342,23 +346,35 @@ PanelWindow {
             height: parent.height
             readonly property color base: dialogRoot.themeData.background ?? Defaults.background
             color: Qt.rgba(base.r, base.g, base.b, Glass.opacity(dialogRoot.themeData.chassis_opacity ?? 0.92, base, false))
-            opacity: dialogRoot.overFullscreen ? card.opacity : 0
+            opacity: dialogRoot.overFullscreen && !dialogRoot.ownCard ? card.opacity : 0
             visible: opacity > 0.001
         }
 
+        // A card of their own, where the layout has no glass behind the pages (ownCard)
+        Item {
+            anchors.fill: parent
+            visible: dialogRoot.ownCard
+            CardShadow { target: card }
+            WallpaperGlass { target: card; source: dialogRoot.glassSource }
+        }
+
         // The pages, in the frame's right side beside the hub's bar. The frame (shell.qml) is their
-        // background: no card of their own. They come in from the right as the frame grows.
+        // background: no card of their own, unless the layout has none (ownCard). They come in
+        // from the right as the frame grows.
         Rectangle {
             id: card
+            objectName: "settingsPages"
             property real slide: 0
+            readonly property color base: dialogRoot.themeData.background ?? Defaults.background
 
             x: Math.round(dialogRoot.area[0] + slide)
             y: dialogRoot.area[1]
             width: dialogRoot.area[2]
             height: dialogRoot.area[3]
-            radius: 0
-            color: "transparent"
-            border.width: 0
+            radius: dialogRoot.ownCard ? (dialogRoot.themeData.container_radius ?? 16) : 0
+            color: dialogRoot.ownCard ? Qt.rgba(base.r, base.g, base.b, Glass.opacity(dialogRoot.themeData.chassis_opacity ?? 0.92, base, false)) : "transparent"
+            border.width: dialogRoot.ownCard ? 1 : 0
+            border.color: dialogRoot.themeData.border ?? Defaults.border
             clip: true
             opacity: 0.0
 

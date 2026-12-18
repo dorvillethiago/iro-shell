@@ -13,9 +13,12 @@ Item {
     property color mutedColor: root.themeData.foreground_muted ?? Defaults.foregroundMuted
     // Idle dots: the capsule a fifth of the way toward the muted text, so they stay visible on every
     // base and take on its tint (on Minimal this is the #383838 they always had)
-    property color inactiveColor: Qt.rgba(surfaceColor.r + (mutedColor.r - surfaceColor.r) * 0.21,
-                                          surfaceColor.g + (mutedColor.g - surfaceColor.g) * 0.21,
-                                          surfaceColor.b + (mutedColor.b - surfaceColor.b) * 0.21, 1)
+    // Inactive pills: a fifth of the way from the theme's surface to muted text. From the theme's
+    // surface, not the capsule's: with no capsule (a layout's option) that is transparent.
+    readonly property color pillBase: (typeof root !== "undefined" && root.themeData) ? (root.themeData.surface_variant ?? Defaults.surfaceVariant) : Defaults.surfaceVariant
+    property color inactiveColor: Qt.rgba(pillBase.r + (mutedColor.r - pillBase.r) * 0.21,
+                                          pillBase.g + (mutedColor.g - pillBase.g) * 0.21,
+                                          pillBase.b + (mutedColor.b - pillBase.b) * 0.21, 1)
     property color surfaceColor: (typeof root !== "undefined" && root.themeData) ? (root.themeData.surface_variant ?? Defaults.surfaceVariant) : Defaults.surfaceVariant
     property color borderColor: (typeof root !== "undefined" && root.themeData) ? (root.themeData.border ?? Defaults.border) : Defaults.border
     property int cornerRadius: (typeof root !== "undefined" && root.themeData) ? (root.themeData.container_radius ?? 16) : 16

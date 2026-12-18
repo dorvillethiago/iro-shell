@@ -50,7 +50,9 @@ PanelWindow {
     readonly property int popupGap: 10
 
     // Where each popover opens on this screen, as the layout says (Frame.popoverAnchor): beside
-    // the edge at x, with its top or its bottom line at y, popupGap away from both. Null: the
+    // the edge at x, with its top or its bottom line at y, popupGap away from both, or its middle
+    // at y (align "center", beside the button that opened it), kept between the anchor's top and
+    // bottom (the side bar's ends), or the screen's padding if it is taller than that. Null: the
     // layout has no such part, and it doesn't open.
     readonly property string screenName: screen?.name ?? ""
     function anchorOf(name: string): var {
@@ -61,6 +63,14 @@ PanelWindow {
     }
     function popoverY(name: string, itemHeight: real): int {
         const a = anchorOf(name) ?? { y: pad, align: "top" };
+        if (a.align === "center") {
+            let top = a.top ?? pad, bottom = a.bottom ?? screenHeight - pad;
+            if (bottom - top < itemHeight) {
+                top = pad;
+                bottom = screenHeight - pad;
+            }
+            return Math.round(Math.max(top, Math.min(bottom - itemHeight, a.y - itemHeight / 2)));
+        }
         return a.align === "bottom" ? Math.max(pad, a.y - popupGap - itemHeight) : a.y;
     }
     // The tallest a popover on the bottom line may grow

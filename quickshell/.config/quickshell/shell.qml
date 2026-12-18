@@ -515,8 +515,10 @@ ShellRoot {
         QtObject {
             required property var modelData
             readonly property var area: Frame.settingsArea(modelData?.name ?? "")
-            onAreaChanged: settingsDialog.setArea(modelData?.name ?? "", area)
-            Component.onCompleted: settingsDialog.setArea(modelData?.name ?? "", area)
+            readonly property bool card: Frame.settingsCard(modelData?.name ?? "")
+            onAreaChanged: settingsDialog.setArea(modelData?.name ?? "", area, card)
+            onCardChanged: settingsDialog.setArea(modelData?.name ?? "", area, card)
+            Component.onCompleted: settingsDialog.setArea(modelData?.name ?? "", area, card)
         }
     }
 

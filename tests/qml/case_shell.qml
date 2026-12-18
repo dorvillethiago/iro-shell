@@ -1075,5 +1075,70 @@ FloatingWindow {
             if (before === "") t.run("rm", "-f", home + "/.config/dotfiles/settings.json");
             else t.run("sh", "-c", 'printf %s "$1" >"$2"', "sh", before, home + "/.config/dotfiles/settings.json");
             t.wait(() => t.read(".config/dotfiles/settings.json") === before);
+        },
+        "the tab layout: the side bar on the left edge in each shape, capsules only when chosen, and no hub": function () {
+            const home = Quickshell.env("HOME"), file = home + "/.config/dotfiles/settings.json";
+            const before = t.read(".config/dotfiles/settings.json");
+            const choose = values => t.run("sh", "-c", 'printf %s "$1" >"$2.tmp" && mv "$2.tmp" "$2"', "sh", JSON.stringify(values), file);
+            choose({ preset: "tab" });
+            t.wait(() => layoutWindows.every(w => w?.tab !== undefined), "the tab on every screen");
+            const win = layoutWindows[0], name = win.screen.name, spacers = spacerSets.instances[0];
+            t.eq(Frame.reports.length, Quickshell.screens.length);
+            const r = Frame.reportFor(name);
+            t.eq(Frame.parts.filter(p => r[p] === undefined), [], "it fills in the whole contract");
+            t.eq(Frame.insets(name), { left: 58, top: 0, right: 0, bottom: 0 }, "windows start right of the tab, nothing else kept clear");
+            t.wait(() => spacers.zones.join() === [58, 0, 0, 0].join());
+            t.wait(() => win.tab.y === Math.round(win.height * 0.09), "short: a tenth of the screen above it");
+            t.eq(win.height - win.tab.y - win.tab.height, Math.round(win.height * 0.09), "and below");
+            t.eq(win.tab.x + win.tab.width, 58, "flush on the left edge");
+
+            const ws = t.find(win.contentItem, i => t.isType(i, "Workspaces"))[0];
+            t.eq(ws.surfaceColor.a, 0, "no capsules by default");
+            t.eq(Frame.handle("hub", "toggle"), false, "no hub here");
+            t.wait(() => JSON.parse(settingsDialog.areas[name] ?? "{}").card === true, "Settings is told to bring its own card");
+            t.eq(JSON.parse(settingsDialog.areas[name]).area, Frame.settingsArea(name));
+
+            sidebarPopovers.openCalendar(win.screen);
+            t.wait(() => sidebarPopovers.cards.calendar.visible);
+            const clock = t.find(win.contentItem, i => t.isType(i, "VerticalClock"))[0];
+            t.eq([sidebarPopovers.cards.calendar.x, sidebarPopovers.cards.calendar.y], [58 + 10, Math.round(win.tab.y + clock.y)], "the calendar beside the tab, level with the clock");
+            sidebarPopovers.close();
+            t.wait(() => !sidebarPopovers.visible);
+            const cluster = t.find(win.contentItem, i => t.isType(i, "ActionCluster"))[0];
+            for (const name of ["bluetooth", "notifications"]) {
+                sidebarPopovers["open" + name[0].toUpperCase() + name.slice(1)](win.screen);
+                const card = sidebarPopovers.cards[name], button = cluster.buttonFor(name);
+                t.wait(() => card.visible && card.height > 0 && card.opacity === 1);
+                const middle = button.mapToItem(win.contentItem, 0, button.height / 2).y;
+                const top = win.tab.y, bottom = win.tab.y + win.tab.height;
+                const want = Math.round(Math.max(top, Math.min(bottom - card.height, middle - card.height / 2)));
+                t.eq([card.x, card.y], [58 + 10, want], name + ": beside the tab, centred on its button, moved up or down to stay beside it");
+                t.ok(card.y >= top && card.y + card.height <= bottom, name + ": within the tab's ends");
+                sidebarPopovers.close();
+                t.wait(() => !sidebarPopovers.visible);
+            }
+            // Taller than the tab: the screen's padding is the limit
+            const real = Frame.reportFor(name), anchor = real.popoverAnchor("audio");
+            const tall = win.height - 40;
+            t.eq(sidebarPopovers.popoverY("audio", tall), Math.round(Math.max(14, Math.min(win.height - 14 - tall, anchor.y - tall / 2))), "a popover taller than the tab uses the screen");
+            t.eq(sidebarPopovers.popoverY("audio", 40), Math.round(Math.max(anchor.top, Math.min(anchor.bottom - 40, anchor.y - 20))));
+
+            choose({ preset: "tab", preset_tab_shape: "full", preset_tab_capsules: true });
+            const gaps = UserSettings.values.gaps ?? 16;
+            t.wait(() => win.tab.y === gaps && win.tab.height === win.height - 2 * gaps, "full height: the windows' gaps above and below");
+            t.wait(() => ws.surfaceColor.a > 0, "capsules when chosen");
+            t.ok(layoutWindows[0] === win, "an option changes the layout in place");
+
+            choose({ preset: "tab", preset_tab_shape: "floating" });
+            const half = Math.round(gaps * 0.75);
+            t.wait(() => win.tab.x === half && win.tab.y === gaps, "floating: three quarters of the gaps from the screen's edge, its top and bottom level with the windows'");
+            t.eq(Frame.insets(name).left + gaps, half + 58 + half, "and the windows as far right of it");
+            t.wait(() => spacers.zones[0] === half + 58 + half - gaps);
+            t.eq(t.find(win.contentItem, i => t.isType(i, "ScreenCorner")).length, 4, "the screen's four corners rounded");
+
+            if (before === "") t.run("rm", "-f", file);
+            else t.run("sh", "-c", 'printf %s "$1" >"$2"', "sh", before, file);
+            t.wait(() => t.read(".config/dotfiles/settings.json") === before);
+            t.wait(() => layoutWindows.every(w => w?.frameShadow !== undefined), "back to the frame");
         }
     })

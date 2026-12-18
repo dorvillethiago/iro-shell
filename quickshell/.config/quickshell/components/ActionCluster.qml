@@ -21,6 +21,11 @@ Item {
     property bool isBluetoothOpen: false
     property bool isNetworkOpen: false
 
+    // The button that opens a popover, for a layout that opens it beside its button; null if none
+    function buttonFor(name: string): Item {
+        return ({ bluetooth: btBtn, network: netBtn, audio: audioBtn, notifications: notifBtn, brightness: brightnessBtn })[name] ?? null;
+    }
+
     readonly property PwNode sink: Pipewire.defaultAudioSink
 
     PwObjectTracker {

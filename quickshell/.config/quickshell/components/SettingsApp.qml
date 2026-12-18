@@ -78,10 +78,12 @@ Scope {
     }
 
     // Where each screen's frame makes room for the pages (SettingsSlot.area), by screen name, as
-    // JSON. A Settings starting gets them all; one running gets each change.
+    // JSON: [x, y, width, height], or { area, card: true } where the layout has no glass behind
+    // them and Settings draws its own card. A Settings starting gets them all; one running gets
+    // each change.
     property var areas: ({})
-    function setArea(name: string, area): void {
-        const json = JSON.stringify(area);
+    function setArea(name: string, area, card): void {
+        const json = JSON.stringify(card ? { area: area, card: true } : area);
         if (areas[name] === json)
             return;
         const next = Object.assign({}, areas);
