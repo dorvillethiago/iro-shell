@@ -499,6 +499,7 @@ ShellRoot {
     // qmllint disable required
     // 0. Transparent Spacers: Reserve layer-shell exclusive zones so tiled windows respect the container
     Variants {
+        id: spacerSets
         model: Quickshell.screens
 
         Spacers {

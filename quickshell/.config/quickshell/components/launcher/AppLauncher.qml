@@ -320,9 +320,14 @@ PanelWindow {
         width: Math.min(620, parent.width - 40)
         height: cardColumn.implicitHeight
         anchors.horizontalCenter: parent.horizontalCenter
-        // In the middle of the desktop inside the frame (the left bar is wider than the right
-        // frame), or of the screen over a fullscreen window, which covers the frame.
-        anchors.horizontalCenterOffset: Niri.fullscreenOn(launcherRoot.screen) ? 0 : (launcherRoot.themeData.sidebar_width ?? 50) / 2
+        // In the middle of the desktop between the frame's edges (Frame.insets), or of the screen
+        // over a fullscreen window, which covers the frame.
+        anchors.horizontalCenterOffset: {
+            if (Niri.fullscreenOn(launcherRoot.screen))
+                return 0;
+            const insets = Frame.insets(launcherRoot.screen?.name ?? "");
+            return (insets.left - insets.right) / 2;
+        }
         anchors.verticalCenter: parent.verticalCenter
         anchors.verticalCenterOffset: yOffset
 

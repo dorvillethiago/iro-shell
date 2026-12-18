@@ -26,16 +26,17 @@ PanelWindow {
         left: true
     }
 
-    // Offset from screen edges = chassis outer_padding + margin from the inner chassis border
+    // Room between the frame's edge and the toasts
     readonly property int chassisMargin: themeData.gaps ?? 16
 
-    // At the top middle of the desktop, on the launcher's line (the cutout, not the screen: the
-    // left bar is wider than the right frame), clear of the hub at the right and the popovers at
-    // the left. Over a fullscreen window, which covers the frame, the middle of the screen. Decided
-    // when the first toast of a stack comes, so a stack never moves while it shows.
+    // At the top middle of the desktop, on the launcher's line: between the frame's edges as the
+    // layout reports them (Frame.insets, which the hub's bar doesn't move), not the screen's.
+    // Over a fullscreen window, which covers the frame, the middle of the screen. Decided when the
+    // first toast of a stack comes, so a stack never moves while it shows.
     property bool overFullscreen: false
-    readonly property int baseTop: (themeData.outer_padding ?? 14) + chassisMargin - 8
-    readonly property int baseLeft: Math.round(((screen?.width ?? 1920) + (overFullscreen ? 0 : (themeData.sidebar_width ?? 50)) - toastWidth) / 2)
+    readonly property var insets: Frame.insets(screen?.name ?? "")
+    readonly property int baseTop: insets.top + chassisMargin - 8
+    readonly property int baseLeft: Math.round(((screen?.width ?? 1920) + (overFullscreen ? 0 : insets.left - insets.right) - toastWidth) / 2)
     readonly property int toastWidth: 360
     // Room around the toasts for their shadow, which takes no clicks (the mask).
     readonly property int shadowRoom: 80

@@ -951,5 +951,15 @@
             t.eq(Frame.reports.filter(r => r === fake).length, 1, "attached once");
             Frame.detach(fake);
             t.eq(Frame.reportFor("elsewhere"), null);
+        },
+        "niri keeps windows clear of what the layout reports: the side bar and the frame": function () {
+            const spacers = spacerSets.instances[0], name = chassisWindows.instances[0].screen.name;
+            t.eq(spacers.zones, [64, 14, 14, 14], "left, top, right, bottom");
+            const before = root.themeData;
+            root.themeData = Object.assign({}, before, { sidebar_width: 60, outer_padding: 10 });
+            t.wait(() => spacers.zones.join() === [70, 10, 10, 10].join(), "and follow it");
+            t.eq(Frame.insets(name), { left: 70, top: 10, right: 10, bottom: 10 });
+            root.themeData = before;
+            t.wait(() => spacers.zones.join() === [64, 14, 14, 14].join());
         }
     })
