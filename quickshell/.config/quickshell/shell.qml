@@ -235,11 +235,11 @@ ShellRoot {
         target: "hub"
 
         function toggle(): void {
-            HubState.toggle(HubState.focusedScreen());
+            HubState.toggle(Niri.focusedScreen());
         }
 
         function open(): void {
-            HubState.open(HubState.focusedScreen(), "key");
+            HubState.open(Niri.focusedScreen(), "key");
         }
 
         function close(): void {
@@ -556,7 +556,7 @@ ShellRoot {
             readonly property int sideWidth: root.themeData.sidebar_width ?? 50
             readonly property int cutoutX: sideWidth + pad
             readonly property int cutoutY: pad
-            readonly property int cutoutW: Math.max(100, width - cutoutX - Math.round(hubBar.rightWidth))
+            readonly property int cutoutW: Math.max(100, width - cutoutX - Math.round(hubBar.rightWidth + settingsSlot.width))
             readonly property int cutoutH: Math.max(100, height - pad * 2)
             readonly property int cornerR: root.themeData.container_radius ?? 16
             readonly property real chassisOpacity: Glass.opacity(root.themeData.chassis_opacity ?? 0.92, root.themeData.background ?? Defaults.background, false)
@@ -729,6 +729,21 @@ ShellRoot {
                     borderColor: root.themeData.border ?? Defaults.border
                 }
 
+                // The room for Settings' pages, beside the hub's bar
+                SettingsSlot {
+                    id: settingsSlot
+                    x: win.width - hubBar.rightWidth - width
+                    y: win.pad
+                    height: win.height - win.pad * 2
+                    open: settingsDialog.panelOut && settingsDialog.panelScreen === (win.screen?.name ?? "")
+                    snap: hubBar.snap
+                    openRight: win.width - hubBar.openWidth
+                    // Settings is told where the pages go, once the window knows its screen
+                    readonly property var report: [win.screen?.name ?? "", area]
+                    onReportChanged: settingsDialog.setArea(report[0], report[1])
+                    Component.onCompleted: settingsDialog.setArea(report[0], report[1])
+                }
+
                 // The hub: the right frame, widening into a bar (HubBar.qml)
                 HubBar {
                     id: hubBar
@@ -736,7 +751,8 @@ ShellRoot {
                     screenName: win.screen?.name ?? ""
                     themeData: root.themeData
                     glassSource: root.glassSource
-                    settingsOpen: settingsDialog.panelOut && settingsDialog.panelScreen === (win.screen?.name ?? "")
+                    settingsOpen: settingsSlot.open
+                    besideGrow: settingsSlot.grow
                     onSettingsRequested: {
                         sidebarPopovers.close();
                         settingsDialog.toggle(win.screen);

@@ -64,6 +64,12 @@ Singleton {
     readonly property int durExit: speedFactor === 0 ? 0 : Math.max(1, Math.round(200 * speedFactor))
     readonly property int durWallpaper: speedFactor === 0 ? 0 : Math.max(1, Math.round(1000 * speedFactor))   // one wallpaper fading into the next
 
+    // Settings closing: its pages (another process) fade over settingsPagesOut, and the shell's
+    // frame waits settingsFoldWait before it folds, so the pages are mostly gone by then and none
+    // is left past the frame's edge. Change one and look at the other.
+    readonly property int settingsPagesOut: durFast
+    readonly property int settingsFoldWait: durInstant
+
     // -------------------------------------------------------------
     // Easing Curves (Physics & Motion Profiles)
     // -------------------------------------------------------------

@@ -26,10 +26,11 @@ Item {
     readonly property var walls: HubState.wallSpans(screenName, screens)
 
     signal settingsRequested()
-    // Settings is open on this screen: the frame grows by its width, and settings.qml draws its
-    // pages there, on the frame's own glass. The bar shows beside it, its Settings button lit.
+    // Settings is open on this screen: the bar shows beside its pages, its Settings button lit.
     property bool settingsOpen: false
-    readonly property int settingsWidth: SettingsTabs.panelWidth
+    // How far the room beside the bar (SettingsSlot) is out, 0 to 1: the bar folds with it, and
+    // its card waits until it has folded.
+    property real besideGrow: 0
 
     readonly property int pad: themeData.outer_padding ?? 14
     readonly property int sideWidth: themeData.sidebar_width ?? 50
@@ -53,35 +54,22 @@ Item {
     // 0 the plain frame, 1 the bar. Reverses smoothly when it changes its mind halfway.
     property bool snap: false   // fold at once, so a screenshot doesn't catch the bar
     property real grow: shown ? 1 : 0
-    // Folding away from Settings, it waits with Settings' part (settingsFold) for the pages to fade.
+    // Folding away from Settings, it waits with the room beside it for the pages to fade.
     Behavior on grow {
         id: fold
         enabled: !bar.snap
         SequentialAnimation {
-            PauseAnimation { duration: fold.targetValue === 0 && bar.settingsGrow > 0 ? Motion.durInstant : 0 }
+            PauseAnimation { duration: fold.targetValue === 0 && bar.besideGrow > 0 ? Motion.settingsFoldWait : 0 }
             NumberAnimation {
                 duration: fold.targetValue > 0 ? Motion.durNormal : Motion.durExit
                 easing.type: Motion.easeEmphasized   // both ways: fast at first, settling at the end
             }
         }
     }
-    // 0 without Settings, 1 with it; moves as the bar does, so Settings' pages and the frame keep step.
-    property real settingsGrow: settingsOpen ? 1 : 0
-    // Folding, it waits for Settings' pages to fade (their closeAnim), then folds.
-    // Which way it goes is read from where it goes: settingsOpen may change after it started.
-    Behavior on settingsGrow {
-        id: settingsFold
-        enabled: !bar.snap
-        SequentialAnimation {
-            PauseAnimation { duration: settingsFold.targetValue > 0 ? 0 : Motion.durInstant }
-            NumberAnimation {
-                duration: settingsFold.targetValue > 0 ? Motion.durNormal : Motion.durExit
-                easing.type: Motion.easeEmphasized
-            }
-        }
-    }
-    // The right frame's width: the chassis cuts the desktop this much narrower.
-    readonly property real rightWidth: pad + grow * sideWidth + settingsGrow * settingsWidth
+    // The right frame's width: the chassis cuts the desktop this much narrower (and by the room
+    // beside it).
+    readonly property real rightWidth: pad + grow * sideWidth
+    readonly property int openWidth: pad + sideWidth   // the same, with the bar out
     readonly property alias menuCard: menu
 
     readonly property color colBg: themeData.background ?? Defaults.background
@@ -373,7 +361,7 @@ Item {
         property real anchorY: bar.columnTop
         // After Settings has gone and the frame has folded back to the bar: one thing at a time,
         // never a card carried along by the folding frame.
-        readonly property bool shown: bar.open && HubState.view !== "" && bar.settingsGrow < 0.01
+        readonly property bool shown: bar.open && HubState.view !== "" && bar.besideGrow < 0.01
         readonly property real maxHeight: bar.height - 2 * inset - 16
         // The last view stays drawn while the card fades.
         property string drawnView: ""

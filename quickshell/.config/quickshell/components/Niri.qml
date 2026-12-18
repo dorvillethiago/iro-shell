@@ -106,6 +106,15 @@ Singleton {
         return false;
     }
 
+    // The name of the screen with the focused workspace, else the first screen's.
+    function focusedScreen(): string {
+        for (const id in workspaces) {
+            const w = workspaces[id];
+            if (w.is_focused && w.output) return w.output;
+        }
+        return Quickshell.screens.length > 0 ? Quickshell.screens[0].name : "";
+    }
+
     Process {
         id: stream
         command: ["niri", "msg", "--json", "event-stream"]

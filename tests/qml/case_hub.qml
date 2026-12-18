@@ -56,12 +56,22 @@ ShellRoot {
         id: win
         implicitWidth: 1000
         implicitHeight: 800
+        // As the chassis places them: the room for Settings beside the bar
+        SettingsSlot {
+            id: slot
+            x: win.width - bar.rightWidth - width
+            openRight: win.width - bar.openWidth
+            height: win.height
+            snap: bar.snap
+        }
         HubBar {
             id: bar
             anchors.fill: parent
             screenName: root.here
             themeData: ({ outer_padding: 14, sidebar_width: 50 })
             trayItems: [root.chat, root.quiet, root.vpn]
+            settingsOpen: slot.open
+            besideGrow: slot.grow
             onSettingsRequested: root.log.push("settings")
         }
     }
@@ -434,23 +444,24 @@ ShellRoot {
         },
         "Settings widens the frame by its pages, with the hub's column beside them and the cog lit": function () {
             HubState.close();
-            t.wait(() => bar.rightWidth === bar.pad);
-            bar.settingsOpen = true;
-            t.wait(() => bar.rightWidth === bar.pad + bar.sideWidth + bar.settingsWidth);
+            t.wait(() => bar.rightWidth === bar.pad && slot.width === 0);
+            slot.open = true;
+            t.wait(() => bar.rightWidth === bar.pad + bar.sideWidth && slot.width === slot.openWidth);
             t.eq(HubState.isOpen, false, "the hub itself stays closed");
             t.eq(named("hubAction-settings").lit, true);
+            t.eq(slot.x + slot.width, bar.width - bar.rightWidth, "the pages' room right beside the bar");
             const speed = Motion.speedFactor;
             Motion.setSpeed(1.4);
-            bar.settingsOpen = false;
-            t.wait(Motion.durInstant / 2);
-            t.eq(bar.rightWidth, bar.pad + bar.sideWidth + bar.settingsWidth, "it waits for the pages to fade first");
-            t.wait(() => bar.rightWidth === bar.pad);
+            slot.open = false;
+            t.wait(Motion.settingsFoldWait / 2);
+            t.eq([bar.rightWidth, slot.width], [bar.pad + bar.sideWidth, slot.openWidth], "both wait for the pages to fade first");
+            t.wait(() => bar.rightWidth === bar.pad && slot.width === 0);
             Motion.setSpeed(speed);
         },
         "beside Settings a tool opens the hub, and its card shows once the frame has folded, already in place": function () {
             HubState.close();
-            bar.settingsOpen = true;
-            t.wait(() => bar.settingsGrow === 1);
+            slot.open = true;
+            t.wait(() => slot.grow === 1);
             const speed = Motion.speedFactor;
             Motion.setSpeed(1.4);
             const opened = root.opens;
@@ -458,9 +469,9 @@ ShellRoot {
             press("hubAction-screenshot");
             t.eq([HubState.isOpen, HubState.view, root.opens], [true, "screenshot", opened + 1], "the shell puts Settings away when the hub opens");
             t.eq(menu.shown, false, "not over Settings");
-            bar.settingsOpen = false;
+            slot.open = false;
             const xs = [];
-            t.wait(() => { if (menu.opacity > 0.01) xs.push(Math.round(menu.x)); return bar.settingsGrow === 0 && menu.opacity === 1; });
+            t.wait(() => { if (menu.opacity > 0.01) xs.push(Math.round(menu.x)); return slot.grow === 0 && menu.opacity === 1; });
             t.ok(xs.length > 0 && Math.max(...xs) - Math.min(...xs) <= 8, "only its own small slide: " + xs.join(","));
             t.eq(Math.round(menu.x + menu.width), Math.round(bar.width - bar.pad - bar.sideWidth - 10), "beside the bar");
             Motion.setSpeed(speed);

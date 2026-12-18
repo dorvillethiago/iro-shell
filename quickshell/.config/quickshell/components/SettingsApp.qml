@@ -73,8 +73,22 @@ Scope {
             scr = null;
         }
         if (!scr)
-            scr = (panelOut ? screen : null) ?? Quickshell.screens.find(s => s.name === HubState.focusedScreen()) ?? Quickshell.screens[0] ?? null;
+            scr = (panelOut ? screen : null) ?? Quickshell.screens.find(s => s.name === Niri.focusedScreen()) ?? Quickshell.screens[0] ?? null;
         return [scr, tab ?? ""];
+    }
+
+    // Where each screen's frame makes room for the pages (SettingsSlot.area), by screen name, as
+    // JSON. A Settings starting gets them all; one running gets each change.
+    property var areas: ({})
+    function setArea(name: string, area): void {
+        const json = JSON.stringify(area);
+        if (areas[name] === json)
+            return;
+        const next = Object.assign({}, areas);
+        next[name] = json;
+        areas = next;
+        if (running)
+            send("area", name, json);
     }
 
     function start(scr, tab, webApp, standby): void {
@@ -86,6 +100,7 @@ Scope {
             "IRO_SETTINGS_TAB": tab ?? "",
             "IRO_SETTINGS_WEBAPP": webApp ? "1" : "",
             "IRO_SETTINGS_STANDBY": standby ? "1" : "",
+            "IRO_SETTINGS_AREAS": JSON.stringify(areas),
             "IRO_SETTINGS_SOCKET": socketPath
         };
         running = true;

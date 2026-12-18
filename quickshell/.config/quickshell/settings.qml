@@ -40,6 +40,11 @@ ShellRoot {
 
     Component.onCompleted: {
         applyTheme();
+        try {
+            const areas = JSON.parse(Quickshell.env("IRO_SETTINGS_AREAS") || "{}");
+            for (const name in areas)
+                settingsDialog.setArea(name, areas[name]);
+        } catch (e) {}
         if (Quickshell.env("IRO_SETTINGS_STANDBY") === "1")
             return;   // shown when the shell asks (open, toggle, createWebApp)
         const screen = screenNamed(Quickshell.env("IRO_SETTINGS_SCREEN") ?? "");
@@ -99,6 +104,8 @@ ShellRoot {
             settingsDialog.openCreateWebApp(root.screenNamed(a));
         else if (fn === "close")
             settingsDialog.close();
+        else if (fn === "area")
+            settingsDialog.setArea(a, b);
     }
 
     readonly property string socketPath: Quickshell.env("IRO_SETTINGS_SOCKET") ?? ""
@@ -149,6 +156,10 @@ ShellRoot {
 
         function close(): void {
             root.call("close", "", "");
+        }
+
+        function area(screen: string, area: string): void {
+            root.call("area", screen, area);
         }
     }
 }

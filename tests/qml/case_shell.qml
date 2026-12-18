@@ -885,5 +885,26 @@
             t.eq([settingsDialog.panelScreen, hub.settingsOpen], ["", false]);
             t.wait(() => !settingsDialog.visible);
             HubState.close();
+        },
+        "the shell tells Settings where its frame makes room for the pages: at start, and when it changes": function () {
+            const chassis = chassisWindows.instances[0], name = chassis.screen.name;
+            const slot = t.find(chassis.contentItem, i => t.isType(i, "SettingsSlot"))[0];
+            const w = chassis.width, h = chassis.height, panel = SettingsTabs.panelWidth;
+            t.eq(slot.area, [w - 14 - 50 - panel, 14, panel, h - 28], "beside the open bar, inside the frame");
+            t.eq(settingsDialog.areas[name], JSON.stringify(slot.area));
+            t.wait(() => settingsDialog.running);
+            const started = t.calls("settings-areas ");
+            t.ok(started.length > 0 && JSON.parse(started[started.length - 1].slice("settings-areas ".length))[name] === JSON.stringify(slot.area),
+                 "a Settings starting gets them all: " + started[started.length - 1]);
+            const before = root.themeData, calls = root.settingsCalls().length;
+            root.themeData = Object.assign({}, before, { sidebar_width: 60 });
+            const moved = [w - 14 - 60 - panel, 14, panel, h - 28];
+            t.wait(() => root.settingsCalls().slice(calls).includes("area " + name + " " + JSON.stringify(moved)), "one running gets the change");
+            const sent = root.settingsCalls().length;
+            root.themeData = Object.assign({}, before, { sidebar_width: 60, accent: "#123456" });
+            t.wait(200);
+            t.eq(root.settingsCalls().length, sent, "and nothing when the room stays the same");
+            root.themeData = before;
+            t.wait(() => settingsDialog.areas[name] === JSON.stringify(slot.area) && slot.area[0] === w - 14 - 50 - panel);
         }
     })

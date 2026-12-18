@@ -483,5 +483,24 @@
             t.wait(() => !settingsDialog.visible);
             root.said.disconnect(note);
             t.eq(said, ["opening", "closing"]);
+        },
+        "the pages go where the shell's frame makes room for them, and stay put on nonsense": function () {
+            const screen = Quickshell.screens[0];
+            const card = settingsDialog.pagesItem, own = settingsDialog.ownFrameItem;
+            t.eq(settingsDialog.areas[screen.name], undefined, "the tests' shell passed none: the pages sat beside a bar as wide as the left one");
+            root.call("area", screen.name, JSON.stringify([100, 20, 500, 400]));
+            settingsDialog.open(screen, "general");
+            t.wait(() => card.opacity === 1);
+            t.eq([card.x, card.y, card.width, card.height], [100, 20, 500, 400]);
+            t.eq([own.x, own.width], [100, settingsDialog.contentItem.width - 100], "its own frame, over a fullscreen window, from there to the edge");
+            for (const bad of ["not json", "[1, 2]", "[1, 2, 3, \"4\"]"]) {
+                root.call("area", screen.name, bad);
+                t.eq([card.x, card.y, card.width, card.height], [100, 20, 500, 400], "ignored: " + bad);
+            }
+            root.call("area", "elsewhere", JSON.stringify([7, 7, 7, 7]));
+            t.eq(card.x, 100, "another screen's room is that screen's");
+            settingsDialog.close();
+            t.wait(() => !settingsDialog.visible);
+            settingsDialog.areas = ({});
         }
     })

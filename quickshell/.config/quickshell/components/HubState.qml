@@ -66,21 +66,12 @@ Singleton {
     // niri's overview opens the hub on the focused screen, and closing it puts away a hub that
     // it opened. A hub open already stays as it was.
     function followOverview(shown: bool): void {
-        if (shown && !isOpen) open(focusedScreen(), "overview");
+        if (shown && !isOpen) open(Niri.focusedScreen(), "overview");
         else if (!shown && isOpen && by === "overview") close();
     }
     Connections {
         target: Niri
         function onOverviewOpenChanged() { hub.followOverview(Niri.overviewOpen); }
-    }
-
-    // The screen with the focused workspace, for the key.
-    function focusedScreen(): string {
-        for (const id in Niri.workspaces) {
-            const w = Niri.workspaces[id];
-            if (w.is_focused && w.output) return w.output;
-        }
-        return Quickshell.screens.length > 0 ? Quickshell.screens[0].name : "";
     }
 
     // The parts of a screen's right edge that are a wall: where no other screen continues past

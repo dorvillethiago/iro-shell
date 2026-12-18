@@ -123,6 +123,7 @@ while [ ! -e "$HOME/stop-loopback" ]; do sleep 0.05; done""",
     "qs": r"""case "$1" in
   -p) case "$2" in */settings.qml)
         echo "settings-app tab=$IRO_SETTINGS_TAB screen=$IRO_SETTINGS_SCREEN webapp=$IRO_SETTINGS_WEBAPP standby=$IRO_SETTINGS_STANDBY" >>"$HOME/calls.log"
+        echo "settings-areas $IRO_SETTINGS_AREAS" >>"$HOME/calls.log"
         listener=""
         if [ -n "$IRO_SETTINGS_SOCKET" ] && [ ! -e "$HOME/settings.nosocket" ]; then
           /usr/bin/python3 -c '

@@ -60,7 +60,7 @@ PanelWindow {
         property bool isOpen: false
     }
 
-    // The pages lie on the shell's frame, which grows to hold them (HubBar.settingsWidth): only
+    // The pages lie on the shell's frame, which grows to hold them (SettingsSlot): only
     // they take the pointer, so the windows beside them stay in reach and a click there keeps
     // Settings open. The full-screen parts (a picture's peek, its preview, a new web app) take it all.
     readonly property bool fullInput: peeking || (wallpaperPreview?.isOpen ?? false) || createWebAppModal.isOpen
@@ -76,8 +76,29 @@ PanelWindow {
     readonly property bool overFullscreen: Niri.fullscreenOn(dialogRoot.screen)
     property real glassEpoch: Date.now()
     readonly property string glassSource: "file://" + Quickshell.env("HOME") + "/.cache/theme/wallpaper_glass.jpg?v=" + glassEpoch
-    readonly property int framePad: themeData.outer_padding ?? 14
-    readonly property int frameSide: themeData.sidebar_width ?? 50
+
+    // Where the shell's frame makes room for the pages on each screen, by name, as [x, y, width,
+    // height] (SettingsSlot.area): the shell passes them at start and sends each change.
+    property var areas: ({})
+    function setArea(name: string, json: string): void {
+        let area;
+        try {
+            area = JSON.parse(json);
+        } catch (e) {
+            return;
+        }
+        if (!Array.isArray(area) || area.length !== 4 || area.some(v => typeof v !== "number"))
+            return;
+        const next = Object.assign({}, areas);
+        next[name] = area;
+        areas = next;
+    }
+    // Until the shell has said: beside a bar as wide as the left one, as the shell has it
+    readonly property var area: areas[screen?.name ?? ""] ?? (() => {
+        const pad = themeData.outer_padding ?? 14, side = themeData.sidebar_width ?? 50;
+        const w = contentItem.width, h = contentItem.height;
+        return [w - pad - side - SettingsTabs.panelWidth, pad, SettingsTabs.panelWidth, h - pad * 2];
+    })()
 
     // Modal Entrance & Exit Animations (Fade in from Down)
     ParallelAnimation {
@@ -106,13 +127,12 @@ PanelWindow {
     ParallelAnimation {
         id: closeAnim
 
-        // The pages go first and fast, mostly gone before the frame starts folding
-        // (HubBar.settingsGrow waits Motion.durInstant): never pages left past the frame.
+        // The pages go first and fast, mostly gone before the frame folds (Motion.settingsFoldWait)
         NumberAnimation {
             target: card
             property: "opacity"
             to: 0.0
-            duration: Motion.durFast
+            duration: Motion.settingsPagesOut
             easing.type: Motion.easeStandard
         }
 
@@ -120,7 +140,7 @@ PanelWindow {
             target: card
             property: "slide"
             to: 24
-            duration: Motion.durFast
+            duration: Motion.settingsPagesOut
             easing.type: Motion.easeStandard
         }
 
@@ -318,7 +338,7 @@ PanelWindow {
         Rectangle {
             id: ownFrame
             objectName: "settingsOwnFrame"
-            x: parent.width - dialogRoot.framePad - dialogRoot.frameSide - SettingsTabs.panelWidth
+            x: dialogRoot.area[0]
             width: parent.width - x
             height: parent.height
             readonly property color base: dialogRoot.themeData.background ?? Defaults.background
@@ -333,10 +353,10 @@ PanelWindow {
             id: card
             property real slide: 0
 
-            x: Math.round(parent.width - dialogRoot.framePad - dialogRoot.frameSide - width + slide)
-            y: dialogRoot.framePad
-            width: SettingsTabs.panelWidth
-            height: parent.height - dialogRoot.framePad * 2
+            x: Math.round(dialogRoot.area[0] + slide)
+            y: dialogRoot.area[1]
+            width: dialogRoot.area[2]
+            height: dialogRoot.area[3]
             radius: 0
             color: "transparent"
             border.width: 0
