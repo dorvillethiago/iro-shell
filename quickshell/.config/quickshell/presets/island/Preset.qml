@@ -45,7 +45,6 @@ PanelWindow {
     // Options
     readonly property string edge: options.edge ?? "top"
     readonly property bool notch: (options.shape ?? "notch") === "notch"
-    readonly property bool split: options.split ?? false
     readonly property string slotChoice: options.slot ?? "time"
     readonly property string launcherStyle: options.launcher ?? "list"
     readonly property var shows: ({
@@ -74,30 +73,8 @@ PanelWindow {
     // the gaps after it). Fixed: what grows over it (moments, hover, what opens) never moves them.
     readonly property int restReach: (notch ? 0 : margin) + restContent + restPadding
 
-    // The main bubble's width at rest: where the slot's own bubble sits beside it
-    readonly property real restWidth: restView.implicitWidth + 2 * restPadding
-    // The slot's own bubble comes back once the main one has mostly shrunk, and goes at once
-    property bool sideReady: island.view === "rest"
-    Connections {
-        target: island
-        function onViewChanged(): void {
-            if (island.view === "rest") {
-                sideTimer.restart();
-            } else {
-                sideTimer.stop();
-                win.sideReady = false;
-            }
-        }
-    }
-    Timer {
-        id: sideTimer
-        interval: Motion.speedFactor === 0 ? 0 : Motion.durNormal
-        onTriggered: win.sideReady = true
-    }
-
     readonly property alias islandState: island    // for the tests
     readonly property Item main: mainShape
-    readonly property Item side: sideShape
 
     IslandState {
         id: island
@@ -163,10 +140,6 @@ PanelWindow {
     Region {
         id: restRegion
         item: mainShape.body
-        Region {
-            item: sideShape.body
-            intersection: Intersection.Combine
-        }
     }
     Region {
         id: openRegion
@@ -219,63 +192,30 @@ PanelWindow {
             target: mainShape.body
             source: win.glassSource
         }
-        CardShadow { target: sideShape.body; visible: sideShape.shown }
-        WallpaperGlass {
-            target: sideShape.body
-            source: win.glassSource
-            visible: sideShape.shown
-        }
-
-        // The slot's own bubble, when split and at rest
-        IslandShape {
-            id: sideShape
-            edge: win.edge
-            notch: win.notch
-            margin: win.margin
-            radius: win.islandRadius
-            color: win.islandColor
-            borderColor: win.edgeColor
-            shown: win.split && win.sideReady && !sideSlot.empty
-            contentWidth: sideSlot.implicitWidth
-            contentHeight: win.restContent
-            onHoveredChanged: island.hovered = hovered || mainShape.hovered
-            onClicked: button => button === Qt.RightButton ? island.toggle("wallpaper", "") : island.open("panel", "")
-            // Beside where the main bubble comes to rest, not where it is while it shrinks
-            centerX: mainShape.centerX + win.restWidth / 2 + 6 + (contentWidth + 2 * padding) / 2
-            SlotView {
-                id: sideSlot
-                anchors.horizontalCenter: parent.horizontalCenter
-                height: parent.height
-                choice: win.slotChoice
-                theme: win.themeData
-                screenName: win.screen?.name ?? ""
-            }
-        }
-
         IslandShape {
             id: mainShape
             edge: win.edge
             notch: win.notch
             margin: win.margin
             radius: win.islandRadius
+            flare: Math.round(win.islandRadius * 0.4)
             color: win.islandColor
             borderColor: win.edgeColor
             readonly property Item current: ({ rest: restView, moment: momentView, hover: hoverView, panel: panelView,
                                                 launcher: launcherView, wallpaper: wallpaperView })[island.view] ?? restView
             contentWidth: current.implicitWidth
-            // At rest, the rest bubble's height always, also with only the dots in it (split)
+            // At rest, the rest bubble's height always (also when the slot shows nothing)
             contentHeight: island.view === "rest" ? win.restContent : current.implicitHeight
             // A notification or a track has two lines: it gets a card's room; a level or a key, a pill's
             readonly property bool roomy: island.view === "moment" && ["notification", "track"].includes(island.moment?.kind ?? "")
             padding: roomy ? 20 : island.view === "rest" || island.view === "moment" ? win.restPadding : 24
             // a pill at rest, for a level and on hover; what opens is a card, as deep as it is wide
             verticalPadding: island.opened !== "" ? padding : roomy ? 14 : padding / 2
-            // In the middle of the screen; split, the pair is
-            centerX: win.width / 2 - (sideShape.shown ? (sideShape.contentWidth + 2 * sideShape.padding + 6) / 2 : 0)
+            centerX: win.width / 2
 
             // A click opens the panel (a notification's moment: on the notifications); a right
             // click, the wallpapers
-            onHoveredChanged: island.hovered = hovered || sideShape.hovered
+            onHoveredChanged: island.hovered = hovered
             onClicked: button => {
                 if (button === Qt.RightButton)
                     island.toggle("wallpaper", "");
@@ -287,7 +227,7 @@ PanelWindow {
                     island.open("panel", "");
             }
 
-            // At rest: the workspaces, and the slot beside them unless it has its own bubble
+            // At rest: the workspaces, and the slot beside them
             Row {
                 id: restView
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -313,7 +253,7 @@ PanelWindow {
                 }
                 SlotView {
                     id: inlineSlot
-                    visible: !win.split && !empty
+                    visible: !empty
                     height: win.restContent
                     choice: win.slotChoice
                     theme: win.themeData

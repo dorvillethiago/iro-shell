@@ -4,7 +4,6 @@
   "options": [
     {"key": "edge", "label": "Edge", "choices": [["top", "Top"], ["bottom", "Bottom"]], "default": "top"},
     {"key": "shape", "label": "Shape", "choices": [["notch", "Notch"], ["floating", "Floating"]], "default": "notch"},
-    {"key": "split", "label": "Split", "switch": true, "default": false},
     {"key": "slot", "label": "Beside the workspaces", "choices": [["time", "Time"], ["date", "Date"], ["window", "Window"], ["system", "System"], ["none", "Nothing"]], "default": "time"},
     {"key": "launcher", "label": "Launcher", "choices": [["list", "List"], ["grid", "Grid"], ["bar", "Bar"]], "default": "list"},
     {"key": "moment_volume", "label": "Volume", "switch": true, "default": true, "group": "Moments"},

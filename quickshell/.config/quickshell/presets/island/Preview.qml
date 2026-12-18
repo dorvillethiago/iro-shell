@@ -4,7 +4,7 @@ import QtQuick
 import "../../components"
 
 // The island layout in small, for Settings > Layout, as its options set it: the island at the
-// top or bottom edge, a notch or floating, split or not; a window clear of it.
+// top or bottom edge, a notch or floating; a window clear of it.
 Item {
     id: p
     property var theme: ({})
@@ -13,7 +13,6 @@ Item {
     readonly property real k: width / 1920
     readonly property bool atTop: (options.edge ?? "top") === "top"
     readonly property bool notch: (options.shape ?? "notch") === "notch"
-    readonly property bool split: options.split ?? false
     readonly property bool slot: (options.slot ?? "time") !== "none"
     readonly property real gaps: Math.max(3, (UserSettings.values.gaps ?? 16) * k)
     readonly property real r: Math.max(2, (theme.container_radius ?? 16) * k)
@@ -41,7 +40,7 @@ Item {
         Behavior on y { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeEmphasized } }
     }
 
-    // the island: the workspaces, and the slot beside them or in a bubble of its own
+    // the island: the workspaces, and the slot beside them
     Row {
         id: island
         spacing: 3
@@ -49,12 +48,12 @@ Item {
         y: p.atTop ? (p.notch ? -p.h : p.margin) : p.height - p.h - p.margin
         Behavior on y { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeEmphasized } }
         Repeater {
-            model: p.split && p.slot ? [0, 1] : [0]
+            model: [0]
             Rectangle {
                 id: bubble
                 required property int modelData
                 readonly property bool main: modelData === 0
-                width: main ? (p.split || !p.slot ? p.h * 2.4 : p.h * 3.6) : p.h * 1.4
+                width: p.slot ? p.h * 3.6 : p.h * 2.4
                 height: p.h * (p.notch ? 2 : 1)
                 y: p.notch && !p.atTop ? 0 : 0
                 radius: p.h / 2
@@ -79,7 +78,7 @@ Item {
                 }
                 // the slot
                 Rectangle {
-                    visible: p.slot && (!bubble.main || !p.split)
+                    visible: p.slot
                     width: p.h * 0.7; height: 3; radius: 1.5
                     x: bubble.width - width - p.h * 0.4
                     y: (p.notch && p.atTop ? p.h : 0) + p.h / 2 - 1.5

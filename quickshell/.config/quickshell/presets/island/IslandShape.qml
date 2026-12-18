@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Shapes
 import "../../components"
 
 // One bubble of the island, sized by what it holds (contentWidth, contentHeight) and moved,
@@ -16,6 +17,7 @@ Item {
     property real padding: 14                     // at the sides
     property real verticalPadding: padding / 2    // above and below: half, for a pill; the same, for a card
     property real radius: 18
+    property real flare: 0                // on a notch: where it meets the screen's edge, it flares into it
     property color color: Defaults.background
     property color borderColor: Defaults.border
     property real centerX: 0             // where its middle sits, in the parent
@@ -68,7 +70,11 @@ Item {
         x: Math.round(shape.centerX - width / 2)
         y: shape.edge === "top" ? (shape.notch ? -shape.lift : shape.margin)
                                 : shape.height - height + (shape.notch ? shape.lift : -shape.margin)
-        radius: Math.min(shape.radius, (height - shape.lift) / 2 + shape.lift)
+        // A notch: corners at most half the part that shows, and clear of the flares above them;
+        // floating: a pill at most
+        readonly property real shows: height - shape.lift
+        radius: shape.notch ? Math.max(0, Math.min(shape.radius, shows / 2, shows - shape.flare))
+                            : Math.min(shape.radius, shows / 2)
         color: shape.color
         border.width: 1
         border.color: shape.borderColor
@@ -95,5 +101,61 @@ Item {
                                     : card.height - shape.lift - shape.verticalPadding - height
             height: shape.contentHeight
         }
+    }
+
+    // The flares: a concave corner each side, joining the card to the screen's edge, over the
+    // card's edge line there so there is no seam
+    component Flare: Shape {
+        id: fl
+        property bool leftSide: true
+        property real size: 10
+        property color fill: Defaults.background
+        property color line: Defaults.border
+        width: size + 1
+        height: size
+        preferredRendererType: Shape.CurveRenderer
+        // drawn for the left side at the top edge; mirrored for the right, flipped for the bottom
+        transform: Scale {
+            origin.x: fl.width / 2
+            origin.y: fl.height / 2
+            xScale: fl.leftSide ? 1 : -1
+            yScale: shape.edge === "top" ? 1 : -1
+        }
+        ShapePath {
+            fillColor: fl.fill
+            strokeWidth: -1
+            startX: 0; startY: 0
+            PathLine { x: fl.size + 1; y: 0 }
+            PathLine { x: fl.size + 1; y: fl.size }
+            PathLine { x: fl.size; y: fl.size }
+            PathArc { x: 0; y: 0; radiusX: fl.size; radiusY: fl.size; direction: PathArc.Counterclockwise }
+        }
+        ShapePath {
+            fillColor: "transparent"
+            strokeColor: fl.line
+            strokeWidth: 1
+            startX: fl.size; startY: fl.size
+            PathArc { x: 0; y: 0; radiusX: fl.size; radiusY: fl.size; direction: PathArc.Counterclockwise }
+        }
+    }
+    Flare {
+        visible: shape.notch && shape.flare > 0 && card.width > 2 * shape.flare
+        leftSide: true
+        size: shape.flare
+        fill: shape.color
+        line: shape.borderColor
+        opacity: card.opacity
+        x: card.x - shape.flare
+        y: shape.edge === "top" ? 0 : shape.height - height
+    }
+    Flare {
+        visible: shape.notch && shape.flare > 0 && card.width > 2 * shape.flare
+        leftSide: false
+        size: shape.flare
+        fill: shape.color
+        line: shape.borderColor
+        opacity: card.opacity
+        x: card.x + card.width - 1
+        y: shape.edge === "top" ? 0 : shape.height - height
     }
 }

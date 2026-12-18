@@ -1300,17 +1300,16 @@ FloatingWindow {
             wallpapersIpc.toggle();
             t.eq(island.opened, "", "and Mod+Shift+W closes them");
 
-            choose({ preset: "island", preset_island_moment_volume: false, preset_island_split: true, preset_island_edge: "bottom" });
+            choose({ preset: "island", preset_island_moment_volume: false, preset_island_slot: "none", preset_island_edge: "bottom" });
             t.wait(() => win.options.moment_volume === false);
             Moments.happened("volume", { value: 0.3, muted: false });
             t.eq(island.view, "rest", "a moment switched off in Settings doesn't show");
             t.wait(() => Frame.insets(name).bottom === win.restReach && Frame.insets(name).top === 0, "at the bottom edge, windows keep clear below");
-            t.wait(() => win.side.shown, "split: the slot in a bubble of its own");
-            t.ok(win.side.body.x > win.main.body.x + win.main.body.width - 1, "beside the workspaces");
-            const settled = b => Math.abs(b.body.height - (b.visibleHeight + b.lift)) < 0.5;
-            t.wait(() => settled(win.side) && settled(win.main));
+            t.wait(() => Math.abs(win.main.body.height - (win.main.visibleHeight + win.main.lift)) < 0.5);
             t.wait(200);
-            t.eq(Math.round(win.main.body.height), Math.round(win.side.body.height), "and as tall as the workspaces' bubble");
+            t.eq(Math.round(win.main.body.height - win.main.lift), win.restReach, "nothing beside the workspaces: the island keeps its height");
+            const flares = () => t.find(win.main, i => i.leftSide !== undefined && i.visible);
+            t.eq(flares().length, 2, "a notch flares into the screen's edge");
             t.ok(layoutWindows[0] === win, "options change the island in place");
 
             if (before === "") t.run("rm", "-f", file);
