@@ -11,6 +11,7 @@ Singleton {
     readonly property var list: [
         { id: "colors", words: "theme accent color colour dark light tint folder icons", about: "Accent, darkness and how much color", name: "Colors", icon: "󰏘" },
         { id: "appearance", words: "corners animation blur shadow border opacity grain", about: "Shape, effects and motion", name: "Appearance", icon: "󰠱" },
+        { id: "layout", words: "preset side bar tab frame arrangement", about: "How the desktop is arranged", name: "Layout", icon: "󰕰" },
         { id: "wallpaper", words: "background picture wallhaven bing download search find online", about: "Pick the desktop background", name: "Wallpaper", icon: "󰸉" },
         { id: "webapps", words: "website pwa", about: "Websites that run as apps", name: "Web Apps", icon: "󰖟" },
         { id: "apps", words: "browser email terminal files", about: "Which app opens what", name: "Default Apps", icon: "󰀻" },

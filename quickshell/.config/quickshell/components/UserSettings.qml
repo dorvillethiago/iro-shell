@@ -16,6 +16,7 @@ Singleton {
     property string systemLayout: ""
     property string defaultScreenshotDir: ""
     property var layouts: []
+    property var presets: []   // the desktop's layouts and their options (settings.py presets())
     property string error: ""
     readonly property bool ready: Object.keys(defaults).length > 0
     property bool busy: false   // a save is running; Process.running turns true too late to tell
@@ -128,6 +129,7 @@ Singleton {
                 settings.defaultScreenshotDir = data.screenshot_dir;
                 settings.hasTouchpad = data.touchpad;
                 settings.systemLayout = data.system_layout;
+                settings.presets = data.presets ?? [];
             } catch (e) {
                 settings.error = "Error: couldn't read the settings";
             }

@@ -27,6 +27,7 @@ PanelWindow {
     readonly property DisplayPage displayPage: displayLoader.item as DisplayPage
     readonly property InputPage inputPage: inputLoader.item as InputPage
     readonly property WindowsPage windowsPage: windowsLoader.item as WindowsPage
+    readonly property LayoutPage layoutPage: layoutLoader.item as LayoutPage
     readonly property GeneralPage generalPage: generalLoader.item as GeneralPage
     readonly property PreviewDialog wallpaperPreview: previewLoader.item as PreviewDialog
     property var wallpaperBack: null   // what the Wallpaper page's resume() gave when it was built
@@ -191,6 +192,7 @@ PanelWindow {
         appearancePage?.resetDraft();
         inputPage?.refresh();
         windowsPage?.refresh();
+        layoutPage?.refresh();
         generalPage?.refresh();
         if (next === "apps") defaultAppsPage?.refresh();
         currentTab = next;
@@ -290,6 +292,7 @@ PanelWindow {
         display: dialogRoot.displayPage?.statusMessage,
         input: dialogRoot.inputPage?.statusMessage,
         windows: dialogRoot.windowsPage?.statusMessage,
+        layout: dialogRoot.layoutPage?.statusMessage,
         general: dialogRoot.generalPage?.statusMessage
     })[dialogRoot.currentTab] ?? ""
     readonly property string tabSubtitle: tabStatus !== "" ? tabStatus
@@ -834,6 +837,52 @@ PanelWindow {
                                 }
                                 sourceComponent: Component {
                                     WindowsPage {
+                                        themeData: dialogRoot.themeData
+                                    }
+                                }
+                            }
+                        }
+
+                        // =========================================================
+                        // Layout Page Wrapper
+                        // =========================================================
+                        Item {
+                            id: layoutPageWrapper
+                            anchors.fill: parent
+                            readonly property bool isCurrent: dialogRoot.currentTab === "layout"
+                            visible: opacity > 0.001
+                            enabled: isCurrent
+                            opacity: isCurrent ? 1.0 : 0.0
+
+                            property real yShift: isCurrent ? 0 : 8
+                            transform: Translate { y: layoutPageWrapper.yShift }
+
+                            Behavior on opacity {
+                                NumberAnimation {
+                                    duration: layoutPageWrapper.isCurrent ? Motion.durNormal : Motion.durFast
+                                    easing.type: Motion.easeStandard
+                                }
+                            }
+                            Behavior on yShift {
+                                NumberAnimation {
+                                    duration: Motion.durNormal
+                                    easing.type: Motion.easeStandard
+                                }
+                            }
+
+                            Loader {
+                                id: layoutLoader
+                                anchors.fill: parent
+                                // Built when first shown, or in the background once the dialog is open.
+                                property bool built: false
+                                active: built || layoutPageWrapper.isCurrent || dialogRoot.warm
+                                asynchronous: !layoutPageWrapper.isCurrent
+                                onLoaded: {
+                                    built = true;
+                                    (item as LayoutPage).refresh();
+                                }
+                                sourceComponent: Component {
+                                    LayoutPage {
                                         themeData: dialogRoot.themeData
                                     }
                                 }

@@ -45,7 +45,7 @@
             t.wait(() => !settingsDialog.visible);
         },
         "each settings tab opens": function () {
-            for (const name of ["Wallpaper", "Web Apps", "Display", "Input", "Windows", "General", "Appearance"]) {
+            for (const name of ["Wallpaper", "Web Apps", "Display", "Input", "Windows", "General", "Layout", "Appearance"]) {
                 settingsDialog.open(Quickshell.screens[0]);
                 t.wait(150);
                 t.clickText(settingsDialog.contentItem, name);
@@ -53,7 +53,7 @@
             }
         },
         "scroll markers never cover page content": function () {
-            for (const [tab, type] of [["colors", "ColorsPage"], ["appearance", "AppearancePage"], ["wallpaper", "WallpaperPage"], ["webapps", "WebAppsPage"], ["apps", "DefaultAppsPage"], ["display", "DisplayPage"], ["input", "InputPage"], ["windows", "WindowsPage"], ["general", "GeneralPage"]]) {
+            for (const [tab, type] of [["colors", "ColorsPage"], ["appearance", "AppearancePage"], ["wallpaper", "WallpaperPage"], ["webapps", "WebAppsPage"], ["apps", "DefaultAppsPage"], ["display", "DisplayPage"], ["input", "InputPage"], ["windows", "WindowsPage"], ["layout", "LayoutPage"], ["general", "GeneralPage"]]) {
                 settingsDialog.open(Quickshell.screens[0], tab);
                 t.wait(150);
                 const page = root.dialog(type);
@@ -440,7 +440,7 @@
             view.contentY = view.originY + view.contentHeight + view.bottomMargin - view.height;
             t.wait(() => fade.topFade === 1 && fade.bottomFade === 0);
             view.contentY = view.originY - view.topMargin;
-            for (const [tab, type] of [["colors", "ColorsPage"], ["webapps", "WebAppsPage"], ["apps", "DefaultAppsPage"], ["display", "DisplayPage"], ["input", "InputPage"], ["windows", "WindowsPage"], ["general", "GeneralPage"]]) {
+            for (const [tab, type] of [["colors", "ColorsPage"], ["webapps", "WebAppsPage"], ["apps", "DefaultAppsPage"], ["display", "DisplayPage"], ["input", "InputPage"], ["windows", "WindowsPage"], ["layout", "LayoutPage"], ["general", "GeneralPage"]]) {
                 settingsDialog.open(Quickshell.screens[0], tab);
                 t.wait(150);
                 const v = Array.from(root.dialog(type).children).find(c => t.isType(c, "ScrollPill")).view;
@@ -520,5 +520,38 @@
             t.wait(() => !settingsDialog.visible);
             settingsDialog.areas = ({});
             settingsDialog.cards = ({});
+        },
+        "the Layout page lists the layouts, and under the chosen one its own options, saved as its own": function () {
+            settingsDialog.open(Quickshell.screens[0], "layout");
+            t.wait(() => UserSettings.ready && root.dialog("LayoutPage") !== undefined);
+            const page = root.dialog("LayoutPage"), all = settingsDialog.contentItem;
+            const shows = text => t.find(all, i => i.text === text && !t.isType(i, "QQuickTextInput")).length > 0;
+            const saved = () => { try { return JSON.parse(t.read(".config/dotfiles/settings.json")); } catch (e) { return {}; } };
+            t.eq(UserSettings.presets.map(p => p.id), ["frame", "tab"], "every preset in the repo, the frame first");
+            t.ok(shows("Frame") && shows("Tab"), "both offered");
+            t.wait(() => shows("This layout has nothing else to set"), "the frame has no options");
+            const previews = () => t.find(page, i => i.objectName === "" && i.options !== undefined && i.theme !== undefined && i.k !== undefined);
+            t.wait(() => previews().length === 2, "each layout as a small picture of the desktop");
+            t.eq(previews().map(v => v.wallpaper), [UserSettings.ready && settingsDialog.themeData.wallpaper || "", settingsDialog.themeData.wallpaper || ""], "on the wallpaper");
+            t.ok(previews().every(v => v.width > 100 && v.height === Math.round(v.width * 9 / 16)));
+            t.clickText(all, "Tab");
+            t.wait(() => saved().preset === "tab");
+            t.wait(() => shows("Full height"), "the tab's own options appear");
+            t.ok(shows("Capsules"));
+            t.ok(!shows("This layout has nothing else to set"));
+            t.clickText(all, "Full height");
+            t.wait(() => saved().preset_tab_shape === "full");
+            t.wait(() => previews().some(v => v.shape === "full"), "the tab's picture follows its options");
+            t.wait(() => !UserSettings.saving);
+            t.click(t.find(page, i => t.isType(i, "Toggle_"))[0]);
+            t.wait(() => saved().preset_tab_capsules === true);
+            t.wait(() => !UserSettings.saving);
+            UserSettings.reset("preset_tab");
+            t.wait(() => saved().preset_tab_shape === undefined && saved().preset_tab_capsules === undefined);
+            t.eq(saved().preset, "tab", "a reset keeps the chosen layout");
+            t.clickText(all, "Frame");
+            t.wait(() => saved().preset === undefined);
+            settingsDialog.close();
+            t.wait(() => !settingsDialog.visible);
         }
     })
