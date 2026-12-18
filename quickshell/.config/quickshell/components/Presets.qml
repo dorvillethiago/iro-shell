@@ -38,9 +38,11 @@ Singleton {
     }
 
     // Called when the chosen preset can't be built: the desktop gets the fallback instead.
+    property string brokenWhy: ""   // why the broken one couldn't be loaded, for the log and the tests
     function fail(preset, why): void {
         console.warn("Layout " + preset + " couldn't be loaded, using " + fallback + " instead: " + why);
         if (preset !== fallback) broken = preset;
+        brokenWhy = why;
     }
 
     function parse(text): var {

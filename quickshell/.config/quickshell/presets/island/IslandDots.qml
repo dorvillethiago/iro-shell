@@ -1,0 +1,60 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import Quickshell.Io
+import "../../components"
+
+// A screen's workspaces as a row of dots, the focused one long, in the accent; a click goes
+// there. Niri's state, as the side bar's Workspaces reads it.
+Row {
+    id: dots
+
+    property string screenName: ""
+    property var theme: ({})
+    property real size: 8
+
+    readonly property var workspaces: Object.values(Niri.workspaces)
+        .filter(w => w.output === dots.screenName)
+        .sort((a, b) => a.idx - b.idx)
+    readonly property color accent: theme.accent ?? Defaults.accent
+    readonly property color urgent: theme.urgent ?? Defaults.urgent
+    readonly property color muted: theme.foreground_muted ?? Defaults.foregroundMuted
+    readonly property color surface: theme.surface_variant ?? Defaults.surfaceVariant
+    // Idle dots: a fifth of the way from the surface to muted text, as the side bar's
+    readonly property color idle: Qt.rgba(surface.r + (muted.r - surface.r) * 0.21, surface.g + (muted.g - surface.g) * 0.21,
+                                          surface.b + (muted.b - surface.b) * 0.21, 1)
+
+    spacing: 5
+    height: size
+
+    Repeater {
+        model: dots.workspaces
+        Rectangle {
+            id: dot
+            required property var modelData
+            readonly property bool active: modelData.is_active
+            width: active ? dots.size * 2.5 : dots.size
+            height: dots.size
+            radius: dots.size / 2
+            color: modelData.is_urgent ? dots.urgent : active ? dots.accent : hover.containsMouse ? dots.muted : dots.idle
+            anchors.verticalCenter: parent.verticalCenter
+            Behavior on width { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
+            Behavior on color { ColorAnimation { duration: Motion.durFast } }
+            MouseArea {
+                id: hover
+                anchors.fill: parent
+                anchors.margins: -4
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    go.command = ["sh", "-c", "niri msg action focus-monitor \"$1\" && niri msg action focus-workspace \"$2\"", "sh", dots.screenName, String(dot.modelData.idx)];
+                    go.running = false;
+                    go.running = true;
+                }
+            }
+        }
+    }
+    Process {
+        id: go
+    }
+}

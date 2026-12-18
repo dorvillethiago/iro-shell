@@ -1,0 +1,166 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Effects
+import "../../components"
+import "../../components/settings"
+
+// The downloaded wallpapers as a row that scrolls sideways, the one in use outlined and brought
+// to the middle; a click (or Enter) puts one on the desktop, with the same fade and one change at
+// a time as Settings > Wallpaper (WallpaperLibrary). Its name shows below.
+Item {
+    id: strip
+
+    property bool active: false
+    property var theme: ({})
+    signal done()
+
+    readonly property color fg: theme.foreground ?? Defaults.foreground
+    readonly property color muted: theme.foreground_muted ?? Defaults.foregroundMuted
+    readonly property color accent: theme.accent ?? Defaults.accent
+    readonly property color surface: theme.surface_variant ?? Defaults.surfaceVariant
+    readonly property int cardRadius: Math.max(6, Math.min(16, theme.container_radius ?? 16))
+    readonly property alias library: lib   // for the tests
+
+    opacity: active ? 1 : 0
+    visible: opacity > 0.01
+    Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
+
+    implicitWidth: 680
+    implicitHeight: headerRow.height + 14 + 122 + 12 + 16
+
+    WallpaperLibrary {
+        id: lib
+        themeData: strip.theme
+    }
+
+    readonly property var list: lib.wallpapersList
+    readonly property int activeIndex: Math.max(0, list.findIndex(w => w.path === lib.activePath))
+
+    // Each opening shows the one in use, in the middle, with the keys here
+    onActiveChanged: {
+        if (active) {
+            lib.reloadList();
+            lib.scan();
+            row.currentIndex = activeIndex;
+            row.positionViewAtIndex(activeIndex, ListView.Center);
+            Qt.callLater(() => row.forceActiveFocus());
+        }
+    }
+
+    Item {
+        id: headerRow
+        width: strip.width
+        height: 20
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            text: "Wallpaper"
+            color: strip.fg
+            font.family: Type.sans
+            font.pixelSize: Type.body
+            font.weight: Type.strong
+        }
+        Text {
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            text: strip.list.length === 0 ? "Nothing downloaded yet" : strip.list.length + " downloaded"
+            color: strip.muted
+            font.family: Type.sans
+            font.pixelSize: Type.caption
+        }
+    }
+
+    ListView {
+        id: row
+        y: headerRow.height + 14
+        width: strip.width
+        height: 122
+        orientation: ListView.Horizontal
+        spacing: 14
+        clip: true
+        model: strip.list
+        highlightRangeMode: ListView.ApplyRange
+        preferredHighlightBegin: (width - 216) / 2
+        preferredHighlightEnd: (width + 216) / 2
+        highlightMoveDuration: Motion.durNormal
+        boundsBehavior: Flickable.StopAtBounds
+        layer.enabled: true
+        layer.effect: ScrollFade {
+            view: row
+            horizontal: true
+        }
+        Keys.onLeftPressed: decrementCurrentIndex()
+        Keys.onRightPressed: incrementCurrentIndex()
+        Keys.onReturnPressed: strip.pick(currentIndex)
+        Keys.onEnterPressed: strip.pick(currentIndex)
+        Keys.onEscapePressed: strip.done()
+
+        delegate: Rectangle {
+            id: card
+            required property var modelData
+            required property int index
+            readonly property bool inUse: modelData.path === lib.activePath
+            readonly property bool current: ListView.isCurrentItem
+            width: 216
+            height: 122
+            radius: strip.cardRadius
+            color: strip.surface
+            border.width: inUse ? 2 : current ? 1 : 0
+            border.color: inUse ? strip.accent : Qt.rgba(strip.fg.r, strip.fg.g, strip.fg.b, 0.4)
+            opacity: lib.changing && !inUse ? 0.6 : 1
+            Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
+            Image {
+                anchors.fill: parent
+                anchors.margins: card.inUse ? 4 : 0
+                source: card.modelData.thumb ? "file://" + card.modelData.thumb : ""
+                fillMode: Image.PreserveAspectCrop
+                sourceSize.width: 432
+                asynchronous: true
+                opacity: status === Image.Ready ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
+                layer.enabled: true
+                layer.effect: MultiEffect {
+                    maskEnabled: true
+                    maskSource: roundMask
+                    maskThresholdMin: 0.5
+                    maskSpreadAtMin: 1.0
+                }
+            }
+            // The picture's rounded corners
+            Item {
+                id: roundMask
+                anchors.fill: parent
+                anchors.margins: card.inUse ? 4 : 0
+                visible: false
+                layer.enabled: true
+                Rectangle {
+                    anchors.fill: parent
+                    radius: Math.max(0, strip.cardRadius - (card.inUse ? 4 : 0))
+                }
+            }
+            MouseArea {
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onEntered: row.currentIndex = card.index
+                onClicked: strip.pick(card.index)
+            }
+        }
+    }
+
+    Text {
+        y: row.y + row.height + 12
+        width: strip.width
+        horizontalAlignment: Text.AlignHCenter
+        elide: Text.ElideMiddle
+        text: strip.list[row.currentIndex]?.name ?? ""
+        color: strip.fg
+        font.family: Type.sans
+        font.pixelSize: Type.caption
+    }
+
+    function pick(i: int): void {
+        const w = list[i];
+        if (w) lib.selectWallpaper(w.path);
+    }
+}

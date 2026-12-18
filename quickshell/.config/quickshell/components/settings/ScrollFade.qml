@@ -8,14 +8,16 @@ import ".."
 // Use it as the list's layer effect, only while the list can scroll:
 //     layer.enabled: list.visibleArea.heightRatio < 1.0
 //     layer.effect: ScrollFade { view: list }
+// A list that scrolls sideways sets `horizontal`: its left and right edges fade.
 MultiEffect {
     id: fade
 
     required property Flickable view
     property int depth: 24
-    // 0 shows the edge whole, 1 fades it fully.
-    property real topFade: view.atYBeginning ? 0 : 1
-    property real bottomFade: view.atYEnd ? 0 : 1
+    property bool horizontal: false
+    // 0 shows the edge whole, 1 fades it fully (top or left, bottom or right).
+    property real topFade: (horizontal ? view.atXBeginning : view.atYBeginning) ? 0 : 1
+    property real bottomFade: (horizontal ? view.atXEnd : view.atYEnd) ? 0 : 1
 
     Behavior on topFade { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
     Behavior on bottomFade { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
@@ -35,8 +37,9 @@ MultiEffect {
         Rectangle {
             id: ramp
             anchors.fill: parent
-            readonly property real edge: Math.min(0.5, fade.depth / Math.max(1, height))
+            readonly property real edge: Math.min(0.5, fade.depth / Math.max(1, fade.horizontal ? width : height))
             gradient: Gradient {
+                orientation: fade.horizontal ? Gradient.Horizontal : Gradient.Vertical
                 GradientStop { position: 0; color: Qt.rgba(1, 1, 1, 1 - fade.topFade) }
                 GradientStop { position: ramp.edge; color: "white" }
                 GradientStop { position: 1 - ramp.edge; color: "white" }

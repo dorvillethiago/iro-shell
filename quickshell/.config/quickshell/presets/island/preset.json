@@ -1,0 +1,16 @@
+{
+  "name": "Island",
+  "about": "One island at the edge of the screen that grows into what you need: moments, the time, the panel, the launcher",
+  "options": [
+    {"key": "edge", "label": "Edge", "choices": [["top", "Top"], ["bottom", "Bottom"]], "default": "top"},
+    {"key": "shape", "label": "Shape", "choices": [["notch", "Notch"], ["floating", "Floating"]], "default": "notch"},
+    {"key": "split", "label": "Split", "switch": true, "default": false},
+    {"key": "slot", "label": "Beside the workspaces", "choices": [["time", "Time"], ["date", "Date"], ["window", "Window"], ["system", "System"], ["none", "Nothing"]], "default": "time"},
+    {"key": "launcher", "label": "Launcher", "choices": [["list", "List"], ["grid", "Grid"], ["bar", "Bar"]], "default": "list"},
+    {"key": "moment_volume", "label": "Volume", "switch": true, "default": true, "group": "Moments"},
+    {"key": "moment_brightness", "label": "Brightness", "switch": true, "default": true, "group": "Moments"},
+    {"key": "moment_notification", "label": "Notifications", "switch": true, "default": true, "group": "Moments"},
+    {"key": "moment_track", "label": "Track change", "switch": true, "default": true, "group": "Moments"},
+    {"key": "moment_capslock", "label": "Caps Lock", "switch": true, "default": true, "group": "Moments"}
+  ]
+}

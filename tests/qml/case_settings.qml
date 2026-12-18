@@ -527,12 +527,12 @@
             const page = root.dialog("LayoutPage"), all = settingsDialog.contentItem;
             const shows = text => t.find(all, i => i.text === text && !t.isType(i, "QQuickTextInput")).length > 0;
             const saved = () => { try { return JSON.parse(t.read(".config/dotfiles/settings.json")); } catch (e) { return {}; } };
-            t.eq(UserSettings.presets.map(p => p.id), ["frame", "tab"], "every preset in the repo, the frame first");
-            t.ok(shows("Frame") && shows("Tab"), "both offered");
+            t.eq(UserSettings.presets.map(p => p.id), ["frame", "island", "tab"], "every preset in the repo, the frame first");
+            t.ok(shows("Frame") && shows("Island") && shows("Tab"), "all offered");
             t.wait(() => shows("Capsules"), "the frame's own option");
             const previews = () => t.find(page, i => i.objectName === "" && i.options !== undefined && i.theme !== undefined && i.k !== undefined);
-            t.wait(() => previews().length === 2, "each layout as a small picture of the desktop");
-            t.eq(previews().map(v => v.wallpaper), [UserSettings.ready && settingsDialog.themeData.wallpaper || "", settingsDialog.themeData.wallpaper || ""], "on the wallpaper");
+            t.wait(() => previews().length === 3, "each layout as a small picture of the desktop");
+            t.ok(previews().every(v => v.wallpaper === (settingsDialog.themeData.wallpaper || "")), "on the wallpaper");
             t.ok(previews().every(v => v.width > 100 && v.height === Math.round(v.width * 9 / 16)));
             t.clickText(all, "Tab");
             t.wait(() => saved().preset === "tab");
@@ -549,6 +549,29 @@
             UserSettings.reset("preset_tab");
             t.wait(() => saved().preset_tab_shape === undefined && saved().preset_tab_capsules === undefined);
             t.eq(saved().preset, "tab", "a reset keeps the chosen layout");
+
+            t.clickText(all, "Island");
+            t.wait(() => saved().preset === "island");
+            t.wait(() => shows("Moments") && shows("Track change"), "the island's switches together under their group");
+            t.ok(shows("Beside the workspaces") && shows("Notch"), "and its choices");
+            t.wait(() => !UserSettings.saving);
+            const volume = t.find(page, i => t.isType(i, "Toggle_") && i.parent?.modelData?.key === "moment_volume")[0];
+            t.ok(volume !== undefined, "a switch for each moment");
+            const flick = t.find(page, i => t.isType(i, "QQuickFlickable"))[0];
+            flick.contentY = Math.max(0, Math.min(flick.contentHeight - flick.height, volume.mapToItem(flick.contentItem, 0, 0).y - flick.height / 2));
+            t.wait(200);
+            t.click(volume);
+            t.wait(() => saved().preset_island_moment_volume === false, "saved as the island's own");
+            t.wait(() => !UserSettings.saving);
+            t.clickText(all, "Floating");
+            t.wait(() => saved().preset_island_shape === "floating");
+            t.wait(() => previews().some(v => v.notch === false), "the island's picture follows its options");
+            t.wait(() => !UserSettings.saving);
+            UserSettings.reset("preset_island");
+            t.wait(() => saved().preset_island_moment_volume === undefined);
+
+            flick.contentY = 0;
+            t.wait(200);
             t.clickText(all, "Frame");
             t.wait(() => saved().preset === undefined);
             settingsDialog.close();

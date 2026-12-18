@@ -1188,5 +1188,83 @@ FloatingWindow {
 
             Frame.reports = kept;
             t.ok(!Frame.ownsToasts(old.screenName), "the frame keeps the shell's toasts");
+        },
+
+        "the island: at rest it keeps windows clear, moments come and go, and it opens the panel, the launcher and the wallpapers": function () {
+            const home = Quickshell.env("HOME"), file = home + "/.config/dotfiles/settings.json";
+            const before = t.read(".config/dotfiles/settings.json");
+            const choose = values => t.run("sh", "-c", 'printf %s "$1" >"$2.tmp" && mv "$2.tmp" "$2"', "sh", JSON.stringify(values), file);
+            choose({ preset: "island" });
+            t.wait(() => Presets.name === "island" || Presets.broken === "island", "chosen");
+            t.ok(Presets.broken !== "island", "the island loads: " + Presets.brokenWhy);
+            t.wait(() => layoutWindows[0] !== null && layoutWindows[0] !== undefined, "a window");
+            t.wait(() => layoutWindows.every(w => w?.islandState !== undefined), "the island on every screen");
+            const win = layoutWindows[0], island = win.islandState, name = win.screen.name, spacers = spacerSets.instances[0];
+
+            t.wait(() => Frame.insets(name).top === win.restReach && win.restReach > 20, "windows keep clear of the island at rest");
+            t.eq([Frame.insets(name).left, Frame.insets(name).bottom], [0, 0], "and nothing else: no side bar, no frame");
+            t.wait(() => spacers.zones[1] === win.restReach);
+            t.ok(Frame.ownsToasts(name), "it shows notifications itself");
+            t.eq(Frame.popoverAnchor(name, "audio"), null, "and the side popovers in its panel");
+            t.eq(island.view, "rest");
+            t.ok(t.find(win.contentItem, i => t.isType(i, "IslandDots")).length > 0, "the workspaces at rest");
+
+            Moments.happened("volume", { value: 0.4, muted: false });
+            t.eq(island.view, "moment", "something happens: a moment");
+            t.wait(() => win.main.contentWidth > 150, "the island grows to it");
+            Moments.happened("notification", { notification: { summary: "Hello", body: "There", appName: "Test" } });
+            Moments.happened("volume", { value: 0.5, muted: false });
+            t.eq(island.moment.kind, "notification", "a level doesn't cut a notification short");
+            island.endMoment();
+            t.eq(island.view, "rest");
+
+            island.hovered = true;
+            t.wait(() => island.view === "hover", "resting the pointer shows the hover card");
+            island.hovered = false;
+            t.wait(() => island.view === "rest");
+
+            win.main.clicked(Qt.LeftButton);
+            t.eq(island.view, "panel", "a click opens the panel");
+            Moments.happened("volume", { value: 0.6, muted: false });
+            t.eq(island.view, "panel", "moments don't show while it is open");
+            island.close();
+            t.eq(island.view, "rest", "nor after: what was open showed the same");
+            island.open("panel", "");
+            audioIpc.open();
+            t.eq([island.opened, island.page], ["panel", "audio"], "the sound key opens its details in the panel");
+            t.wait(() => t.find(win.contentItem, i => t.isType(i, "AudioPopover")).length === 1);
+            t.ok(sidebarPopovers.activePopup === "", "not the shell's popover");
+            audioIpc.close();
+            t.eq(island.opened, "", "and closes it");
+
+            launcherIpc.toggle();
+            t.eq(island.opened, "launcher", "the launcher key opens the launcher in the island");
+            t.ok(!appLauncher.visible, "not the shell's");
+            const view = t.find(win.contentItem, i => t.isType(i, "LauncherView"))[0];
+            view.query = "zzzz-nothing";
+            t.eq(view.results.length, 0);
+            view.query = "";
+            t.ok(view.results.length === LauncherModel.apps.length, "its results are LauncherModel's");
+            launcherIpc.toggle();
+            t.eq(island.opened, "");
+
+            win.main.clicked(Qt.RightButton);
+            t.eq(island.opened, "wallpaper", "a right click opens the wallpapers");
+            wallpapersIpc.toggle();
+            t.eq(island.opened, "", "and Mod+Shift+W closes them");
+
+            choose({ preset: "island", preset_island_moment_volume: false, preset_island_split: true, preset_island_edge: "bottom" });
+            t.wait(() => win.options.moment_volume === false);
+            Moments.happened("volume", { value: 0.3, muted: false });
+            t.eq(island.view, "rest", "a moment switched off in Settings doesn't show");
+            t.wait(() => Frame.insets(name).bottom === win.restReach && Frame.insets(name).top === 0, "at the bottom edge, windows keep clear below");
+            t.wait(() => win.side.shown, "split: the slot in a bubble of its own");
+            t.ok(win.side.body.x > win.main.body.x + win.main.body.width - 1, "beside the workspaces");
+            t.ok(layoutWindows[0] === win, "options change the island in place");
+
+            if (before === "") t.run("rm", "-f", file);
+            else t.run("sh", "-c", 'printf %s "$1" >"$2"', "sh", before, file);
+            t.wait(() => t.read(".config/dotfiles/settings.json") === before);
+            t.wait(() => layoutWindows.every(w => w?.frameShadow !== undefined), "back to the frame");
         }
     })
