@@ -184,20 +184,20 @@ ShellRoot {
         }
     }
 
-    // Direct IPC endpoint for Calendar popover
+    // The calendar, where the layout has one (Frame)
     IpcHandler {
         target: "calendar"
 
         function toggle(): void {
-            sidebarPopovers.toggleCalendar();
+            Frame.handle("calendar", "toggle");
         }
 
         function open(): void {
-            sidebarPopovers.openCalendar();
+            Frame.handle("calendar", "open");
         }
 
         function close(): void {
-            sidebarPopovers.close();
+            Frame.handle("calendar", "close");
         }
     }
 
@@ -230,20 +230,20 @@ ShellRoot {
         }
     }
 
-    // The hub at the top right (Mod+S): on the screen with the focused workspace.
+    // The hub (Mod+S), where the layout has one (Frame): on the screen with the focused workspace.
     IpcHandler {
         target: "hub"
 
         function toggle(): void {
-            HubState.toggle(Niri.focusedScreen());
+            Frame.handle("hub", "toggle");
         }
 
         function open(): void {
-            HubState.open(Niri.focusedScreen(), "key");
+            Frame.handle("hub", "open");
         }
 
         function close(): void {
-            HubState.close();
+            Frame.handle("hub", "close");
         }
     }
 
@@ -455,7 +455,7 @@ ShellRoot {
 
     // The hub: each screen's right frame widens into a bar with Iro's actions and the apps' tray
     // icons (HubBar, in the chassis window below). One thing open at a time: the hub and the
-    // other shell windows close each other.
+    // other shell windows close each other (the layout's own panels through Frame.closePanels).
     Connections {
         target: HubState
         function onOpened() {
@@ -468,25 +468,25 @@ ShellRoot {
     Connections {
         target: sidebarPopovers
         function onActivePopupChanged() {
-            if (sidebarPopovers.activePopup !== "") HubState.close();
+            if (sidebarPopovers.activePopup !== "") Frame.closePanels();
         }
     }
     Connections {
         target: appLauncher
         function onVisibleChanged() {
-            if (appLauncher.visible) HubState.close();
+            if (appLauncher.visible) Frame.closePanels();
         }
     }
     Connections {
         target: powerDialog
         function onIsOpenChanged() {
-            if (powerDialog.isOpen) HubState.close();
+            if (powerDialog.isOpen) Frame.closePanels();
         }
     }
     Connections {
         target: polkitDialog
         function onIsOpenChanged() {
-            if (polkitDialog.isOpen) HubState.close();
+            if (polkitDialog.isOpen) Frame.closePanels();
         }
     }
 
@@ -529,6 +529,13 @@ ShellRoot {
 
     // qmllint enable required
 
+    // What the layout tells the rest of the shell (Frame.qml) needs the theme for its defaults
+    Binding {
+        target: Frame
+        property: "themeData"
+        value: root.themeData
+    }
+
     // Visual Desktop Frame & Left Sidebar
     Variants {
         id: chassisWindows
@@ -565,6 +572,34 @@ ShellRoot {
             readonly property color chassisBg: {
                 let base = Qt.color(root.themeData.background ?? Defaults.background);
                 return Qt.rgba(base.r, base.g, base.b, chassisOpacity);
+            }
+
+            // What this layout tells the rest of the shell about the screen (Frame.qml)
+            QtObject {
+                id: frameReport
+                readonly property string screenName: win.screen?.name ?? ""
+                readonly property var insets: ({ left: win.cutoutX, top: win.pad, right: win.pad, bottom: win.pad })
+                readonly property var opening: ({ x: win.cutoutX, y: win.cutoutY, width: win.cutoutW, height: win.cutoutH, radius: win.cornerR })
+                readonly property var settingsArea: settingsSlot.area
+                function popoverAnchor(name: string): var {
+                    return name === "calendar" ? { x: win.cutoutX, y: calendarSection.y, align: "top" }
+                                               : { x: win.cutoutX, y: win.height - win.pad, align: "bottom" };
+                }
+                function closePanels(): void {
+                    HubState.close();
+                }
+                function handle(target: string, action: string): bool {
+                    if (target === "hub" && action === "toggle") HubState.toggle(screenName);
+                    else if (target === "hub" && action === "open") HubState.open(screenName, "key");
+                    else if (target === "hub" && action === "close") HubState.close();
+                    else if (target === "calendar" && action === "toggle") sidebarPopovers.toggleCalendar();
+                    else if (target === "calendar" && action === "open") sidebarPopovers.openCalendar();
+                    else if (target === "calendar" && action === "close") sidebarPopovers.close();
+                    else return false;
+                    return true;
+                }
+                Component.onCompleted: Frame.attach(frameReport)
+                Component.onDestruction: Frame.detach(frameReport)
             }
 
             // 1. Click-through Mask & Background Blur Setup

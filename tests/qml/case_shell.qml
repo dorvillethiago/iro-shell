@@ -4,6 +4,12 @@
         t.run("sh", "-c", "printf %s '" + json + "' > $HOME/.cache/theme/t && mv $HOME/.cache/theme/t $HOME/.cache/theme/theme.json");
     }
     function pressEscape(): void { t.input.keyClick(Qt.Key_Escape); }
+    // A binding on what the layout reports (Frame), as other parts of the shell will have
+    QtObject {
+        id: frameWatch
+        property string screenName: "-"
+        readonly property real openingWidth: Frame.opening(screenName).width
+    }
     // Settings runs as its own process; tests/qml/run.py's `qs` stands in for it and logs this.
     function settingsStarts(): var { return t.calls("settings-app"); }
     // What the shell told Settings, through its socket or `qs ipc`, in order.
@@ -906,5 +912,44 @@
             t.eq(root.settingsCalls().length, sent, "and nothing when the room stays the same");
             root.themeData = before;
             t.wait(() => settingsDialog.areas[name] === JSON.stringify(slot.area) && slot.area[0] === w - 14 - 50 - panel);
+        },
+        "the chassis tells the rest of the shell where things are (Frame), and a binding follows it": function () {
+            const chassis = chassisWindows.instances[0], name = chassis.screen.name, w = chassis.width, h = chassis.height;
+            HubState.close();
+            t.ok(Frame.reportFor(name) !== null, "it reports");
+            t.eq(Frame.insets(name), { left: 64, top: 14, right: 14, bottom: 14 });
+            const watcher = { get width() { return frameWatch.openingWidth; } };
+            frameWatch.screenName = name;
+            t.wait(() => Frame.opening(name).width === w - 64 - 14);
+            t.eq(Frame.opening(name), { x: 64, y: 14, width: w - 78, height: h - 28, radius: chassis.cornerR });
+            t.eq(watcher.width, w - 78);
+            t.eq(Frame.handle("hub", "toggle"), true);
+            t.eq([HubState.isOpen, HubState.screen], [true, name], "the hub on the focused screen");
+            t.wait(() => watcher.width === w - 64 - 14 - 50, "a binding follows the opening as the hub widens the frame");
+            Frame.closePanels();
+            t.eq(HubState.isOpen, false, "its panels put away");
+            t.wait(() => watcher.width === w - 78);
+            frameWatch.screenName = "-";
+            const slot = t.find(chassis.contentItem, i => t.isType(i, "SettingsSlot"))[0];
+            t.eq(Frame.settingsArea(name), slot.area);
+            const clock = t.find(chassis.contentItem, i => t.isType(i, "VerticalClock"))[0];
+            t.eq(Frame.popoverAnchor(name, "calendar"), { x: 64, y: clock.y, align: "top" }, "the calendar beside the clock");
+            t.eq(Frame.popoverAnchor(name, "audio"), { x: 64, y: h - 14, align: "bottom" }, "the rest on the bottom line");
+            t.eq(Frame.handle("calendar", "toggle"), true);
+            t.eq(sidebarPopovers.activePopup, "calendar");
+            t.eq(Frame.handle("calendar", "close"), true);
+            t.eq(sidebarPopovers.activePopup, "");
+            t.eq([Frame.handle("hub", "spin"), Frame.handle("dock", "open")], [false, false], "what it doesn't have");
+        },
+        "what a report leaves out is today's layout": function () {
+            const fake = { screenName: "elsewhere" };
+            Frame.attach(fake);
+            t.eq(Frame.insets("elsewhere"), { left: 64, top: 14, right: 14, bottom: 14 });
+            t.eq(Frame.popoverAnchor("elsewhere", "calendar"), { x: 64, y: 54, align: "top" });
+            t.eq(Frame.settingsArea("elsewhere")[2], SettingsTabs.panelWidth);
+            Frame.attach(fake);
+            t.eq(Frame.reports.filter(r => r === fake).length, 1, "attached once");
+            Frame.detach(fake);
+            t.eq(Frame.reportFor("elsewhere"), null);
         }
     })
