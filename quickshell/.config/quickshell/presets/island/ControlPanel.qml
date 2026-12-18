@@ -21,6 +21,8 @@ Item {
     signal pageRequested(string page)
     signal done()                   // something ran that ends it (a tray menu's entry)
     signal settingsRequested()
+    // The apps in the tray, as the hub shows them (not the passive ones)
+    readonly property var trayApps: SystemTray.items.values.filter(i => i && i.status !== Status.Passive)
     // The app whose tray menu is open (page "tray")
     property var trayItem: null
     signal powerRequested()
@@ -72,47 +74,41 @@ Item {
             Row {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 12
+                spacing: 4
                 Repeater {
-                    model: SystemTray.items.values
-                    Item {
+                    model: panel.trayApps
+                    // The hub's own button: the app's picture, grey until hovered
+                    H.HubButton {
                         id: trayIcon
                         required property var modelData
-                        width: 16
-                        height: 16
+                        width: 28
+                        height: 28
                         anchors.verticalCenter: parent.verticalCenter
-                        Image {
-                            anchors.fill: parent
-                            source: trayIcon.modelData.icon
-                            sourceSize.width: 32
-                            opacity: trayArea.containsMouse ? 1 : 0.7
-                            Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
-                        }
-                        MouseArea {
-                            id: trayArea
-                            anchors.fill: parent
-                            anchors.margins: -4
-                            hoverEnabled: true
-                            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: mouse => {
-                                const item = trayIcon.modelData;
-                                if (mouse.button === Qt.MiddleButton) {
-                                    item.secondaryActivate();
-                                } else if (mouse.button === Qt.RightButton || item.onlyMenu) {
-                                    if (item.hasMenu) {
-                                        panel.trayItem = item;
-                                        panel.pageRequested("tray");
-                                    }
-                                } else {
-                                    item.activate();
+                        image: modelData.icon ?? ""
+                        attention: modelData.status === Status.NeedsAttention
+                        lit: panel.page === "tray" && panel.trayItem === modelData
+                        fgColor: panel.fg
+                        mutedColor: panel.muted
+                        accentColor: panel.accent
+                        hoverColor: panel.surface
+                        onScrolled: (delta, horizontal) => modelData.scroll(delta, horizontal)
+                        onClicked: button => {
+                            const item = trayIcon.modelData;
+                            if (button === Qt.MiddleButton) {
+                                item.secondaryActivate();
+                            } else if (button === Qt.RightButton || item.onlyMenu) {
+                                if (item.hasMenu) {
+                                    panel.trayItem = item;
+                                    panel.pageRequested("tray");
                                 }
+                            } else {
+                                item.activate();
                             }
                         }
                     }
                 }
                 Rectangle {
-                    visible: SystemTray.items.values.length > 0
+                    visible: panel.trayApps.length > 0
                     anchors.verticalCenter: parent.verticalCenter
                     width: 1
                     height: 12
@@ -120,23 +116,18 @@ Item {
                 }
                 Repeater {
                     model: [["󰒓", "settings"], ["󰐥", "power"]]
-                    Text {
+                    H.HubButton {
                         id: action
                         required property var modelData
+                        width: 28
+                        height: 28
                         anchors.verticalCenter: parent.verticalCenter
-                        text: modelData[0]
-                        color: actionArea.containsMouse ? panel.fg : panel.muted
-                        font.family: Type.glyphs
-                        font.pixelSize: 15
-                        Behavior on color { ColorAnimation { duration: Motion.durFast } }
-                        MouseArea {
-                            id: actionArea
-                            anchors.fill: parent
-                            anchors.margins: -5
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: action.modelData[1] === "settings" ? panel.settingsRequested() : panel.powerRequested()
-                        }
+                        glyph: modelData[0]
+                        fgColor: panel.fg
+                        mutedColor: panel.muted
+                        accentColor: panel.accent
+                        hoverColor: panel.surface
+                        onClicked: action.modelData[1] === "settings" ? panel.settingsRequested() : panel.powerRequested()
                     }
                 }
             }
@@ -499,6 +490,7 @@ Item {
     Component {
         id: brightnessPage
         BrightnessPopover {
+            lookAfter: Motion.durSlow + 150   // once the island has grown into it
             // Does what it does on opening (looks for devices, starts the pairing helper), and
             // stops it as it goes, here as in the side bar
             Component.onCompleted: open()

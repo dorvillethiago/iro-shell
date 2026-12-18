@@ -95,17 +95,39 @@ Item {
         Keys.onEnterPressed: strip.pick(currentIndex)
         Keys.onEscapePressed: strip.done()
 
+        // The wheel scrolls it sideways, eased; the pointer resting on a picture doesn't move it
+        property int hoveredIndex: -1
+        property real wheelTo: 0
+        WheelHandler {
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+            onWheel: event => {
+                const d = Math.abs(event.angleDelta.x) > Math.abs(event.angleDelta.y) ? event.angleDelta.x : event.angleDelta.y;
+                const from = wheelEase.running ? row.wheelTo : row.contentX;
+                row.wheelTo = Math.max(row.originX, Math.min(row.originX + row.contentWidth - row.width, from - d));
+                wheelEase.restart();
+            }
+        }
+        NumberAnimation {
+            id: wheelEase
+            target: row
+            property: "contentX"
+            to: row.wheelTo
+            duration: Motion.durNormal
+            easing.type: Motion.easeStandard
+        }
+
         delegate: Rectangle {
             id: card
             required property var modelData
             required property int index
             readonly property bool inUse: modelData.path === lib.activePath
             readonly property bool current: ListView.isCurrentItem
+            readonly property bool hovered: row.hoveredIndex === index
             width: 216
             height: 122
             radius: strip.cardRadius
             color: strip.surface
-            border.width: inUse ? 2 : current ? 1 : 0
+            border.width: inUse ? 2 : current || hovered ? 1 : 0
             border.color: inUse ? strip.accent : Qt.rgba(strip.fg.r, strip.fg.g, strip.fg.b, 0.4)
             opacity: lib.changing && !inUse ? 0.6 : 1
             Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
@@ -142,7 +164,8 @@ Item {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onEntered: row.currentIndex = card.index
+                onEntered: row.hoveredIndex = card.index
+                onExited: if (row.hoveredIndex === card.index) row.hoveredIndex = -1
                 onClicked: strip.pick(card.index)
             }
         }
@@ -153,7 +176,8 @@ Item {
         width: strip.width
         horizontalAlignment: Text.AlignHCenter
         elide: Text.ElideMiddle
-        text: strip.list[row.currentIndex]?.name ?? ""
+        // the one under the pointer, else the one chosen by the keys
+        text: strip.list[row.hoveredIndex >= 0 ? row.hoveredIndex : row.currentIndex]?.name ?? ""
         color: strip.fg
         font.family: Type.sans
         font.pixelSize: Type.caption

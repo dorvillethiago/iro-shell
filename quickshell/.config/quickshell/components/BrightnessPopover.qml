@@ -36,10 +36,15 @@ Item {
         color: popover.mutedColor
     }
 
+    // Asking the monitors (DDC) can take most of a second and hold up the graphics driver: a
+    // surface that grows into this page asks once it has grown
+    property int lookAfter: 0
+
     function open(): void {
         closeAnim.stop();
         BrightnessState.error = "";
-        BrightnessState.refresh();
+        if (lookAfter > 0) lookTimer.restart();
+        else BrightnessState.refresh();
         visible = true;
         card.opacity = 0;
         card.forceActiveFocus();
@@ -60,6 +65,11 @@ Item {
         visible = false;
     }
 
+    Timer {
+        id: lookTimer
+        interval: popover.lookAfter
+        onTriggered: BrightnessState.refresh()
+    }
     NumberAnimation { id: openAnim; target: card; property: "opacity"; from: 0; to: 1; duration: Motion.durFast; easing.type: Motion.easeStandard }
     NumberAnimation {
         id: closeAnim
