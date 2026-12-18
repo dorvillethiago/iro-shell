@@ -308,7 +308,7 @@
             t.eq(cards().map(c => c.shown.summary), ["second"]);
         },
         "the workspaces stay centred, clear of the media and the bottom, also on a short screen": function () {
-            const items = t.find(chassisWindows.instances[0].contentItem, i => t.isType(i, "Workspaces_"));
+            const items = t.find(layoutWindows[0].contentItem, i => t.isType(i, "Workspaces_"));
             t.eq(items.length, 1, "one workspaces capsule");
             const ws = items[0];
             const sidebar = ws.parent;
@@ -358,7 +358,7 @@
             sidebar.height = tall;
         },
         "with nothing playing, previous and next are muted and the bars rest flat": function () {
-            const media = t.find(chassisWindows.instances[0].contentItem, i => t.isType(i, "MediaPlayer_"))[0];
+            const media = t.find(layoutWindows[0].contentItem, i => t.isType(i, "MediaPlayer_"))[0];
             t.eq([media.hasMedia, media.previousEnabled, media.nextEnabled], [false, false, false]);
             const bars = t.find(media, i => t.isType(i, "QQuickRectangle") && i.width === 3);
             t.eq(bars.length, 4, "four bars");
@@ -526,7 +526,7 @@
             t.eq(left + notificationToasts.toastWidth / 2, (desktopLeft + desktopRight) / 2);
         },
         "the frame's shadow comes with its setting, changes strength and goes": function () {
-            const win = chassisWindows.instances[0].frameShadow;
+            const win = layoutWindows[0].frameShadow;
             const painted = () => t.find(win, i => i.objectName === "frameShadow").length;
             // The blur that is shown, as [reach, darkness]: real numbers, not ones that draw nothing.
             const blur = () => t.find(win, i => i.objectName === "frameShadowBlur")
@@ -540,7 +540,7 @@
             shadow("deep");
             t.wait(() => win.strength === "deep" && painted() === 1);
             t.eq(blur(), [[64, 0.98]]);
-            const chassis = chassisWindows.instances[0];
+            const chassis = layoutWindows[0];
             const opening = () => [win.openX, win.openY, win.openW, win.openH];
             const cutout = () => [chassis.cutoutX, chassis.cutoutY, chassis.cutoutW, chassis.cutoutH];
             t.eq(opening(), cutout(), "the opening is the chassis's");
@@ -576,7 +576,7 @@
             root.themeData = before;
         },
         "idle workspace dots follow the capsule's colors, so they show on every base": function () {
-            const ws = t.find(chassisWindows.instances[0].contentItem, i => t.isType(i, "Workspaces_"))[0];
+            const ws = t.find(layoutWindows[0].contentItem, i => t.isType(i, "Workspaces_"))[0];
             const before = root.themeData;
             root.themeData = Object.assign({}, before, { surface_variant: "#222222", foreground_muted: "#8c8c8c" });
             t.wait(() => String(ws.inactiveColor) === "#383838");   // Minimal: as it always was
@@ -585,7 +585,7 @@
             root.themeData = before;
         },
         "the media capsule takes the support color, and the accent without one": function () {
-            const media = t.find(chassisWindows.instances[0].contentItem, i => t.isType(i, "MediaPlayer"))[0];
+            const media = t.find(layoutWindows[0].contentItem, i => t.isType(i, "MediaPlayer"))[0];
             const before = root.themeData;
             root.themeData = Object.assign({}, before, { accent: "#61c7db", support_color: "#88bdf9" });
             t.wait(() => String(media.accentColor) === "#88bdf9");
@@ -596,7 +596,7 @@
             root.themeData = before;
         },
         "levels and counts take the support color, and the accent without one": function () {
-            const cluster = t.find(chassisWindows.instances[0].contentItem, i => t.isType(i, "ActionCluster"))[0];
+            const cluster = t.find(layoutWindows[0].contentItem, i => t.isType(i, "ActionCluster"))[0];
             const card = (open, type) => {
                 open(Quickshell.screens[0]);
                 t.wait(() => t.find(sidebarPopovers.contentItem, i => t.isType(i, type)).length > 0, type + " opens");
@@ -679,7 +679,7 @@
             Motion.setSpeed(speed);
         },
         "the hub's card has the glass where it is on the screen, fading and sliding with it": function () {
-            const chassis = chassisWindows.instances[0];
+            const chassis = layoutWindows[0];
             const speed = Motion.speedFactor;
             Motion.setSpeed(1.4);
             const rest = chassis.cutoutW;
@@ -709,7 +709,7 @@
             Motion.setSpeed(speed);
         },
         "the frame's glass is the blurred wallpaper, cut to the frame as the hub's bar widens it": function () {
-            const chassis = chassisWindows.instances[0];
+            const chassis = layoutWindows[0];
             const glass = t.find(chassis.contentItem, i => i.objectName === "frameGlass");
             t.eq(glass.length, 1, "drawn");
             t.eq([glass[0].x, glass[0].y, glass[0].width, glass[0].height], [0, 0, chassis.width, chassis.height], "over the whole screen, under the frame");
@@ -727,7 +727,7 @@
             t.wait(() => chassis.cutoutW === rest);
         },
         "the glass is its own picture, also with the blur off: never the windows under the cards": function () {
-            const chassis = chassisWindows.instances[0];
+            const chassis = layoutWindows[0];
             const frame = () => t.find(chassis.contentItem, i => i.objectName === "frameGlass").length;
             t.ok(root.glassSource.includes("/.cache/theme/wallpaper_glass.jpg?v="), "the glass's picture, not the overview's");
             const before = root.themeData;
@@ -742,7 +742,7 @@
             root.themeData = before;
         },
         "a dark glass gets see-through cards, so it shows as much as a light one": function () {
-            const chassis = chassisWindows.instances[0];
+            const chassis = layoutWindows[0];
             const hub = t.find(chassis.contentItem, i => i.menuWidth !== undefined && i.chassisOpacity !== undefined)[0];
             // The frame and the cards at its edges go by the glass's middle value, the launcher by what is behind the windows
             const edges = () => [chassis.chassisOpacity, sidebarPopovers.chassisOpacity, hub.chassisOpacity];
@@ -882,7 +882,7 @@
             Niri.windows = saved[1];
         },
         "Settings grows the hub's frame on its screen, and opening the hub puts it away": function () {
-            const chassis = chassisWindows.instances[0];
+            const chassis = layoutWindows[0];
             const hub = t.find(chassis.contentItem, i => t.isType(i, "HubBar"))[0];
             HubState.close();
             settingsDialog.open(chassis.screen, "general");
@@ -893,7 +893,7 @@
             HubState.close();
         },
         "the shell tells Settings where its frame makes room for the pages: at start, and when it changes": function () {
-            const chassis = chassisWindows.instances[0], name = chassis.screen.name;
+            const chassis = layoutWindows[0], name = chassis.screen.name;
             const slot = t.find(chassis.contentItem, i => t.isType(i, "SettingsSlot"))[0];
             const w = chassis.width, h = chassis.height, panel = SettingsTabs.panelWidth;
             t.eq(slot.area, [w - 14 - 50 - panel, 14, panel, h - 28], "beside the open bar, inside the frame");
@@ -914,7 +914,7 @@
             t.wait(() => settingsDialog.areas[name] === JSON.stringify(slot.area) && slot.area[0] === w - 14 - 50 - panel);
         },
         "the chassis tells the rest of the shell where things are (Frame), and a binding follows it": function () {
-            const chassis = chassisWindows.instances[0], name = chassis.screen.name, w = chassis.width, h = chassis.height;
+            const chassis = layoutWindows[0], name = chassis.screen.name, w = chassis.width, h = chassis.height;
             HubState.close();
             t.ok(Frame.reportFor(name) !== null, "it reports");
             t.eq(Frame.insets(name), { left: 64, top: 14, right: 14, bottom: 14 });
@@ -953,7 +953,7 @@
             t.eq(Frame.reportFor("elsewhere"), null);
         },
         "niri keeps windows clear of what the layout reports: the side bar and the frame": function () {
-            const spacers = spacerSets.instances[0], name = chassisWindows.instances[0].screen.name;
+            const spacers = spacerSets.instances[0], name = layoutWindows[0].screen.name;
             t.eq(spacers.zones, [64, 14, 14, 14], "left, top, right, bottom");
             const before = root.themeData;
             root.themeData = Object.assign({}, before, { sidebar_width: 60, outer_padding: 10 });
@@ -963,7 +963,7 @@
             t.wait(() => spacers.zones.join() === [64, 14, 14, 14].join());
         },
         "side popovers open where the layout says, and not where it has none": function () {
-            const chassis = chassisWindows.instances[0], screen = chassis.screen, name = screen.name, h = chassis.height;
+            const chassis = layoutWindows[0], screen = chassis.screen, name = screen.name, h = chassis.height;
             const clock = t.find(chassis.contentItem, i => t.isType(i, "VerticalClock"))[0];
             sidebarPopovers.openCalendar(screen);
             t.wait(() => sidebarPopovers.cards.calendar.visible);
@@ -996,5 +996,84 @@
                 t.eq(["x", "y", "width", "height", "radius"].filter(k => typeof r.opening[k] !== "number"), [], "opening");
                 t.ok(r.settingsArea === null || (Array.isArray(r.settingsArea) && r.settingsArea.length === 4), "settingsArea");
             }
+        },
+        "the layout chosen in Settings is built on every screen, with its options, and a bad one gives the frame": function () {
+            const dir = Quickshell.shellDir + "/presets", home = Quickshell.env("HOME");
+            const probe = `import QtQuick
+import Quickshell
+import "../../components"
+FloatingWindow {
+    id: w
+    objectName: "probe"
+    property var modelData
+    screen: modelData
+    property var options: ({})
+    property var themeData
+    property string glassSource
+    property string kanjiFont
+    property var settings
+    property var popovers
+    property var launcher
+    property var power
+    signal powerRequested(var screen)
+    implicitWidth: 100
+    implicitHeight: 100
+    QtObject {
+        id: report
+        readonly property string screenName: w.screen?.name ?? ""
+        readonly property var insets: ({ left: 30, top: 0, right: 0, bottom: 0 })
+        Component.onCompleted: Frame.attach(report)
+        Component.onDestruction: Frame.detach(report)
+    }
+}
+`;
+            const about = JSON.stringify({ name: "Probe", options: [
+                { key: "size", label: "Size", choices: [["small", "Small"], ["big", "Big"]], default: "small" },
+                { key: "lit", label: "Lit", switch: true, default: false }] });
+            t.run("sh", "-c", 'mkdir -p "$1/probe" "$1/broken" && printf %s "$2" >"$1/probe/Preset.qml" && printf %s "$3" >"$1/probe/preset.json"'
+                  + ' && printf "FloatingWindow {" >"$1/broken/Preset.qml" && printf "{}" >"$1/broken/preset.json" && echo ok >"$4/probe-ready"',
+                  "sh", dir, probe, about, home);
+            t.wait(() => t.read("probe-ready") !== "");
+            const before = t.read(".config/dotfiles/settings.json");
+            if (before === "") {
+                // The first save ever: the shell sees it when it reads the settings again
+                t.run("sh", "-c", 'mkdir -p "$(dirname "$1")" && echo "{}" >"$1"', "sh", home + "/.config/dotfiles/settings.json");
+                t.wait(() => t.read(".config/dotfiles/settings.json") !== "");
+                UserSettings.load();
+                t.wait(500);
+            }
+            const choose = values => t.run("sh", "-c", 'mkdir -p "$(dirname "$2")" && printf %s "$1" >"$2.tmp" && mv "$2.tmp" "$2"',
+                                           "sh", JSON.stringify(values), home + "/.config/dotfiles/settings.json");
+            const name = layoutWindows[0].screen.name, spacers = spacerSets.instances[0];
+
+            choose({ preset: "probe", preset_probe_size: "big" });
+            t.wait(() => layoutWindows.every(w => w?.objectName === "probe"), "the probe on every screen");
+            t.eq(layoutWindows[0].options, { size: "big", lit: false }, "its options, defaults filled in");
+            t.eq(Frame.reports.length, Quickshell.screens.length, "the frame's reports went with its windows");
+            t.wait(() => spacers.zones[0] === 30, "niri's zones follow the new layout");
+            t.eq(Frame.insets(name).left, 30);
+
+            choose({ preset: "probe", preset_probe_size: "huge", preset_probe_lit: true });
+            t.wait(() => layoutWindows[0].options.lit === true);
+            t.eq(layoutWindows[0].options, { size: "small", lit: true }, "a value it doesn't have is its default");
+
+            sidebarPopovers.openAudio(layoutWindows[0].screen);
+            choose({ preset: "frame" });
+            t.wait(() => layoutWindows.every(w => w?.frameShadow !== undefined), "back to the frame");
+            t.eq(sidebarPopovers.activePopup, "", "what was open closed first");
+            t.wait(() => spacers.zones[0] === 64);
+
+            for (const bad of ["nothere", "broken"]) {
+                const old = layoutWindows[0];
+                choose({ preset: "probe" });
+                t.wait(() => layoutWindows[0]?.objectName === "probe");
+                choose({ preset: bad });
+                t.wait(() => layoutWindows.every(w => w?.frameShadow !== undefined), bad + ": the frame instead");
+                t.eq(Presets.name, "frame");
+                t.ok(layoutWindows[0] !== old);
+            }
+            if (before === "") t.run("rm", "-f", home + "/.config/dotfiles/settings.json");
+            else t.run("sh", "-c", 'printf %s "$1" >"$2"', "sh", before, home + "/.config/dotfiles/settings.json");
+            t.wait(() => t.read(".config/dotfiles/settings.json") === before);
         }
     })

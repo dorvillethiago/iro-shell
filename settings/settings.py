@@ -7,6 +7,10 @@ Saves the user's settings and turns them into niri configuration.
   settings.py reset [GROUP]           back to the defaults, or only those of one group
   settings.py layouts                 the keyboard layouts that can be chosen (JSON)
 
+The desktop's layouts (presets) are the folders of quickshell/.config/quickshell/presets, or of
+$IRO_PRESETS_DIR. Each describes itself and its options in preset.json, and each option is
+kept as preset_NAME_KEY.
+
 Choices are kept in ~/.config/dotfiles/settings.json. ~/.config/dotfiles/niri.kdl is generated
 from it and included by niri's config.kdl, whose own values are the defaults here.
 """
@@ -27,6 +31,10 @@ SETTINGS = os.path.join(STATE_DIR, "settings.json")
 NIRI_KDL = os.path.join(STATE_DIR, "niri.kdl")
 XKB_RULES = "/usr/share/X11/xkb/rules/evdev.lst"
 UDEV_DATA = "/run/udev/data"
+PRESETS_DIR = os.environ.get("IRO_PRESETS_DIR") or os.path.join(
+    os.path.dirname(os.path.realpath(__file__)), "..", "quickshell", ".config", "quickshell", "presets")
+PRESET_NAME = re.compile(r"[a-z0-9]+\Z")
+OPTION_KEY = re.compile(r"[a-z0-9_]+\Z")
 
 COLUMN_WIDTHS = {"third": "0.33333", "half": "0.5", "two-thirds": "0.66667", "full": "1.0"}
 SCREENSHOT_DIR = "~/Pictures/Screenshots"
@@ -139,6 +147,59 @@ GROUPS = {
                 "clock_24h", "week_start", "toast_seconds", "screenshot_dir"),
     "audio": ("volume_boost",),
 }
+
+
+def presets():
+    """The desktop's layouts, frame first: [{"id", "name", "about", "options": [...]}]. An option
+    is a choice ({"key", "label", "choices": [[id, label], ...], "default"}) or a switch
+    ({"key", "label", "switch": true, "default"}). A folder or option that doesn't describe
+    itself properly is left out."""
+    found = []
+    try:
+        names = sorted(os.listdir(PRESETS_DIR))
+    except OSError:
+        names = []
+    for name in names:
+        if not PRESET_NAME.match(name):
+            continue
+        try:
+            info = json.loads(pathlib.Path(PRESETS_DIR, name, "preset.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if not isinstance(info, dict):
+            continue
+        options = []
+        for o in info.get("options", []) if isinstance(info.get("options"), list) else []:
+            if not isinstance(o, dict) or not isinstance(o.get("key"), str) or not OPTION_KEY.match(o["key"]):
+                continue
+            entry = {"key": o["key"], "label": str(o.get("label", o["key"]))}
+            if o.get("switch") is True and isinstance(o.get("default"), bool):
+                entry.update(switch=True, default=o["default"])
+            elif isinstance(o.get("choices"), list):
+                choices = [[c[0], str(c[1])] for c in o["choices"]
+                           if isinstance(c, list) and len(c) == 2 and isinstance(c[0], str)]
+                if not choices or o.get("default") not in [c[0] for c in choices]:
+                    continue
+                entry.update(choices=choices, default=o["default"])
+            else:
+                continue
+            options.append(entry)
+        found.append({"id": name, "name": str(info.get("name", name)), "about": str(info.get("about", "")), "options": options})
+    found.sort(key=lambda p: p["id"] != "frame")
+    return found
+
+
+PRESETS = presets()
+KEYS["preset"] = ("frame", one_of(*[p["id"] for p in PRESETS]))
+GROUPS["desktop"] = ("preset",)
+for _preset in PRESETS:
+    _keys = []
+    for _option in _preset["options"]:
+        _key = f"preset_{_preset['id']}_{_option['key']}"
+        _check = switch if _option.get("switch") else one_of(*[c[0] for c in _option["choices"]])
+        KEYS[_key] = (_option["default"], _check)
+        _keys.append(_key)
+    GROUPS[f"preset_{_preset['id']}"] = tuple(_keys)
 DEFAULTS = {key: default for key, (default, _) in KEYS.items()}
 
 
@@ -342,7 +403,7 @@ def main(args):
         if args == ["get"]:
             system = system_keyboard()
             result = {"values": read(), "defaults": DEFAULTS, "groups": GROUPS, "screenshot_dir": SCREENSHOT_DIR, "touchpad": has_touchpad(),
-                      "system_layout": system["layout"] if system else ""}
+                      "system_layout": system["layout"] if system else "", "presets": PRESETS}
         elif args == ["layouts"]:
             result = layouts()
         elif args == ["reset"] or (len(args) == 2 and args[0] == "reset" and args[1] in GROUPS):

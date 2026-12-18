@@ -6,7 +6,6 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import "components"
-import "presets/frame" as FrameLayout
 
 ShellRoot {
     id: root
@@ -550,20 +549,59 @@ ShellRoot {
         value: root.themeData
     }
 
-    // The desktop's layout, one per screen: the frame, its side bar and the hub (presets/frame)
+    // The desktop's layout, one per screen: the preset chosen in Settings (Presets.qml), built
+    // from presets/NAME/Preset.qml. Built here rather than by a Loader so that each window has
+    // its screen from the start. Switching layouts closes what is open, then swaps the windows.
     Variants {
-        id: chassisWindows
+        id: layoutSlots
         model: Quickshell.screens
 
-        FrameLayout.Preset {
-            themeData: root.themeData
-            glassSource: root.glassSource
-            kanjiFont: cjkFont.name
-            settings: settingsDialog
-            popovers: sidebarPopovers
-            launcher: appLauncher
-            power: powerDialog
-            onPowerRequested: screen => root.togglePower(screen)
+        Scope {
+            id: slot
+            required property var modelData
+            property var window: null
+            readonly property url source: Presets.source
+            onSourceChanged: build()
+            Component.onCompleted: build()
+            Component.onDestruction: if (window) window.destroy()
+
+            function build(): void {
+                if (window) {
+                    Frame.closePanels();
+                    sidebarPopovers.close();
+                    appLauncher.close();
+                    window.destroy();
+                    window = null;
+                }
+                const name = Presets.name;
+                const c = Qt.createComponent(source);
+                if (c.status !== Component.Ready) {
+                    Presets.fail(name, c.errorString());
+                    if (name === Presets.fallback) console.warn("The desktop has no layout to show");
+                    return;   // failing changes the source, which builds the fallback
+                }
+                const w = c.createObject(slot, {
+                    modelData: slot.modelData,
+                    options: Qt.binding(() => Presets.options),
+                    themeData: Qt.binding(() => root.themeData),
+                    glassSource: Qt.binding(() => root.glassSource),
+                    kanjiFont: Qt.binding(() => cjkFont.name),
+                    settings: settingsDialog,
+                    popovers: sidebarPopovers,
+                    launcher: appLauncher,
+                    power: powerDialog
+                });
+                if (!w) {
+                    Presets.fail(name, "it couldn't be created");
+                    return;
+                }
+                // qmllint disable missing-property
+                w.powerRequested.connect(screen => root.togglePower(screen));   // a QObject to qmllint; every preset has it
+                // qmllint enable missing-property
+                window = w;
+            }
         }
     }
+    // The layout's windows, one per screen (for the tests)
+    readonly property var layoutWindows: layoutSlots.instances.map(s => s.window)
 }

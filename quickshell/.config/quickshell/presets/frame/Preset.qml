@@ -13,6 +13,7 @@ PanelWindow {
     id: win
 
     property var modelData
+    property var options: ({})      // this layout's options, from preset.json (it has none)
     // What the shell gives the layout: the theme, the glass, and the shell's own parts it opens
     property var themeData: ({})
     property string glassSource: ""

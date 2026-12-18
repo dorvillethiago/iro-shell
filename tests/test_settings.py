@@ -233,6 +233,79 @@ class SettingsTest(unittest.TestCase):
         groups = json.loads(self.run_cmd("get")[1])["groups"]
         self.assertEqual(sorted(k for keys in groups.values() for k in keys), sorted(self.mod.KEYS))
 
+    def with_presets(self, presets):
+        """Loads settings.py again with these presets: {name: preset.json text, or a dict}."""
+        root = self.home / "presets"
+        for name, about in presets.items():
+            (root / name).mkdir(parents=True)
+            (root / name / "preset.json").write_text(about if isinstance(about, str) else json.dumps(about))
+        with mock.patch.dict(os.environ, {"HOME": str(self.home), "IRO_PRESETS_DIR": str(root)}):
+            spec = importlib.util.spec_from_file_location("settings_mod", REPO / "settings/settings.py")
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+        mod.XKB_RULES, mod.UDEV_DATA = self.mod.XKB_RULES, self.mod.UDEV_DATA
+        self.mod = mod
+        return root
+
+    TAB = {"name": "Tab", "about": "A tab on the left", "options": [
+        {"key": "shape", "label": "Shape", "choices": [["short", "Short"], ["full", "Full height"]], "default": "short"},
+        {"key": "capsules", "label": "Capsules", "switch": True, "default": False}]}
+
+    def test_the_repo_has_the_frame_and_it_is_the_default(self):
+        presets = json.loads(self.run_cmd("get")[1])["presets"]
+        self.assertEqual(presets[0]["id"], "frame")
+        self.assertEqual(self.mod.DEFAULTS["preset"], "frame")
+        for p in presets:
+            self.assertTrue((REPO / "quickshell/.config/quickshell/presets" / p["id"] / "Preset.qml").is_file(), p["id"])
+
+    def test_only_presets_that_exist_can_be_chosen(self):
+        self.with_presets({"frame": {"name": "Frame"}, "tab": self.TAB})
+        self.assertEqual(self.set("preset=tab")["preset"], "tab")
+        self.assertEqual(self.saved, {"preset": "tab"})
+        code, _, err = self.run_cmd("set", "preset=nothere")
+        self.assertEqual((code, self.saved), (1, {"preset": "tab"}), err)
+
+    def test_each_option_is_a_checked_setting_of_its_own(self):
+        self.with_presets({"frame": {"name": "Frame"}, "tab": self.TAB})
+        self.assertEqual((self.mod.DEFAULTS["preset_tab_shape"], self.mod.DEFAULTS["preset_tab_capsules"]), ("short", False))
+        values = self.set("preset_tab_shape=full", "preset_tab_capsules=on")
+        self.assertEqual((values["preset_tab_shape"], values["preset_tab_capsules"]), ("full", True))
+        for bad in ("preset_tab_shape=huge", "preset_tab_capsules=maybe", "preset_frame_shape=full"):
+            self.assertEqual(self.run_cmd("set", bad)[0], 1, bad)
+        self.assertEqual(self.saved, {"preset_tab_shape": "full", "preset_tab_capsules": True})
+
+    def test_a_reset_of_a_preset_keeps_the_choice_and_the_other_presets(self):
+        self.with_presets({"frame": {"name": "Frame"}, "tab": self.TAB,
+                           "dock": {"name": "Dock", "options": [{"key": "side", "label": "Side", "choices": [["left", "Left"], ["right", "Right"]], "default": "left"}]}})
+        got = json.loads(self.run_cmd("get")[1])
+        self.assertEqual([p["id"] for p in got["presets"]], ["frame", "dock", "tab"], "the frame first")
+        groups = got["groups"]
+        self.assertEqual(groups["preset_tab"], ["preset_tab_shape", "preset_tab_capsules"])
+        self.set("preset=tab", "preset_tab_shape=full", "preset_dock_side=right")
+        self.assertEqual(self.run_cmd("reset", "preset_tab")[0], 0)
+        self.assertEqual(self.saved, {"preset": "tab", "preset_dock_side": "right"})
+
+    def test_presets_that_dont_describe_themselves_properly_are_left_out(self):
+        root = self.with_presets({"frame": {"name": "Frame"}, "Bad Name": {"name": "x"}, "damaged": "{not json", "list": "[]",
+                                  "odd": {"name": "Odd", "options": [
+                                      {"key": "ok", "label": "OK", "switch": True, "default": True},
+                                      {"key": "Bad Key", "switch": True, "default": True},
+                                      {"key": "nodefault", "choices": [["a", "A"]], "default": "b"},
+                                      {"key": "noswitchdefault", "switch": True, "default": "yes"},
+                                      {"key": "nothing"}, "text"]}})
+        presets = json.loads(self.run_cmd("get")[1])["presets"]
+        self.assertEqual([p["id"] for p in presets], ["frame", "odd"])
+        self.assertEqual([o["key"] for o in presets[1]["options"]], ["ok"])
+        self.assertTrue((root / "damaged/preset.json").exists(), "a preset's own file is never moved aside")
+
+    def test_a_saved_preset_that_is_gone_counts_as_not_set(self):
+        self.with_presets({"frame": {"name": "Frame"}, "tab": self.TAB})
+        pathlib.Path(self.mod.STATE_DIR).mkdir(parents=True)
+        pathlib.Path(self.mod.SETTINGS).write_text(json.dumps({"preset": "gone", "preset_tab_shape": "huge", "preset_gone_x": 1}))
+        values = self.mod.read()
+        self.assertEqual((values["preset"], values["preset_tab_shape"]), ("frame", "short"))
+        self.assertNotIn("preset_gone_x", values)
+
     def test_windows(self):
         header = self.mod.niri_config(self.mod.DEFAULTS)
         self.set("gaps=0", "center=on-overflow", "column_width=two-thirds")
