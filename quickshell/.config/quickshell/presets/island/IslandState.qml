@@ -72,11 +72,12 @@ Item {
         }
     }
 
-    // The hover card comes after a short rest, and goes after a short grace
+    // The hover card comes at once (just long enough to ignore a pointer passing over), and goes
+    // after a short grace
     onHoveredChanged: hoverTimer.restart()
     Timer {
         id: hoverTimer
-        interval: state.hovered ? 280 : 220
+        interval: state.hovered ? 60 : 160
         onTriggered: state.hoverShown = state.hovered && state.opened === "" && state.moment === null
     }
 }

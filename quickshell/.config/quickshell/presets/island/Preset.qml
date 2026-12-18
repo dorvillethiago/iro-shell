@@ -69,9 +69,10 @@ PanelWindow {
     readonly property color edgeColor: themeData.border ?? Defaults.border
     readonly property int margin: Math.round(gaps * 0.6)    // floating: from the screen's edge
     readonly property int restContent: 20
+    readonly property int restPadding: 14
     // How far the resting island reaches into the screen: what windows keep clear of (niri adds
-    // the gaps after it)
-    readonly property int restReach: (notch ? 0 : margin) + restContent + mainShape.padding
+    // the gaps after it). Fixed: what grows over it (moments, hover, what opens) never moves them.
+    readonly property int restReach: (notch ? 0 : margin) + restContent + restPadding
 
     readonly property alias islandState: island    // for the tests
     readonly property Item main: mainShape
@@ -221,7 +222,7 @@ PanelWindow {
             centerX: mainShape.centerX + mainShape.body.width / 2 + 6 + (contentWidth + 2 * padding) / 2
             SlotView {
                 id: sideSlot
-                width: parent.width
+                anchors.horizontalCenter: parent.horizontalCenter
                 height: parent.height
                 choice: win.slotChoice
                 theme: win.themeData
@@ -241,7 +242,7 @@ PanelWindow {
                                                 launcher: launcherView, wallpaper: wallpaperView })[island.view] ?? restView
             contentWidth: current.implicitWidth
             contentHeight: current.implicitHeight
-            padding: island.view === "rest" || island.view === "moment" ? 14 : 20
+            padding: island.view === "rest" || island.view === "moment" ? win.restPadding : 24
             // In the middle of the screen; split, the pair is
             centerX: win.width / 2 - (sideShape.shown ? (sideShape.contentWidth + 2 * sideShape.padding + 6) / 2 : 0)
 
@@ -262,10 +263,13 @@ PanelWindow {
             // At rest: the workspaces, and the slot beside them unless it has its own bubble
             Row {
                 id: restView
+                anchors.horizontalCenter: parent.horizontalCenter
                 readonly property bool active: island.view === "rest"
-                opacity: active ? 1 : 0
+                // Leaves at once, shrinking a little; comes back once the island is nearly its size
+                opacity: restIn.k
+                scale: 0.92 + 0.08 * restIn.k
                 visible: opacity > 0.01
-                Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
+                Stagger { id: restIn; shown: restView.active; delay: 120 }
                 spacing: 12
                 height: win.restContent
                 IslandDots {
@@ -292,23 +296,27 @@ PanelWindow {
 
             MomentView {
                 id: momentView
+                anchors.horizontalCenter: parent.horizontalCenter
                 active: island.view === "moment"
                 moment: island.moment
                 theme: win.themeData
             }
             HoverCard {
                 id: hoverView
+                anchors.horizontalCenter: parent.horizontalCenter
                 active: island.view === "hover"
                 theme: win.themeData
                 screenName: win.screen?.name ?? ""
             }
             ControlPanel {
                 id: panelView
+                anchors.horizontalCenter: parent.horizontalCenter
                 active: island.view === "panel"
                 page: island.page
                 theme: win.themeData
                 screen: win.screen
                 onPageRequested: p => island.page = p
+                onDone: island.close()
                 onSettingsRequested: {
                     island.close();
                     win.settings?.open(win.screen, "");
@@ -320,6 +328,7 @@ PanelWindow {
             }
             LauncherView {
                 id: launcherView
+                anchors.horizontalCenter: parent.horizontalCenter
                 active: island.view === "launcher"
                 style: win.launcherStyle
                 theme: win.themeData
@@ -328,6 +337,7 @@ PanelWindow {
             }
             WallpaperStrip {
                 id: wallpaperView
+                anchors.horizontalCenter: parent.horizontalCenter
                 active: island.view === "wallpaper"
                 theme: win.themeData
                 onDone: island.close()

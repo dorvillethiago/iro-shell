@@ -1220,6 +1220,8 @@ FloatingWindow {
 
             island.hovered = true;
             t.wait(() => island.view === "hover", "resting the pointer shows the hover card");
+            t.wait(() => win.main.body.height > win.restReach + 20, "grown over the windows");
+            t.eq(Frame.insets(name).top, win.restReach, "which keep their place");
             island.hovered = false;
             t.wait(() => island.view === "rest");
 
@@ -1236,6 +1238,15 @@ FloatingWindow {
             t.ok(sidebarPopovers.activePopup === "", "not the shell's popover");
             audioIpc.close();
             t.eq(island.opened, "", "and closes it");
+
+            island.open("panel", "");
+            const panel = t.find(win.contentItem, i => t.isType(i, "ControlPanel"))[0];
+            let ran = false;
+            panel.trayItem = { title: "An app", hasMenu: true, menu: { children: [{ text: "Quit", enabled: true, triggered: () => ran = true }] } };
+            panel.pageRequested("tray");
+            t.wait(() => t.find(win.contentItem, i => t.isType(i, "TrayMenu")).length === 1, "an app's tray menu opens in the panel");
+            t.wait(() => t.find(win.contentItem, i => i.text === "Quit").length > 0);
+            island.close();
 
             launcherIpc.toggle();
             t.eq(island.opened, "launcher", "the launcher key opens the launcher in the island");

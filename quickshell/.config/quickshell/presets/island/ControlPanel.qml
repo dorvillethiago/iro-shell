@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Services.SystemTray
 import "../../components"
 import "../../components/settings" as S
+import "../../components/hub" as H
 
 // The island opened: the time, the apps' tray, Settings and Power; Wi-Fi, Do Not Disturb,
 // Bluetooth and Night Light; the screen's brightness and the sound; the notifications. An arrow
@@ -18,7 +19,10 @@ Item {
     property var theme: ({})
     property var screen: null
     signal pageRequested(string page)
+    signal done()                   // something ran that ends it (a tray menu's entry)
     signal settingsRequested()
+    // The app whose tray menu is open (page "tray")
+    property var trayItem: null
     signal powerRequested()
 
     readonly property color fg: theme.foreground ?? Defaults.foreground
@@ -96,8 +100,10 @@ Item {
                                 if (mouse.button === Qt.MiddleButton) {
                                     item.secondaryActivate();
                                 } else if (mouse.button === Qt.RightButton || item.onlyMenu) {
-                                    const at = trayIcon.mapToItem(null, 0, trayIcon.height + 6);
-                                    if (item.hasMenu) item.display(panel.Window.window, at.x, at.y);
+                                    if (item.hasMenu) {
+                                        panel.trayItem = item;
+                                        panel.pageRequested("tray");
+                                    }
                                 } else {
                                     item.activate();
                                 }
@@ -422,7 +428,8 @@ Item {
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                text: ({ audio: "Sound", brightness: "Display", network: "Wi-Fi", bluetooth: "Bluetooth", notifications: "Notifications" })[panel.page] ?? ""
+                text: panel.page === "tray" ? (panel.trayItem?.tooltipTitle || panel.trayItem?.title || panel.trayItem?.id || "")
+                    : ({ audio: "Sound", brightness: "Display", network: "Wi-Fi", bluetooth: "Bluetooth", notifications: "Notifications" })[panel.page] ?? ""
                 color: panel.fg
                 font.family: Type.sans
                 font.pixelSize: Type.body
@@ -447,7 +454,22 @@ Item {
         width: (item as Item)?.width ?? 0
         height: (item as Item)?.height ?? 0
         sourceComponent: ({ audio: audioPage, brightness: brightnessPage, network: networkPage,
-                            bluetooth: bluetoothPage, notifications: notificationsPage })[panel.page] ?? null
+                            bluetooth: bluetoothPage, notifications: notificationsPage, tray: trayPage })[panel.page] ?? null
+    }
+    // An app's tray menu: the hub's, drawn here (a platform menu can't be shown by this shell)
+    Component {
+        id: trayPage
+        H.TrayMenu {
+            width: panel.contentWidth
+            item: panel.trayItem
+            maxHeight: 420
+            fgColor: panel.fg
+            mutedColor: panel.muted
+            accentColor: panel.accent
+            hoverColor: panel.surface
+            borderColor: panel.border
+            onDone: panel.done()
+        }
     }
     // The popovers keep their own content; here they lose their card (the island is it)
     Component {

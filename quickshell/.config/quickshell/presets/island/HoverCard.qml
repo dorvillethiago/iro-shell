@@ -18,12 +18,16 @@ Item {
     readonly property color accent: theme.support_color ?? theme.accent ?? Defaults.accent
     readonly property color surface: theme.surface_variant ?? Defaults.surfaceVariant
 
-    opacity: active ? 1 : 0
-    visible: opacity > 0.01
-    Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
+    // Its parts arrive one after another while the island grows into it, and leave together
+    visible: active || dotsIn.k > 0
+    Stagger { id: clockIn; shown: card.active; delay: 110 }
+    Stagger { id: dateIn; shown: card.active; delay: 150 }
+    Stagger { id: trackIn; shown: card.active; delay: 190 }
+    Stagger { id: progressIn; shown: card.active; delay: 225 }
+    Stagger { id: dotsIn; shown: card.active; delay: 260 }
 
-    implicitWidth: 420
-    implicitHeight: 64
+    implicitWidth: 480
+    implicitHeight: 84
 
     SystemClock {
         id: clock
@@ -32,14 +36,19 @@ Item {
 
     Column {
         anchors.verticalCenter: parent.verticalCenter
-        spacing: 4
+        spacing: 8
         Text {
+            opacity: clockIn.k
+            transform: Translate { y: clockIn.rise }
             text: Qt.formatTime(clock.date, "hh:mm")
             color: card.fg
             font.family: Type.mono
-            font.pixelSize: 28
+            font.weight: Type.strong
+            font.pixelSize: 30
         }
         Text {
+            opacity: dateIn.k
+            transform: Translate { y: dateIn.rise }
             text: Qt.formatDate(clock.date, "dddd, d MMMM")
             color: card.muted
             font.family: Type.sans
@@ -50,9 +59,11 @@ Item {
     Column {
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        spacing: 10
+        spacing: 14
 
         Row {
+            opacity: trackIn.k
+            transform: Translate { y: trackIn.rise }
             visible: MediaState.hasMedia && MediaState.title !== ""
             anchors.right: parent.right
             spacing: 12
@@ -99,6 +110,8 @@ Item {
         // How far along: read while shown (players don't announce the position)
         Rectangle {
             id: progress
+            opacity: progressIn.k
+            transform: Translate { y: progressIn.rise }
             visible: MediaState.hasMedia && MediaState.length > 0
             anchors.right: parent.right
             width: 170
@@ -121,6 +134,8 @@ Item {
             }
         }
         IslandDots {
+            opacity: dotsIn.k
+            transform: Translate { y: dotsIn.rise }
             anchors.right: parent.right
             screenName: card.screenName
             theme: card.theme

@@ -18,7 +18,12 @@ Item {
     property color color: Defaults.background
     property color borderColor: Defaults.border
     property real centerX: 0             // where its middle sits, in the parent
+    // It grows and shrinks about its middle: only the middle itself moves (split, beside the
+    // slot's bubble), never the card by its side
+    Behavior on centerX { NumberAnimation { duration: Motion.durSlow; easing.type: Motion.easeSpring; easing.overshoot: 1.2 } }
     property bool shown: true
+    // Bouncy: it grows past its size and settles back, and shrinks with a lighter settle
+    property bool springy: true
     default property alias content: holder.data
     readonly property alias body: card
     readonly property bool hovered: hover.hovered
@@ -36,21 +41,39 @@ Item {
         id: card
         readonly property real targetW: shape.shown ? shape.contentWidth + 2 * shape.padding : 0
         readonly property real targetH: shape.visibleHeight + shape.lift
-        width: targetW
-        height: targetH
+        // Sized only by `resize`, once what it holds has settled (a binding would put it at its
+        // new size before the animation starts): width and height together, about its middle
+        Component.onCompleted: {
+            width = targetW;
+            height = targetH;
+        }
+        onTargetWChanged: Qt.callLater(card.resize)
+        onTargetHChanged: Qt.callLater(card.resize)
+        function resize(): void {
+            const growing = targetW * targetH > width * height;
+            for (const a of [sizeW, sizeH]) {
+                a.stop();
+                a.duration = growing ? Motion.durSlow + 70 * Motion.speedFactor : Motion.durSlow;
+                a.easing.type = shape.springy ? Motion.easeSpring : growing ? Motion.easeEmphasized : Motion.easeStandard;
+                a.easing.overshoot = growing ? 1.5 : 0.9;
+            }
+            sizeW.to = targetW;
+            sizeH.to = targetH;
+            sizeW.start();
+            sizeH.start();
+        }
+        NumberAnimation { id: sizeW; target: card; property: "width" }
+        NumberAnimation { id: sizeH; target: card; property: "height" }
         x: Math.round(shape.centerX - width / 2)
         y: shape.edge === "top" ? (shape.notch ? -shape.lift : shape.margin)
                                 : shape.height - height + (shape.notch ? shape.lift : -shape.margin)
-        radius: Math.min(shape.radius, (shape.visibleHeight) / 2 + (shape.notch ? shape.lift : 0))
+        radius: Math.min(shape.radius, (height - shape.lift) / 2 + shape.lift)
         color: shape.color
         border.width: 1
         border.color: shape.borderColor
         opacity: shape.shown ? 1 : 0
         clip: true
 
-        Behavior on width { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeEmphasized } }
-        Behavior on height { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeEmphasized } }
-        Behavior on x { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeEmphasized } }
         Behavior on opacity { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
 
         HoverHandler {
@@ -61,12 +84,14 @@ Item {
             onTapped: (point, button) => shape.clicked(button)
         }
 
-        // What it holds, on the part that shows, centred
+        // What it holds, across the card: each view centres itself in it (anchors.horizontalCenter),
+        // so it stays put while the card grows or shrinks around it, and one leaving doesn't move
         Item {
             id: holder
-            x: shape.padding
-            y: (shape.edge === "top" ? shape.lift : 0) + shape.padding * 0.5
-            width: Math.max(0, card.width - 2 * shape.padding)
+            width: card.width
+            // against the screen's edge: the card grows away from it
+            y: shape.edge === "top" ? shape.lift + shape.padding * 0.5
+                                    : card.height - shape.lift - shape.padding * 0.5 - height
             height: shape.contentHeight
         }
     }
