@@ -152,8 +152,6 @@ Item {
                     color: tileArea.containsMouse ? Qt.lighter(panel.surface, 1.12) : panel.surface
                     border.color: panel.border
                     Behavior on color { ColorAnimation { duration: Motion.durFast } }
-                    // Switched: the button pops, and settles with a bounce
-                    onOnChanged: pop.restart()
                     MouseArea {
                         id: tileArea
                         anchors.fill: parent
@@ -171,12 +169,7 @@ Item {
                         color: tile.on ? panel.accent : panel.idle
                         Behavior on color { ColorAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
                         scale: knobArea.pressed ? Motion.scalePress : 1
-                        Behavior on scale { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeSpring; easing.overshoot: 2.5 } }
-                        SequentialAnimation {
-                            id: pop
-                            NumberAnimation { target: knob; property: "scale"; to: 1.14; duration: Motion.durInstant; easing.type: Motion.easeStandard }
-                            NumberAnimation { target: knob; property: "scale"; to: 1; duration: Motion.durSlow; easing.type: Motion.easeSpring; easing.overshoot: 3 }
-                        }
+                        Behavior on scale { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
                         Text {
                             anchors.centerIn: parent
                             text: tile.info.icon

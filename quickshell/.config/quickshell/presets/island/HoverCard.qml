@@ -43,7 +43,7 @@ Item {
             text: Qt.formatTime(clock.date, "hh:mm")
             color: card.fg
             font.family: Type.mono
-            font.weight: Type.strong
+            font.weight: Font.Bold   // the owner's choice: heavier than the usual emphasis, for the large clock
             font.pixelSize: 30
         }
         Text {

@@ -42,7 +42,7 @@ Row {
             radius: dots.size / 2
             color: modelData.is_urgent ?? false ? dots.urgent : active ? dots.accent : hover.containsMouse ? dots.muted : dots.idle
             anchors.verticalCenter: parent.verticalCenter
-            Behavior on width { NumberAnimation { duration: Motion.durSlow; easing.type: Motion.easeSpring; easing.overshoot: 2 } }
+            Behavior on width { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
             Behavior on color { ColorAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
             MouseArea {
                 id: hover

@@ -21,12 +21,7 @@ Item {
     property color color: Defaults.background
     property color borderColor: Defaults.border
     property real centerX: 0             // where its middle sits, in the parent
-    // It grows and shrinks about its middle: only the middle itself moves (split, beside the
-    // slot's bubble), never the card by its side
-    Behavior on centerX { NumberAnimation { duration: Motion.durSlow; easing.type: Motion.easeSpring; easing.overshoot: 1.2 } }
     property bool shown: true
-    // Bouncy: it grows past its size and settles back, and shrinks with a lighter settle
-    property bool springy: true
     default property alias content: holder.data
     readonly property alias body: card
     readonly property bool hovered: hover.hovered
@@ -45,7 +40,8 @@ Item {
         readonly property real targetW: shape.shown ? shape.contentWidth + 2 * shape.padding : 0
         readonly property real targetH: shape.visibleHeight + shape.lift
         // Sized only by `resize`, once what it holds has settled (a binding would put it at its
-        // new size before the animation starts): width and height together, about its middle
+        // new size before the animation starts): width and height together, about its middle,
+        // which never moves
         Component.onCompleted: {
             width = targetW;
             height = targetH;
@@ -56,9 +52,9 @@ Item {
             const growing = targetW * targetH > width * height;
             for (const a of [sizeW, sizeH]) {
                 a.stop();
-                a.duration = growing ? Motion.durSlow + 70 * Motion.speedFactor : Motion.durSlow;
-                a.easing.type = shape.springy ? Motion.easeSpring : growing ? Motion.easeEmphasized : Motion.easeStandard;
-                a.easing.overshoot = growing ? 1.5 : 0.9;
+                // no overshoot: it eases into its size
+                a.duration = growing ? Motion.durSlow : Motion.durNormal;
+                a.easing.type = growing ? Motion.easeEmphasized : Motion.easeStandard;
             }
             sizeW.to = targetW;
             sizeH.to = targetH;
