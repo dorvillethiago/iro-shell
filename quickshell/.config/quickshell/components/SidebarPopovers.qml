@@ -47,17 +47,29 @@ PanelWindow {
     readonly property int cornerRadius: themeData.container_radius ?? 14
     readonly property int pad: themeData.outer_padding ?? 14
     readonly property int internalPad: themeData.internal_padding ?? 12
-    readonly property int sideWidth: themeData.sidebar_width ?? 50
     readonly property int popupGap: 10
-    readonly property int popupX: pad + sideWidth + popupGap
 
-    // Popover Anchoring (Approach A: Unified Bottom Baseline)
-    readonly property int bottomMargin: pad + popupGap
-    readonly property int unifiedBottomY: screenHeight - bottomMargin
-
-    function getPopoverY(itemHeight): int {
-        return Math.max(pad, unifiedBottomY - itemHeight);
+    // Where each popover opens on this screen, as the layout says (Frame.popoverAnchor): beside
+    // the edge at x, with its top or its bottom line at y, popupGap away from both. Null: the
+    // layout has no such part, and it doesn't open.
+    readonly property string screenName: screen?.name ?? ""
+    function anchorOf(name: string): var {
+        return Frame.popoverAnchor(screenName, name);
     }
+    function popoverX(name: string): int {
+        return (anchorOf(name)?.x ?? 0) + popupGap;
+    }
+    function popoverY(name: string, itemHeight: real): int {
+        const a = anchorOf(name) ?? { y: pad, align: "top" };
+        return a.align === "bottom" ? Math.max(pad, a.y - popupGap - itemHeight) : a.y;
+    }
+    // The tallest a popover on the bottom line may grow
+    function popoverMaxHeight(name: string): int {
+        const a = anchorOf(name);
+        return a?.align === "bottom" ? a.y - popupGap - pad : screenHeight - 2 * pad;
+    }
+    // The edge every popover opens beside: the side bar stays usable up to it
+    readonly property int popupX: popoverX("")
 
     // The blurred wallpaper the cards' glass shows (see WallpaperGlass), shell.qml's backdropSource
     property string glassSource: ""
@@ -86,8 +98,6 @@ PanelWindow {
         }
     }
 
-    property real calendarTargetY: pad + (pad * 2) + 12
-
     readonly property var cards: ({ calendar: calendarCard, notifications: notificationsCard, audio: audioCard,
                                     bluetooth: bluetoothCard, brightness: brightnessCard, network: networkCard })
 
@@ -95,11 +105,11 @@ PanelWindow {
         if (activePopup !== name) cards[activePopup]?.closeInstant();
     }
 
-    function toggleCalendar(screen, targetY): void {
+    function toggleCalendar(screen): void {
         if (activePopup === "calendar") {
             close();
         } else {
-            openCalendar(screen, targetY);
+            openCalendar(screen);
         }
     }
 
@@ -119,13 +129,10 @@ PanelWindow {
         }
     }
 
-    function openCalendar(screen, targetY): void {
+    function openCalendar(screen): void {
         targetScreen = screen ?? targetScreen ?? (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null);
-        if (typeof targetY === "number" && targetY > 0) {
-            calendarTargetY = targetY;
-        } else {
-            calendarTargetY = pad + (pad * 2) + 12;
-        }
+        if (!anchorOf("calendar"))
+            return;
         closeOthers("calendar");
         activePopup = "calendar";
         calendarCard.open();
@@ -133,6 +140,8 @@ PanelWindow {
 
     function openNotifications(screen): void {
         targetScreen = screen ?? targetScreen ?? (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null);
+        if (!anchorOf("notifications"))
+            return;
         closeOthers("notifications");
         activePopup = "notifications";
         notificationsCard.open();
@@ -140,6 +149,8 @@ PanelWindow {
 
     function openAudio(screen): void {
         targetScreen = screen ?? targetScreen ?? (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null);
+        if (!anchorOf("audio"))
+            return;
         closeOthers("audio");
         activePopup = "audio";
         audioCard.open();
@@ -155,6 +166,8 @@ PanelWindow {
 
     function openBluetooth(screen): void {
         targetScreen = screen ?? targetScreen ?? (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null);
+        if (!anchorOf("bluetooth"))
+            return;
         closeOthers("bluetooth");
         activePopup = "bluetooth";
         bluetoothCard.open();
@@ -170,6 +183,8 @@ PanelWindow {
 
     function openBrightness(screen): void {
         targetScreen = screen ?? targetScreen ?? (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null);
+        if (!anchorOf("brightness"))
+            return;
         closeOthers("brightness");
         activePopup = "brightness";
         brightnessCard.open();
@@ -185,6 +200,8 @@ PanelWindow {
 
     function openNetwork(screen): void {
         targetScreen = screen ?? targetScreen ?? (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null);
+        if (!anchorOf("network"))
+            return;
         closeOthers("network");
         activePopup = "network";
         networkCard.open();
@@ -213,8 +230,8 @@ PanelWindow {
         id: calendarCard
         z: 1
         visible: false
-        x: overlayRoot.popupX
-        y: overlayRoot.calendarTargetY
+        x: overlayRoot.popoverX("calendar")
+        y: overlayRoot.popoverY("calendar", height)
 
         bgColor: overlayRoot.colBg
         bgOpacity: overlayRoot.chassisOpacity
@@ -232,8 +249,8 @@ PanelWindow {
         id: notificationsCard
         z: 1
         visible: false
-        x: overlayRoot.popupX
-        y: overlayRoot.getPopoverY(height)
+        x: overlayRoot.popoverX("notifications")
+        y: overlayRoot.popoverY("notifications", height)
 
         bgColor: overlayRoot.colBg
         bgOpacity: overlayRoot.chassisOpacity
@@ -254,8 +271,8 @@ PanelWindow {
         id: audioCard
         z: 1
         visible: false
-        x: overlayRoot.popupX
-        y: overlayRoot.getPopoverY(height)
+        x: overlayRoot.popoverX("audio")
+        y: overlayRoot.popoverY("audio", height)
 
         bgColor: overlayRoot.colBg
         bgOpacity: overlayRoot.chassisOpacity
@@ -276,9 +293,9 @@ PanelWindow {
         id: bluetoothCard
         z: 1
         visible: false
-        x: overlayRoot.popupX
-        y: overlayRoot.getPopoverY(height)
-        maxHeight: overlayRoot.unifiedBottomY - overlayRoot.pad
+        x: overlayRoot.popoverX("bluetooth")
+        y: overlayRoot.popoverY("bluetooth", height)
+        maxHeight: overlayRoot.popoverMaxHeight("bluetooth")
 
         bgColor: overlayRoot.colBg
         bgOpacity: overlayRoot.chassisOpacity
@@ -298,8 +315,8 @@ PanelWindow {
         id: brightnessCard
         z: 1
         visible: false
-        x: overlayRoot.popupX
-        y: overlayRoot.getPopoverY(height)
+        x: overlayRoot.popoverX("brightness")
+        y: overlayRoot.popoverY("brightness", height)
 
         bgColor: overlayRoot.colBg
         bgOpacity: overlayRoot.chassisOpacity
@@ -320,9 +337,9 @@ PanelWindow {
         id: networkCard
         z: 1
         visible: false
-        x: overlayRoot.popupX
-        y: overlayRoot.getPopoverY(height)
-        maxHeight: overlayRoot.unifiedBottomY - overlayRoot.pad
+        x: overlayRoot.popoverX("network")
+        y: overlayRoot.popoverY("network", height)
+        maxHeight: overlayRoot.popoverMaxHeight("network")
 
         bgColor: overlayRoot.colBg
         bgOpacity: overlayRoot.chassisOpacity

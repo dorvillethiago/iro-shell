@@ -126,7 +126,7 @@
             appLauncher.close();
         },
         "only one popover is open at a time": function () {
-            sidebarPopovers.openCalendar(Quickshell.screens[0], 100);
+            sidebarPopovers.openCalendar(Quickshell.screens[0]);
             t.wait(100);
             t.eq(sidebarPopovers.activePopup, "calendar");
             sidebarPopovers.openNotifications(Quickshell.screens[0]);
@@ -135,7 +135,7 @@
             sidebarPopovers.close();
         },
         "the power dialog opens alone": function () {
-            sidebarPopovers.openCalendar(Quickshell.screens[0], 100);
+            sidebarPopovers.openCalendar(Quickshell.screens[0]);
             t.wait(50);
             root.togglePower(Quickshell.screens[0]);
             t.wait(100);
@@ -557,7 +557,7 @@
         "floating cards cast the frame's shadow, under the card, and lose it when it's off": function () {
             const before = root.themeData;
             const shadow = v => root.themeData = Object.assign({}, before, { frame_shadow: v });
-            sidebarPopovers.openCalendar(Quickshell.screens[0], 100);
+            sidebarPopovers.openCalendar(Quickshell.screens[0]);
             const card = sidebarPopovers.cards.calendar.cardItem;
             const casts = () => t.find(sidebarPopovers.cards.calendar, i => i.objectName === "cardShadow");
             t.eq(casts().length, 0, "none while shadows are off");
@@ -961,5 +961,30 @@
             t.eq(Frame.insets(name), { left: 70, top: 10, right: 10, bottom: 10 });
             root.themeData = before;
             t.wait(() => spacers.zones.join() === [64, 14, 14, 14].join());
+        },
+        "side popovers open where the layout says, and not where it has none": function () {
+            const chassis = chassisWindows.instances[0], screen = chassis.screen, name = screen.name, h = chassis.height;
+            const clock = t.find(chassis.contentItem, i => t.isType(i, "VerticalClock"))[0];
+            sidebarPopovers.openCalendar(screen);
+            t.wait(() => sidebarPopovers.cards.calendar.visible);
+            t.eq([sidebarPopovers.cards.calendar.x, sidebarPopovers.cards.calendar.y], [64 + 10, clock.y], "beside the bar, level with the clock");
+            sidebarPopovers.openAudio(screen);
+            const audio = sidebarPopovers.cards.audio;
+            t.wait(() => audio.visible && audio.height > 0);
+            t.eq([audio.x, audio.y + audio.height], [64 + 10, h - 14 - 10], "on the bottom line");
+            sidebarPopovers.close();
+            t.wait(() => !sidebarPopovers.visible);
+            // A layout with no side popovers
+            const real = Frame.reportFor(name);
+            const bare = { screenName: name, insets: real.insets, opening: real.opening, settingsArea: null,
+                           popoverAnchor: () => null, closePanels: () => {}, handle: () => false };
+            Frame.detach(real);
+            Frame.attach(bare);
+            sidebarPopovers.toggleCalendar(screen);
+            sidebarPopovers.openAudio(screen);
+            t.eq(sidebarPopovers.activePopup, "", "nothing opens");
+            Frame.detach(bare);
+            Frame.attach(real);
+            t.eq(Frame.reportFor(name), real);
         }
     })

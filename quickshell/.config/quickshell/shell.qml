@@ -835,7 +835,7 @@ ShellRoot {
                     cornerRadius: root.themeData.container_radius ?? 16
                     capsuleWidth: Math.max(36, (root.themeData.sidebar_width ?? 50) - 8)
                     isOpen: sidebarPopovers.activePopup === "calendar"
-                    onCalendarRequested: sidebarPopovers.toggleCalendar(win.screen, calendarSection.y)
+                    onCalendarRequested: sidebarPopovers.toggleCalendar(win.screen)
                 }
 
                 // Under the clock: the media capsule, always the same size
