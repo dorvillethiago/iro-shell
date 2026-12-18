@@ -152,8 +152,9 @@ GROUPS = {
 def presets():
     """The desktop's layouts, frame first: [{"id", "name", "about", "options": [...]}]. An option
     is a choice ({"key", "label", "choices": [[id, label], ...], "default"}) or a switch
-    ({"key", "label", "switch": true, "default"}). A folder or option that doesn't describe
-    itself properly is left out."""
+    ({"key", "label", "switch": true, "default"}). A switch may name a "group": switches
+    with the same group are shown together under it. A folder or option that doesn't
+    describe itself properly is left out."""
     found = []
     try:
         names = sorted(os.listdir(PRESETS_DIR))
@@ -183,6 +184,8 @@ def presets():
                 entry.update(choices=choices, default=o["default"])
             else:
                 continue
+            if entry.get("switch") and isinstance(o.get("group"), str) and o["group"].strip():
+                entry["group"] = o["group"].strip()
             options.append(entry)
         found.append({"id": name, "name": str(info.get("name", name)), "about": str(info.get("about", "")), "options": options})
     found.sort(key=lambda p: p["id"] != "frame")

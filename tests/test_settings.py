@@ -298,6 +298,17 @@ class SettingsTest(unittest.TestCase):
         self.assertEqual([o["key"] for o in presets[1]["options"]], ["ok"])
         self.assertTrue((root / "damaged/preset.json").exists(), "a preset's own file is never moved aside")
 
+    def test_switches_may_share_a_group_shown_together(self):
+        self.with_presets({"frame": {"name": "Frame"}, "isle": {"name": "Isle", "options": [
+            {"key": "volume", "label": "Volume", "switch": True, "default": True, "group": " Moments "},
+            {"key": "track", "label": "Track", "switch": True, "default": False, "group": "Moments"},
+            {"key": "shape", "label": "Shape", "choices": [["a", "A"]], "default": "a", "group": "Moments"},
+            {"key": "loose", "label": "Loose", "switch": True, "default": True, "group": ""}]}})
+        options = json.loads(self.run_cmd("get")[1])["presets"][1]["options"]
+        self.assertEqual([o.get("group") for o in options], ["Moments", "Moments", None, None], "only switches, trimmed, never empty")
+        values = self.set("preset_isle_track=on")
+        self.assertEqual(values["preset_isle_track"], True, "a grouped switch is a setting of its own")
+
     def test_a_saved_preset_that_is_gone_counts_as_not_set(self):
         self.with_presets({"frame": {"name": "Frame"}, "tab": self.TAB})
         pathlib.Path(self.mod.STATE_DIR).mkdir(parents=True)

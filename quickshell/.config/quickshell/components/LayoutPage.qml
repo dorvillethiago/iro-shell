@@ -15,6 +15,24 @@ Item {
     readonly property string current: UserSettings.values.preset ?? "frame"
     readonly property var preset: UserSettings.presets.find(p => p.id === current) ?? null
     readonly property var options: preset?.options ?? []
+    // The options as the page shows them: one block each, and one block for each group, where
+    // its first option was
+    readonly property var blocks: {
+        const out = [];
+        for (const o of options) {
+            if (!o.group) {
+                out.push({ option: o });
+                continue;
+            }
+            const block = out.find(b => b.group === o.group);
+            if (block) block.options.push(o);
+            else out.push({ group: o.group, options: [o] });
+        }
+        return out;
+    }
+    function keyOf(option): string {
+        return "preset_" + current + "_" + option.key;
+    }
 
     // A preset's options as saved, its defaults where nothing is
     function optionsOf(preset): var {
@@ -91,31 +109,66 @@ Item {
             }
 
             Repeater {
-                model: page.options
+                model: page.blocks
                 Loader {
-                    id: option
+                    id: block
                     required property var modelData
-                    readonly property string key: "preset_" + page.current + "_" + modelData.key
+                    readonly property var option: modelData.option ?? null
+                    readonly property string key: option ? page.keyOf(option) : ""
                     width: sections.width
-                    sourceComponent: modelData.switch ? toggle : choice
+                    sourceComponent: modelData.group ? group : (option.switch ? toggle : choice)
 
                     Component {
                         id: choice
                         ChoiceSection {
                             theme: page.themeData
-                            title: option.modelData.label
-                            choices: option.modelData.choices.map(c => ({ label: c[1], value: c[0] }))
-                            current: UserSettings.values[option.key] ?? option.modelData.default
-                            onChosen: v => UserSettings.set(option.key, v)
+                            title: block.option.label
+                            choices: block.option.choices.map(c => ({ label: c[1], value: c[0] }))
+                            current: UserSettings.values[block.key] ?? block.option.default
+                            onChosen: v => UserSettings.set(block.key, v)
                         }
                     }
                     Component {
                         id: toggle
                         ToggleSection {
                             theme: page.themeData
-                            title: option.modelData.label
-                            on: UserSettings.values[option.key] ?? option.modelData.default
-                            onToggled: on => UserSettings.set(option.key, on)
+                            title: block.option.label
+                            on: UserSettings.values[block.key] ?? block.option.default
+                            onToggled: on => UserSettings.set(block.key, on)
+                        }
+                    }
+                    // A group: its name, then a row for each of its switches
+                    Component {
+                        id: group
+                        SettingsSection {
+                            theme: page.themeData
+                            title: block.modelData.group
+                            Column {
+                                width: parent.width
+                                spacing: 10
+                                Repeater {
+                                    model: block.modelData.options
+                                    Item {
+                                        id: row
+                                        required property var modelData
+                                        readonly property string key: page.keyOf(modelData)
+                                        width: parent.width
+                                        height: 26
+                                        Label {
+                                            theme: page.themeData
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: row.modelData.label
+                                        }
+                                        Toggle {
+                                            theme: page.themeData
+                                            anchors.right: parent.right
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            on: UserSettings.values[row.key] ?? row.modelData.default
+                                            onClicked: UserSettings.set(row.key, !on)
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
