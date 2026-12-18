@@ -41,8 +41,8 @@ Item {
     Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
 
     readonly property real contentWidth: 320
-    implicitWidth: page === "" ? contentWidth : Math.max(contentWidth, details.width)
-    implicitHeight: page === "" ? main.implicitHeight : details.height + back.height + 12
+    implicitWidth: page === "" ? contentWidth : Math.max(contentWidth, details.pageWidth)
+    implicitHeight: page === "" ? main.implicitHeight : details.pageHeight + back.height + 12
 
     // ---- The main page
     Column {
@@ -456,8 +456,10 @@ Item {
         opacity: panel.page !== "" ? 1 : 0
         visible: opacity > 0.01
         Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
-        width: (item as Item)?.width ?? 0
-        height: (item as Item)?.height ?? 0
+        // Not sized here: a Loader given a size forces it on the page, which then can't grow
+        // (Bluetooth's list, once switched on)
+        readonly property real pageWidth: (item as Item)?.width ?? 0
+        readonly property real pageHeight: (item as Item)?.height ?? 0
         sourceComponent: ({ audio: audioPage, brightness: brightnessPage, network: networkPage,
                             bluetooth: bluetoothPage, notifications: notificationsPage, tray: trayPage })[panel.page] ?? null
     }
@@ -486,6 +488,7 @@ Item {
             Component.onDestruction: closeInstant()
             bgOpacity: 0
             borderColor: "transparent"
+            internalPadding: 0   // the island's padding is its
             fgColor: panel.fg
             mutedColor: panel.muted
             accentColor: panel.accent
@@ -502,6 +505,7 @@ Item {
             Component.onDestruction: closeInstant()
             bgOpacity: 0
             borderColor: "transparent"
+            internalPadding: 0   // the island's padding is its
             fgColor: panel.fg
             mutedColor: panel.muted
             accentColor: panel.accent
@@ -518,6 +522,7 @@ Item {
             Component.onDestruction: closeInstant()
             bgOpacity: 0
             borderColor: "transparent"
+            internalPadding: 0   // the island's padding is its
             fgColor: panel.fg
             mutedColor: panel.muted
             accentColor: panel.accent
@@ -535,6 +540,7 @@ Item {
             Component.onDestruction: closeInstant()
             bgOpacity: 0
             borderColor: "transparent"
+            internalPadding: 0   // the island's padding is its
             fgColor: panel.fg
             mutedColor: panel.muted
             accentColor: panel.accent
@@ -552,6 +558,7 @@ Item {
             Component.onDestruction: closeInstant()
             bgOpacity: 0
             borderColor: "transparent"
+            internalPadding: 0   // the island's padding is its
             fgColor: panel.fg
             mutedColor: panel.muted
             accentColor: panel.accent

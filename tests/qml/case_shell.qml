@@ -1238,10 +1238,24 @@ FloatingWindow {
             t.ok(sidebarPopovers.activePopup === "", "not the shell's popover");
             audioIpc.close();
             t.eq(island.opened, "", "and closes it");
+            const btWas = { adapter: BluetoothState.adapter, devices: BluetoothState.devices, hardware: BluetoothState.hardware };
+            const adapter = Qt.createQmlObject('import QtQuick; QtObject { property bool enabled: false; property bool discovering: false; property int state: 0 }', win);
+            const device = name => Qt.createQmlObject('import QtQuick; QtObject { property string dbusPath: "/' + name + '"; property string name: "' + name + '"; property string deviceName: name; property string icon: ""; property bool paired: true; property bool pairing: false; property bool trusted: false; property bool connected: false; property int state: 0; property bool batteryAvailable: false; property real battery: 0 }', win);
+            BluetoothState.hardware = "yes";
+            BluetoothState.adapter = adapter;
+            BluetoothState.devices = [device("One"), device("Two"), device("Three")];
             island.open("panel", "bluetooth");
             t.wait(() => BluetoothState.open, "Bluetooth's page looks for devices, as the side bar's does");
+            t.wait(() => win.main.body.height === win.main.visibleHeight + win.main.lift);
+            const offHeight = win.main.body.height;
+            adapter.enabled = true;
+            t.wait(() => win.main.body.height > offHeight + 60 && win.main.body.height === win.main.visibleHeight + win.main.lift,
+                   "switched on, the page grows to its devices, and the island with it");
             island.close();
             t.wait(() => !BluetoothState.open, "and stops when it goes");
+            BluetoothState.adapter = btWas.adapter;
+            BluetoothState.devices = btWas.devices;
+            BluetoothState.hardware = btWas.hardware;
 
             island.open("panel", "");
             const panel = t.find(win.contentItem, i => t.isType(i, "ControlPanel"))[0];
