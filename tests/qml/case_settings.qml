@@ -529,7 +529,7 @@
             const saved = () => { try { return JSON.parse(t.read(".config/dotfiles/settings.json")); } catch (e) { return {}; } };
             t.eq(UserSettings.presets.map(p => p.id), ["frame", "tab"], "every preset in the repo, the frame first");
             t.ok(shows("Frame") && shows("Tab"), "both offered");
-            t.wait(() => shows("This layout has nothing else to set"), "the frame has no options");
+            t.wait(() => shows("Capsules"), "the frame's own option");
             const previews = () => t.find(page, i => i.objectName === "" && i.options !== undefined && i.theme !== undefined && i.k !== undefined);
             t.wait(() => previews().length === 2, "each layout as a small picture of the desktop");
             t.eq(previews().map(v => v.wallpaper), [UserSettings.ready && settingsDialog.themeData.wallpaper || "", settingsDialog.themeData.wallpaper || ""], "on the wallpaper");

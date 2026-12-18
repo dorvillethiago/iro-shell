@@ -1136,6 +1136,17 @@ FloatingWindow {
             t.wait(() => spacers.zones[0] === half + 58 + half - gaps);
             t.eq(t.find(win.contentItem, i => t.isType(i, "ScreenCorner")).length, 4, "the screen's four corners rounded");
 
+            choose({ preset: "frame" });
+            t.wait(() => layoutWindows[0]?.frameShadow !== undefined);
+            const frameWs = () => t.find(layoutWindows[0].contentItem, i => t.isType(i, "Workspaces"))[0];
+            t.wait(() => frameWs()?.surfaceColor.a > 0);
+            const idle = String(frameWs().inactiveColor);
+            choose({ preset: "frame", preset_frame_capsules: false });
+            t.wait(() => frameWs().surfaceColor.a === 0, "the frame without capsules, when chosen");
+            t.eq(String(frameWs().inactiveColor), idle, "its idle workspaces the same as with them");
+            choose({ preset: "frame" });
+            t.wait(() => frameWs().surfaceColor.a > 0, "and with them by default");
+
             if (before === "") t.run("rm", "-f", file);
             else t.run("sh", "-c", 'printf %s "$1" >"$2"', "sh", before, file);
             t.wait(() => t.read(".config/dotfiles/settings.json") === before);

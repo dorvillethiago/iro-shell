@@ -13,7 +13,11 @@ PanelWindow {
     id: win
 
     property var modelData
-    property var options: ({})      // this layout's options, from preset.json (it has none)
+    property var options: ({})      // this layout's options, from preset.json
+    // Options: the side bar's groups in capsules (on, as it has always been)
+    readonly property bool capsules: options.capsules ?? true
+    readonly property color capsuleColor: capsules ? (themeData.surface_variant ?? Defaults.surfaceVariant) : "transparent"
+    readonly property color capsuleEdge: capsules ? (themeData.border ?? Defaults.border) : "transparent"
     // What the shell gives the layout: the theme, the glass, and the shell's own parts it opens
     property var themeData: ({})
     property string glassSource: ""
@@ -304,8 +308,8 @@ PanelWindow {
             fgColor: win.themeData.foreground ?? Defaults.foreground
             mutedColor: win.themeData.foreground_muted ?? Defaults.foregroundMuted
             accentColor: win.themeData.accent ?? Defaults.accent
-            surfaceColor: win.themeData.surface_variant ?? Defaults.surfaceVariant
-            borderColor: win.themeData.border ?? Defaults.border
+            surfaceColor: win.capsuleColor
+            borderColor: win.capsuleEdge
             cornerRadius: win.themeData.container_radius ?? 16
             capsuleWidth: Math.max(36, (win.themeData.sidebar_width ?? 50) - 8)
             isOpen: win.popovers.activePopup === "calendar"
@@ -320,8 +324,8 @@ PanelWindow {
             anchors.horizontalCenter: parent.horizontalCenter
             capsuleWidth: Math.max(36, (win.themeData.sidebar_width ?? 50) - 8)
             cornerRadius: win.themeData.container_radius ?? 16
-            surfaceColor: win.themeData.surface_variant ?? Defaults.surfaceVariant
-            borderColor: win.themeData.border ?? Defaults.border
+            surfaceColor: win.capsuleColor
+            borderColor: win.capsuleEdge
             accentColor: win.themeData.support_color ?? win.themeData.accent ?? Defaults.accent   // the support color
             fgColor: win.themeData.foreground ?? Defaults.foreground
             mutedColor: win.themeData.foreground_muted ?? Defaults.foregroundMuted
@@ -344,8 +348,8 @@ PanelWindow {
             accentColor: win.themeData.accent ?? Defaults.accent
             urgentColor: win.themeData.urgent ?? Defaults.urgent
             mutedColor: win.themeData.foreground_muted ?? Defaults.foregroundMuted
-            surfaceColor: win.themeData.surface_variant ?? Defaults.surfaceVariant
-            borderColor: win.themeData.border ?? Defaults.border
+            surfaceColor: win.capsuleColor
+            borderColor: win.capsuleEdge
             cornerRadius: win.themeData.container_radius ?? 16
             capsuleWidth: Math.max(36, (win.themeData.sidebar_width ?? 50) - 8)
         }
@@ -366,8 +370,8 @@ PanelWindow {
                 fgColor: win.themeData.foreground ?? Defaults.foreground
                 mutedColor: win.themeData.foreground_muted ?? Defaults.foregroundMuted
                 urgentColor: win.themeData.urgent ?? Defaults.urgent
-                surfaceColor: win.themeData.surface_variant ?? Defaults.surfaceVariant
-                borderColor: win.themeData.border ?? Defaults.border
+                surfaceColor: win.capsuleColor
+                borderColor: win.capsuleEdge
                 cornerRadius: win.themeData.container_radius ?? 16
                 capsuleWidth: Math.max(36, (win.themeData.sidebar_width ?? 50) - 8)
                 isAudioOpen: win.popovers.activePopup === "audio"
