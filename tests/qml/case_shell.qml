@@ -986,5 +986,15 @@
             Frame.detach(bare);
             Frame.attach(real);
             t.eq(Frame.reportFor(name), real);
+        },
+        "the preset on every screen fills in all of what the shell asks of a layout": function () {
+            t.eq(Frame.reports.length, Quickshell.screens.length, "one report a screen");
+            for (const r of Frame.reports) {
+                t.eq(Frame.parts.filter(p => r[p] === undefined), [], r.screenName + ": nothing left to today's defaults");
+                t.eq(["popoverAnchor", "closePanels", "handle"].filter(f => typeof r[f] !== "function"), []);
+                t.eq(["left", "top", "right", "bottom"].filter(k => typeof r.insets[k] !== "number"), [], "insets");
+                t.eq(["x", "y", "width", "height", "radius"].filter(k => typeof r.opening[k] !== "number"), [], "opening");
+                t.ok(r.settingsArea === null || (Array.isArray(r.settingsArea) && r.settingsArea.length === 4), "settingsArea");
+            }
         }
     })
