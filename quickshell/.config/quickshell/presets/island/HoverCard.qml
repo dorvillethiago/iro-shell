@@ -36,7 +36,7 @@ Item {
 
     Column {
         anchors.verticalCenter: parent.verticalCenter
-        spacing: 8
+        spacing: 2
         Text {
             opacity: clockIn.k
             transform: Translate { y: clockIn.rise }
