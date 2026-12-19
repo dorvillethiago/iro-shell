@@ -40,6 +40,9 @@ Item {
 
     opacity: active ? 1 : 0
     visible: opacity > 0.01
+    // Escape: back from a detail, then closed
+    onActiveChanged: if (active) Qt.callLater(() => panel.forceActiveFocus())
+    Keys.onEscapePressed: page !== "" ? pageRequested("") : done()
     Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
 
     readonly property real contentWidth: 340

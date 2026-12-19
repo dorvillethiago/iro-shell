@@ -30,9 +30,8 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.namespace: "shell-island"
     WlrLayershell.layer: WlrLayer.Top
-    // The launcher and the picker take the keys while open; the panel when clicked into
-    readonly property int keys: island.opened === "launcher" || island.opened === "wallpaper" ? WlrKeyboardFocus.Exclusive
-        : island.opened === "panel" ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    // What opens takes the keys while open (Escape closes it)
+    readonly property int keys: island.opened !== "" ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     WlrLayershell.keyboardFocus: keys
 
     anchors {

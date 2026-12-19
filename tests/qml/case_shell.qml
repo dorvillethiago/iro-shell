@@ -1214,7 +1214,9 @@ FloatingWindow {
             t.wait(() => win.main.contentWidth > 150, "the island grows to it");
             Moments.happened("notification", { notification: { summary: "Hello", body: "There", appName: "Test" } });
             Moments.happened("volume", { value: 0.5, muted: false });
-            t.eq(island.moment.kind, "notification", "a level doesn't cut a notification short");
+            t.eq(island.moment.kind, "volume", "a level shows at once over a notification");
+            t.wait(() => island.moment?.kind === "notification" && island.moment.data.notification.summary === "Hello",
+                   "and the notification comes back for the rest of its time");
             const moments = t.find(win.contentItem, i => t.isType(i, "MomentView"))[0];
             const momentBody = moments.children.find(c => c.objectName === "momentBody");
             const pace = Motion.speedFactor;
@@ -1241,6 +1243,16 @@ FloatingWindow {
             t.eq(island.view, "panel", "moments don't show while it is open");
             island.close();
             t.eq(island.view, "rest", "nor after: what was open showed the same");
+            island.open("panel", "");
+            Moments.happened("notification", { notification: { summary: "Later", body: "", appName: "Test" } });
+            t.eq(island.view, "panel", "a notification doesn't show over what is open");
+            island.close();
+            t.ok(island.view === "moment" && island.moment.data.notification.summary === "Later", "but once it closes");
+            island.endMoment();
+            island.open("panel", "notifications");
+            Moments.happened("notification", { notification: { summary: "Seen", body: "", appName: "Test" } });
+            island.close();
+            t.eq(island.view, "rest", "unless the notifications were what showed");
             island.open("panel", "");
             audioIpc.open();
             t.eq([island.opened, island.page], ["panel", "audio"], "the sound key opens its details in the panel");
@@ -1281,7 +1293,12 @@ FloatingWindow {
             t.wait(() => Math.abs(win.main.body.height - (win.main.visibleHeight + win.main.lift)) < 0.5, "grown into the panel");
             t.input.mouseClick(soundArea, soundArea.width / 2, soundArea.height - 12);
             t.eq(island.page, "audio", "a level's icon opens its details");
-            island.close();
+            panel.Window.window.requestActivate();     // what the compositor does for an exclusive surface
+            t.wait(() => panel.Window.window.active, "the island has the keys");
+            t.input.keyClick(Qt.Key_Escape);
+            t.eq([island.opened, island.page], ["panel", ""], "Escape goes back from a detail");
+            t.input.keyClick(Qt.Key_Escape);
+            t.eq(island.opened, "", "then closes the panel");
             island.open("panel", "");
             let ran = false;
             panel.trayItem = { title: "An app", hasMenu: true, menu: { children: [{ text: "Quit", enabled: true, triggered: () => ran = true }] } };
