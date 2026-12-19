@@ -1215,6 +1215,16 @@ FloatingWindow {
             Moments.happened("notification", { notification: { summary: "Hello", body: "There", appName: "Test" } });
             Moments.happened("volume", { value: 0.5, muted: false });
             t.eq(island.moment.kind, "notification", "a level doesn't cut a notification short");
+            const moments = t.find(win.contentItem, i => t.isType(i, "MomentView"))[0];
+            const momentBody = moments.children.find(c => c.objectName === "momentBody");
+            const pace = Motion.speedFactor;
+            Motion.setSpeed(1.4);
+            t.wait(() => momentBody.opacity === 1);
+            Moments.happened("notification", { notification: { summary: "Again", body: "", appName: "Test" } });
+            t.eq(moments.shown.data.notification.summary, "Hello", "the next notification waits for the first to fade");
+            t.wait(() => momentBody.opacity < 0.5, "the first fades out");
+            t.wait(() => moments.shown.data.notification.summary === "Again" && momentBody.opacity === 1, "then the next comes in");
+            Motion.setSpeed(pace);
             island.endMoment();
             t.eq(island.view, "rest");
 
