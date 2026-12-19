@@ -19,3 +19,4 @@ NetworkPage 1.0 NetworkPage.qml
 BluetoothPage 1.0 BluetoothPage.qml
 PasswordView 1.0 PasswordView.qml
 PowerView 1.0 PowerView.qml
+LineDebug 1.0 LineDebug.qml

@@ -15,6 +15,8 @@ Singleton {
     property var bars: [0, 0, 0, 0, 0, 0]  // raw loudness, bass to treble; the reader scales it
     property real bass: 0                  // raw strength, 30-150 Hz; the reader scales it
     property real mids: 0                  // raw strength, 150-2000 Hz
+    property real snare: 0                 // raw strength, 1800-5000 Hz: where a snare cracks
+    // LineDebug: property bool debugView: false   // the island's line debug window (see presets/island/LineDebug.qml)
     property bool active: false            // sound was heard within the last 800ms
     readonly property bool running: proc.running
     property int restartDelay: 1000        // ms; doubles while the analyzer keeps failing
@@ -51,6 +53,7 @@ Singleton {
         bars = [0, 0, 0, 0, 0, 0];
         bass = 0;
         mids = 0;
+        snare = 0;
     }
 
     Timer {
@@ -74,6 +77,7 @@ Singleton {
                 if (parts.length >= 12) {
                     spectrum.bass = parseFloat(parts[10]) || 0;
                     spectrum.mids = parseFloat(parts[11]) || 0;
+                    spectrum.snare = parseFloat(parts[12]) || 0;
                 }
                 if (parsed.some(v => v > 0.03)) {
                     spectrum.active = true;

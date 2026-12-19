@@ -374,4 +374,10 @@ PanelWindow {
             }
         }
     }
+    // LineDebug: the line's debug window, on the first screen (see LineDebug.qml)
+    // LineDebug {
+    //     rest: restView
+    //     screen: win.screen
+    //     visible: AudioSpectrum.debugView && Quickshell.screens[0] === win.screen
+    // }
 }

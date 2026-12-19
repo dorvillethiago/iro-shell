@@ -6,7 +6,8 @@ import Quickshell.Services.Pipewire
 import "../../components"
 
 // The island's Sound page: where the sound goes and how loud, with Boost (past 100%); where it
-// comes from and how loud, with Listen (hear the microphone). A device is chosen by a click.
+// comes from and how loud, with Listen (hear the microphone) and, while it is on, how loud that
+// is heard. A device is chosen by a click.
 Item {
     id: page
 
@@ -96,6 +97,24 @@ Item {
                 node: page.source
                 limit: 1
                 glyph: (page.source?.audio?.muted ?? false) ? "󰍭" : "󰍬"
+            }
+            // While listening, how loud the microphone is heard (it starts quiet, at 30%): it
+            // folds open and fades in, and fades and folds away when Listen goes off
+            Item {
+                id: listenRow
+                readonly property bool shown: MicMonitor.on && MicMonitor.node !== null
+                width: parent.width
+                height: shown ? 26 : 0
+                opacity: shown ? 1 : 0
+                visible: height > 0.5
+                clip: true
+                Behavior on height { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
+                Behavior on opacity { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
+                Level {
+                    node: MicMonitor.node
+                    limit: 1
+                    glyph: "󰋋"
+                }
             }
             Repeater {
                 model: page.sources

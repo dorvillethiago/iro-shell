@@ -34,6 +34,12 @@ ShellRoot {
         }
     }
 
+    // LineDebug: the island's line, what it hears and decides (see presets/island/LineDebug.qml)
+    // IpcHandler {
+    //     target: "linedebug"
+    //     function toggle(): void { AudioSpectrum.debugView = !AudioSpectrum.debugView; }
+    // }
+
     // Direct IPC endpoint for Backdrop reload
     IpcHandler {
         target: "backdrop"

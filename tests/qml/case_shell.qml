@@ -1693,26 +1693,80 @@ FloatingWindow {
             const rest = t.find(win.contentItem, i => t.isType(i, "RestView"))[0];
             AudioSpectrum.bass = 0;
             AudioSpectrum.mids = 0;
+            AudioSpectrum.snare = 0;
             rest.playing = true;
-            const mid = rest.waveHeight / 2, w = rest.waveWidth;
+            const mid = rest.waveHeight / 2, w = rest.waveWidth, full = (mid - 2) * rest.maxHeight;
             // how far the line strays from the middle, in one part of its width (0 is its left end)
             const away = (from, to) => Math.max(0, ...rest.wave.filter(p => p.x >= from * w && p.x <= to * w).map(p => Math.abs(p.y - mid)));
-            t.wait(() => rest.wave.length > 0 && away(0, 1) < 0.05, "silent, it rests flat");
+            const ripple = rest.silentRipple * full;
+            t.wait(() => rest.wave.length > 0 && away(0, 1) > ripple * 0.7 && away(0, 1) < ripple + 0.1,
+                   "playing in silence (a song's first second), a small ripple: never a flat bar");
             AudioSpectrum.bass = 0.05;
             t.wait(120);
             AudioSpectrum.bass = 0;
-            t.wait(() => away(0.55, 1) > 1, "a beat comes in on the right");
-            t.ok(away(0, 0.3) < 0.05, "and isn't on the left yet: " + away(0, 0.3));
-            t.wait(() => away(0, 0.45) > 1 && away(0.7, 1) < 0.3, "it runs left, leaving the right");
-            t.wait(() => away(0, 1) < 0.05, "and leaves, the line flat again");
+            t.wait(() => away(0.55, 1) > full * 0.6, "a beat comes in on the right");
+            t.ok(away(0, 0.3) < ripple + 0.2, "and isn't on the left yet: " + away(0, 0.3));
+            t.wait(() => away(0, 0.45) > full * 0.6 && away(0.7, 1) < full * 0.4, "it runs left, leaving the right");
+            rest.playing = false;
+            t.wait(() => away(0, 1) < 0.05, "paused, it settles flat");
+
+            rest.playing = true;
             AudioSpectrum.bass = 0.05;
             let ends = 0;
-            t.wait(() => {
-                ends = Math.max(ends, Math.abs(rest.wave[0].y - mid), Math.abs(rest.wave[rest.wave.length - 1].y - mid));
-                return away(0, 1) > 2;
-            }, "steady sound moves it");
+            let seen = "";
+            try {
+                t.wait(() => {
+                    ends = Math.max(ends, Math.abs(rest.wave[0].y - mid), Math.abs(rest.wave[rest.wave.length - 1].y - mid));
+                    seen = "away " + away(0, 1).toFixed(2) + " beat " + rest.beat.toFixed(2) + " height " + rest.lineHeight.toFixed(2)
+                         + " lately " + rest.lately.toFixed(4) + " peak " + rest.peak.toFixed(4) + " drop " + rest.drop.toFixed(2);
+                    return away(0, 1) > full * 0.6;
+                });
+            } catch (e) { throw new Error("the bass coming in moves it: " + seen); }
             t.ok(ends < 0.01, "its ends never leave the middle: " + ends);
+            t.wait(3000);
+            t.wait(() => rest.beat < 0.1 && rest.lineHeight <= rest.rippleFloor + 0.02,
+                   "a held bass becomes the normal: the line settles to its ripple (" + rest.beat.toFixed(2) + ")");
+            AudioSpectrum.snare = 0.01;
+            t.wait(() => rest.snare > 0.5 && rest.lineHeight > rest.rippleFloor + 0.2, "a snare over it adds to the wiggle");
+            AudioSpectrum.snare = 0;
+            t.wait(() => rest.snare < 0.05, "and goes");
             AudioSpectrum.bass = 0;
+            rest.playing = Qt.binding(() => MediaState.isPlaying);
+            restore();
+        },
+        "the island's line slows without bass, and the bass coming back after a while gives it a push; kicks don't": function () {
+            const { win, island, restore } = root.islandFor();
+            t.wait(() => island.view === "rest");
+            const rest = t.find(win.contentItem, i => t.isType(i, "RestView"))[0];
+            AudioSpectrum.bass = 0;
+            AudioSpectrum.snare = 0;
+            rest.playing = true;
+            t.wait(() => rest.speed < rest.slowest + 0.03, "no bass: it winds down");
+            const clockFrom = rest.flowed, timeFrom = Date.now();
+            t.wait(1000);
+            const rate = (rest.flowed - clockFrom) / ((Date.now() - timeFrom) / 1000);
+            t.ok(Math.abs(rate - rest.speed) < 0.12, "and the whole line runs at that pace: " + rate.toFixed(2) + "x");
+            t.wait(1500);       // a build-up's worth of no bass, with the second above
+            AudioSpectrum.bass = 0.05;
+            let seen = "";
+            try {
+                t.wait(() => {
+                    seen = "drop " + rest.drop.toFixed(2) + " speed " + rest.speed.toFixed(2) + " there " + rest.bassThere.toFixed(2)
+                         + " gone " + rest.absence.toFixed(2) + " peak " + rest.bassPeak.toFixed(4) + " bass " + AudioSpectrum.bass;
+                    return rest.drop > 0.5 && rest.speed > rest.fastest + 0.1;
+                });
+            } catch (e) { throw new Error("the bass back after a while: a push past its pace: " + seen); }
+            t.wait(() => rest.drop < 0.05 && Math.abs(rest.speed - rest.fastest) < 0.03, "then its own pace while it holds");
+            let most = 0;
+            for (let i = 0; i < 10; i++) {
+                AudioSpectrum.bass = 0.05;
+                t.wait(100);
+                most = Math.max(most, rest.drop);
+                AudioSpectrum.bass = 0;
+                t.wait(250);
+                most = Math.max(most, rest.drop);
+            }
+            t.ok(most < 0.1, "the gaps between kicks are no absence: no push (" + most.toFixed(2) + ")");
             rest.playing = Qt.binding(() => MediaState.isPlaying);
             restore();
         },
