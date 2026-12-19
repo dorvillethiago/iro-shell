@@ -42,7 +42,11 @@ Item {
     visible: opacity > 0.01
     Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
 
-    readonly property real contentWidth: 320
+    readonly property real contentWidth: 340
+    readonly property real gap: 12
+    readonly property real levelWidth: 52
+    readonly property real levelHeight: 196
+    readonly property real tileSize: (contentWidth - 2 * levelWidth - 3 * gap) / 2
     implicitWidth: page === "" ? contentWidth : Math.max(contentWidth, details.pageWidth)
     implicitHeight: page === "" ? main.implicitHeight : details.pageHeight + back.height + 12
 
@@ -50,7 +54,7 @@ Item {
     Column {
         id: main
         width: panel.contentWidth
-        spacing: 12
+        spacing: 16
         opacity: panel.page === "" ? 1 : 0
         visible: opacity > 0.01
         Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
@@ -58,18 +62,27 @@ Item {
         // The time; the tray, Settings and Power
         Item {
             width: parent.width
-            height: 24
+            height: 46
             SystemClock {
                 id: clock
                 precision: SystemClock.Minutes
             }
-            Text {
+            Column {
                 anchors.verticalCenter: parent.verticalCenter
-                text: Qt.formatTime(clock.date, "hh:mm")
-                color: panel.fg
-                font.family: Type.sans
-                font.pixelSize: Type.heading
-                font.weight: Type.strong
+                spacing: 1
+                Text {
+                    text: Qt.formatTime(clock.date, "hh:mm")
+                    color: panel.fg
+                    font.family: Type.mono
+                    font.pixelSize: 26
+                    font.weight: Font.Medium
+                }
+                Text {
+                    text: Qt.formatDate(clock.date, "dddd, d MMMM")
+                    color: panel.muted
+                    font.family: Type.sans
+                    font.pixelSize: Type.caption
+                }
             }
             Row {
                 anchors.right: parent.right
@@ -133,257 +146,264 @@ Item {
             }
         }
 
-        // Tiles: the round button switches it, the rest opens its details
-        Grid {
-            columns: 2
-            spacing: 12
-            Repeater {
-                // The same four tiles always, each reading its own state: a list rebuilt on every
-                // change would replace the tiles, and nothing would animate
-                model: ["network", "dnd", "bluetooth", "night"]
-                Rectangle {
-                    id: tile
-                    required property string modelData
-                    readonly property var info: panel.tileInfo(modelData)
-                    readonly property bool on: info.on
-                    width: (panel.contentWidth - 12) / 2
-                    height: 60
-                    radius: panel.tileRadius
-                    color: tileArea.containsMouse ? Qt.lighter(panel.surface, 1.12) : panel.surface
-                    border.color: panel.border
-                    Behavior on color { ColorAnimation { duration: Motion.durFast } }
-                    MouseArea {
-                        id: tileArea
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: panel.openTile(tile.modelData)
-                    }
+        // Square tiles beside two tall levels, the tiles' two rows as tall as the levels
+        Row {
+            spacing: panel.gap
+            Grid {
+                columns: 2
+                spacing: panel.gap
+                Repeater {
+                    // The same four tiles always, each reading its own state: a list rebuilt on every
+                    // change would replace the tiles, and nothing would animate
+                    model: ["network", "dnd", "bluetooth", "night"]
+                    // The round button switches it, the rest opens its details
                     Rectangle {
-                        id: knob
-                        x: 11
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 36
-                        height: 36
-                        radius: 18
-                        color: tile.on ? panel.accent : panel.idle
-                        Behavior on color { ColorAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
-                        scale: knobArea.pressed ? Motion.scalePress : 1
-                        Behavior on scale { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
-                        Text {
-                            anchors.centerIn: parent
-                            text: tile.info.icon
-                            color: tile.on ? panel.accentInk : panel.fg
-                            Behavior on color { ColorAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
-                            font.family: Type.glyphs
-                            font.pixelSize: 15
-                        }
+                        id: tile
+                        required property string modelData
+                        readonly property var info: panel.tileInfo(modelData)
+                        readonly property bool on: info.on
+                        width: panel.tileSize
+                        height: (panel.levelHeight - panel.gap) / 2
+                        radius: panel.tileRadius
+                        color: tileArea.containsMouse ? Qt.lighter(panel.surface, 1.12) : panel.surface
+                        border.color: panel.border
+                        Behavior on color { ColorAnimation { duration: Motion.durFast } }
                         MouseArea {
-                            id: knobArea
+                            id: tileArea
                             anchors.fill: parent
+                            hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: panel.switchTile(tile.modelData)
+                            onClicked: panel.openTile(tile.modelData)
                         }
-                    }
-                    Column {
-                        x: 58
-                        width: parent.width - x - 8
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 3
-                        Text {
-                            width: parent.width
-                            elide: Text.ElideRight
-                            text: tile.info.name
-                            color: panel.fg
-                            font.family: Type.sans
-                            font.pixelSize: Type.body
-                            font.weight: Type.strong
+                        Rectangle {
+                            id: knob
+                            x: 12
+                            y: 12
+                            width: 34
+                            height: 34
+                            radius: 17
+                            color: tile.on ? panel.accent : panel.idle
+                            Behavior on color { ColorAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
+                            scale: knobArea.pressed ? Motion.scalePress : 1
+                            Behavior on scale { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
+                            Text {
+                                anchors.centerIn: parent
+                                text: tile.info.icon
+                                color: tile.on ? panel.accentInk : panel.fg
+                                Behavior on color { ColorAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
+                                font.family: Type.glyphs
+                                font.pixelSize: 15
+                            }
+                            MouseArea {
+                                id: knobArea
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: panel.switchTile(tile.modelData)
+                            }
                         }
-                        Text {
-                            width: parent.width
-                            elide: Text.ElideRight
-                            text: tile.info.state
-                            color: panel.muted
-                            font.family: Type.sans
-                            font.pixelSize: Type.caption
+                        Column {
+                            x: 12
+                            width: parent.width - 20
+                            anchors.bottom: parent.bottom
+                            anchors.bottomMargin: 11
+                            spacing: 1
+                            Text {
+                                width: parent.width
+                                elide: Text.ElideRight
+                                text: tile.info.short ?? tile.info.name
+                                color: panel.fg
+                                font.family: Type.sans
+                                font.pixelSize: Type.caption
+                                font.weight: Type.strong
+                            }
+                            Text {
+                                width: parent.width
+                                elide: Text.ElideRight
+                                text: tile.info.state
+                                color: panel.muted
+                                font.family: Type.sans
+                                font.pixelSize: Type.caption
+                            }
                         }
                     }
                 }
             }
-        }
 
-        // The screen's brightness and the sound, each with its details
-        Repeater {
-            model: [
-                { id: "brightness", name: "Display", icon: BrightnessState.glyph(panel.output),
-                  value: (BrightnessState.screenOf(panel.output)?.value ?? 100) / 100, to: 1 },
-                { id: "audio", name: "Sound", icon: AudioState.muted ? "󰝟" : "󰕾", value: AudioState.volume, to: UserSettings.volumeLimit }
-            ]
-            Rectangle {
-                id: level
-                required property var modelData
-                width: panel.contentWidth
-                height: 70
-                radius: panel.tileRadius
-                color: panel.surface
-                border.color: panel.border
-                Text {
-                    x: 14
-                    y: 12
-                    text: level.modelData.name
-                    color: panel.fg
-                    font.family: Type.sans
-                    font.pixelSize: Type.body
-                    font.weight: Type.strong
-                }
-                Text {
-                    anchors.right: parent.right
-                    anchors.rightMargin: 14
-                    y: 10
-                    text: "󰅂"
-                    color: arrowArea.containsMouse ? panel.fg : panel.muted
-                    font.family: Type.glyphs
-                    font.pixelSize: 13
-                    MouseArea {
-                        id: arrowArea
-                        anchors.fill: parent
-                        anchors.margins: -8
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: panel.pageRequested(level.modelData.id)
+            // The screen's brightness and the sound: drag or scroll; the icon opens the details
+            Repeater {
+                model: ["brightness", "audio"]
+                Rectangle {
+                    id: level
+                    required property string modelData
+                    readonly property bool sound: modelData === "audio"
+                    readonly property real to: sound ? UserSettings.volumeLimit : 1
+                    readonly property real value: sound ? AudioState.volume : (BrightnessState.screenOf(panel.output)?.value ?? 100) / 100
+                    readonly property bool muted: sound && AudioState.muted
+                    readonly property real shown: Math.max(0, Math.min(1, value / to))
+                    width: panel.levelWidth
+                    height: panel.levelHeight
+                    radius: panel.levelWidth / 2
+                    color: panel.surface
+                    border.color: panel.border
+                    clip: true
+
+                    Rectangle {
+                        id: fill
+                        anchors.bottom: parent.bottom
+                        width: parent.width
+                        // Never shorter than round: the icon sits in it
+                        height: Math.max(parent.width, parent.height * level.shown)
+                        radius: parent.radius
+                        color: level.muted ? panel.idle : panel.accent
+                        Behavior on height { enabled: !levelArea.pressed; NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
+                        Behavior on color { ColorAnimation { duration: Motion.durNormal } }
                     }
-                }
-                Row {
-                    x: 14
-                    y: 38
-                    spacing: 10
+                    // Full volume, where the sound can go past it
+                    Rectangle {
+                        visible: level.to > 1
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        y: parent.height * (1 - 1 / level.to)
+                        width: 12
+                        height: 2
+                        radius: 1
+                        color: fill.height > parent.height - y ? panel.accentInk : panel.muted
+                        opacity: 0.6
+                    }
                     Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: level.modelData.icon
-                        color: panel.muted
+                        id: levelIcon
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: 15
+                        text: level.sound ? (level.muted ? "󰝟" : "󰕾") : BrightnessState.glyph(panel.output)
+                        color: level.muted ? panel.fg : panel.accentInk
                         font.family: Type.glyphs
-                        font.pixelSize: 14
-                        MouseArea {
-                            anchors.fill: parent
-                            anchors.margins: -4
-                            enabled: level.modelData.id === "audio"
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: AudioState.toggleMute()
-                        }
+                        font.pixelSize: 17
                     }
-                    S.Slider {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: panel.contentWidth - 28 - 24
-                        theme: panel.theme
-                        from: 0
-                        to: level.modelData.to
-                        mark: level.modelData.id === "audio" && level.modelData.to > 1 ? 1 : NaN
-                        muted: level.modelData.id === "audio" && AudioState.muted
-                        value: level.modelData.value
-                        onMoved: v => panel.setLevel(level.modelData.id, v)
-                        onChosen: v => panel.setLevel(level.modelData.id, v)
+                    MouseArea {
+                        id: levelArea
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        property real pressY: 0
+                        property bool dragging: false
+                        readonly property real iconTop: parent.height - parent.width
+                        function valueAt(y: real): real {
+                            return Math.max(0, Math.min(1, 1 - y / height)) * level.to;
+                        }
+                        onPressed: mouse => { pressY = mouse.y; dragging = false; }
+                        onPositionChanged: mouse => {
+                            if (!dragging && Math.abs(mouse.y - pressY) > 4) dragging = true;
+                            if (dragging) panel.setLevel(level.modelData, valueAt(mouse.y));
+                        }
+                        onReleased: mouse => {
+                            if (dragging) return;
+                            if (mouse.y >= iconTop) panel.pageRequested(level.modelData);   // the icon: its details
+                            else panel.setLevel(level.modelData, valueAt(mouse.y));
+                        }
+                        onWheel: wheel => {
+                            const step = (wheel.angleDelta.y > 0 ? 0.05 : -0.05) * level.to;
+                            panel.setLevel(level.modelData, Math.max(0, Math.min(level.to, level.value + step)));
+                        }
                     }
                 }
             }
         }
 
         // The notifications: the newest few, or that there are none
-        Rectangle {
+        Column {
+            id: notes
             width: panel.contentWidth
-            height: Notifications.count === 0 ? 132 : notes.implicitHeight + 28
-            radius: panel.tileRadius
-            color: panel.surface
-            border.color: panel.border
-            Behavior on height { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
-
-            Column {
-                anchors.centerIn: parent
-                spacing: 8
-                visible: Notifications.count === 0
-                Rectangle {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    width: 32
-                    height: 32
-                    radius: 16
-                    color: panel.idle
-                    Text {
-                        anchors.centerIn: parent
-                        text: "󰂚"
-                        color: panel.muted
-                        font.family: Type.glyphs
-                        font.pixelSize: 14
+            topPadding: 4
+            spacing: 12
+            Item {
+                width: parent.width
+                height: 18
+                Text {
+                    text: Notifications.count === 0 ? "No notifications"
+                        : Notifications.count === 1 ? "1 notification" : Notifications.count + " notifications"
+                    color: Notifications.count === 0 ? panel.muted : panel.fg
+                    font.family: Type.sans
+                    font.pixelSize: Type.body
+                    font.weight: Notifications.count === 0 ? Font.Normal : Type.strong
+                    MouseArea {
+                        anchors.fill: parent
+                        anchors.margins: -6
+                        enabled: Notifications.count > 0
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: panel.pageRequested("notifications")
                     }
                 }
                 Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: "No notifications"
-                    color: panel.fg
+                    visible: Notifications.count > 0
+                    anchors.right: parent.right
+                    text: "Clear all"
+                    color: clearArea.containsMouse ? panel.fg : panel.muted
                     font.family: Type.sans
-                    font.pixelSize: Type.body
-                    font.weight: Type.strong
+                    font.pixelSize: Type.caption
+                    Behavior on color { ColorAnimation { duration: Motion.durFast } }
+                    MouseArea {
+                        id: clearArea
+                        anchors.fill: parent
+                        anchors.margins: -6
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: Notifications.dismissAll()
+                    }
                 }
             }
-
-            Column {
-                id: notes
-                visible: Notifications.count > 0
-                x: 14
-                y: 14
-                width: parent.width - 28
-                spacing: 10
+            Repeater {
+                model: Notifications.notificationList.slice(0, 3)
                 Item {
-                    width: parent.width
-                    height: 18
-                    Text {
-                        text: Notifications.count === 1 ? "1 notification" : Notifications.count + " notifications"
-                        color: panel.fg
-                        font.family: Type.sans
-                        font.pixelSize: Type.body
-                        font.weight: Type.strong
-                    }
-                    Text {
-                        anchors.right: parent.right
-                        text: "󰅂"
-                        color: allArea.containsMouse ? panel.fg : panel.muted
-                        font.family: Type.glyphs
-                        font.pixelSize: 13
-                        MouseArea {
-                            id: allArea
-                            anchors.fill: parent
-                            anchors.margins: -8
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: panel.pageRequested("notifications")
+                    id: row
+                    required property var modelData
+                    width: notes.width
+                    height: 38
+                    RoundedPicture {
+                        id: rowIcon
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 32
+                        height: 32
+                        radius: 9
+                        color: panel.idle
+                        inset: (row.modelData.image ?? "") !== "" ? 0 : 5
+                        source: Notifications.resolveIcon(row.modelData.appIcon ?? "", row.modelData.image ?? "")
+                        Text {
+                            visible: rowIcon.status !== Image.Ready
+                            anchors.centerIn: parent
+                            text: "󰂚"
+                            color: panel.muted
+                            font.family: Type.glyphs
+                            font.pixelSize: 13
                         }
                     }
-                }
-                Repeater {
-                    model: Notifications.notificationList.slice(0, 3)
                     Column {
-                        id: row
-                        required property var modelData
-                        width: notes.width
-                        spacing: 1
+                        x: 44
+                        width: parent.width - x - 44
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 2
                         Row {
                             spacing: 6
+                            width: parent.width
                             Text {
+                                id: rowSummary
                                 text: row.modelData.summary ?? ""
                                 color: panel.fg
                                 font.family: Type.sans
                                 font.pixelSize: Type.body
                                 elide: Text.ElideRight
-                                width: Math.min(implicitWidth, notes.width - 90)
+                                width: Math.min(implicitWidth, parent.width - 70)
                             }
                             Text {
                                 text: row.modelData.appName ?? ""
                                 color: panel.muted
                                 font.family: Type.sans
                                 font.pixelSize: Type.caption
-                                anchors.baseline: parent.children[0].baseline
+                                anchors.baseline: rowSummary.baseline
+                                elide: Text.ElideRight
+                                width: Math.min(implicitWidth, 70)
                             }
                         }
                         Text {
-                            width: notes.width
+                            width: parent.width
                             visible: text !== ""
                             text: (row.modelData.body ?? "").replace(/<[^>]*>/g, "").split("\n")[0]
                             color: panel.muted
@@ -391,6 +411,14 @@ Item {
                             font.pixelSize: Type.caption
                             elide: Text.ElideRight
                         }
+                    }
+                    Text {
+                        anchors.right: parent.right
+                        y: 3
+                        text: Notifications.formatRelativeTime(Notifications.timestamps[row.modelData.id]).replace(" ago", "")
+                        color: panel.muted
+                        font.family: Type.sans
+                        font.pixelSize: Type.caption
                     }
                 }
             }
@@ -565,7 +593,7 @@ Item {
         const all = [
             { id: "network", name: "Wi-Fi", icon: NetworkState.wifiOn ? "󰖩" : "󰖪", on: NetworkState.wifiOn,
               state: NetworkState.plugged ? "Wired" : NetworkState.current?.name ?? (NetworkState.wifiOn ? "Not connected" : "Off") },
-            { id: "dnd", name: "Do Not Disturb", icon: Notifications.dnd ? "󰂛" : "󰂚", on: Notifications.dnd,
+            { id: "dnd", name: "Do Not Disturb", short: "Quiet", icon: Notifications.dnd ? "󰂛" : "󰂚", on: Notifications.dnd,
               state: Notifications.dnd ? "On" : "Off" },
             { id: "bluetooth", name: "Bluetooth", icon: BluetoothState.on ? "󰂯" : "󰂲", on: BluetoothState.on,
               state: !BluetoothState.present ? "Not here" : !BluetoothState.on ? "Off"

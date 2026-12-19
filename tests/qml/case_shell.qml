@@ -1274,6 +1274,15 @@ FloatingWindow {
             Notifications.setDnd(!dndBefore);
             t.ok(dndTile() === tileBefore && tileBefore.on === !dndBefore, "a tile switches in place, so it can animate");
             Notifications.setDnd(dndBefore);
+            const levels = t.find(panel, i => i.shown !== undefined && i.sound !== undefined);
+            t.eq(levels.length, 2, "the screen's brightness and the sound");
+            t.eq(2 * dndTile().height + panel.gap, levels[1].height, "two rows of tiles as tall as the levels");
+            const soundArea = Array.from(levels[1].children).find(c => t.isType(c, "QQuickMouseArea"));
+            t.wait(() => Math.abs(win.main.body.height - (win.main.visibleHeight + win.main.lift)) < 0.5, "grown into the panel");
+            t.input.mouseClick(soundArea, soundArea.width / 2, soundArea.height - 12);
+            t.eq(island.page, "audio", "a level's icon opens its details");
+            island.close();
+            island.open("panel", "");
             let ran = false;
             panel.trayItem = { title: "An app", hasMenu: true, menu: { children: [{ text: "Quit", enabled: true, triggered: () => ran = true }] } };
             panel.pageRequested("tray");
