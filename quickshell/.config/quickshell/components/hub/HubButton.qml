@@ -11,6 +11,7 @@ Item {
     property string image: ""
     property bool lit: false         // its view is open
     property bool attention: false
+    property int iconSize: 20        // an app's picture; a glyph is a little smaller
     property color fgColor: Defaults.foreground
     property color mutedColor: Defaults.foregroundMuted
     property color accentColor: Defaults.accent
@@ -36,7 +37,7 @@ Item {
         visible: button.glyph !== ""
         text: button.glyph
         font.family: Type.glyphs
-        font.pixelSize: 18
+        font.pixelSize: button.iconSize - 2
         color: button.lit ? button.accentColor : button.hovered ? button.fgColor : Qt.alpha(button.fgColor, 0.85)
         Behavior on color { ColorAnimation { duration: Motion.durFast } }
     }
@@ -46,9 +47,9 @@ Item {
         anchors.centerIn: parent
         visible: false
         source: button.image
-        sourceSize: Qt.size(20, 20)
-        width: 20
-        height: 20
+        sourceSize: Qt.size(button.iconSize, button.iconSize)
+        width: button.iconSize
+        height: button.iconSize
         smooth: true
         asynchronous: true
     }

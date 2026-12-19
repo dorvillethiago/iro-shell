@@ -62,7 +62,7 @@ Item {
         // The time; the tray, Settings and Power
         Item {
             width: parent.width
-            height: 56
+            height: 46
             SystemClock {
                 id: clock
                 precision: SystemClock.Minutes
@@ -74,8 +74,8 @@ Item {
                     text: Qt.formatTime(clock.date, "hh:mm")
                     color: panel.fg
                     font.family: Type.mono
-                    font.pixelSize: 34
-                    font.weight: Font.ExtraBold   // as the hover card's clock (the owner's choice)
+                    font.pixelSize: 26
+                    font.weight: Font.Medium
                 }
                 Text {
                     text: Qt.formatDate(clock.date, "dddd, d MMMM")
@@ -96,6 +96,7 @@ Item {
                         required property var modelData
                         width: 28
                         height: 28
+                        iconSize: 16
                         anchors.verticalCenter: parent.verticalCenter
                         image: modelData.icon ?? ""
                         attention: modelData.status === Status.NeedsAttention
@@ -134,6 +135,7 @@ Item {
                         required property var modelData
                         width: 28
                         height: 28
+                        iconSize: 16
                         anchors.verticalCenter: parent.verticalCenter
                         glyph: modelData[0]
                         fgColor: panel.fg
