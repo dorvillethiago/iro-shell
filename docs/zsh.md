@@ -50,6 +50,16 @@ The default for new shells is `nvm alias default` (currently `lts/*`).
 
 ---
 
+## 🔑 sudo asks in the desktop's prompt
+
+In a Wayland session, `zsh/.zshrc` sets `SUDO_ASKPASS` to QuickShell's `scripts/askpass.py` and wraps `sudo` in a function that adds `-A`, so sudo asks for the password in the shell's own prompt (the island, or the dialog over the desktop) instead of the terminal. How it works is in `docs/quickshell.md`, "Asking for the password".
+
+- When the shell isn't running, the helper asks in the terminal, as sudo would.
+- Calls that already choose (`-S`, `--stdin`, `-A`) run unchanged. Over SSH there's no `WAYLAND_DISPLAY`, so nothing changes there.
+- Only `sudo` typed in zsh goes through it. Scripts and other shells that call sudo still ask in the terminal.
+
+---
+
 ## 🔗 Stowing `.zshrc`
 
 `zsh` is a regular stow package, like the others, and `~/.zshrc` should be a symlink into this repo:

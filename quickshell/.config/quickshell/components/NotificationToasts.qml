@@ -27,7 +27,7 @@ PanelWindow {
     }
 
     // Room between the frame's edge and the toasts
-    readonly property int chassisMargin: themeData.gaps ?? 16
+    readonly property int chassisMargin: Defaults.windowGaps
 
     // At the top middle of the desktop, on the launcher's line: between the frame's edges as the
     // layout reports them (Frame.insets, which the hub's bar doesn't move), not the screen's.

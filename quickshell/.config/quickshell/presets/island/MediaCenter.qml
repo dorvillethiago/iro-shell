@@ -1,0 +1,315 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import Quickshell
+import Quickshell.Services.Mpris
+import "../../components"
+
+// What plays, large: a page of the open island. Its cover, title and artist; how far along, to
+// seek in; shuffle, back, play or pause, on, repeat. The device the sound goes to opens the
+// sound's details.
+Item {
+    id: center
+
+    property var theme: ({})
+    // The theme's corners at 0: every corner here square, not only the big ones
+    readonly property bool square: (theme.container_radius ?? 16) === 0
+    function rr(r: real): real { return square ? 0 : r; }
+    property bool active: false
+    property bool tabbed: false      // a tab of the open island: no way back of its own
+    signal backRequested()
+    signal soundRequested()
+
+    readonly property color fg: theme.foreground ?? Defaults.foreground
+    readonly property color muted: theme.foreground_muted ?? Defaults.foregroundMuted
+    readonly property color accent: theme.accent ?? Defaults.accent
+    readonly property color surface: theme.surface_variant ?? Defaults.surfaceVariant
+    readonly property color ink: theme.background ?? Defaults.background
+    readonly property int coverRadius: square ? 0 : Math.max(8, Math.min(14, (theme.container_radius ?? 16) - 4))
+
+    // The player that counts
+    readonly property var player: MediaState.player
+
+    function clock(seconds: real): string {
+        const s = Math.max(0, Math.floor(seconds));
+        return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+    }
+
+    // How far along: players don't announce it while playing, so it is read while shown
+    property real position: 0
+    // A seek, until the player reports it (it takes a moment): the bar keeps the time chosen
+    property real sought: -1
+    property double soughtAt: 0
+    readonly property real length: MediaState.timed(player) ? player.length : 0
+    Timer {
+        interval: 500
+        repeat: true
+        triggeredOnStart: true
+        running: center.active && center.player !== null
+        onTriggered: {
+            if (seek.pressed || send.running)
+                return;
+            const now = center.player?.position ?? 0;
+            if (center.sought >= 0) {
+                if (Math.abs(now - center.sought) > 1.5 && Date.now() - center.soughtAt < 3000)
+                    return;
+                center.sought = -1;
+            }
+            center.position = now;
+        }
+    }
+
+    implicitWidth: 340
+    // A tab has no top row: there is nothing to go back to
+    readonly property real topRoom: tabbed ? 0 : header.height + 14
+    implicitHeight: topRoom + body.height
+
+    // Back
+    Item {
+        id: header
+        visible: !center.tabbed
+        width: parent.width
+        height: 28
+        Text {
+            visible: !center.tabbed
+            anchors.verticalCenter: parent.verticalCenter
+            text: "󰅁"
+            color: backArea.containsMouse ? center.fg : center.muted
+            font.family: Type.glyphs
+            font.pixelSize: 15
+            Behavior on color { ColorAnimation { duration: Motion.durFast } }
+            MouseArea {
+                id: backArea
+                anchors.fill: parent
+                anchors.margins: -8
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: center.backRequested()
+            }
+        }
+    }
+
+    Item {
+        id: body
+        y: center.topRoom
+        width: parent.width
+        height: 112
+
+        RoundedPicture {
+            id: cover
+            width: body.height
+            height: body.height
+            radius: center.coverRadius
+            tint: center.accent
+            color: Qt.rgba(center.muted.r, center.muted.g, center.muted.b, 0.25)
+            source: center.player?.trackArtUrl ?? ""
+            sourceWidth: 256
+        }
+
+        Item {
+            anchors.left: cover.right
+            anchors.leftMargin: 18
+            anchors.right: parent.right
+            height: parent.height
+
+            // Title and artist; the device the sound goes to
+            Column {
+                width: parent.width - 30
+                spacing: 2
+                Text {
+                    width: parent.width
+                    elide: Text.ElideRight
+                    text: center.player?.trackTitle ?? ""
+                    color: center.fg
+                    font.family: Type.sans
+                    font.pixelSize: 17
+                    font.weight: Type.strong
+                }
+                Text {
+                    width: parent.width
+                    elide: Text.ElideRight
+                    text: center.player?.trackArtist ?? ""
+                    color: center.muted
+                    font.family: Type.sans
+                    font.pixelSize: Type.body
+                }
+            }
+            Text {
+                anchors.right: parent.right
+                y: 2
+                text: /head|bluez|buds|pods/i.test((AudioState.sink?.name ?? "") + " " + (AudioState.sink?.description ?? "")) ? "󰋋" : "󰓃"
+                color: deviceArea.containsMouse ? center.fg : center.muted
+                font.family: Type.glyphs
+                font.pixelSize: 17
+                Behavior on color { ColorAnimation { duration: Motion.durFast } }
+                MouseArea {
+                    id: deviceArea
+                    anchors.fill: parent
+                    anchors.margins: -8
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: center.soundRequested()
+                }
+            }
+
+            // How far along, to seek in where the player allows it
+            Item {
+                id: seek
+                readonly property bool pressed: seekArea.pressed
+                y: 46
+                width: parent.width
+                height: 28
+                visible: center.length > 0
+                readonly property real at: center.length > 0 ? Math.max(0, Math.min(1, center.position / center.length)) : 0
+                Rectangle {
+                    width: parent.width
+                    height: 4
+                    radius: center.rr(2)
+                    color: Qt.rgba(center.muted.r, center.muted.g, center.muted.b, 0.3)
+                    Rectangle {
+                        width: parent.width * seek.at
+                        height: parent.height
+                        radius: center.rr(2)
+                        color: center.fg
+                        Behavior on width { enabled: !seek.pressed; NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
+                    }
+                }
+                Text {
+                    y: 10
+                    text: center.clock(center.position)
+                    color: center.muted
+                    font.family: Type.sans
+                    font.pixelSize: Type.caption
+                    font.features: { "tnum": 1 }
+                }
+                Text {
+                    anchors.right: parent.right
+                    y: 10
+                    text: "-" + center.clock(center.length - center.position)
+                    color: center.muted
+                    font.family: Type.sans
+                    font.pixelSize: Type.caption
+                    font.features: { "tnum": 1 }
+                }
+                MouseArea {
+                    id: seekArea
+                    width: parent.width
+                    height: 16
+                    y: -6
+                    enabled: center.player?.canSeek ?? false
+                    cursorShape: Qt.PointingHandCursor
+                    function at(x: real): real { return Math.max(0, Math.min(1, x / width)) * center.length; }
+                    onPressed: mouse => center.position = at(mouse.x)
+                    onPositionChanged: mouse => center.position = at(mouse.x)
+                    onReleased: {
+                        center.sought = center.position;
+                        center.soughtAt = Date.now();
+                        send.restart();
+                    }
+                    // Clicks in quick succession make one seek, to the last: a player handed
+                    // seeks faster than it makes them drops some, and answers the rest out of order
+                    Timer {
+                        id: send
+                        interval: 250
+                        onTriggered: {
+                            if (center.player && center.sought >= 0) {
+                                center.player.position = center.sought;
+                                center.soughtAt = Date.now();
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Shuffle, back, play or pause, on, repeat
+            Item {
+                anchors.bottom: parent.bottom
+                width: parent.width
+                height: 36
+                readonly property var p: center.player
+                Control {
+                    anchors.left: parent.left
+                    glyph: "󰒝"
+                    lit: center.player?.shuffle ?? false
+                    enabled: center.player?.shuffleSupported ?? false
+                    onClicked: center.player.shuffle = !center.player.shuffle
+                }
+                Control {
+                    x: parent.width * 0.3 - width / 2
+                    glyph: "󰒮"
+                    size: 19
+                    enabled: center.player?.canGoPrevious ?? false
+                    onClicked: center.player.previous()
+                }
+                // Play or pause, the one that matters most: a filled round button
+                Rectangle {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 36
+                    height: 36
+                    radius: center.rr(18)
+                    color: center.fg
+                    scale: playArea.pressed ? Motion.scalePress : 1
+                    Behavior on scale { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
+                    Text {
+                        anchors.centerIn: parent
+                        text: center.player?.isPlaying ? "󰏤" : "󰐊"
+                        color: center.ink
+                        font.family: Type.glyphs
+                        font.pixelSize: 19
+                    }
+                    MouseArea {
+                        id: playArea
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: center.player?.togglePlaying()
+                    }
+                }
+                Control {
+                    x: parent.width * 0.7 - width / 2
+                    glyph: "󰒭"
+                    size: 19
+                    enabled: center.player?.canGoNext ?? false
+                    onClicked: center.player.next()
+                }
+                Control {
+                    anchors.right: parent.right
+                    readonly property int loop: center.player?.loopState ?? MprisLoopState.None
+                    glyph: loop === MprisLoopState.Track ? "󰑘" : "󰑖"
+                    lit: loop !== MprisLoopState.None
+                    enabled: center.player?.loopSupported ?? false
+                    onClicked: center.player.loopState = loop === MprisLoopState.None ? MprisLoopState.Playlist
+                        : loop === MprisLoopState.Playlist ? MprisLoopState.Track : MprisLoopState.None
+                }
+            }
+        }
+    }
+
+    // A small button: its glyph, in the accent while on; faint when the player can't
+    component Control: Item {
+        id: control
+        property string glyph
+        property bool lit: false
+        property int size: 16
+        signal clicked()
+        anchors.verticalCenter: parent.verticalCenter
+        width: 30
+        height: 30
+        opacity: enabled ? 1 : 0.35
+        Text {
+            anchors.centerIn: parent
+            text: control.glyph
+            color: control.lit ? center.accent : controlArea.containsMouse ? center.fg : Qt.tint(center.muted, Qt.rgba(center.fg.r, center.fg.g, center.fg.b, 0.5))
+            font.family: Type.glyphs
+            font.pixelSize: control.size
+            Behavior on color { ColorAnimation { duration: Motion.durFast } }
+        }
+        MouseArea {
+            id: controlArea
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: control.clicked()
+        }
+    }
+}

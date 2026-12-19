@@ -13,14 +13,18 @@ Item {
 
     property bool active: false
     property var theme: ({})
+    // The theme's corners at 0: every corner here square, not only the big ones
+    readonly property bool square: (theme.container_radius ?? 16) === 0
+    function rr(r: real): real { return square ? 0 : r; }
     signal done()
 
     readonly property color fg: theme.foreground ?? Defaults.foreground
     readonly property color muted: theme.foreground_muted ?? Defaults.foregroundMuted
     readonly property color accent: theme.accent ?? Defaults.accent
     readonly property color surface: theme.surface_variant ?? Defaults.surfaceVariant
-    readonly property int cardRadius: Math.max(6, Math.min(16, theme.container_radius ?? 16))
+    readonly property int cardRadius: square ? 0 : Math.max(6, Math.min(16, theme.container_radius ?? 16))
     readonly property alias library: lib   // for the tests
+    readonly property alias wheelRow: row  // scrolls by the wheel itself
 
     opacity: active ? 1 : 0
     visible: opacity > 0.01
@@ -73,9 +77,11 @@ Item {
 
     ListView {
         id: row
-        y: headerRow.height + 14
+        y: headerRow.height + 14 - lift
         width: strip.width
-        height: 122
+        // A card's height, and room above it to rise into
+        readonly property int lift: 5
+        height: 122 + lift
         orientation: ListView.Horizontal
         spacing: 14
         clip: true
@@ -120,52 +126,83 @@ Item {
             easing.type: Motion.easeStandard
         }
 
-        delegate: Rectangle {
+        // A card rises a little under the pointer (room above for it); the one in use is ringed
+        // in the accent, the ring and the picture's step in from it easing in and out
+        delegate: Item {
             id: card
             required property int index
             readonly property var modelData: strip.list[index] ?? ({})
             readonly property bool inUse: modelData.path === lib.activePath
             readonly property bool current: ListView.isCurrentItem
             readonly property bool hovered: row.hoveredIndex === index
+            property real ring: inUse ? 1 : 0
+            Behavior on ring { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
+            property real lift: hovered ? row.lift : 0
+            Behavior on lift { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
             width: 216
-            height: 122
-            radius: strip.cardRadius
-            color: strip.surface
-            border.width: inUse ? 2 : current || hovered ? 1 : 0
-            border.color: inUse ? strip.accent : Qt.rgba(strip.fg.r, strip.fg.g, strip.fg.b, 0.4)
+            height: row.height
             opacity: lib.changing && !inUse ? 0.6 : 1
             Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
-            Image {
-                anchors.fill: parent
-                anchors.margins: card.inUse ? 4 : 0
-                source: card.modelData.thumb ? "file://" + card.modelData.thumb : ""
-                fillMode: Image.PreserveAspectCrop
-                sourceSize.width: 432
-                asynchronous: true
-                opacity: status === Image.Ready ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
-                layer.enabled: true
-                layer.effect: MultiEffect {
-                    maskEnabled: true
-                    maskSource: roundMask
-                    maskThresholdMin: 0.5
-                    maskSpreadAtMin: 1.0
-                }
-            }
-            // The picture's rounded corners
-            Item {
-                id: roundMask
-                anchors.fill: parent
-                anchors.margins: card.inUse ? 4 : 0
-                visible: false
-                layer.enabled: true
+
+            Rectangle {
+                id: face
+                y: row.lift - card.lift
+                width: parent.width
+                height: 122
+                radius: strip.cardRadius
+                color: strip.surface
+                // Pointed at or chosen with the keys: a faint line
                 Rectangle {
                     anchors.fill: parent
-                    radius: Math.max(0, strip.cardRadius - (card.inUse ? 4 : 0))
+                    radius: parent.radius
+                    color: "transparent"
+                    border.width: 1
+                    border.color: Qt.rgba(strip.fg.r, strip.fg.g, strip.fg.b, 0.4)
+                    opacity: (card.current || card.hovered) ? 1 - card.ring : 0
+                    Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
+                }
+                Image {
+                    anchors.fill: parent
+                    anchors.margins: 4 * card.ring
+                    source: card.modelData.thumb ? "file://" + card.modelData.thumb : ""
+                    fillMode: Image.PreserveAspectCrop
+                    sourceSize.width: 432
+                    asynchronous: true
+                    opacity: status === Image.Ready ? 1 : 0
+                    Behavior on opacity { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
+                    layer.enabled: true
+                    layer.effect: MultiEffect {
+                        maskEnabled: true
+                        maskSource: roundMask
+                        maskThresholdMin: 0.5
+                        maskSpreadAtMin: 1.0
+                    }
+                }
+                // The picture's rounded corners
+                Item {
+                    id: roundMask
+                    anchors.fill: parent
+                    anchors.margins: 4 * card.ring
+                    visible: false
+                    layer.enabled: true
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: strip.rr(Math.max(0, strip.cardRadius - 4 * card.ring))
+                    }
+                }
+                // The ring: the accent, drawn in
+                Rectangle {
+                    anchors.fill: parent
+                    radius: parent.radius
+                    color: "transparent"
+                    border.width: 2
+                    border.color: strip.accent
+                    opacity: card.ring
+                    visible: opacity > 0
                 }
             }
             MouseArea {
-                anchors.fill: parent
+                anchors.fill: face
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onEntered: row.hoveredIndex = card.index

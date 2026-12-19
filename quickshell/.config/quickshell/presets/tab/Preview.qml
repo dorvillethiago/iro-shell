@@ -13,7 +13,7 @@ Item {
     readonly property real k: width / 1920
     readonly property string shape: options.shape ?? "short"
     readonly property bool floating: shape === "floating"
-    readonly property real gaps: Math.max(3, (UserSettings.values.gaps ?? 16) * k)   // the windows' (Settings > Windows)
+    readonly property real gaps: Math.max(3, Defaults.windowGaps * k)   // the windows'
     readonly property real tabW: Math.max(12, ((theme.sidebar_width ?? 50) + 8) * k * 1.4)
     readonly property real r: Math.max(2, (theme.container_radius ?? 16) * k)
     readonly property real tabX: floating ? gaps * 0.75 : 0

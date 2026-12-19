@@ -21,6 +21,8 @@ import Quickshell
 // And, optionally (left out: the shell's):
 //   toasts: "shell" | "own"                  "own": the layout shows notifications as they come
 //                                            (Moments), and the shell's toasts stay away from its screen
+//   passwords: "shell" | "own"               "own": the layout asks for passwords (Passwords) in
+//                                            its own place on its screen, not PolkitDialog
 // What a report leaves out is today's layout, with a warning. Read in a binding, all of it follows.
 Singleton {
     id: frame
@@ -81,6 +83,9 @@ Singleton {
     }
     function ownsToasts(name: string): bool {
         return reportFor(name)?.toasts === "own";
+    }
+    function ownsPasswords(name: string): bool {
+        return reportFor(name)?.passwords === "own";
     }
     function closePanels(): void {
         for (const r of reports)

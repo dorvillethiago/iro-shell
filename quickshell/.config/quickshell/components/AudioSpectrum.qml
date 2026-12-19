@@ -12,6 +12,7 @@ Singleton {
     id: spectrum
 
     property var levels: [0.0, 0.0, 0.0, 0.0]
+    property var bars: [0, 0, 0, 0, 0, 0]  // raw loudness, bass to treble; the reader scales it
     property bool active: false            // sound was heard within the last 800ms
     readonly property bool running: proc.running
     property int restartDelay: 1000        // ms; doubles while the analyzer keeps failing
@@ -45,6 +46,7 @@ Singleton {
         silenceTimer.stop();
         active = false;
         levels = [0.0, 0.0, 0.0, 0.0];
+        bars = [0, 0, 0, 0, 0, 0];
     }
 
     Timer {
@@ -63,6 +65,8 @@ Singleton {
                 spectrum.restartDelay = 1000;
                 const parsed = parts.slice(0, 4).map(p => parseFloat(p) || 0.0);
                 spectrum.levels = parsed;
+                if (parts.length >= 10)
+                    spectrum.bars = parts.slice(4, 10).map(p => parseFloat(p) || 0);
                 if (parsed.some(v => v > 0.03)) {
                     spectrum.active = true;
                     silenceTimer.stop();

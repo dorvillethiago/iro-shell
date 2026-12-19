@@ -12,6 +12,10 @@ Item {
 
     property var item: null          // the tray item (SystemTrayItem, or a stand-in in tests)
     property real maxHeight: 600
+    property bool showTitle: true    // off where the app's name is shown above it (a submenu's stays)
+    // Taller than it may be: only then a scroll bar and faded edges (while it fills in, its height
+    // trails what it holds for a moment, which would flash them)
+    readonly property bool overflows: column.implicitHeight > maxHeight
     property color fgColor: Defaults.foreground
     property color mutedColor: Defaults.foregroundMuted
     property color accentColor: Defaults.accent
@@ -96,7 +100,7 @@ Item {
 
     Flickable {
         id: list
-        layer.enabled: visibleArea.heightRatio < 1.0
+        layer.enabled: trayMenu.overflows
         layer.effect: ScrollFade { view: list }
         anchors.fill: parent
         contentHeight: column.implicitHeight
@@ -109,6 +113,7 @@ Item {
             width: list.width
 
             Text {
+                visible: trayMenu.showTitle || trayMenu.path.length > 0
                 width: parent.width
                 leftPadding: 12
                 topPadding: 4
@@ -181,6 +186,7 @@ Item {
     }
 
     ScrollPill {
+        visible: trayMenu.overflows
         anchors.right: parent.right
         anchors.rightMargin: -6
         grabWidth: 8

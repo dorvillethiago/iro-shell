@@ -16,6 +16,8 @@ Item {
     property color fgColor: Defaults.foreground
     property bool selected: false
     property int radius: 8
+    property int iconSize: 22
+    property bool bare: false        // the icon alone, no tile (a compact row); it eases in when selected
 
     // A theme icon's path, or "" when the icon theme has none (tests put their own here)
     property var lookup: name => Quickshell.iconPath(name, true)
@@ -37,6 +39,8 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: tile.radius
+        opacity: tile.bare && !tile.selected ? 0 : 1
+        Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
         color: tile.selected ? Qt.rgba(tile.accentColor.r, tile.accentColor.g, tile.accentColor.b, 0.22)
                              : Qt.rgba(tile.fgColor.r, tile.fgColor.g, tile.fgColor.b, 0.07)
 
@@ -51,8 +55,8 @@ Item {
     Image {
         id: image
         anchors.centerIn: parent
-        width: 22
-        height: 22
+        width: tile.iconSize
+        height: tile.iconSize
         source: tile.source
         sourceSize.width: 44
         sourceSize.height: 44

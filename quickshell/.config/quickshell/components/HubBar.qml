@@ -370,7 +370,7 @@ Item {
         x: bar.width - bar.pad - bar.sideWidth - 10 - width + (shown ? 0 : 8)   // beside the open bar
         // Level with its icon, but inside the desktop: no nearer the screen's edges than the
         // toasts' top.
-        readonly property real inset: bar.pad + (bar.themeData.gaps ?? 16) - 8
+        readonly property real inset: bar.pad + Defaults.windowGaps - 8
         y: Math.max(inset, Math.min(anchorY - 8, bar.height - inset - height))
         width: bar.menuWidth
         height: (drawnView === "tray" ? trayMenu.height : drawnView === "color" ? colors.implicitHeight : shots.implicitHeight) + 16

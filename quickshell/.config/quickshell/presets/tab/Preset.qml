@@ -49,8 +49,8 @@ PanelWindow {
     readonly property color edgeColor: themeData.border ?? Defaults.border
 
     // Where the tab is. Short leaves a tenth of the screen above and below it; otherwise it keeps
-    // the windows' gaps (Settings > Windows) from the screen's edges, so it lines up with them.
-    readonly property int gaps: UserSettings.values.gaps ?? 16
+    // the windows' gaps from the screen's edges, so it lines up with them.
+    readonly property int gaps: Defaults.windowGaps
     // Floating, it keeps three quarters of the gaps beside it: from the screen's edge, and to the windows
     readonly property int sideGap: Math.round(gaps * 0.75)
     readonly property int tabX: floating ? sideGap : 0

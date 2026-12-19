@@ -26,6 +26,10 @@ Singleton {
             function onTrackArtistChanged() { media.epoch++; }
             function onCanGoPreviousChanged() { media.epoch++; }
             function onCanGoNextChanged() { media.epoch++; }
+            // browsers name a new track before its length: read it again when it comes
+            function onLengthChanged() { media.epoch++; }
+            function onLengthSupportedChanged() { media.epoch++; }
+            function onPositionSupportedChanged() { media.epoch++; }
         }
     }
 
@@ -48,7 +52,12 @@ Singleton {
     readonly property bool canPrevious: { void epoch; return player?.canGoPrevious ?? true; }
     readonly property bool canNext: { void epoch; return player?.canGoNext ?? true; }
     // Seconds; the position is read when asked (players don't signal it while playing)
-    readonly property real length: { void epoch; return player?.length ?? 0; }
+    // 0 when the player doesn't tell its time (Firefox, for one: no length, the position always
+    // 0); a bar or a time from that would be made up
+    readonly property real length: { void epoch; return MediaState.timed(player) ? player.length : 0; }
+    function timed(p: var): bool {
+        return (p?.lengthSupported ?? false) && (p?.positionSupported ?? false) && (p?.length ?? 0) > 0;
+    }
     function position(): real {
         return player?.position ?? 0;
     }

@@ -43,6 +43,15 @@ ShellRoot {
         }
     }
 
+    // scripts/askpass.py, sudo's askpass: asks for the password, answered on its socket
+    IpcHandler {
+        target: "passwords"
+
+        function ask(socket: string, command: string, retry: string): void {
+            Passwords.ask(socket, command, retry === "1");
+        }
+    }
+
     // wallpaper.py asks for the fade to a picture; see WallpaperFade.qml
     IpcHandler {
         target: "wallpaper"
@@ -206,14 +215,16 @@ ShellRoot {
         }
     }
 
-    // Opens the power dialog, alone.
+    // Opens the power dialog, alone; the layout's own power where it has one (the island)
     function openPower(screen): void {
+        if (Frame.handle("power", "open")) return;
         sidebarPopovers.close();
         settingsDialog.close();
         appLauncher.close();
         powerDialog.open(screen);
     }
     function togglePower(screen): void {
+        if (Frame.handle("power", "toggle")) return;
         if (powerDialog.isOpen) powerDialog.close();
         else openPower(screen);
     }
@@ -231,6 +242,7 @@ ShellRoot {
         }
 
         function close(): void {
+            Frame.handle("power", "close");
             powerDialog.close();
         }
     }

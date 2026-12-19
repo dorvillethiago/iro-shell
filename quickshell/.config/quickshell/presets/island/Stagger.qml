@@ -12,7 +12,8 @@ Item {
     property bool shown: false
     property int delay: 0
     property real k: 0
-    readonly property real rise: (1 - k) * 6
+    // rises as it arrives; leaving, it only fades (sinking, it would cross what comes next)
+    readonly property real rise: shown ? (1 - k) * 6 : 0
 
     onShownChanged: {
         arrive.stop();

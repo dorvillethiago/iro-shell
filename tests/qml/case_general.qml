@@ -221,7 +221,7 @@ ShellRoot {
             idle();
             t.eq(saved(), { mouse_speed: 0.7 });
             t.wait(() => runs("wlsunset").length === ends("wlsunset"));
-            set("gaps", 4);
+            set("column_width", "third");
             set("lock_minutes", 5);
             t.clickText(page, "Restore defaults");
             page.refresh();

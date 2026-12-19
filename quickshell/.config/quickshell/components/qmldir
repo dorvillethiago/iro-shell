@@ -57,6 +57,7 @@ singleton WallpaperFade 1.0 WallpaperFade.qml
 singleton SettingsTabs 1.0 SettingsTabs.qml
 SettingsSlot 1.0 SettingsSlot.qml
 singleton Frame 1.0 Frame.qml
+singleton Passwords 1.0 Passwords.qml
 SettingsApp 1.0 SettingsApp.qml
 singleton HubState 1.0 HubState.qml
 HubBar 1.0 HubBar.qml

@@ -11,6 +11,9 @@ Row {
 
     property string screenName: ""
     property var theme: ({})
+    // The theme's corners at 0: every corner here square, not only the big ones
+    readonly property bool square: (theme.container_radius ?? 16) === 0
+    function rr(r: real): real { return square ? 0 : r; }
     property real size: 8
 
     readonly property var workspaces: Object.values(Niri.workspaces)
@@ -39,7 +42,7 @@ Row {
             readonly property bool active: modelData.is_active ?? false
             width: active ? dots.size * 2.5 : dots.size
             height: dots.size
-            radius: dots.size / 2
+            radius: dots.rr(dots.size / 2)
             color: modelData.is_urgent ?? false ? dots.urgent : active ? dots.accent : hover.containsMouse ? dots.muted : dots.idle
             anchors.verticalCenter: parent.verticalCenter
             Behavior on width { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }

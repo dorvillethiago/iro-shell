@@ -91,6 +91,13 @@ class SettingsTest(unittest.TestCase):
         self.assertIsNone(self.kdl)
         self.assertIsNone(self.saved)
 
+    def test_gaps_saved_before_they_were_fixed_are_dropped(self):
+        pathlib.Path(self.mod.SETTINGS).parent.mkdir(parents=True, exist_ok=True)
+        pathlib.Path(self.mod.SETTINGS).write_text(json.dumps({"gaps": 4, "center": "always"}))
+        self.set("mouse_speed=0.4")
+        self.assertEqual(self.saved, {"center": "always", "mouse_speed": 0.4})
+        self.assertNotIn("gaps", self.kdl)
+
     def test_a_mouse_change_writes_the_whole_section(self):
         self.set("mouse_speed=-0.5")
         self.assertEqual(self.block("mouse"), ['accel-profile "adaptive"', "accel-speed -0.50"])
@@ -160,7 +167,7 @@ class SettingsTest(unittest.TestCase):
         before = (self.kdl, self.saved)
         for bad in ("mouse_speed=1.01", "mouse_speed=-2", "mouse_speed=nan", "mouse_speed=inf", "mouse_speed=fast",
                     "mouse_speed=", "mouse_accel=maybe", "caps=shift", "repeat_rate=0", "repeat_delay=1e400",
-                    "repeat_delay=inf", "gaps=-1", "gaps=49", "center=left", "column_width=0.5", "focus_follows=1", "nope=1", "mouse_speed"):
+                    "repeat_delay=inf", "gaps=16", "center=left", "column_width=0.5", "focus_follows=1", "nope=1", "mouse_speed"):
             code, _, err = self.run_cmd("set", "numlock=off", bad)
             self.assertEqual(code, 1, bad)
             self.assertTrue(err.startswith("Error: "), err)
@@ -222,12 +229,12 @@ class SettingsTest(unittest.TestCase):
         self.assertNotIn("input", self.kdl.split("\n", 1)[1])
 
     def test_reset_of_one_group_leaves_the_other(self):
-        self.set("mouse_speed=0.4", "gaps=4")
+        self.set("mouse_speed=0.4", "column_width=third")
         self.assertEqual(self.run_cmd("reset", "windows")[0], 0)
         self.assertEqual(self.saved, {"mouse_speed": 0.4})
-        self.set("gaps=4")
+        self.set("column_width=third")
         self.assertEqual(self.run_cmd("reset", "input")[0], 0)
-        self.assertEqual(self.saved, {"gaps": 4})
+        self.assertEqual(self.saved, {"column_width": "third"})
 
     def test_every_setting_is_in_one_group(self):
         groups = json.loads(self.run_cmd("get")[1])["groups"]
@@ -319,9 +326,8 @@ class SettingsTest(unittest.TestCase):
 
     def test_windows(self):
         header = self.mod.niri_config(self.mod.DEFAULTS)
-        self.set("gaps=0", "center=on-overflow", "column_width=two-thirds")
+        self.set("center=on-overflow", "column_width=two-thirds")
         self.assertEqual(self.kdl, header + """layout {
-    gaps 0
     center-focused-column "on-overflow"
     default-column-width { proportion 0.66667; }
 }
@@ -395,10 +401,10 @@ class SettingsTest(unittest.TestCase):
         self.assertIn(f'\nscreenshot-path "{self.mod.SCREENSHOT_DIR}/Screenshot from %Y-%m-%d %H-%M-%S.png"\n', config)
 
     def test_input_and_windows_together(self):
-        self.set("mouse_speed=0.4", "pointer_follows=on", "gaps=8")
+        self.set("mouse_speed=0.4", "pointer_follows=on", "center=always")
         self.assertEqual(self.block("mouse"), ['accel-profile "adaptive"', "accel-speed 0.40"])
         self.assertEqual([line for line in self.kdl.splitlines() if line and line[0] not in " /}"], ["input {", "layout {"])
-        for line in ("    warp-mouse-to-focus", "    gaps 8"):
+        for line in ("    warp-mouse-to-focus", '    center-focused-column "always"'):
             self.assertIn(f"\n{line}\n", self.kdl)
 
     def test_touchpad_detection(self):
@@ -427,7 +433,6 @@ class SettingsTest(unittest.TestCase):
                          (True, True, False, False))
         self.assertIn("numlock", [line.strip() for line in section("keyboard")])
         lines = [line.strip() for line in live.splitlines()]
-        self.assertIn(f"gaps {d['gaps']}", lines)
         self.assertIn(f'center-focused-column "{d["center"]}"', lines)
         self.assertEqual("always-center-single-column" in lines, d["center_single"])
         self.assertIn(f"default-column-width {{ proportion {self.mod.COLUMN_WIDTHS[d['column_width']]}; }}", lines)
@@ -445,8 +450,8 @@ class SettingsTest(unittest.TestCase):
         for args in (["mouse_speed=-1", "mouse_accel=off", "mouse_natural=on"], ["touchpad_speed=1", "touchpad_dwt=on"],
                      ["touchpad_tap=off", "touchpad_natural=off"], ["layout=br:nodeadkeys", "caps=ctrl"],
                      ["repeat_delay=150", "repeat_rate=80", "numlock=off"],
-                     ["gaps=0", "center=always", "column_width=third"], ["center=on-overflow", "column_width=full", "center_single=off"],
-                     ["focus_follows=on", "pointer_follows=on", "mouse_speed=1", "gaps=48"],
+                     ["center=always", "column_width=third"], ["center=on-overflow", "column_width=full", "center_single=off"],
+                     ["focus_follows=on", "pointer_follows=on", "mouse_speed=1"],
                      ["screenshot_dir=/tmp/My Shots é"]):
             self.run_cmd("reset")
             self.set(*args)

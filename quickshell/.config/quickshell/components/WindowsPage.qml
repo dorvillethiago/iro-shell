@@ -37,21 +37,9 @@ Item {
 
             LayoutPreview {
                 theme: page.themeData
-                gaps: gapSection.shown
+                gaps: Defaults.windowGaps
                 columnWidth: UserSettings.values.column_width ?? "half"
                 center: UserSettings.values.center ?? "never"
-            }
-            SliderSection {
-                id: gapSection
-                theme: page.themeData
-                title: "Gaps"
-                description: "Space between windows and around them"
-                value: Math.round(shown) + " px"
-                from: 0
-                to: 48
-                step: 2
-                current: UserSettings.values.gaps ?? 16
-                onChosen: v => UserSettings.set("gaps", v)
             }
             ChoiceSection {
                 theme: page.themeData

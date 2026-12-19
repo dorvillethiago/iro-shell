@@ -88,7 +88,12 @@ PanelWindow {
             if (Date.now() - armedAt < 500) return;
         }
         close();
-        Quickshell.execDetached(commands[choice.id]);
+        run(choice.id);
+    }
+    // Runs a choice at once, no questions: for a layout that asks in its own place (the island)
+    function run(id: string): void {
+        if (commands[id])
+            Quickshell.execDetached(commands[id]);
     }
     Timer {
         interval: 6000

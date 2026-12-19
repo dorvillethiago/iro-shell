@@ -11,6 +11,15 @@ Item {
     property bool active: false
     property var moment: null
     property var theme: ({})
+    // The theme's corners at 0: every corner here square, not only the big ones
+    readonly property bool square: (theme.container_radius ?? 16) === 0
+    function rr(r: real): real { return square ? 0 : r; }
+    // The pointer rests on a notification: it shows all of it, its actions and a way to dismiss it
+    property bool expanded: false
+    // The island's corner: a picture 14 px in from it curves with it
+    property real outerRadius: 24
+    readonly property real innerRadius: square ? 0 : Math.max(4, outerRadius - 14)
+    signal dismissed()
 
     // What shows: kept while it fades out, so the island doesn't empty as it shrinks
     property var shown: null
@@ -84,12 +93,12 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 140
                 height: 4
-                radius: 2
+                radius: view.rr(2)
                 color: Qt.rgba(view.muted.r, view.muted.g, view.muted.b, 0.3)
                 Rectangle {
                     width: parent.width * Math.max(0, Math.min(1, level.value))
                     height: parent.height
-                    radius: 2
+                    radius: view.rr(2)
                     color: level.muted ? view.muted : view.accent
                     Behavior on width { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
                 }
@@ -105,17 +114,21 @@ Item {
             }
         }
 
-        // A notification: its app's picture, who, the app, one line
+        // A notification: its app's picture, who, the app, one line; while the pointer rests on
+        // it, all of its text, its actions and a way to dismiss it
         Row {
             id: note
             visible: view.kind === "notification"
             readonly property var notif: view.info.notification ?? null
+            readonly property bool open: view.expanded && visible
+            readonly property var actions: (note.notif?.actions ?? []).filter(a => a && (a.text ?? "") !== "" && a.identifier !== "default")
+            readonly property string text: (note.notif?.body ?? "").replace(/<[^>]*>/g, "")
             spacing: 14
             RoundedPicture {
                 id: noteIcon
                 width: 40
                 height: 40
-                radius: 9
+                radius: view.innerRadius
                 color: view.surface
                 inset: (note.notif?.image ?? "") !== "" ? 0 : 5   // an app icon sits inside, a picture fills it
                 source: Notifications.resolveIcon(note.notif?.appIcon ?? "", note.notif?.image ?? "")
@@ -129,35 +142,139 @@ Item {
                 }
             }
             Column {
+                id: noteText
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 4
-                Row {
-                    spacing: 6
-                    Text {
-                        text: note.notif?.summary ?? ""
-                        color: view.fg
-                        font.family: Type.sans
-                        font.pixelSize: Type.body
-                        font.weight: Type.strong
-                        elide: Text.ElideRight
-                        width: Math.min(implicitWidth, 180)
+                // How open it is, 0 to 1: everything below follows it, so it all moves as one
+                property real reveal: note.open ? 1 : 0
+                Behavior on reveal { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
+                // Open, it takes a steady width, so the text wraps in it instead of stretching it
+                readonly property real openWidth: 300
+                readonly property real closedWidth: Math.max(Math.min(noteSummary.implicitWidth, 180) + 6 + noteApp.implicitWidth,
+                                                             Math.min(noteLine.implicitWidth, 260))
+                readonly property real w: closedWidth + (Math.max(openWidth, closedWidth) - closedWidth) * reveal
+                Item {
+                    width: noteText.w
+                    height: head.implicitHeight
+                    Row {
+                        id: head
+                        spacing: 6
+                        Text {
+                            id: noteSummary
+                            text: note.notif?.summary ?? ""
+                            color: view.fg
+                            font.family: Type.sans
+                            font.pixelSize: Type.body
+                            font.weight: Type.strong
+                            elide: Text.ElideRight
+                            width: Math.min(implicitWidth, 180 + 20 * noteText.reveal)
+                        }
+                        Text {
+                            id: noteApp
+                            text: note.notif?.appName ?? ""
+                            color: view.muted
+                            font.family: Type.sans
+                            font.pixelSize: Type.caption
+                            anchors.baseline: noteSummary.baseline
+                        }
                     }
+                    // Dismiss it
                     Text {
-                        text: note.notif?.appName ?? ""
-                        color: view.muted
-                        font.family: Type.sans
-                        font.pixelSize: Type.caption
-                        anchors.baseline: parent.children[0].baseline
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "󰅖"
+                        color: closeArea.containsMouse ? view.fg : view.muted
+                        font.family: Type.glyphs
+                        font.pixelSize: 14
+                        opacity: noteText.reveal
+                        visible: opacity > 0.01
+                        Behavior on color { ColorAnimation { duration: Motion.durFast } }
+                        MouseArea {
+                            id: closeArea
+                            anchors.fill: parent
+                            anchors.margins: -6
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                Notifications.dismiss(note.notif);
+                                view.dismissed();
+                            }
+                        }
                     }
                 }
-                Text {
-                    text: (note.notif?.body ?? "").replace(/<[^>]*>/g, "").split("\n")[0]
-                    visible: text !== ""
-                    color: view.fg
-                    font.family: Type.sans
-                    font.pixelSize: Type.caption
-                    elide: Text.ElideRight
-                    width: Math.min(implicitWidth, 260)
+                // The text: one line, widening as it opens, which gives way to all of it as the
+                // room grows downwards
+                Item {
+                    visible: note.text !== ""
+                    width: noteText.w
+                    height: noteLine.height + Math.max(0, noteFull.height - noteLine.height) * noteText.reveal
+                    clip: true
+                    Text {
+                        id: noteLine
+                        width: Math.min(implicitWidth, noteText.w)
+                        text: note.text.split("\n")[0]
+                        color: view.fg
+                        font.family: Type.sans
+                        font.pixelSize: Type.caption
+                        elide: Text.ElideRight
+                        opacity: 1 - noteText.reveal
+                    }
+                    Text {
+                        id: noteFull
+                        width: noteText.openWidth
+                        text: note.text
+                        color: view.fg
+                        font.family: Type.sans
+                        font.pixelSize: Type.caption
+                        wrapMode: Text.Wrap
+                        maximumLineCount: 6
+                        elide: Text.ElideRight
+                        opacity: noteText.reveal
+                        visible: opacity > 0.01
+                    }
+                }
+                // Its actions, as the app names them, opening under the text
+                Item {
+                    visible: note.actions.length > 0 && noteText.reveal > 0.01
+                    width: noteText.w
+                    height: actionRow.implicitHeight * noteText.reveal
+                    clip: true
+                    opacity: noteText.reveal
+                    Row {
+                        id: actionRow
+                        topPadding: 6
+                        spacing: 6
+                        Repeater {
+                            model: note.actions.slice(0, 3)
+                            Rectangle {
+                                id: actionButton
+                                required property var modelData
+                                width: actionText.implicitWidth + 24
+                                height: 28
+                                radius: view.rr(14)
+                                color: actionArea.containsMouse ? Qt.lighter(view.surface, 1.25) : view.surface
+                                Behavior on color { ColorAnimation { duration: Motion.durFast } }
+                                Text {
+                                    id: actionText
+                                    anchors.centerIn: parent
+                                    text: actionButton.modelData.text
+                                    color: view.fg
+                                    font.family: Type.sans
+                                    font.pixelSize: Type.caption
+                                }
+                                MouseArea {
+                                    id: actionArea
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        Notifications.invokeAction(note.notif, actionButton.modelData);
+                                        view.dismissed();
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -170,7 +287,8 @@ Item {
             RoundedPicture {
                 width: 40
                 height: 40
-                radius: 7
+                radius: view.innerRadius
+                tint: view.accent
                 color: view.surface
                 // The player's cover while it is this track: browsers announce it a moment after the
                 // title, so the one handed over with the change is often still empty
@@ -199,24 +317,94 @@ Item {
             }
         }
 
+        // Caps Lock: a key that lights, its letter a or A, the words beside it. On each change the
+        // key gives a small press, its letter turns over at the bottom of it, and it fills or empties.
         Row {
             id: caps
             visible: view.kind === "capslock"
             spacing: 10
             height: 22
-            Text {
+            readonly property bool on: view.info.on ?? false
+            // Moved only by the animation: a binding would put it at its end for a frame first
+            property real lit: 0
+            Component.onCompleted: lit = on ? 1 : 0
+            function play(): void {
+                litAnim.stop();
+                litAnim.from = lit === (on ? 1 : 0) ? (on ? 0 : 1) : lit;   // from where it is, mid-way too
+                litAnim.to = on ? 1 : 0;
+                litAnim.restart();
+                press.restart();
+            }
+            onOnChanged: if (visible) play()
+            onVisibleChanged: if (visible) play()
+            NumberAnimation { id: litAnim; target: caps; property: "lit"; duration: Motion.durNormal; easing.type: Motion.easeStandard }
+
+            Rectangle {
+                id: key
                 anchors.verticalCenter: parent.verticalCenter
-                text: "󰘲"
-                color: view.info.on ? view.accent : view.muted
-                font.family: Type.glyphs
-                font.pixelSize: Type.icon
+                width: 22
+                height: 22
+                radius: view.rr(6)
+                color: Qt.rgba(view.accent.r, view.accent.g, view.accent.b, caps.lit)
+                border.width: 1.5
+                border.color: Qt.rgba(view.accent.r * caps.lit + view.fg.r * (1 - caps.lit),
+                                      view.accent.g * caps.lit + view.fg.g * (1 - caps.lit),
+                                      view.accent.b * caps.lit + view.fg.b * (1 - caps.lit), 0.35 + 0.65 * caps.lit)
+                SequentialAnimation {
+                    id: press
+                    NumberAnimation { target: key; property: "scale"; to: 0.84; duration: Motion.durInstant; easing.type: Motion.easeExit }
+                    NumberAnimation { target: key; property: "scale"; to: 1; duration: Motion.durNormal; easing.type: Motion.easeSpring; easing.overshoot: 2 }
+                }
+                // a fades into A as the key fills (and back)
+                Text {
+                    anchors.centerIn: parent
+                    text: "a"
+                    opacity: 1 - caps.lit
+                    color: view.fg
+                    font.family: Type.sans
+                    font.weight: Type.strong
+                    font.pixelSize: 13
+                }
+                Text {
+                    anchors.centerIn: parent
+                    text: "A"
+                    opacity: caps.lit
+                    color: view.theme.background ?? Defaults.background
+                    font.family: Type.sans
+                    font.weight: Type.strong
+                    font.pixelSize: 13
+                }
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                text: view.info.on ? "Caps Lock on" : "Caps Lock off"
+                text: "Caps Lock"
                 color: view.fg
                 font.family: Type.sans
                 font.pixelSize: Type.body
+            }
+            // On and Off cross over with the key: the new one drops in, the old one fades
+            Item {
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.max(onWord.implicitWidth, offWord.implicitWidth)
+                height: onWord.implicitHeight
+                Text {
+                    id: onWord
+                    y: -4 * (1 - caps.lit)
+                    opacity: caps.lit
+                    text: "On"
+                    color: view.accent
+                    font.family: Type.sans
+                    font.pixelSize: Type.body
+                }
+                Text {
+                    id: offWord
+                    y: -4 * caps.lit
+                    opacity: 1 - caps.lit
+                    text: "Off"
+                    color: view.muted
+                    font.family: Type.sans
+                    font.pixelSize: Type.body
+                }
             }
         }
     }

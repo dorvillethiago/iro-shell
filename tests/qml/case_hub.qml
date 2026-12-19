@@ -207,7 +207,7 @@ ShellRoot {
             t.wait(() => bar.menuCard.opacity === 1);
             t.eq(HubState.view, "screenshot");
             const m = bar.menuCard;
-            t.eq(m.y, 14 + 16 - 8, "from the top icon: inside the desktop, level with the toasts' top");
+            t.eq(m.y, 14 + Defaults.windowGaps - 8, "from the top icon: inside the desktop, level with the toasts' top");
             t.eq(m.x + m.width, bar.width - bar.rightWidth - 10, "beside the bar, toward the middle");
             root.laidOut("Pick an area", "Whole screen");
             Motion.setSpeed(1.4);   // with motion, the bar would otherwise fold for a while
@@ -368,7 +368,7 @@ ShellRoot {
             root.opened();
             root.press("hubAction-color");
             t.wait(() => bar.menuCard.opacity === 1);
-            t.eq(bar.menuCard.y, 14 + 16 - 8, "where the Screenshot card opens, not level with its icon");
+            t.eq(bar.menuCard.y, 14 + Defaults.windowGaps - 8, "where the Screenshot card opens, not level with its icon");
             t.textItem(bar, "Pick from the screen");
             t.clickText(bar, "Pick from the screen");
             t.ok(!HubState.isOpen, "the bar folds first");

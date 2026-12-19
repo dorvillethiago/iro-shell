@@ -9,7 +9,7 @@ import "../settings"
 Rectangle {
     id: preview
     required property var theme
-    property real gaps: 16
+    property real gaps: Defaults.windowGaps
     property string columnWidth: "half"
     property string center: "never"
 

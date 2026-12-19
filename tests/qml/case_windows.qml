@@ -27,8 +27,10 @@ ShellRoot {
     }
     function area(item): var { return t.find(item, i => t.isType(i, "QQuickMouseArea"))[0]; }
     function preview(): var { return t.find(page, i => t.isType(i, "LayoutPreview"))[0]; }
-    function show(gaps, width, center): var {
-        UserSettings.values = Object.assign({}, UserSettings.values, { gaps: gaps, column_width: width, center: center });
+    // The gaps are the desktop's, fixed (Defaults.windowGaps); the preview shows them at its scale
+    function show(width, center): var {
+        const gaps = Defaults.windowGaps;
+        UserSettings.values = Object.assign({}, UserSettings.values, { column_width: width, center: center });
         t.wait(30);
         const p = preview(), all = t.find(p, i => i.focused !== undefined && i.index !== undefined).sort((a, b) => a.index - b.index);
         return { w: all[0].parent.width, h: all[0].parent.height, gap: gaps * all[0].parent.width / 1920, win: all };
@@ -38,7 +40,7 @@ ShellRoot {
         "shows the defaults and saves nothing on its own": function () {
             page.refresh();
             t.wait(() => UserSettings.ready);
-            t.eq(section("Gaps").value, "16 px");
+            t.eq(t.find(page, i => i.text === "Gaps").length, 0, "the gaps are fixed: no setting");
             t.eq(section("New window width").current, "half");
             t.eq(section("Center the focused window").current, "never");
             t.eq(section("Center a window that is alone").on, true);
@@ -58,23 +60,14 @@ ShellRoot {
                 idle();
                 t.eq(saved()[key], true, key);
             }
-            t.input.mouseClick(area(section("Gaps")), 8, 14);
-            idle();
-            t.eq(saved().gaps, 0);
-            t.textItem(page, "5 settings changed from the defaults");
+            t.textItem(page, "4 settings changed from the defaults");
         },
-        "the preview follows the gap slider while it is dragged": function () {
-            const a = area(section("Gaps")), n = calls().length;
-            t.input.mousePress(a, a.width / 2, 14);
-            t.input.mouseMove(a, a.width - 8, 14);
-            t.eq(preview().gaps, 48);
-            t.eq(calls().length, n, "nothing saved yet");
-            t.input.mouseMove(a, 8, 14);
-            t.input.mouseRelease(a, 8, 14);
-            idle();
+        "the preview has the desktop's gaps": function () {
+            t.eq(preview().gaps, Defaults.windowGaps);
+            t.eq(Defaults.windowGaps, 22, "as niri's config has them");
         },
         "preview: two halves fill the screen, gaps included": function () {
-            const s = show(16, "half", "never"), [a, b] = s.win;
+            const s = show("half", "never"), [a, b] = s.win;
             near(a.x, s.gap, "left gap");
             near(b.x - (a.x + a.width), s.gap, "gap between");
             near(s.w - (b.x + b.width), s.gap, "right gap");
@@ -82,27 +75,27 @@ ShellRoot {
             near(s.h - (a.y + a.height), s.gap, "bottom gap");
             t.eq(s.win.map(w => w.focused), [false, true, false]);
         },
-        "preview: without gaps windows touch": function () {
-            const s = show(0, "third", "never"), [a, b, c] = s.win;
-            near(a.x, 0, "left");
-            near(b.x, a.x + a.width, "touch");
-            near(c.x + c.width, s.w, "three thirds fill the screen");
+        "preview: three thirds fill the screen, gaps included": function () {
+            const s = show("third", "never"), [a, b, c] = s.win;
+            near(a.x, s.gap, "left");
+            near(b.x, a.x + a.width + s.gap, "a gap between");
+            near(c.x + c.width, s.w - s.gap, "three thirds fill the screen");
         },
         "preview: a focused window that doesn't fit is scrolled to, or centered": function () {
-            let s = show(16, "two-thirds", "never");
+            let s = show("two-thirds", "never");
             near(s.win[1].x + s.win[1].width, s.w - s.gap, "never: just fully visible");
-            s = show(16, "two-thirds", "on-overflow");
+            s = show("two-thirds", "on-overflow");
             near(s.win[1].x + s.win[1].width / 2, s.w / 2, "when it doesn't fit: centered");
-            s = show(16, "half", "on-overflow");
+            s = show("half", "on-overflow");
             near(s.win[0].x, s.gap, "when it fits: left alone");
-            s = show(16, "half", "always");
+            s = show("half", "always");
             near(s.win[1].x + s.win[1].width / 2, s.w / 2, "always: centered");
-            s = show(16, "full", "never");
+            s = show("full", "never");
             near(s.win[1].x, s.gap, "full: left");
             near(s.win[1].width, s.w - 2 * s.gap, "full: width");
         },
         "preview: changes are animated": function () {
-            show(16, "half", "never");
+            show("half", "never");
             t.wait(50);
             Motion.setSpeed(1.4);
             const w = t.find(preview(), i => i.focused === true)[0], from = w.x;
@@ -128,7 +121,7 @@ ShellRoot {
             t.eq([UserSettings.changes("windows"), UserSettings.changes("input")], [0, 1]);
         },
         "reopening drops the question": function () {
-            UserSettings.set("gaps", 4);
+            UserSettings.set("center", "always");
             idle();
             t.clickText(page, "Restore defaults");
             page.refresh();

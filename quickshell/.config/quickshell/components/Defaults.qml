@@ -24,4 +24,8 @@ Singleton {
     readonly property string softWhite: "#dddddd"           // secondary text over images
     readonly property string success: "#70c080"
     readonly property string popoverBackground: "#141414"
+
+    // The space between windows and around them: niri's `gaps` in config.kdl, which the
+    // layouts line up with
+    readonly property int windowGaps: 22
 }

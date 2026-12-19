@@ -7,16 +7,23 @@ import "../../components"
 import "../../components/settings" as S
 import "../../components/hub" as H
 
-// The island opened: the time, the apps' tray, Settings and Power; Wi-Fi, Do Not Disturb,
-// Bluetooth and Night Light; the screen's brightness and the sound; the notifications. An arrow
-// or a click on a tile's name opens its details (`page`): the side bar's popover for it, shown
-// here, with a way back.
+// The island opened: the time and date, the apps' tray, Settings and Power; Wi-Fi and Bluetooth
+// in one card, Do Not Disturb and Night Light beside it; the screen's brightness and the sound;
+// what plays; the notifications. A click on a row's name, or on a level's device, opens its
+// details (`page`): the side bar's popover for it, shown here, with a way back.
 Item {
     id: panel
 
     property bool active: false
     property string page: ""
+    // The tabs, left to right; the wheel moves between them. It opens on the panel.
+    readonly property var tabs: ["wallpaper", "media", "panel", "inbox"]
+    property string tab: "panel"
+    signal tabRequested(string tab)
     property var theme: ({})
+    // The theme's corners at 0: every corner here square, not only the big ones
+    readonly property bool square: (theme.container_radius ?? 16) === 0
+    function rr(r: real): real { return square ? 0 : r; }
     property var screen: null
     signal pageRequested(string page)
     signal done()                   // something ran that ends it (a tray menu's entry)
@@ -25,7 +32,9 @@ Item {
     readonly property var trayApps: SystemTray.items.values.filter(i => i && i.status !== Status.Passive)
     // The app whose tray menu is open (page "tray")
     property var trayItem: null
+    property bool trayMenu: false   // the inbox tab shows that app's menu
     signal powerRequested()
+
 
     readonly property color fg: theme.foreground ?? Defaults.foreground
     readonly property color muted: theme.foreground_muted ?? Defaults.foregroundMuted
@@ -35,395 +44,629 @@ Item {
     readonly property color border: theme.border ?? Defaults.border
     readonly property color idle: Qt.rgba(surface.r + (muted.r - surface.r) * 0.21, surface.g + (muted.g - surface.g) * 0.21,
                                           surface.b + (muted.b - surface.b) * 0.21, 1)
-    readonly property int tileRadius: Math.max(8, Math.min(18, (theme.container_radius ?? 16)))
+    readonly property int tileRadius: square ? 0 : Math.max(8, Math.min(18, (theme.container_radius ?? 16)))
     readonly property string output: screen?.name ?? ""
 
     opacity: active ? 1 : 0
     visible: opacity > 0.01
     // Escape: back from a detail, then closed
-    onActiveChanged: if (active) Qt.callLater(() => panel.forceActiveFocus())
+    onActiveChanged: {
+        if (active) {
+            Qt.callLater(() => panel.forceActiveFocus());
+            clockArrive.restart();
+        } else {
+            switcher.stop();
+            scrubOut.stop();
+            scrubBack.stop();
+            scrubbing = false;
+            shownTab = tab;
+            tabBody.opacity = 1;
+            tabDrop.y = 0;
+        }
+    }
     Keys.onEscapePressed: page !== "" ? pageRequested("") : done()
-    Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
+    // Arriving, it waits for what showed before (the hover card's clock) to be gone
+    Behavior on opacity {
+        SequentialAnimation {
+            PauseAnimation { duration: panel.active ? Motion.durInstant : 0 }
+            NumberAnimation { duration: Motion.durFast }
+        }
+    }
 
     readonly property real contentWidth: 340
-    readonly property real gap: 12
-    readonly property real levelWidth: 52
-    readonly property real levelHeight: 196
-    readonly property real tileSize: (contentWidth - 2 * levelWidth - 3 * gap) / 2
-    implicitWidth: page === "" ? contentWidth : Math.max(contentWidth, details.pageWidth)
-    implicitHeight: page === "" ? main.implicitHeight : details.pageHeight + back.height + 12
+    readonly property real gap: 10
+    readonly property real halfWidth: (contentWidth - gap) / 2
+    readonly property real rowHeight: 54
+    readonly property color cardHover: Qt.lighter(surface, 1.12)
+    // The tab that shows: it changes once the one before has gone (`switcher`), and the island
+    // takes the new one's size between the two
+    property string shownTab: tab
+    onTabChanged: {
+        if (tab !== "inbox")
+            trayMenu = false;
+        if (tab === shownTab)
+            return;
+        // Closed, it goes to the tab at once: it opens showing it
+        if (!active) {
+            switcher.stop();
+            shownTab = tab;
+            tabBody.opacity = 1;
+            tabDrop.y = 0;
+        } else {
+            switcher.restart();
+        }
+    }
+    SequentialAnimation {
+        id: switcher
+        NumberAnimation { target: tabBody; property: "opacity"; to: 0; duration: Motion.durInstant; easing.type: Motion.easeExit }
+        ScriptAction { script: { panel.shownTab = panel.tab; tabDrop.y = -4; } }
+        ParallelAnimation {
+            NumberAnimation { target: tabBody; property: "opacity"; to: 1; duration: Motion.durNormal; easing.type: Motion.easeStandard }
+            NumberAnimation { target: tabDrop; property: "y"; to: 0; duration: Motion.durNormal; easing.type: Motion.easeStandard }
+        }
+    }
+    readonly property real bodyWidth: shownTab === "inbox" ? contentWidth
+        : shownTab === "wallpaper" ? strip.implicitWidth
+        : shownTab === "media" ? media.implicitWidth
+        : page === "" ? contentWidth : Math.max(contentWidth, details.pageWidth)
+    readonly property real bodyHeight: shownTab === "inbox" ? inbox.implicitHeight
+        : shownTab === "wallpaper" ? strip.implicitHeight
+        : shownTab === "media" ? media.implicitHeight
+        : page === "" ? main.implicitHeight : details.y + details.pageHeight
+    implicitWidth: Math.max(contentWidth, bodyWidth)
+    implicitHeight: tabDots.y + tabDots.height
 
-    // ---- The main page
-    Column {
-        id: main
-        width: panel.contentWidth
-        spacing: 16
-        opacity: panel.page === "" ? 1 : 0
-        visible: opacity > 0.01
-        Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
+    // The wheel, where nothing under the pointer takes it (a level, a list, the wallpapers):
+    // sliding through the tabs, down to the right; on the panel's own page only, not in a detail
+    property real wheelSum: 0
+    WheelHandler {
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+        enabled: panel.active && panel.page === ""
+        onWheel: event => {
+            // A list that scrolls keeps its wheel, also at its end
+            if (panel.overScroller(event.x, event.y)) {
+                panel.wheelSum = 0;
+                return;
+            }
+            // Sliding through the tabs: the first bit of a slide picks the next tab and the page
+            // leaves; sliding on goes on choosing (the dots follow); once the slide rests, the
+            // tab chosen shows
+            wheelRest.restart();
+            panel.wheelSum += event.angleDelta.y;
+            const dir = panel.wheelSum < 0 ? 1 : -1;
+            if (!panel.scrubbing) {
+                if (Math.abs(panel.wheelSum) < 30) return;
+                const next = panel.tabs.indexOf(panel.tab) + dir;
+                panel.wheelSum = 0;
+                if (next < 0 || next >= panel.tabs.length) return;
+                panel.scrubIndex = next;
+                panel.scrubbing = true;
+                switcher.stop();
+                scrubBack.stop();
+                scrubOut.restart();
+                return;
+            }
+            if (Math.abs(panel.wheelSum) < 120) return;
+            panel.wheelSum = 0;
+            panel.scrubIndex = Math.max(0, Math.min(panel.tabs.length - 1, panel.scrubIndex + dir));
+        }
+    }
+    property bool scrubbing: false
+    property int scrubIndex: 0
+    NumberAnimation { id: scrubOut; target: tabBody; property: "opacity"; to: 0; duration: Motion.durFast; easing.type: Motion.easeExit }
+    // Back where it started: the page comes back as a new one would
+    ParallelAnimation {
+        id: scrubBack
+        NumberAnimation { target: tabBody; property: "opacity"; to: 1; duration: Motion.durNormal; easing.type: Motion.easeStandard }
+        NumberAnimation { target: tabDrop; property: "y"; from: -4; to: 0; duration: Motion.durNormal; easing.type: Motion.easeStandard }
+    }
+    // The slide has rested: the tab chosen shows
+    Timer {
+        id: wheelRest
+        interval: 180
+        onTriggered: {
+            panel.wheelSum = 0;
+            if (!panel.scrubbing)
+                return;
+            panel.scrubbing = false;
+            scrubOut.stop();
+            const t = panel.tabs[panel.scrubIndex];
+            if (t !== panel.tab)
+                panel.tabRequested(t);
+            else
+                scrubBack.restart();
+        }
+    }
+    function overScroller(x: real, y: real): bool {
+        const views = [];
+        if (shownTab === "wallpaper") views.push(strip.wheelRow);
+        if (shownTab === "inbox" && inbox.noteList.interactive) views.push(inbox.noteList);
+        return views.some(v => {
+            const p = v.mapFromItem(panel, x, y);
+            return v.visible && p.x >= 0 && p.y >= 0 && p.x <= v.width && p.y <= v.height;
+        });
+    }
 
-        // The time; the tray, Settings and Power
-        Item {
-            width: parent.width
-            height: 46
-            SystemClock {
-                id: clock
-                precision: SystemClock.Minutes
+    // The time, Settings and Power: the same on every tab
+    Item {
+        id: topBar
+        width: panel.implicitWidth
+        height: 48
+        SystemClock {
+            id: clock
+            precision: SystemClock.Minutes
+        }
+        // The time and the date arrive drifting right, as the hover card's leave
+        SequentialAnimation {
+            id: clockArrive
+            PropertyAction { target: clockShift; property: "x"; value: -14 }
+            PauseAnimation { duration: Motion.durInstant }
+            NumberAnimation { target: clockShift; property: "x"; to: 0; duration: Motion.durNormal; easing.type: Motion.easeEmphasized }
+        }
+        Row {
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 12
+            transform: Translate { id: clockShift }
+            Text {
+                id: bigClock
+                anchors.verticalCenter: parent.verticalCenter
+                text: Qt.formatTime(clock.date, "hh:mm")
+                color: panel.fg
+                font.family: Type.sans
+                font.pixelSize: 42
+                font.weight: Type.strong
+                font.features: { "tnum": 1 }
             }
             Column {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 1
                 Text {
-                    text: Qt.formatTime(clock.date, "hh:mm")
-                    color: panel.fg
-                    font.family: Type.mono
-                    font.pixelSize: 26
-                    font.weight: Font.Medium
+                    text: Qt.formatDate(clock.date, "dddd")
+                    color: panel.muted
+                    font.family: Type.sans
+                    font.pixelSize: Type.body
                 }
                 Text {
-                    text: Qt.formatDate(clock.date, "dddd, d MMMM")
+                    text: Qt.formatDate(clock.date, "d MMMM")
+                    color: panel.muted
+                    font.family: Type.sans
+                    font.pixelSize: Type.body
+                }
+            }
+        }
+        Row {
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 4
+            Repeater {
+                model: [["󰒓", "settings"], ["󰐥", "power"]]
+                H.HubButton {
+                    id: action
+                    required property var modelData
+                    width: 28
+                    height: 28
+                    iconSize: 16
+                    anchors.verticalCenter: parent.verticalCenter
+                    glyph: modelData[0]
+                    fgColor: panel.fg
+                    mutedColor: panel.muted
+                    accentColor: panel.accent
+                    hoverColor: panel.surface
+                    onClicked: action.modelData[1] === "settings" ? panel.settingsRequested() : panel.powerRequested()
+                }
+            }
+        }
+    }
+
+    // ---- What the tab holds, under the header: it fades out, and in with a little drop, as
+    // the tabs change
+    Item {
+        id: tabBody
+        y: topBar.height + 16
+        width: panel.implicitWidth
+        height: panel.bodyHeight
+        transform: Translate { id: tabDrop }
+
+    WallpaperStrip {
+        id: strip
+        visible: panel.shownTab === "wallpaper"
+        active: panel.active && panel.shownTab === "wallpaper"
+        theme: panel.theme
+        onDone: panel.done()
+    }
+    MediaCenter {
+        id: media
+        visible: panel.shownTab === "media"
+        active: panel.active && panel.shownTab === "media"
+        tabbed: true
+        theme: panel.theme
+        onSoundRequested: {
+            panel.tabRequested("panel");
+            panel.pageRequested("audio");
+        }
+    }
+
+    // ---- The notifications and the tray's apps (InboxPage)
+    InboxPage {
+        id: inbox
+        host: panel
+        visible: panel.shownTab === "inbox"
+    }
+
+    // ---- The panel: its own page
+    Column {
+        id: main
+        width: panel.contentWidth
+        spacing: 16
+        visible: panel.shownTab === "panel" && opacity > 0.01
+        opacity: panel.page === "" ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
+
+        // Wi-Fi and Bluetooth in one card; Do Not Disturb and Night Light beside it. The round
+        // button switches; the rest of a Wi-Fi or Bluetooth row opens its details
+        Row {
+            spacing: panel.gap
+            Rectangle {
+                width: panel.halfWidth
+                height: 2 * panel.rowHeight + panel.gap
+                radius: panel.tileRadius
+                color: panel.surface
+                border.color: panel.border
+                Column {
+                    anchors.fill: parent
+                    anchors.topMargin: 5
+                    anchors.bottomMargin: 5
+                    Repeater {
+                        model: ["network", "bluetooth"]
+                        ToggleRow {
+                            width: parent.width
+                            height: (parent.height) / 2
+                            hoverable: true
+                            onOpened: panel.openTile(modelData)
+                        }
+                    }
+                }
+            }
+            Column {
+                spacing: panel.gap
+                Repeater {
+                    model: ["dnd", "night"]
+                    Rectangle {
+                        id: card
+                        required property string modelData
+                        width: panel.halfWidth
+                        height: panel.rowHeight
+                        radius: panel.tileRadius
+                        color: cardRow.hovered ? panel.cardHover : panel.surface
+                        border.color: panel.border
+                        Behavior on color { ColorAnimation { duration: Motion.durFast } }
+                        ToggleRow {
+                            id: cardRow
+                            modelData: card.modelData
+                            anchors.fill: parent
+                            onOpened: panel.openTile(modelData)
+                        }
+                    }
+                }
+            }
+        }
+
+        // The screen's brightness and the sound: drag, click or scroll; the device opens details
+        Rectangle {
+            width: panel.contentWidth
+            height: levels.implicitHeight + 32
+            radius: panel.tileRadius
+            color: panel.surface
+            border.color: panel.border
+            Column {
+                id: levels
+                x: 12
+                y: 16
+                width: parent.width - 24
+                spacing: 12
+                Repeater {
+                    model: ["brightness", "audio"]
+                    Item {
+                        id: level
+                        required property string modelData
+                        readonly property bool sound: modelData === "audio"
+                        readonly property real to: sound ? UserSettings.volumeLimit : 1
+                        readonly property real value: sound ? AudioState.volume : (BrightnessState.screenOf(panel.output)?.value ?? 100) / 100
+                        readonly property bool muted: sound && AudioState.muted
+                        readonly property real shown: Math.max(0, Math.min(1, value / to))
+                        width: levels.width
+                        height: 26
+                        Rectangle {
+                            id: track
+                            width: parent.width - 40
+                            height: parent.height
+                            radius: panel.rr(height / 2)
+                            color: Qt.darker(panel.surface, 1.25)
+                            Rectangle {
+                                id: fill
+                                // Never shorter than round: the icon sits in it
+                                width: Math.max(parent.height, parent.width * level.shown)
+                                height: parent.height
+                                radius: parent.radius
+                                color: level.muted ? panel.idle : panel.fg
+                                Behavior on width { enabled: !levelArea.pressed; NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
+                                Behavior on color { ColorAnimation { duration: Motion.durNormal } }
+                            }
+                            // Full volume, where the sound can go past it
+                            Rectangle {
+                                visible: level.to > 1
+                                anchors.verticalCenter: parent.verticalCenter
+                                x: parent.width / level.to
+                                width: 2
+                                height: 10
+                                radius: panel.rr(1)
+                                color: fill.width > x ? panel.surface : panel.muted
+                                opacity: 0.6
+                            }
+                            Text {
+                                x: 7
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: level.sound ? (level.muted ? "󰝟" : "󰕾") : BrightnessState.glyph(panel.output)
+                                color: level.muted ? panel.fg : panel.surface
+                                font.family: Type.glyphs
+                                font.pixelSize: 14
+                            }
+                            MouseArea {
+                                id: levelArea
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                function valueAt(x: real): real {
+                                    return Math.max(0, Math.min(1, x / width)) * level.to;
+                                }
+                                onPressed: mouse => panel.setLevel(level.modelData, valueAt(mouse.x))
+                                onPositionChanged: mouse => panel.setLevel(level.modelData, valueAt(mouse.x))
+                                onWheel: wheel => {
+                                    const step = (wheel.angleDelta.y > 0 ? 0.05 : -0.05) * level.to;
+                                    panel.setLevel(level.modelData, Math.max(0, Math.min(level.to, level.value + step)));
+                                }
+                            }
+                        }
+                        // The device it is for: opens its details
+                        Text {
+                            id: device
+                            anchors.right: parent.right
+                            anchors.rightMargin: 4
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: level.sound ? panel.outputGlyph : (panel.output.startsWith("eDP") ? "󰌢" : "󰍹")
+                            color: deviceArea.containsMouse ? panel.fg : panel.muted
+                            font.family: Type.glyphs
+                            font.pixelSize: 18
+                            Behavior on color { ColorAnimation { duration: Motion.durFast } }
+                            MouseArea {
+                                id: deviceArea
+                                anchors.fill: parent
+                                anchors.margins: -8
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: panel.pageRequested(level.modelData)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // What plays: its cover, title and artist, and the buttons; nothing playing, nothing
+        Rectangle {
+            visible: MediaState.hasMedia
+            width: panel.contentWidth
+            height: 60
+            radius: panel.tileRadius
+            color: mediaCardArea.containsMouse ? panel.cardHover : panel.surface
+            border.color: panel.border
+            Behavior on color { ColorAnimation { duration: Motion.durFast } }
+            // Anywhere but its buttons: the media center
+            MouseArea {
+                id: mediaCardArea
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: panel.tabRequested("media")
+            }
+            RoundedPicture {
+                id: cover
+                x: 10
+                anchors.verticalCenter: parent.verticalCenter
+                width: 40
+                height: 40
+                radius: panel.rr(Math.max(6, panel.tileRadius - 6))
+                tint: panel.accent
+                color: panel.idle
+                source: MediaState.artUrl
+                sourceWidth: 96
+            }
+            Column {
+                anchors.left: cover.right
+                anchors.leftMargin: 12
+                anchors.right: buttons.left
+                anchors.rightMargin: 8
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 1
+                Text {
+                    width: parent.width
+                    elide: Text.ElideRight
+                    text: MediaState.title
+                    color: panel.fg
+                    font.family: Type.sans
+                    font.pixelSize: Type.body
+                    font.weight: Type.strong
+                }
+                Text {
+                    width: parent.width
+                    visible: text !== ""
+                    elide: Text.ElideRight
+                    text: MediaState.artist
                     color: panel.muted
                     font.family: Type.sans
                     font.pixelSize: Type.caption
                 }
             }
             Row {
+                id: buttons
                 anchors.right: parent.right
+                anchors.rightMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 4
                 Repeater {
-                    model: panel.trayApps
-                    // The hub's own button: the app's picture, grey until hovered
-                    H.HubButton {
-                        id: trayIcon
+                    model: [["󰒮", "previous"], ["", "toggle"], ["󰒭", "next"]]
+                    Item {
+                        id: mediaButton
                         required property var modelData
-                        width: 28
-                        height: 28
-                        iconSize: 16
-                        anchors.verticalCenter: parent.verticalCenter
-                        image: modelData.icon ?? ""
-                        attention: modelData.status === Status.NeedsAttention
-                        lit: panel.page === "tray" && panel.trayItem === modelData
-                        fgColor: panel.fg
-                        mutedColor: panel.muted
-                        accentColor: panel.accent
-                        hoverColor: panel.surface
-                        onScrolled: (delta, horizontal) => modelData.scroll(delta, horizontal)
-                        onClicked: button => {
-                            const item = trayIcon.modelData;
-                            if (button === Qt.MiddleButton) {
-                                item.secondaryActivate();
-                            } else if (button === Qt.RightButton || item.onlyMenu) {
-                                if (item.hasMenu) {
-                                    panel.trayItem = item;
-                                    panel.pageRequested("tray");
-                                }
-                            } else {
-                                item.activate();
-                            }
+                        width: 32
+                        height: 32
+                        Text {
+                            anchors.centerIn: parent
+                            text: mediaButton.modelData[1] === "toggle" ? (MediaState.isPlaying ? "󰏤" : "󰐊") : mediaButton.modelData[0]
+                            color: mediaArea.containsMouse ? panel.accent : panel.fg
+                            opacity: (mediaButton.modelData[1] === "previous" && !MediaState.canPrevious)
+                                     || (mediaButton.modelData[1] === "next" && !MediaState.canNext) ? 0.35 : 1
+                            font.family: Type.glyphs
+                            font.pixelSize: mediaButton.modelData[1] === "toggle" ? 24 : 18
+                            Behavior on color { ColorAnimation { duration: Motion.durFast } }
                         }
-                    }
-                }
-                Rectangle {
-                    visible: panel.trayApps.length > 0
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 1
-                    height: 12
-                    color: panel.border
-                }
-                Repeater {
-                    model: [["󰒓", "settings"], ["󰐥", "power"]]
-                    H.HubButton {
-                        id: action
-                        required property var modelData
-                        width: 28
-                        height: 28
-                        iconSize: 16
-                        anchors.verticalCenter: parent.verticalCenter
-                        glyph: modelData[0]
-                        fgColor: panel.fg
-                        mutedColor: panel.muted
-                        accentColor: panel.accent
-                        hoverColor: panel.surface
-                        onClicked: action.modelData[1] === "settings" ? panel.settingsRequested() : panel.powerRequested()
-                    }
-                }
-            }
-        }
-
-        // Square tiles beside two tall levels, the tiles' two rows as tall as the levels
-        Row {
-            spacing: panel.gap
-            Grid {
-                columns: 2
-                spacing: panel.gap
-                Repeater {
-                    // The same four tiles always, each reading its own state: a list rebuilt on every
-                    // change would replace the tiles, and nothing would animate
-                    model: ["network", "dnd", "bluetooth", "night"]
-                    // The round button switches it, the rest opens its details
-                    Rectangle {
-                        id: tile
-                        required property string modelData
-                        readonly property var info: panel.tileInfo(modelData)
-                        readonly property bool on: info.on
-                        width: panel.tileSize
-                        height: (panel.levelHeight - panel.gap) / 2
-                        radius: panel.tileRadius
-                        color: tileArea.containsMouse ? Qt.lighter(panel.surface, 1.12) : panel.surface
-                        border.color: panel.border
-                        Behavior on color { ColorAnimation { duration: Motion.durFast } }
                         MouseArea {
-                            id: tileArea
+                            id: mediaArea
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: panel.openTile(tile.modelData)
-                        }
-                        Rectangle {
-                            id: knob
-                            x: 12
-                            y: 12
-                            width: 34
-                            height: 34
-                            radius: 17
-                            color: tile.on ? panel.accent : panel.idle
-                            Behavior on color { ColorAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
-                            scale: knobArea.pressed ? Motion.scalePress : 1
-                            Behavior on scale { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
-                            Text {
-                                anchors.centerIn: parent
-                                text: tile.info.icon
-                                color: tile.on ? panel.accentInk : panel.fg
-                                Behavior on color { ColorAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
-                                font.family: Type.glyphs
-                                font.pixelSize: 15
+                            onClicked: {
+                                const what = mediaButton.modelData[1];
+                                if (what === "previous") MediaState.previous();
+                                else if (what === "next") MediaState.next();
+                                else MediaState.togglePlaying();
                             }
-                            MouseArea {
-                                id: knobArea
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: panel.switchTile(tile.modelData)
-                            }
-                        }
-                        Column {
-                            x: 12
-                            width: parent.width - 20
-                            anchors.bottom: parent.bottom
-                            anchors.bottomMargin: 11
-                            spacing: 1
-                            Text {
-                                width: parent.width
-                                elide: Text.ElideRight
-                                text: tile.info.short ?? tile.info.name
-                                color: panel.fg
-                                font.family: Type.sans
-                                font.pixelSize: Type.caption
-                                font.weight: Type.strong
-                            }
-                            Text {
-                                width: parent.width
-                                elide: Text.ElideRight
-                                text: tile.info.state
-                                color: panel.muted
-                                font.family: Type.sans
-                                font.pixelSize: Type.caption
-                            }
-                        }
-                    }
-                }
-            }
-
-            // The screen's brightness and the sound: drag or scroll; the icon opens the details
-            Repeater {
-                model: ["brightness", "audio"]
-                Rectangle {
-                    id: level
-                    required property string modelData
-                    readonly property bool sound: modelData === "audio"
-                    readonly property real to: sound ? UserSettings.volumeLimit : 1
-                    readonly property real value: sound ? AudioState.volume : (BrightnessState.screenOf(panel.output)?.value ?? 100) / 100
-                    readonly property bool muted: sound && AudioState.muted
-                    readonly property real shown: Math.max(0, Math.min(1, value / to))
-                    width: panel.levelWidth
-                    height: panel.levelHeight
-                    radius: panel.levelWidth / 2
-                    color: panel.surface
-                    border.color: panel.border
-                    clip: true
-
-                    Rectangle {
-                        id: fill
-                        anchors.bottom: parent.bottom
-                        width: parent.width
-                        // Never shorter than round: the icon sits in it
-                        height: Math.max(parent.width, parent.height * level.shown)
-                        radius: parent.radius
-                        color: level.muted ? panel.idle : panel.accent
-                        Behavior on height { enabled: !levelArea.pressed; NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
-                        Behavior on color { ColorAnimation { duration: Motion.durNormal } }
-                    }
-                    // Full volume, where the sound can go past it
-                    Rectangle {
-                        visible: level.to > 1
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        y: parent.height * (1 - 1 / level.to)
-                        width: 12
-                        height: 2
-                        radius: 1
-                        color: fill.height > parent.height - y ? panel.accentInk : panel.muted
-                        opacity: 0.6
-                    }
-                    Text {
-                        id: levelIcon
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        anchors.bottom: parent.bottom
-                        anchors.bottomMargin: 15
-                        text: level.sound ? (level.muted ? "󰝟" : "󰕾") : BrightnessState.glyph(panel.output)
-                        color: level.muted ? panel.fg : panel.accentInk
-                        font.family: Type.glyphs
-                        font.pixelSize: 17
-                    }
-                    MouseArea {
-                        id: levelArea
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        property real pressY: 0
-                        property bool dragging: false
-                        readonly property real iconTop: parent.height - parent.width
-                        function valueAt(y: real): real {
-                            return Math.max(0, Math.min(1, 1 - y / height)) * level.to;
-                        }
-                        onPressed: mouse => { pressY = mouse.y; dragging = false; }
-                        onPositionChanged: mouse => {
-                            if (!dragging && Math.abs(mouse.y - pressY) > 4) dragging = true;
-                            if (dragging) panel.setLevel(level.modelData, valueAt(mouse.y));
-                        }
-                        onReleased: mouse => {
-                            if (dragging) return;
-                            if (mouse.y >= iconTop) panel.pageRequested(level.modelData);   // the icon: its details
-                            else panel.setLevel(level.modelData, valueAt(mouse.y));
-                        }
-                        onWheel: wheel => {
-                            const step = (wheel.angleDelta.y > 0 ? 0.05 : -0.05) * level.to;
-                            panel.setLevel(level.modelData, Math.max(0, Math.min(level.to, level.value + step)));
                         }
                     }
                 }
             }
         }
+    }
 
-        // The notifications: the newest few; none, nothing
+    // A switch and its name and state: Wi-Fi, Bluetooth, Do Not Disturb, Night Light
+    component ToggleRow: Item {
+        id: trow
+        required property string modelData
+        readonly property var info: panel.tileInfo(modelData)
+        readonly property bool on: info.on
+        readonly property bool hovered: rowArea.containsMouse
+        property bool hoverable: false
+        signal opened()
+        Rectangle {
+            visible: trow.hoverable
+            anchors.fill: parent
+            anchors.leftMargin: 5
+            anchors.rightMargin: 5
+            radius: panel.rr(Math.max(6, panel.tileRadius - 5))
+            color: panel.cardHover
+            opacity: trow.hovered ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
+        }
+        MouseArea {
+            id: rowArea
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: trow.opened()
+        }
+        Rectangle {
+            id: knob
+            x: 12
+            anchors.verticalCenter: parent.verticalCenter
+            width: 30
+            height: 30
+            radius: panel.rr(15)
+            color: trow.on ? panel.accent : panel.idle
+            Behavior on color { ColorAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
+            scale: knobArea.pressed ? Motion.scalePress : 1
+            Behavior on scale { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
+            SwapText {
+                anchors.centerIn: parent
+                value: trow.info.icon
+                color: trow.on ? panel.accentInk : panel.fg
+                Behavior on color { ColorAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
+                font.family: Type.glyphs
+                font.pixelSize: 14
+            }
+            MouseArea {
+                id: knobArea
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: panel.switchTile(trow.modelData)
+            }
+        }
         Column {
-            id: notes
-            visible: Notifications.count > 0
-            width: panel.contentWidth
-            topPadding: 4
-            spacing: 12
-            Item {
+            anchors.left: knob.right
+            anchors.leftMargin: 10
+            anchors.right: parent.right
+            anchors.rightMargin: 10
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 1
+            Text {
                 width: parent.width
-                height: 18
-                Text {
-                    text: Notifications.count === 1 ? "1 notification" : Notifications.count + " notifications"
-                    color: panel.fg
-                    font.family: Type.sans
-                    font.pixelSize: Type.body
-                    font.weight: Type.strong
-                    MouseArea {
-                        anchors.fill: parent
-                        anchors.margins: -6
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: panel.pageRequested("notifications")
-                    }
-                }
-                Text {
-                    anchors.right: parent.right
-                    text: "Clear all"
-                    color: clearArea.containsMouse ? panel.fg : panel.muted
+                elide: Text.ElideRight
+                text: trow.info.name
+                color: panel.fg
+                font.family: Type.sans
+                font.pixelSize: Type.body
+                font.weight: Type.strong
+            }
+            // The state: a new one fades in; Do Not Disturb's and Night Light's open while on,
+            // the name gliding up to make room
+            Item {
+                id: stateLine
+                readonly property bool wanted: trow.modelData === "network" || trow.modelData === "bluetooth" || trow.on
+                property real reveal: wanted ? 1 : 0
+                Behavior on reveal { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
+                width: parent.width
+                height: stateText.implicitHeight * reveal
+                opacity: reveal
+                visible: reveal > 0.01
+                SwapText {
+                    id: stateText
+                    width: parent.width
+                    elide: Text.ElideRight
+                    // Closing, it keeps what it said; closed, the new state goes in before it opens
+                    value: stateLine.wanted ? trow.info.state : ""
+                    instant: stateLine.reveal < 0.05
+                    color: panel.muted
                     font.family: Type.sans
                     font.pixelSize: Type.caption
-                    Behavior on color { ColorAnimation { duration: Motion.durFast } }
-                    MouseArea {
-                        id: clearArea
-                        anchors.fill: parent
-                        anchors.margins: -6
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: Notifications.dismissAll()
-                    }
                 }
             }
-            Repeater {
-                model: Notifications.notificationList.slice(0, 3)
-                Item {
-                    id: row
-                    required property var modelData
-                    width: notes.width
-                    height: 38
-                    RoundedPicture {
-                        id: rowIcon
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 32
-                        height: 32
-                        radius: 9
-                        color: panel.idle
-                        inset: (row.modelData.image ?? "") !== "" ? 0 : 5
-                        source: Notifications.resolveIcon(row.modelData.appIcon ?? "", row.modelData.image ?? "")
-                        Text {
-                            visible: rowIcon.status !== Image.Ready
-                            anchors.centerIn: parent
-                            text: "󰂚"
-                            color: panel.muted
-                            font.family: Type.glyphs
-                            font.pixelSize: 13
-                        }
-                    }
-                    Column {
-                        x: 44
-                        width: parent.width - x - 44
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 2
-                        Row {
-                            spacing: 6
-                            width: parent.width
-                            Text {
-                                id: rowSummary
-                                text: row.modelData.summary ?? ""
-                                color: panel.fg
-                                font.family: Type.sans
-                                font.pixelSize: Type.body
-                                elide: Text.ElideRight
-                                width: Math.min(implicitWidth, parent.width - 70)
-                            }
-                            Text {
-                                text: row.modelData.appName ?? ""
-                                color: panel.muted
-                                font.family: Type.sans
-                                font.pixelSize: Type.caption
-                                anchors.baseline: rowSummary.baseline
-                                elide: Text.ElideRight
-                                width: Math.min(implicitWidth, 70)
-                            }
-                        }
-                        Text {
-                            width: parent.width
-                            visible: text !== ""
-                            text: (row.modelData.body ?? "").replace(/<[^>]*>/g, "").split("\n")[0]
-                            color: panel.muted
-                            font.family: Type.sans
-                            font.pixelSize: Type.caption
-                            elide: Text.ElideRight
-                        }
-                    }
-                    Text {
-                        anchors.right: parent.right
-                        y: 3
-                        text: Notifications.formatRelativeTime(Notifications.timestamps[row.modelData.id]).replace(" ago", "")
-                        color: panel.muted
-                        font.family: Type.sans
-                        font.pixelSize: Type.caption
-                    }
-                }
+        }
+    }
+
+    // Text that changes as the menus do: the old fades out, the new drops in a little
+    component SwapText: Text {
+        id: swapText
+        font.family: Type.sans
+        property string value
+        property bool instant: false     // put the new text in at once (while it isn't seen)
+        Component.onCompleted: text = value
+        onValueChanged: {
+            if (value === "" || text === value)
+                return;                  // nothing to say: keep the last, as it goes
+            if (instant) {
+                swap.stop();
+                text = value;
+                opacity = 1;
+                drop.y = 0;
+            } else {
+                swap.restart();
+            }
+        }
+        transform: Translate { id: drop }
+        SequentialAnimation {
+            id: swap
+            NumberAnimation { target: swapText; property: "opacity"; to: 0; duration: Motion.durInstant; easing.type: Motion.easeExit }
+            ScriptAction { script: { swapText.text = swapText.value; drop.y = -4; } }
+            ParallelAnimation {
+                NumberAnimation { target: swapText; property: "opacity"; to: 1; duration: Motion.durNormal; easing.type: Motion.easeStandard }
+                NumberAnimation { target: drop; property: "y"; to: 0; duration: Motion.durNormal; easing.type: Motion.easeStandard }
             }
         }
     }
@@ -431,9 +674,10 @@ Item {
     // ---- A detail: the side bar's popover for it, here
     Item {
         id: back
+        y: -2
         width: panel.contentWidth
         height: 22
-        opacity: panel.page !== "" ? 1 : 0
+        opacity: panel.page !== "" && panel.shownTab === "panel" ? 1 : 0
         visible: opacity > 0.01
         Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
         Row {
@@ -466,9 +710,9 @@ Item {
     }
     Loader {
         id: details
-        y: back.height + 12
-        active: panel.page !== ""
-        opacity: panel.page !== "" ? 1 : 0
+        y: back.y + back.height + 12
+        active: panel.page !== "" && panel.shownTab === "panel"
+        opacity: active ? 1 : 0
         visible: opacity > 0.01
         Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
         // Not sized here: a Loader given a size forces it on the page, which then can't grow
@@ -476,8 +720,43 @@ Item {
         readonly property real pageWidth: (item as Item)?.width ?? 0
         readonly property real pageHeight: (item as Item)?.height ?? 0
         sourceComponent: ({ audio: audioPage, brightness: brightnessPage, network: networkPage,
-                            bluetooth: bluetoothPage, notifications: notificationsPage, tray: trayPage })[panel.page] ?? null
+                            bluetooth: bluetoothPage, tray: trayPage })[panel.page] ?? null
     }
+    }   // tabBody
+
+    // Which tab: a dot each, the one shown a short bar, centred under it all; a click goes there
+    Row {
+        id: tabDots
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: tabBody.y + panel.bodyHeight + 16
+        spacing: 5
+        Repeater {
+            model: panel.tabs
+            Rectangle {
+                id: dot
+                required property string modelData
+                // While sliding, the tab being chosen
+                readonly property bool current: (panel.scrubbing ? panel.tabs[panel.scrubIndex] : panel.tab) === modelData
+                width: current ? 14 : 5
+                height: 5
+                radius: panel.rr(2.5)
+                color: current ? panel.fg : panel.muted
+                opacity: current ? 1 : dotArea.containsMouse ? 0.8 : 0.45
+                Behavior on width { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
+                Behavior on color { ColorAnimation { duration: Motion.durFast } }
+                Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
+                MouseArea {
+                    id: dotArea
+                    anchors.fill: parent
+                    anchors.margins: -5
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: panel.tabRequested(dot.modelData)
+                }
+            }
+        }
+    }
+
     // An app's tray menu: the hub's, drawn here (a platform menu can't be shown by this shell)
     Component {
         id: trayPage
@@ -496,19 +775,8 @@ Item {
     // The popovers keep their own content; here they lose their card (the island is it)
     Component {
         id: audioPage
-        AudioPopover {
-            // Does what it does on opening (looks for devices, starts the pairing helper), and
-            // stops it as it goes, here as in the side bar
-            Component.onCompleted: open()
-            Component.onDestruction: closeInstant()
-            bgOpacity: 0
-            borderColor: "transparent"
-            internalPadding: 0   // the island's padding is its
-            fgColor: panel.fg
-            mutedColor: panel.muted
-            accentColor: panel.accent
-            cornerRadius: panel.tileRadius
-            onRequestClose: panel.pageRequested("")
+        SoundPage {
+            host: panel
         }
     }
     Component {
@@ -531,59 +799,18 @@ Item {
     }
     Component {
         id: networkPage
-        NetworkPopover {
-            // Does what it does on opening (looks for devices, starts the pairing helper), and
-            // stops it as it goes, here as in the side bar
-            Component.onCompleted: open()
-            Component.onDestruction: closeInstant()
-            bgOpacity: 0
-            borderColor: "transparent"
-            internalPadding: 0   // the island's padding is its
-            fgColor: panel.fg
-            mutedColor: panel.muted
-            accentColor: panel.accent
-            cornerRadius: panel.tileRadius
-            maxHeight: 700
-            onRequestClose: panel.pageRequested("")
+        NetworkPage {
+            host: panel
         }
     }
     Component {
         id: bluetoothPage
-        BluetoothPopover {
-            // Does what it does on opening (looks for devices, starts the pairing helper), and
-            // stops it as it goes, here as in the side bar
-            Component.onCompleted: open()
-            Component.onDestruction: closeInstant()
-            bgOpacity: 0
-            borderColor: "transparent"
-            internalPadding: 0   // the island's padding is its
-            fgColor: panel.fg
-            mutedColor: panel.muted
-            accentColor: panel.accent
-            cornerRadius: panel.tileRadius
-            maxHeight: 700
-            onRequestClose: panel.pageRequested("")
+        BluetoothPage {
+            host: panel
         }
     }
-    Component {
-        id: notificationsPage
-        NotificationPopover {
-            maxHeight: 640
-            scrollPill: false   // no padding of its own to sit in; the fade shows there is more
-            // Does what it does on opening (looks for devices, starts the pairing helper), and
-            // stops it as it goes, here as in the side bar
-            Component.onCompleted: open()
-            Component.onDestruction: closeInstant()
-            bgOpacity: 0
-            borderColor: "transparent"
-            internalPadding: 0   // the island's padding is its
-            fgColor: panel.fg
-            mutedColor: panel.muted
-            accentColor: panel.accent
-            cornerRadius: panel.tileRadius
-            onRequestClose: panel.pageRequested("")
-        }
-    }
+    // The sound's device: headphones or a speaker, by its name
+    readonly property string outputGlyph: /head|bluez|buds|pods/i.test((AudioState.sink?.name ?? "") + " " + (AudioState.sink?.description ?? "")) ? "󰋋" : "󰓃"
 
     readonly property string nightStart: {
         const m = UserSettings.values.night_start ?? 1200;
@@ -594,8 +821,11 @@ Item {
     // What a tile shows: its name, icon, whether it is on, and its state in words
     function tileInfo(id: string): var {
         const all = [
-            { id: "network", name: "Wi-Fi", icon: NetworkState.wifiOn ? "󰖩" : "󰖪", on: NetworkState.wifiOn,
-              state: NetworkState.plugged ? "Wired" : NetworkState.current?.name ?? (NetworkState.wifiOn ? "Not connected" : "Off") },
+            // On a cable: Ethernet, lit, with the cable's icon
+            NetworkState.plugged
+                ? { id: "network", name: "Ethernet", icon: "󰈀", on: true, state: "Connected" }
+                : { id: "network", name: "Wi-Fi", icon: NetworkState.wifiOn ? "󰖩" : "󰖪", on: NetworkState.wifiOn,
+                    state: NetworkState.current?.name ?? (NetworkState.wifiOn ? "Not connected" : "Off") },
             { id: "dnd", name: "Do Not Disturb", short: "Quiet", icon: Notifications.dnd ? "󰂛" : "󰂚", on: Notifications.dnd,
               state: Notifications.dnd ? "On" : "Off" },
             { id: "bluetooth", name: "Bluetooth", icon: BluetoothState.on ? "󰂯" : "󰂲", on: BluetoothState.on,
@@ -607,7 +837,9 @@ Item {
         return all.find(t => t.id === id) ?? { name: "", icon: "", on: false, state: "" };
     }
     function switchTile(id: string): void {
-        if (id === "network") NetworkState.toggleWifi();
+        // On a cable the round button opens the details: one click shouldn't cut the cable, and
+        // turning Wi-Fi off isn't what a lit Ethernet button says
+        if (id === "network") NetworkState.plugged ? pageRequested("network") : NetworkState.toggleWifi();
         else if (id === "dnd") Notifications.toggleDnd();
         else if (id === "bluetooth") BluetoothState.togglePower();
         else if (id === "night") UserSettings.set("night_mode", (UserSettings.values.night_mode ?? "off") === "off" ? "scheduled" : "off");

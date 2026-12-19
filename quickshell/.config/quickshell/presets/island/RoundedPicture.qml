@@ -12,6 +12,9 @@ Item {
     property color color: "transparent"
     property real inset: 0          // an app icon sits inside the box, a picture fills it
     property int sourceWidth: 96
+    // A cover takes on the theme's colour a little: a tint given, a fifth of the way to it
+    property color tint: "transparent"
+    readonly property real tintAmount: tint.a > 0 ? 0.2 : 0
 
     // A player can name its cover's file before it has written it: a picture that fails is
     // tried again a few times
@@ -59,6 +62,8 @@ Item {
             maskSource: mask
             maskThresholdMin: 0.5
             maskSpreadAtMin: 1.0
+            colorization: pic.tintAmount
+            colorizationColor: pic.tint
         }
     }
 }

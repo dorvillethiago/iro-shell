@@ -19,7 +19,9 @@ RectangularShadow {
     height: target.height
     radius: (target as Rectangle)?.radius ?? 0
     opacity: target.opacity * (via ? via.opacity : 1)
+    // None under a card with no fill (a popover shown inside the island): it would darken it
     visible: color.a > 0.001 && target.visible && (!via || via.visible) && opacity > 0.001
+             && ((target as Rectangle)?.color.a ?? 1) > 0.001
 
     blur: strength[0]
     spread: strength[2] / 2

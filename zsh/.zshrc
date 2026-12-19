@@ -38,6 +38,20 @@ alias ll='ls -la'
 alias grep='grep --color=auto'
 alias neofetch='fastfetch'
 
+# sudo asks for the password in the desktop's own prompt (scripts/askpass.py), and in the
+# terminal when the desktop isn't there. Not when told to read it from stdin (-S).
+if [[ -n $WAYLAND_DISPLAY && -x $HOME/.config/quickshell/scripts/askpass.py ]]; then
+    export SUDO_ASKPASS="$HOME/.config/quickshell/scripts/askpass.py"
+    sudo() {
+        local a
+        for a in "$@"; do
+            [[ $a == -- || $a != -* ]] && break
+            [[ $a == --stdin || $a == --askpass || ( $a != --* && $a == *[SA]* ) ]] && { command sudo "$@"; return; }
+        done
+        command sudo -A "$@"
+    }
+fi
+
 # Node Version Manager (nvm)
 # The nvm installer only patches ~/.bashrc (login shell is bash), but
 # Alacritty launches zsh, so nvm must be loaded here too. No-op if nvm

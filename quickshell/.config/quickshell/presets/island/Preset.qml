@@ -55,9 +55,9 @@ PanelWindow {
 
     // Geometry: the theme's, as everywhere
     readonly property int pad: themeData.outer_padding ?? 14
-    readonly property int gaps: UserSettings.values.gaps ?? 16
+    readonly property int gaps: Defaults.windowGaps
     readonly property int cornerR: themeData.container_radius ?? 16
-    readonly property int islandRadius: Math.max(10, Math.min(28, cornerR + 6))
+    readonly property int islandRadius: cornerR === 0 ? 0 : Math.max(10, Math.min(28, cornerR + 6))   // square with the theme
     readonly property real chassisOpacity: Glass.opacity(themeData.chassis_opacity ?? 0.92, themeData.background ?? Defaults.background, false)
     readonly property color islandColor: {
         const base = Qt.color(themeData.background ?? Defaults.background);
@@ -81,7 +81,10 @@ PanelWindow {
     Connections {
         target: Moments
         function onHappened(kind: string, data: var): void {
-            island.show(kind, data);
+            if (kind === "track" && win.shows.track)
+                coverWait.start(data);
+            else
+                island.show(kind, data);
         }
     }
     // Caps Lock is read only while a layout shows it
@@ -107,21 +110,24 @@ PanelWindow {
         }
         readonly property bool settingsCard: true
         readonly property string toasts: "own"      // notifications come as moments
+        readonly property string passwords: "own"   // asked in the island
         // The island shows the side popovers itself, in its panel
         function popoverAnchor(name: string): var {
             return null;
         }
         function closePanels(): void {
-            island.close();
+            if (island.opened !== "password")
+                island.close();
         }
         function handle(target: string, action: string): bool {
             const where = { hub: ["panel", ""], calendar: ["panel", ""], launcher: ["launcher", ""], wallpapers: ["wallpaper", ""],
                             audio: ["panel", "audio"], network: ["panel", "network"], bluetooth: ["panel", "bluetooth"],
-                            brightness: ["panel", "brightness"], notifications: ["panel", "notifications"] }[target];
+                            brightness: ["panel", "brightness"], notifications: ["panel", "notifications"],
+                            power: ["power", ""] }[target];
             if (!where)
                 return false;
             if (action === "close") {
-                if (island.opened === where[0]) island.close();
+                if (island.opened === (where[0] === "wallpaper" ? "panel" : where[0])) island.close();
             } else if (action === "open") {
                 island.open(where[0], where[1]);
             } else {
@@ -144,6 +150,21 @@ PanelWindow {
         item: canvas
     }
     mask: island.opened !== "" ? openRegion : restRegion
+
+    // A password asked on this screen opens the island onto it; answered, it closes
+    readonly property bool asksHere: Passwords.asking && Passwords.screenName === (win.screen?.name ?? "")
+    onAsksHereChanged: {
+        if (asksHere) {
+            island.open("password", "");
+        } else if (island.opened === "password") {
+            // sudo answered: if it was wrong, sudo asks again in a couple of seconds; until then
+            // notifications wait, so they don't come between the tries
+            if (Date.now() - Passwords.answeredAt < 1500)
+                island.hold(3000);
+            island.close();
+        }
+    }
+    Component.onCompleted: if (asksHere) island.open("password", "")
 
     // Something open puts away the shell's other surfaces, and they put it away
     Connections {
@@ -178,11 +199,66 @@ PanelWindow {
             }
         }
 
+        // A track's moment waits for its cover, half a second at most: players name the cover
+        // after the title, and can name its file before they have written it
+        Item {
+            id: coverWait
+            objectName: "coverWait"
+            visible: false
+            property var pending: null
+            property string lastArt: ""
+            property string art: MediaState.artUrl     // set by the tests
+            property int limit: 500
+            function start(data: var): void {
+                pending = data;
+                deadline.interval = limit;
+                deadline.restart();
+                check();
+            }
+            function check(): void {
+                if (pending && art !== "" && art !== lastArt && probe.status === Image.Ready)
+                    finish();
+            }
+            function finish(): void {
+                const data = pending;
+                pending = null;
+                deadline.stop();
+                lastArt = art;
+                if (data)
+                    island.show("track", data);
+            }
+            onArtChanged: check()
+            // Loads the new cover, as the moment will show it (so it comes from the cache there)
+            Image {
+                id: probe
+                asynchronous: true
+                sourceSize.width: 96
+                source: coverWait.pending && coverWait.art !== coverWait.lastArt ? coverWait.art : ""
+                onStatusChanged: {
+                    if (status === Image.Ready)
+                        coverWait.check();
+                    else if (status === Image.Error)
+                        probeRetry.restart();
+                }
+            }
+            Timer {
+                id: probeRetry
+                interval: 100
+                onTriggered: {
+                    probe.source = "";
+                    probe.source = Qt.binding(() => coverWait.pending && coverWait.art !== coverWait.lastArt ? coverWait.art : "");
+                }
+            }
+            Timer {
+                id: deadline
+                onTriggered: coverWait.finish()
+            }
+        }
         // A click beside the open island closes it
         MouseArea {
             anchors.fill: parent
             enabled: island.opened !== ""
-            onClicked: island.close()
+            onClicked: island.opened === "password" ? Passwords.cancel() : island.close()
         }
 
         CardShadow { target: mainShape.body }
@@ -193,31 +269,30 @@ PanelWindow {
         IslandShape {
             id: mainShape
             edge: win.edge
-            notch: win.notch
+            // the panel comes away from the edge: a card of its own
+            // What opens (the panel, the launcher) leaves the edge and floats
+            notch: win.notch && island.opened === ""
             margin: win.margin
             radius: win.islandRadius
-            flare: Math.round(win.islandRadius * 0.4)
             color: win.islandColor
             borderColor: win.edgeColor
             readonly property Item current: ({ rest: restView, moment: momentView, hover: hoverView, panel: panelView,
-                                                launcher: launcherView, wallpaper: wallpaperView })[island.view] ?? restView
+                                                launcher: launcherView, power: powerView, password: passwordView })[island.view] ?? restView
             contentWidth: current.implicitWidth
             // At rest, the rest bubble's height always (the time and the music alike)
             contentHeight: island.view === "rest" ? win.restContent : current.implicitHeight
             // A notification or a track has two lines: it gets a card's room; a level or a key, a pill's
             readonly property bool roomy: island.view === "moment" && ["notification", "track"].includes(island.moment?.kind ?? "")
-            padding: roomy ? 20 : island.view === "rest" || island.view === "moment" ? win.restPadding : 24
+            padding: roomy ? 14 : island.view === "rest" || island.view === "moment" ? win.restPadding : 24
             // a pill at rest, for a level and on hover; what opens is a card, as deep as it is wide
             verticalPadding: island.opened !== "" ? padding : roomy ? 14 : padding / 2
             centerX: win.width / 2
 
-            // A click opens the panel (a notification's moment: on the notifications); a right
-            // click, the wallpapers
+            // A click opens the panel (a notification's moment: on the notifications); the
+            // wallpapers and what plays are its tabs
             onHoveredChanged: island.hovered = hovered
             onClicked: button => {
-                if (button === Qt.RightButton)
-                    island.toggle("wallpaper", "");
-                else if (island.opened !== "")
+                if (button === Qt.RightButton || island.opened !== "")
                     return;
                 else if (island.view === "moment" && island.moment?.kind === "notification")
                     island.open("panel", "notifications");
@@ -240,10 +315,13 @@ PanelWindow {
             }
             MomentView {
                 id: momentView
+                outerRadius: win.islandRadius
                 anchors.horizontalCenter: parent.horizontalCenter
                 active: island.view === "moment"
                 moment: island.moment
                 theme: win.themeData
+                expanded: island.hovered && island.view === "moment"
+                onDismissed: island.endMoment()
             }
             HoverCard {
                 id: hoverView
@@ -251,12 +329,15 @@ PanelWindow {
                 active: island.view === "hover"
                 theme: win.themeData
                 screenName: win.screen?.name ?? ""
+                onMediaRequested: island.open("panel", "media")
             }
             ControlPanel {
                 id: panelView
                 anchors.horizontalCenter: parent.horizontalCenter
                 active: island.view === "panel"
                 page: island.page
+                tab: island.tab
+                onTabRequested: t => { island.tab = t; island.page = ""; }
                 theme: win.themeData
                 screen: win.screen
                 onPageRequested: p => island.page = p
@@ -265,10 +346,21 @@ PanelWindow {
                     island.close();
                     win.settings?.open(win.screen, "");
                 }
-                onPowerRequested: {
-                    island.close();
-                    win.powerRequested(win.screen);
-                }
+                onPowerRequested: island.open("power", "")
+            }
+            PowerView {
+                id: powerView
+                anchors.horizontalCenter: parent.horizontalCenter
+                active: island.view === "power"
+                theme: win.themeData
+                power: win.power
+                onDone: island.close()
+            }
+            PasswordView {
+                id: passwordView
+                anchors.horizontalCenter: parent.horizontalCenter
+                active: island.view === "password"
+                theme: win.themeData
             }
             LauncherView {
                 id: launcherView
@@ -277,13 +369,6 @@ PanelWindow {
                 style: win.launcherStyle
                 theme: win.themeData
                 screen: win.screen
-                onDone: island.close()
-            }
-            WallpaperStrip {
-                id: wallpaperView
-                anchors.horizontalCenter: parent.horizontalCenter
-                active: island.view === "wallpaper"
-                theme: win.themeData
                 onDone: island.close()
             }
         }

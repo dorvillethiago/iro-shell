@@ -121,7 +121,6 @@ KEYS = {
     "repeat_delay": (600, number(150, 1000)),
     "repeat_rate": (25, number(5, 80)),
     "numlock": (True, switch),
-    "gaps": (16, number(0, 48)),
     "column_width": ("half", one_of(*COLUMN_WIDTHS)),
     "center": ("never", one_of("never", "on-overflow", "always")),
     "center_single": (True, switch),
@@ -142,7 +141,7 @@ KEYS = {
 GROUPS = {
     "input": ("mouse_speed", "mouse_accel", "mouse_natural", "touchpad_speed", "touchpad_tap", "touchpad_natural",
               "touchpad_dwt", "layout", "caps", "repeat_delay", "repeat_rate", "numlock"),
-    "windows": ("gaps", "column_width", "center", "center_single", "focus_follows", "pointer_follows"),
+    "windows": ("column_width", "center", "center_single", "focus_follows", "pointer_follows"),
     "general": ("lock_minutes", "screen_off_minutes", "night_mode", "night_start", "night_end", "night_temp",
                 "clock_24h", "week_start", "toast_seconds", "screenshot_dir"),
     "audio": ("volume_boost",),
@@ -316,8 +315,6 @@ def touchpad_section(values):
 
 def layout_section(values):
     lines = []
-    if values["gaps"] != DEFAULTS["gaps"]:
-        lines.append(f"gaps {values['gaps']}")
     if values["center"] != DEFAULTS["center"]:
         lines.append(f'center-focused-column "{values["center"]}"')
     if not values["center_single"]:
