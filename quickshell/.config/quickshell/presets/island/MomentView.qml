@@ -172,7 +172,9 @@ Item {
                 height: 40
                 radius: 7
                 color: view.surface
-                source: view.info.artUrl ?? ""
+                // The player's cover while it is this track: browsers announce it a moment after the
+                // title, so the one handed over with the change is often still empty
+                source: MediaState.title === (view.info.title ?? "") && MediaState.artUrl !== "" ? MediaState.artUrl : (view.info.artUrl ?? "")
             }
             Column {
                 anchors.verticalCenter: parent.verticalCenter

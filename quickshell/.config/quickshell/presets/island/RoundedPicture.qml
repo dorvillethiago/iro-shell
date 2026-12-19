@@ -6,12 +6,26 @@ import QtQuick.Effects
 Item {
     id: pic
 
-    property alias source: image.source
+    property url source
     property alias status: image.status
     property real radius: 7
     property color color: "transparent"
     property real inset: 0          // an app icon sits inside the box, a picture fills it
     property int sourceWidth: 96
+
+    // A player can name its cover's file before it has written it: a picture that fails is
+    // tried again a few times
+    property int tries: 0
+    onSourceChanged: tries = 0
+    Timer {
+        id: retry
+        interval: 400
+        onTriggered: {
+            pic.tries++;
+            image.source = "";
+            image.source = Qt.binding(() => pic.source);
+        }
+    }
 
     Rectangle {
         anchors.fill: parent
@@ -30,12 +44,14 @@ Item {
     }
     Image {
         id: image
+        source: pic.source
         anchors.fill: parent
         anchors.margins: pic.inset
         fillMode: Image.PreserveAspectCrop
         sourceSize.width: pic.sourceWidth
         asynchronous: true
         opacity: status === Image.Ready ? 1 : 0
+        onStatusChanged: if (status === Image.Error && pic.tries < 4) retry.restart()
         // An inset icon keeps its own shape; a picture takes the box's corners
         layer.enabled: pic.inset === 0
         layer.effect: MultiEffect {

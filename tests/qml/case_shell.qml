@@ -1360,5 +1360,16 @@ FloatingWindow {
             else t.run("sh", "-c", 'printf %s "$1" >"$2"', "sh", before, file);
             t.wait(() => t.read(".config/dotfiles/settings.json") === before);
             t.wait(() => layoutWindows.every(w => w?.frameShadow !== undefined), "back to the frame");
+        },
+        "a cover whose file comes after its name still shows": function () {
+            const file = Quickshell.env("HOME") + "/late-cover.png";
+            t.run("rm", "-f", file);
+            const pic = Qt.createQmlObject('import QtQuick; import "file://' + Quickshell.shellDir + '/presets/island"; RoundedPicture { width: 20; height: 20 }', root);
+            pic.source = "file://" + file;
+            t.wait(() => pic.status === Image.Error, "not there yet");
+            t.run("sh", "-c", 'printf %s iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg== | base64 -d >"$1"', "sh", file);
+            t.wait(() => pic.status === Image.Ready, "tried again once it is written");
+            pic.destroy();
+            t.run("rm", "-f", file);
         }
     })
