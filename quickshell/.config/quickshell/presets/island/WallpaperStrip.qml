@@ -207,7 +207,10 @@ Item {
                 cursorShape: Qt.PointingHandCursor
                 onEntered: row.hoveredIndex = card.index
                 onExited: if (row.hoveredIndex === card.index) row.hoveredIndex = -1
-                onClicked: strip.pick(card.index)
+                onClicked: {
+                    strip.centre(card.index);
+                    strip.pick(card.index);
+                }
             }
         }
     }
@@ -232,6 +235,15 @@ Item {
         const to = Math.max(row.originX, Math.min(row.originX + row.contentWidth - row.width,
                    Math.min(Math.max(row.contentX, x + 216 - row.width + 24), x - 24)));
         row.wheelTo = to;
+        wheelEase.restart();
+    }
+
+    // A click's choice, slid to the middle once, eased (as far as the ends allow)
+    function centre(i: int): void {
+        if (i < 0 || i >= list.length) return;
+        row.currentIndex = i;
+        const x = row.originX + i * (216 + row.spacing);
+        row.wheelTo = Math.max(row.originX, Math.min(row.originX + row.contentWidth - row.width, x + 108 - row.width / 2));
         wheelEase.restart();
     }
 

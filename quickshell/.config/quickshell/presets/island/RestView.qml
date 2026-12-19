@@ -22,46 +22,80 @@ Item {
     readonly property color accent: theme.support_color ?? theme.accent ?? Defaults.accent
     readonly property Item current: playing ? music : time
 
-    // The bars, cava's way, on every frame while they show. One gain for all of them, lowered
-    // at once when one would pass the top and raised slowly otherwise, so the loudest moment
-    // reaches the top and the rest stay in proportion. A bar jumps up at once and falls like a
-    // dropped ball, slowly at first and faster after.
-    property var shown: [0, 0, 0, 0, 0, 0]
-    property var peaks: [0, 0, 0, 0, 0, 0]
-    property var falling: [0, 0, 0, 0, 0, 0]       // s since each bar's last peak
-    property real gain: 1
-    property bool settled: false                   // the gain has reached the music once
+    // The line: a short, scrolling history of one smooth signal. The right end is now, the left
+    // end travelTime ago, so each beat enters on the right as a wiggle, runs left and leaves; between
+    // beats the line rests almost flat. Nothing moves on its own: all of it comes from the sound.
+    // The signal, once a frame, on elapsed time (the same at 60 and 144 Hz):
+    //   bass and mids mixed -> divided by their recent peak -> raised to beatEmphasis (hits stand
+    //   out, steady sound stays low) -> smoothed twice -> softly limited -> times a steady
+    //   oscillation of wobbleRate (its speed never changes, only its height) -> into the history.
+    readonly property real travelTime: 0.7      // s from the right end to the left
+    readonly property real wobbleRate: 3        // wiggles a second
+    readonly property real secondSmoothing: 0.06   // s, both ways: rounds the start of each hit
+    readonly property real beatEmphasis: 3
+    readonly property real bassShare: 0.8       // of the mix; the mids have the rest
+    readonly property real riseTime: 0.06       // s, the first smoothing going up
+    readonly property real fallTime: 0.25       // s, and coming down
+    readonly property real peakFall: 4          // s for the recent peak to fall away
+    readonly property real peakFloor: 0.004     // so silence isn't made loud
+    readonly property real edgeFade: 0.18       // of the width at each end, eased to the middle
+    readonly property real maxHeight: 0.65      // of the half height the tallest wiggle reaches
+    readonly property int waveWidth: 64
+    readonly property int waveHeight: 20
+    property real flowed: 0         // s the line has run
+    property real peak: 0
+    property real first: 0          // after the first smoothing
+    property real second: 0         // after the second
+    property var history: []        // [{t, v}], oldest first
+    property var wave: []           // the line's points
+    readonly property bool flat: second < 0.002
     FrameAnimation {
-        running: rest.playing && rest.visible
+        // runs on after a pause until the line has settled flat, and while it fades out
+        running: rest.visible && (rest.playing || music.visible || !rest.flat)
         onTriggered: {
-            const dt = Math.min(frameTime, 0.05), raw = AudioSpectrum.bars;
-            const shown = rest.shown.slice(), peaks = rest.peaks.slice(), falling = rest.falling.slice();
-            let over = false, heard = false;
-            for (let i = 0; i < 6; i++) {
-                const v = (raw[i] ?? 0) * rest.gain;
-                if (v > 0) heard = true;
-                if (v >= shown[i]) {
-                    peaks[i] = v;
-                    falling[i] = 0;
-                    shown[i] = v;
-                } else {
-                    falling[i] += dt;
-                    shown[i] = Math.max(v, peaks[i] * (1 - 9 * falling[i] * falling[i]), 0);
+            const dt = Math.min(frameTime, 0.05);
+            const now = rest.flowed + dt;
+            rest.flowed = now;
+            // 1-2: the mix, against its recent peak
+            const x = rest.playing ? rest.bassShare * AudioSpectrum.bass + (1 - rest.bassShare) * AudioSpectrum.mids : 0;
+            rest.peak = Math.max(x, rest.peak * Math.exp(-dt / rest.peakFall), rest.peakFloor);
+            // 3: beats stand out
+            const e = Math.pow(Math.min(1, x / rest.peak), rest.beatEmphasis);
+            // 4: smoothed twice
+            rest.first += (e - rest.first) * (1 - Math.exp(-dt / (e > rest.first ? rest.riseTime : rest.fallTime)));
+            rest.second += (rest.first - rest.second) * (1 - Math.exp(-dt / rest.secondSmoothing));
+            // 5: the top squashed, not clipped
+            const limited = Math.tanh(1.6 * rest.second) / Math.tanh(1.6);
+            // 6: a steady wiggle
+            const v = limited * Math.sin(2 * Math.PI * rest.wobbleRate * now);
+            // 7: kept for travelTime and a little more
+            const h = rest.history;
+            h.push({ t: now, v: v });
+            while (h.length > 2 && h[1].t < now - rest.travelTime - 0.05)
+                h.shift();
+            // drawn: x is a moment in the past, its value found between the two kept around it
+            const pts = [], n = 72, w = rest.waveWidth, mid = rest.waveHeight / 2;
+            const amp = (mid - 2) * rest.maxHeight;
+            let j = h.length - 1;
+            for (let i = 0; i < n; i++) {
+                const u = i / (n - 1), at = now - u * rest.travelTime;
+                while (j > 0 && h[j - 1].t > at) j--;
+                let y = 0;
+                if (j > 0 && h[j].t >= at) {
+                    const a = h[j - 1], b = h[j];
+                    y = a.v + (b.v - a.v) * ((at - a.t) / Math.max(1e-6, b.t - a.t));
+                } else if (j === 0 && h[0].t <= at) {
+                    y = h[0].v;
                 }
-                if (shown[i] > 1) {
-                    over = true;
-                    shown[i] = 1;
-                }
+                const edge = Math.min(u, 1 - u) / rest.edgeFade;
+                const fade = edge >= 1 ? 1 : edge * edge * (3 - 2 * edge);
+                pts.push(Qt.point((1 - u) * w, mid - amp * fade * y));
             }
-            if (over) {
-                rest.gain *= 1 - 1.3 * dt;
-                rest.settled = true;
-            } else if (heard) {
-                rest.gain *= 1 + (rest.settled ? 0.07 : 6) * dt;
+            rest.wave = pts;
+            if (rest.flowed > 100000) {     // keep the clock's numbers small
+                for (const k of h) k.t -= 100000;
+                rest.flowed -= 100000;
             }
-            rest.shown = shown;
-            rest.peaks = peaks;
-            rest.falling = falling;
         }
     }
 
@@ -190,25 +224,19 @@ Item {
             font.family: Type.sans
             font.pixelSize: Type.body
         }
-        // The bars, bass to treble, each in a slot of its own and grown from the middle on
-        // whole pixels, so none ever moves sideways or blurs; a quiet bar is faint, a loud one full
-        Item {
+        // The line
+        Shape {
             anchors.verticalCenter: parent.verticalCenter
-            width: 6 * 2 + 5 * 3
-            height: 16
-            Repeater {
-                model: 6
-                Rectangle {
-                    required property int index
-                    readonly property real level: rest.shown[index] ?? 0
-                    x: index * 5
-                    width: 2
-                    height: Math.max(2, Math.round(level * 7) * 2)
-                    y: (16 - height) / 2
-                    radius: rest.rr(1)
-                    color: rest.accent
-                    opacity: 0.55 + 0.45 * level
-                }
+            width: rest.waveWidth
+            height: rest.waveHeight
+            preferredRendererType: Shape.CurveRenderer
+            ShapePath {
+                strokeColor: rest.accent
+                strokeWidth: 2
+                fillColor: "transparent"
+                capStyle: ShapePath.RoundCap
+                joinStyle: ShapePath.RoundJoin
+                PathPolyline { path: rest.wave }
             }
         }
     }

@@ -67,7 +67,9 @@ Item {
         }
         NumberAnimation { id: sizeW; target: card; property: "width" }
         NumberAnimation { id: sizeH; target: card; property: "height" }
-        x: Math.round(shape.centerX - width / 2)
+        // Both edges move smoothly while it resizes (one on whole pixels and one not made the
+        // middle wobble by half a pixel a frame); on whole pixels once it rests, for a crisp border
+        x: sizeW.running ? shape.centerX - width / 2 : Math.round(shape.centerX - width / 2)
         y: shape.edge === "top" ? -shape.liftNow + shape.margin * shape.detach
                                 : shape.height - height + shape.liftNow - shape.margin * shape.detach
         // Corners at most half the part that shows: a pill at most
@@ -91,9 +93,13 @@ Item {
 
         // What it holds, across the card: each view centres itself in it (anchors.horizontalCenter),
         // so it stays put while the card grows or shrinks around it, and one leaving doesn't move
+        // As wide as the whole shape and still while the card morphs: views centre themselves in it,
+        // and centring rounds to whole pixels, so in a holder as wide as the card (a new width every
+        // frame) they flicked a pixel sideways back and forth while it changed shape
         Item {
             id: holder
-            width: card.width
+            width: shape.width
+            x: Math.round(shape.centerX - width / 2) - card.x
             // against the screen's edge: the card grows away from it
             y: shape.edge === "top" ? shape.liftNow + shape.verticalPadding
                                     : card.height - shape.liftNow - shape.verticalPadding - height

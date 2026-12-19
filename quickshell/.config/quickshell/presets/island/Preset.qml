@@ -271,7 +271,8 @@ PanelWindow {
             edge: win.edge
             // the panel comes away from the edge: a card of its own
             // What opens (the panel, the launcher) leaves the edge and floats
-            notch: win.notch && island.opened === ""
+            // and a moment pops out the same way, then goes back into the notch
+            notch: win.notch && island.opened === "" && island.view !== "moment"
             margin: win.margin
             radius: win.islandRadius
             color: win.islandColor

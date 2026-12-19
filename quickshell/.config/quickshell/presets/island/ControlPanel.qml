@@ -79,13 +79,20 @@ Item {
     readonly property real rowHeight: 54
     readonly property color cardHover: Qt.lighter(surface, 1.12)
     // The tab that shows: it changes once the one before has gone (`switcher`), and the island
-    // takes the new one's size between the two
-    property string shownTab: tab
+    // takes the new one's size between the two. Set, never bound: bound, it followed the tab at once,
+    // with no fade, until the panel had closed once
+    property string shownTab
+    Component.onCompleted: shownTab = tab
     onTabChanged: {
         if (tab !== "inbox")
             trayMenu = false;
-        if (tab === shownTab)
+        // Back to the tab that still shows, after a change was cut short (a slide began while the
+        // page was leaving): it shows again, not left faded out
+        if (tab === shownTab) {
+            if (active && !switcher.running && tabBody.opacity < 1)
+                scrubBack.restart();
             return;
+        }
         // Closed, it goes to the tab at once: it opens showing it
         if (!active) {
             switcher.stop();
@@ -173,6 +180,8 @@ Item {
             const t = panel.tabs[panel.scrubIndex];
             if (t !== panel.tab)
                 panel.tabRequested(t);
+            else if (panel.shownTab !== panel.tab)
+                switcher.restart();     // a change cut short: the tab chosen, not the one left over
             else
                 scrubBack.restart();
         }
@@ -262,6 +271,7 @@ Item {
     // the tabs change
     Item {
         id: tabBody
+        objectName: "tabBody"
         y: topBar.height + 16
         width: panel.implicitWidth
         height: panel.bodyHeight
@@ -280,10 +290,6 @@ Item {
         active: panel.active && panel.shownTab === "media"
         tabbed: true
         theme: panel.theme
-        onSoundRequested: {
-            panel.tabRequested("panel");
-            panel.pageRequested("audio");
-        }
     }
 
     // ---- The notifications and the tray's apps (InboxPage)

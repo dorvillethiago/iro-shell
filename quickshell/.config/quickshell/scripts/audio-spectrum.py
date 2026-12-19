@@ -5,8 +5,9 @@ audio-spectrum.py - Real-time PipeWire audio spectrum analyzer for QuickShell.
 Captures default monitor audio via PulseAudio emulation in PipeWire using GStreamer.
 Emits about 60 lines a second: first 4 levels [0.00 - 1.00], bass, low mids, mids and highs;
 then the raw loudness of 6 bars from bass to treble, cava's way (bands spaced evenly to the ear,
-the plain sum of the sound in each, for the reader to scale). A line the same as the one before
-is left out, so silence costs nothing.
+the plain sum of the sound in each, for the reader to scale); then the raw strength of the bass
+(30-150 Hz) and the mids (150-2000 Hz): the root of the mean power in each, unscaled, for the
+reader to scale. A line the same as the one before is left out, so silence costs nothing.
 
 The bands are the ones we hear, not equal slices: GStreamer's spectrum divides 0 to half the
 sample rate evenly, so four of its bands would be 0-6 kHz (nearly all music) and three of hiss.
@@ -39,6 +40,10 @@ THRESHOLD = -55.0  # dB floor (silence below this)
 CEIL = -10.0       # dB ceiling (peak magnitude)
 INTERVAL_NS = 16_666_667  # 60 FPS
 BAR_EDGES = [50 * (10000 / 50) ** (i / 6) for i in range(7)]   # Hz: 50, 121, 292, 707, 1710, 4136, 10000
+FPS = 60
+PULSE_BANDS = [(30, 150), (150, 2000)]   # Hz: bass and mids, for the island's line
+
+
 
 def main():
     Gst.init(None)
@@ -83,6 +88,12 @@ def main():
                         first, last_i = int(low / width), max(int(low / width), min(FINE - 1, int(high / width)))
                         amp = sum(10 ** (mag.get_nth(i) / 20) for i in range(first, last_i + 1) if mag.get_nth(i) > THRESHOLD)
                         vals.append(f"{amp:.3f}")
+                    # the bass's and the mids' strength, unscaled (bins under the floor count as silence)
+                    for low, high in PULSE_BANDS:
+                        first, last_i = int(low / width), min(FINE - 1, int(high / width))
+                        power = sum(10 ** (mag.get_nth(i) / 10) for i in range(first, last_i + 1)
+                                    if mag.get_nth(i) > THRESHOLD) / (last_i - first + 1)
+                        vals.append(f"{math.sqrt(power):.5f}")
                     line = " ".join(vals)
                     if line != last:
                         print(line, flush=True)

@@ -6,8 +6,7 @@ import Quickshell.Services.Mpris
 import "../../components"
 
 // What plays, large: a page of the open island. Its cover, title and artist; how far along, to
-// seek in; shuffle, back, play or pause, on, repeat. The device the sound goes to opens the
-// sound's details.
+// seek in; shuffle, back, play or pause, on, repeat.
 Item {
     id: center
 
@@ -18,7 +17,6 @@ Item {
     property bool active: false
     property bool tabbed: false      // a tab of the open island: no way back of its own
     signal backRequested()
-    signal soundRequested()
 
     readonly property color fg: theme.foreground ?? Defaults.foreground
     readonly property color muted: theme.foreground_muted ?? Defaults.foregroundMuted
@@ -112,9 +110,9 @@ Item {
             anchors.right: parent.right
             height: parent.height
 
-            // Title and artist; the device the sound goes to
+            // Title and artist
             Column {
-                width: parent.width - 30
+                width: parent.width
                 spacing: 2
                 Text {
                     width: parent.width
@@ -134,24 +132,6 @@ Item {
                     font.pixelSize: Type.body
                 }
             }
-            Text {
-                anchors.right: parent.right
-                y: 2
-                text: /head|bluez|buds|pods/i.test((AudioState.sink?.name ?? "") + " " + (AudioState.sink?.description ?? "")) ? "󰋋" : "󰓃"
-                color: deviceArea.containsMouse ? center.fg : center.muted
-                font.family: Type.glyphs
-                font.pixelSize: 17
-                Behavior on color { ColorAnimation { duration: Motion.durFast } }
-                MouseArea {
-                    id: deviceArea
-                    anchors.fill: parent
-                    anchors.margins: -8
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: center.soundRequested()
-                }
-            }
-
             // How far along, to seek in where the player allows it
             Item {
                 id: seek

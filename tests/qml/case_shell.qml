@@ -1686,5 +1686,102 @@ FloatingWindow {
                   MediaState.timed({ lengthSupported: false, positionSupported: true, length: 10 })], [true, false, false],
                  "a seek bar only for a player that says how long and where");
             restore();
+        },
+        "the island's line at rest: a beat enters on the right, runs left and leaves; its ends stay on the middle": function () {
+            const { win, island, restore } = root.islandFor();
+            t.wait(() => island.view === "rest");
+            const rest = t.find(win.contentItem, i => t.isType(i, "RestView"))[0];
+            AudioSpectrum.bass = 0;
+            AudioSpectrum.mids = 0;
+            rest.playing = true;
+            const mid = rest.waveHeight / 2, w = rest.waveWidth;
+            // how far the line strays from the middle, in one part of its width (0 is its left end)
+            const away = (from, to) => Math.max(0, ...rest.wave.filter(p => p.x >= from * w && p.x <= to * w).map(p => Math.abs(p.y - mid)));
+            t.wait(() => rest.wave.length > 0 && away(0, 1) < 0.05, "silent, it rests flat");
+            AudioSpectrum.bass = 0.05;
+            t.wait(120);
+            AudioSpectrum.bass = 0;
+            t.wait(() => away(0.55, 1) > 1, "a beat comes in on the right");
+            t.ok(away(0, 0.3) < 0.05, "and isn't on the left yet: " + away(0, 0.3));
+            t.wait(() => away(0, 0.45) > 1 && away(0.7, 1) < 0.3, "it runs left, leaving the right");
+            t.wait(() => away(0, 1) < 0.05, "and leaves, the line flat again");
+            AudioSpectrum.bass = 0.05;
+            let ends = 0;
+            t.wait(() => {
+                ends = Math.max(ends, Math.abs(rest.wave[0].y - mid), Math.abs(rest.wave[rest.wave.length - 1].y - mid));
+                return away(0, 1) > 2;
+            }, "steady sound moves it");
+            t.ok(ends < 0.01, "its ends never leave the middle: " + ends);
+            AudioSpectrum.bass = 0;
+            rest.playing = Qt.binding(() => MediaState.isPlaying);
+            restore();
+        },
+        "what the island holds stays put while the island changes shape": function () {
+            const pace = Motion.speedFactor;
+            Motion.setSpeed(1.4);
+            const { win, island, restore } = root.islandFor();
+            t.wait(() => island.view === "rest");
+            t.wait(400);
+            island.open("panel", "");
+            const view = win.main.current, card = win.main.body;
+            const middles = new Set(), widths = new Set();
+            t.wait(() => {
+                middles.add(view.mapToItem(win.contentItem, view.width / 2, 0).x.toFixed(2));
+                widths.add(card.width.toFixed(1));
+                return widths.size > 4 && Math.abs(card.width - (win.main.contentWidth + 2 * win.main.padding)) < 0.01;
+            }, "the panel opens, the card growing around it");
+            t.eq([...middles], [middles.values().next().value], "its middle never moved, over " + widths.size + " widths");
+            Motion.setSpeed(pace);
+            restore();
+        },
+        "a slide back to the tab that still shows, while it was leaving, shows it again": function () {
+            const pace = Motion.speedFactor;
+            const { win, island, restore } = root.islandFor();
+            Motion.setSpeed(6);      // slow: the page takes long enough leaving to slide back meanwhile
+            island.open("panel", "");
+            const panel = root.everything(win.contentItem).find(i => t.isType(i, "ControlPanel"));
+            const body = root.everything(panel).find(i => i.objectName === "tabBody");
+            t.wait(() => panel.opacity === 1 && body.opacity === 1);
+            t.input.mouseWheel(panel, 40, 12, 0, -120);
+            t.wait(() => island.tab === "inbox", "a slide down chooses the inbox");
+            t.eq(panel.shownTab, "panel", "the control center is still leaving (speed " + Motion.speedFactor + ", " + Motion.durInstant + " ms)");
+            t.input.mouseWheel(panel, 40, 12, 0, 120);
+            t.ok(panel.scrubbing, "and a slide back up begins before it has gone");
+            t.wait(() => island.tab === "panel", "back on the control center");
+            t.wait(() => panel.shownTab === "panel" && body.opacity === 1, "which shows again, not left faded out");
+            Motion.setSpeed(pace);
+            restore();
+        },
+        "on a notch, a moment pops out like the launcher and the panel, and goes back in after": function () {
+            const { win, island, restore } = root.islandFor({ preset_island_shape: "notch" });
+            t.wait(() => island.view === "rest");
+            t.eq(win.main.notch, true, "at rest it sits in the notch");
+            Moments.happened("volume", { value: 0.4, muted: false });
+            t.eq(island.view, "moment");
+            t.eq(win.main.notch, false, "a moment comes away from the edge");
+            island.endMoment();
+            t.wait(() => island.view === "rest");
+            t.eq(win.main.notch, true, "and goes back into it");
+            restore();
+        },
+        "a wallpaper clicked in the island slides to the middle of the row, as far as its ends allow": function () {
+            const { win, island, restore } = root.islandFor();
+            island.open("panel", "wallpaper");
+            const strip = root.everything(win.contentItem).find(i => t.isType(i, "WallpaperStrip"));
+            t.wait(() => !strip.library.isRefreshing);
+            const listWas = strip.library.wallpapersList;
+            strip.library.wallpapersList = Array.from({ length: 12 }, (_, i) => ({ path: "/w/" + i + ".jpg", name: "w" + i, thumb: "" }));
+            const row = root.everything(strip).find(i => t.isType(i, "QQuickListView"));
+            t.wait(() => row.count === 12 && row.width > 0);
+            const cardMiddle = i => row.originX + i * (216 + row.spacing) + 108 - row.contentX;
+            strip.centre(6);
+            t.wait(() => Math.abs(cardMiddle(6) - row.width / 2) < 1, "the one clicked ends in the middle");
+            t.eq(row.currentIndex, 6, "and is the keys' choice");
+            strip.centre(0);
+            t.wait(() => Math.abs(row.contentX - row.originX) < 1, "the first: the row goes only to its start");
+            strip.centre(11);
+            t.wait(() => Math.abs(row.contentX - (row.originX + row.contentWidth - row.width)) < 1, "the last: only to its end");
+            strip.library.wallpapersList = listWas;
+            restore();
         }
     })
