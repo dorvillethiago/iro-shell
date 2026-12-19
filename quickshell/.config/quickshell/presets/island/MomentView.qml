@@ -111,21 +111,14 @@ Item {
             visible: view.kind === "notification"
             readonly property var notif: view.info.notification ?? null
             spacing: 14
-            Rectangle {
+            RoundedPicture {
+                id: noteIcon
                 width: 40
                 height: 40
                 radius: 9
                 color: view.surface
-                clip: true
-                Image {
-                    id: noteIcon
-                    anchors.fill: parent
-                    anchors.margins: (note.notif?.image ?? "") !== "" ? 0 : 5   // an app icon sits inside, a picture fills it
-                    source: Notifications.resolveIcon(note.notif?.appIcon ?? "", note.notif?.image ?? "")
-                    fillMode: Image.PreserveAspectCrop
-                    sourceSize.width: 96
-                    asynchronous: true
-                }
+                inset: (note.notif?.image ?? "") !== "" ? 0 : 5   // an app icon sits inside, a picture fills it
+                source: Notifications.resolveIcon(note.notif?.appIcon ?? "", note.notif?.image ?? "")
                 Text {
                     visible: noteIcon.status !== Image.Ready
                     anchors.centerIn: parent
@@ -174,19 +167,12 @@ Item {
             id: track
             visible: view.kind === "track"
             spacing: 14
-            Rectangle {
+            RoundedPicture {
                 width: 40
                 height: 40
                 radius: 7
                 color: view.surface
-                clip: true
-                Image {
-                    anchors.fill: parent
-                    source: view.info.artUrl ?? ""
-                    fillMode: Image.PreserveAspectCrop
-                    sourceSize.width: 96
-                    asynchronous: true
-                }
+                source: view.info.artUrl ?? ""
             }
             Column {
                 anchors.verticalCenter: parent.verticalCenter

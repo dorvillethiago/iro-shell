@@ -108,20 +108,14 @@ Item {
             visible: slot.showing === "music"
             anchors.verticalCenter: parent.verticalCenter
             spacing: 7
-            Rectangle {
+            RoundedPicture {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 18
                 height: 18
                 radius: 5
                 color: Qt.rgba(slot.muted.r, slot.muted.g, slot.muted.b, 0.25)
-                clip: true
-                Image {
-                    anchors.fill: parent
-                    source: MediaState.artUrl
-                    fillMode: Image.PreserveAspectCrop
-                    sourceSize.width: 64
-                    asynchronous: true
-                }
+                source: MediaState.artUrl
+                sourceWidth: 64
             }
             Row {
                 anchors.verticalCenter: parent.verticalCenter

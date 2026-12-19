@@ -92,19 +92,12 @@ Item {
                     horizontalAlignment: Text.AlignRight
                 }
             }
-            Rectangle {
+            RoundedPicture {
                 width: 32
                 height: 32
                 radius: 7
                 color: card.surface
-                clip: true
-                Image {
-                    anchors.fill: parent
-                    source: MediaState.artUrl
-                    fillMode: Image.PreserveAspectCrop
-                    sourceSize.width: 96
-                    asynchronous: true
-                }
+                source: MediaState.artUrl
             }
         }
         // How far along: read while shown (players don't announce the position)
