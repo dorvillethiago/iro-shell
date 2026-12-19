@@ -553,7 +553,7 @@
             t.clickText(all, "Island");
             t.wait(() => saved().preset === "island");
             t.wait(() => shows("Moments") && shows("Track change"), "the island's switches together under their group");
-            t.ok(shows("Beside the workspaces") && shows("Notch"), "and its choices");
+            t.ok(shows("Launcher") && shows("Notch") && !shows("Beside the workspaces"), "and its choices, none for what sits beside the time");
             t.wait(() => !UserSettings.saving);
             const volume = t.find(page, i => t.isType(i, "Toggle_") && i.parent?.modelData?.key === "moment_volume")[0];
             t.ok(volume !== undefined, "a switch for each moment");

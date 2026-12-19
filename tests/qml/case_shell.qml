@@ -1207,7 +1207,15 @@ FloatingWindow {
             t.ok(Frame.ownsToasts(name), "it shows notifications itself");
             t.eq(Frame.popoverAnchor(name, "audio"), null, "and the side popovers in its panel");
             t.eq(island.view, "rest");
-            t.ok(t.find(win.contentItem, i => t.isType(i, "IslandDots")).length > 0, "the workspaces at rest");
+            const rest = t.find(win.contentItem, i => t.isType(i, "RestView"))[0];
+            t.ok(rest.visible && t.find(rest, i => t.isType(i, "IslandDots")).length === 0, "at rest only the time, no workspaces");
+            const restTime = rest.children.find(c => t.isType(c, "QQuickText")), restMusic = rest.children.find(c => t.isType(c, "QQuickRow"));
+            rest.playing = false;
+            t.wait(() => restTime.visible && !restMusic.visible, "one thing: the time");
+            rest.playing = true;
+            t.wait(() => restMusic.visible && !restTime.visible, "or, while music plays, only what plays");
+            t.eq(rest.implicitWidth, restMusic.implicitWidth, "and the island takes its size");
+            rest.playing = Qt.binding(() => MediaState.isPlaying);
 
             Moments.happened("volume", { value: 0.4, muted: false });
             t.eq(island.view, "moment", "something happens: a moment");
@@ -1336,14 +1344,14 @@ FloatingWindow {
             wallpapersIpc.toggle();
             t.eq(island.opened, "", "and Mod+Shift+W closes them");
 
-            choose({ preset: "island", preset_island_moment_volume: false, preset_island_slot: "none", preset_island_edge: "bottom" });
+            choose({ preset: "island", preset_island_moment_volume: false, preset_island_edge: "bottom" });
             t.wait(() => win.options.moment_volume === false);
             Moments.happened("volume", { value: 0.3, muted: false });
             t.eq(island.view, "rest", "a moment switched off in Settings doesn't show");
             t.wait(() => Frame.insets(name).bottom === win.restReach && Frame.insets(name).top === 0, "at the bottom edge, windows keep clear below");
             t.wait(() => Math.abs(win.main.body.height - (win.main.visibleHeight + win.main.lift)) < 0.5);
             t.wait(200);
-            t.eq(Math.round(win.main.body.height - win.main.lift), win.restReach, "nothing beside the workspaces: the island keeps its height");
+            t.eq(Math.round(win.main.body.height - win.main.lift), win.restReach, "at rest the island keeps its height");
             const flares = () => t.find(win.main, i => i.leftSide !== undefined && i.visible);
             t.eq(flares().length, 2, "a notch flares into the screen's edge");
             t.ok(layoutWindows[0] === win, "options change the island in place");

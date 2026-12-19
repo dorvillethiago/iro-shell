@@ -7,8 +7,8 @@ import "../../components"
 import "."
 
 // The "island" layout: no side bar and no frame, one island at the top (or bottom) edge of each
-// screen that grows into what is wanted. At rest it shows the workspaces and a slot beside them
-// (SlotView); something that happens shows for a moment (MomentView); resting the pointer on it
+// screen that grows into what is wanted. At rest it shows one thing: the time, or what plays
+// (RestView); something that happens shows for a moment (MomentView); resting the pointer on it
 // shows the hover card; a click opens the panel; the launcher and the wallpaper picker open in it
 // too. What it shows is IslandState's; how, IslandShape's and the views'. Options: preset.json.
 PanelWindow {
@@ -44,7 +44,6 @@ PanelWindow {
     // Options
     readonly property string edge: options.edge ?? "top"
     readonly property bool notch: (options.shape ?? "notch") === "notch"
-    readonly property string slotChoice: options.slot ?? "time"
     readonly property string launcherStyle: options.launcher ?? "list"
     readonly property var shows: ({
         volume: options.moment_volume ?? true,
@@ -203,7 +202,7 @@ PanelWindow {
             readonly property Item current: ({ rest: restView, moment: momentView, hover: hoverView, panel: panelView,
                                                 launcher: launcherView, wallpaper: wallpaperView })[island.view] ?? restView
             contentWidth: current.implicitWidth
-            // At rest, the rest bubble's height always (also when the slot shows nothing)
+            // At rest, the rest bubble's height always (the time and the music alike)
             contentHeight: island.view === "rest" ? win.restContent : current.implicitHeight
             // A notification or a track has two lines: it gets a card's room; a level or a key, a pill's
             readonly property bool roomy: island.view === "moment" && ["notification", "track"].includes(island.moment?.kind ?? "")
@@ -226,8 +225,8 @@ PanelWindow {
                     island.open("panel", "");
             }
 
-            // At rest: the workspaces, and the slot beside them
-            Row {
+            // At rest: one thing only, the time or what plays
+            RestView {
                 id: restView
                 anchors.horizontalCenter: parent.horizontalCenter
                 readonly property bool active: island.view === "rest"
@@ -236,30 +235,9 @@ PanelWindow {
                 scale: 0.92 + 0.08 * restIn.k
                 visible: opacity > 0.01
                 Stagger { id: restIn; shown: restView.active; delay: 120 }
-                spacing: 12
                 height: win.restContent
-                IslandDots {
-                    anchors.verticalCenter: parent.verticalCenter
-                    screenName: win.screen?.name ?? ""
-                    theme: win.themeData
-                }
-                Rectangle {
-                    visible: inlineSlot.visible
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 1
-                    height: 12
-                    color: win.edgeColor
-                }
-                SlotView {
-                    id: inlineSlot
-                    visible: !empty
-                    height: win.restContent
-                    choice: win.slotChoice
-                    theme: win.themeData
-                    screenName: win.screen?.name ?? ""
-                }
+                theme: win.themeData
             }
-
             MomentView {
                 id: momentView
                 anchors.horizontalCenter: parent.horizontalCenter

@@ -13,7 +13,6 @@ Item {
     readonly property real k: width / 1920
     readonly property bool atTop: (options.edge ?? "top") === "top"
     readonly property bool notch: (options.shape ?? "notch") === "notch"
-    readonly property bool slot: (options.slot ?? "time") !== "none"
     readonly property real gaps: Math.max(3, (UserSettings.values.gaps ?? 16) * k)
     readonly property real r: Math.max(2, (theme.container_radius ?? 16) * k)
     // The island, larger than to scale so it reads
@@ -40,7 +39,7 @@ Item {
         Behavior on y { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeEmphasized } }
     }
 
-    // the island: the workspaces, and the slot beside them
+    // the island: only the time
     Row {
         id: island
         spacing: 3
@@ -53,7 +52,7 @@ Item {
                 id: bubble
                 required property int modelData
                 readonly property bool main: modelData === 0
-                width: p.slot ? p.h * 3.6 : p.h * 2.4
+                width: p.h * 2.4
                 height: p.h * (p.notch ? 2 : 1)
                 y: p.notch && !p.atTop ? 0 : 0
                 radius: p.h / 2
@@ -61,26 +60,10 @@ Item {
                 border.width: 1
                 border.color: p.theme.border ?? Defaults.border
                 Behavior on width { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeEmphasized } }
-                // dots, the focused one long
-                Row {
-                    visible: bubble.main
-                    spacing: 2
-                    x: p.h * 0.45
-                    y: (p.notch && p.atTop ? p.h : 0) + p.h / 2 - 1.5
-                    Repeater {
-                        model: 4
-                        Rectangle {
-                            required property int index
-                            width: index === 1 ? 7 : 3; height: 3; radius: 1.5
-                            color: index === 1 ? (p.theme.accent ?? Defaults.accent) : (p.theme.foreground_muted ?? Defaults.foregroundMuted)
-                        }
-                    }
-                }
-                // the slot
+                // the time
                 Rectangle {
-                    visible: p.slot
-                    width: p.h * 0.7; height: 3; radius: 1.5
-                    x: bubble.width - width - p.h * 0.4
+                    width: p.h * 1.1; height: 3; radius: 1.5
+                    anchors.horizontalCenter: parent.horizontalCenter
                     y: (p.notch && p.atTop ? p.h : 0) + p.h / 2 - 1.5
                     color: p.theme.foreground ?? Defaults.foreground
                     opacity: 0.8
