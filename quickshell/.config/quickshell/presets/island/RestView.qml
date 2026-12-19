@@ -63,19 +63,27 @@ Item {
             font.family: Type.sans
             font.pixelSize: Type.body
         }
+        // The sound's bars, each in a slot of its own of a fixed height: a row as tall as its
+        // tallest bar would move every bar on each reading (25 a second)
         Row {
             anchors.verticalCenter: parent.verticalCenter
+            height: 14
             spacing: 2
             Repeater {
                 model: 4
-                Rectangle {
+                Item {
+                    id: barSlot
                     required property int index
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 2.5
-                    height: 3 + 9 * Math.max(0, Math.min(1, AudioSpectrum.levels[index] ?? 0))
-                    radius: 1.25
-                    color: rest.accent
-                    Behavior on height { NumberAnimation { duration: 90 } }
+                    width: 3
+                    height: 14
+                    Rectangle {
+                        width: 3
+                        height: Math.max(3, Math.min(14, 3 + 11 * (AudioSpectrum.levels[barSlot.index] ?? 0)))
+                        y: Math.round((parent.height - height) / 2)
+                        radius: 1.5
+                        color: rest.accent
+                        Behavior on height { NumberAnimation { duration: 65; easing.type: Easing.OutQuad } }
+                    }
                 }
             }
         }
