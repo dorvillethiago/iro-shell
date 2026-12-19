@@ -62,7 +62,7 @@ Item {
         // The time; the tray, Settings and Power
         Item {
             width: parent.width
-            height: 46
+            height: 56
             SystemClock {
                 id: clock
                 precision: SystemClock.Minutes
@@ -74,8 +74,8 @@ Item {
                     text: Qt.formatTime(clock.date, "hh:mm")
                     color: panel.fg
                     font.family: Type.mono
-                    font.pixelSize: 26
-                    font.weight: Font.Medium
+                    font.pixelSize: 34
+                    font.weight: Font.ExtraBold   // as the hover card's clock (the owner's choice)
                 }
                 Text {
                     text: Qt.formatDate(clock.date, "dddd, d MMMM")
@@ -308,9 +308,10 @@ Item {
             }
         }
 
-        // The notifications: the newest few, or that there are none
+        // The notifications: the newest few; none, nothing
         Column {
             id: notes
+            visible: Notifications.count > 0
             width: panel.contentWidth
             topPadding: 4
             spacing: 12
@@ -318,22 +319,19 @@ Item {
                 width: parent.width
                 height: 18
                 Text {
-                    text: Notifications.count === 0 ? "No notifications"
-                        : Notifications.count === 1 ? "1 notification" : Notifications.count + " notifications"
-                    color: Notifications.count === 0 ? panel.muted : panel.fg
+                    text: Notifications.count === 1 ? "1 notification" : Notifications.count + " notifications"
+                    color: panel.fg
                     font.family: Type.sans
                     font.pixelSize: Type.body
-                    font.weight: Notifications.count === 0 ? Font.Normal : Type.strong
+                    font.weight: Type.strong
                     MouseArea {
                         anchors.fill: parent
                         anchors.margins: -6
-                        enabled: Notifications.count > 0
                         cursorShape: Qt.PointingHandCursor
                         onClicked: panel.pageRequested("notifications")
                     }
                 }
                 Text {
-                    visible: Notifications.count > 0
                     anchors.right: parent.right
                     text: "Clear all"
                     color: clearArea.containsMouse ? panel.fg : panel.muted
