@@ -44,13 +44,19 @@ ShellRoot {
         Item {
             id: stage
             anchors.fill: parent
-            PagePopover {
+            Item {
                 id: pop
                 visible: false
-                onRequestClose: close()
-                BluetoothPage { id: page; host: pop.host }
+                focus: visible
+                width: host.contentWidth
+                height: page.implicitHeight
+                readonly property PageHost host: PageHost { active: pop.visible }
+                function open(): void { visible = true; host.opened(); forceActiveFocus(); }
+                function close(): void { visible = false; }
+                function closeInstant(): void { visible = false; }
+                Keys.onEscapePressed: close()
+                BluetoothPage { id: page; width: parent.width; host: pop.host }
             }
-            ActionCluster { id: cluster; x: 400 }
             Harness { id: t; cases: root.cases }
         }
     }
@@ -107,14 +113,6 @@ ShellRoot {
             root.hover("Phones");
             t.eq(t.find(pop, i => i.text === "󰌸").length, 1, "under the pointer, a way to disconnect");
         },
-        "the bar's icon follows the state": function () {
-            root.reset();
-            t.textItem(cluster, "󰂱");
-            phones.state = BluetoothDeviceState.Disconnected;
-            t.textItem(cluster, "󰂯");
-            fakeAdapter.enabled = false;
-            t.textItem(cluster, "󰂲");
-        },
         "a click connects, and a failure is told": function () {
             root.reset();
             t.clickText(pop, "A mouse");
@@ -154,15 +152,10 @@ ShellRoot {
             root.clickBin();
             t.wait(50);
             t.ok(root.shows("Forget"));
-            Motion.setSpeed(1.4);   // hiding the row does it too, so reopen during the fade
             pop.close();
-            t.wait(30);
-            const fading = pop.visible;
             pop.open();
             t.wait(50);
-            const left = root.shows("Forget");
-            Motion.setSpeed(0);
-            t.eq([fading, left], [true, false]);
+            t.eq(root.shows("Forget"), false);
         },
         "it looks for devices only when asked, and stops on closing": function () {
             root.reset();
@@ -272,33 +265,6 @@ ShellRoot {
                 t.eq([folder, bt.message], [folder, folder === "hci" ? "The Bluetooth service isn't running." : "This computer has no Bluetooth adapter."]);
                 pop.close();
             }
-        },
-        "the bar's icon is there only with an adapter": function () {
-            root.reset();
-            const icons = () => t.find(cluster, i => ["󰂯", "󰂱", "󰂲"].includes(i.text)).length;
-            const tall = cluster.implicitHeight;
-            t.eq(icons(), 1);
-            bt.sysfs = t.home + "/missing";
-            bt.adapter = null;
-            t.wait(300);
-            t.eq(icons(), 1, "lost for a moment");
-            t.wait(() => bt.hardware === "no");
-            t.wait(100);   // laid out a frame later
-            t.eq([icons(), cluster.implicitHeight], [0, tall - 34]);
-            bt.adapter = fakeAdapter;
-            t.wait(100);
-            t.eq([icons(), cluster.implicitHeight], [1, tall]);
-        },
-        "the bar's icon shrinks away, it doesn't jump": function () {
-            root.reset();
-            const tall = cluster.implicitHeight;
-            Motion.setSpeed(5);
-            bt.adapter = null;
-            bt.hardware = "no";
-            t.wait(150);
-            const mid = cluster.implicitHeight;
-            Motion.setSpeed(0);
-            t.ok(mid < tall && mid > tall - 34, "halfway: " + mid + " of " + tall);
         },
         "an adapter that is back in time is never reported lost": function () {
             root.reset();

@@ -3,29 +3,21 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
-import "../../components"
+import ".."
 import "."
 
-// The "island" layout: no side bar and no frame, one island at the top (or bottom) edge of each
-// screen that grows into what is wanted. At rest it shows one thing: the time, or what plays
-// (RestView); something that happens shows for a moment (MomentView); resting the pointer on it
-// shows the hover card; a click opens the panel; the launcher and the wallpaper picker open in it
-// too. What it shows is IslandState's; how, IslandShape's and the views'. Options: preset.json.
+// The desktop island: one bubble at the top (or bottom) edge of each screen that grows into what
+// is wanted. At rest it shows one thing: the time, or what plays (RestView); something that
+// happens shows for a moment (MomentView); resting the pointer on it shows the hover card; a
+// click opens the panel; the launcher, power and passwords open in it too.
 PanelWindow {
     id: win
 
-    property var modelData
-    property var options: ({})
-    // What the shell gives the layout: the theme, the glass, and the shell's own parts it opens
+    property var screenTarget
     property var themeData: ({})
     property string glassSource: ""
-    property string kanjiFont: ""
     property var settings: null     // SettingsApp
-    property var popovers: null     // SidebarPopovers
-    property var launcher: null     // AppLauncher
-    property var power: null        // PowerDialog
-    signal powerRequested(var screen)
-    screen: modelData
+    screen: screenTarget
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.namespace: "shell-island"
@@ -41,20 +33,19 @@ PanelWindow {
         right: true
     }
 
-    // Options
-    readonly property string edge: options.edge ?? "top"
-    readonly property bool notch: (options.shape ?? "notch") === "notch"
-    readonly property string launcherStyle: options.launcher ?? "list"
+    // Options (Settings > Island)
+    readonly property string edge: UserSettings.values.island_edge ?? "top"
+    readonly property bool notch: (UserSettings.values.island_shape ?? "notch") === "notch"
+    readonly property string launcherStyle: UserSettings.values.island_launcher ?? "list"
     readonly property var shows: ({
-        volume: options.moment_volume ?? true,
-        brightness: options.moment_brightness ?? true,
-        notification: options.moment_notification ?? true,
-        track: options.moment_track ?? true,
-        capslock: options.moment_capslock ?? true
+        volume: UserSettings.values.island_moment_volume ?? true,
+        brightness: UserSettings.values.island_moment_brightness ?? true,
+        notification: UserSettings.values.island_moment_notification ?? true,
+        track: UserSettings.values.island_moment_track ?? true,
+        capslock: UserSettings.values.island_moment_capslock ?? true
     })
 
     // Geometry: the theme's, as everywhere
-    readonly property int pad: themeData.outer_padding ?? 14
     readonly property int gaps: Defaults.windowGaps
     readonly property int cornerR: themeData.container_radius ?? 16
     readonly property int islandRadius: cornerR === 0 ? 0 : Math.max(10, Math.min(28, cornerR + 6))   // square with the theme
@@ -74,6 +65,33 @@ PanelWindow {
     readonly property alias islandState: island    // for the tests
     readonly property int settingsWidth: 600
     readonly property int settingsHeight: 500
+    // What windows keep clear of (Spacers.qml) and where Settings opens on this screen
+    readonly property var insets: win.edge === "top" ? ({ left: 0, top: win.restReach, right: 0, bottom: 0 })
+                                                      : ({ left: 0, top: 0, right: 0, bottom: win.restReach })
+    readonly property var settingsArea: [Math.round(win.width / 2 - win.settingsWidth / 2),
+        win.edge === "top" ? win.margin : win.height - win.margin - win.settingsHeight,
+        win.settingsWidth, win.settingsHeight]
+
+    function closePanels(): void {
+        if (island.opened !== "password")
+            island.close();
+    }
+    function handle(target: string, action: string): bool {
+        const where = { hub: ["panel", ""], calendar: ["panel", ""], launcher: ["launcher", ""], wallpapers: ["wallpaper", ""],
+                        audio: ["panel", "audio"], network: ["panel", "network"], bluetooth: ["panel", "bluetooth"],
+                        brightness: ["panel", "brightness"], notifications: ["panel", "notifications"],
+                        power: ["power", ""] }[target];
+        if (!where)
+            return false;
+        if (action === "close") {
+            if (island.opened === (where[0] === "wallpaper" ? "panel" : where[0])) island.close();
+        } else if (action === "open") {
+            island.open(where[0], where[1]);
+        } else {
+            island.toggle(where[0], where[1]);
+        }
+        return true;
+    }
     // While Settings is out on this screen the island is away: it fades, then Settings comes in
     // its place; once Settings' pages have faded, it is back
     readonly property bool settingsHere: (win.settings?.panelOut ?? false) && win.settings?.panelScreen === (win.screen?.name ?? "")
@@ -128,55 +146,11 @@ PanelWindow {
                 island.show(kind, data);
         }
     }
-    // Caps Lock is read only while a layout shows it
+    // Caps Lock is read only while Moments shows it
     Binding {
         target: Moments
         property: "watchCapsLock"
         value: win.shows.capslock
-    }
-
-    // What this layout tells the rest of the shell about the screen (Frame.qml)
-    QtObject {
-        id: frameReport
-        readonly property string screenName: win.screen?.name ?? ""
-        readonly property var insets: win.edge === "top" ? ({ left: 0, top: win.restReach, right: 0, bottom: 0 })
-                                                          : ({ left: 0, top: 0, right: 0, bottom: win.restReach })
-        readonly property var opening: ({ x: 0, y: win.edge === "top" ? win.restReach : 0, width: win.width,
-                                          height: win.height - win.restReach, radius: win.cornerR })
-        // Settings in a card of its own in the island's place (the island is away meanwhile),
-        // no bigger than one of its menus: narrow, Settings shows its tabs as icons
-        readonly property var settingsArea: [Math.round(win.width / 2 - win.settingsWidth / 2),
-            win.edge === "top" ? win.margin : win.height - win.margin - win.settingsHeight,
-            win.settingsWidth, win.settingsHeight]
-        readonly property bool settingsCard: true
-        readonly property string toasts: "own"      // notifications come as moments
-        readonly property string passwords: "own"   // asked in the island
-        // The island shows the side popovers itself, in its panel
-        function popoverAnchor(name: string): var {
-            return null;
-        }
-        function closePanels(): void {
-            if (island.opened !== "password")
-                island.close();
-        }
-        function handle(target: string, action: string): bool {
-            const where = { hub: ["panel", ""], calendar: ["panel", ""], launcher: ["launcher", ""], wallpapers: ["wallpaper", ""],
-                            audio: ["panel", "audio"], network: ["panel", "network"], bluetooth: ["panel", "bluetooth"],
-                            brightness: ["panel", "brightness"], notifications: ["panel", "notifications"],
-                            power: ["power", ""] }[target];
-            if (!where)
-                return false;
-            if (action === "close") {
-                if (island.opened === (where[0] === "wallpaper" ? "panel" : where[0])) island.close();
-            } else if (action === "open") {
-                island.open(where[0], where[1]);
-            } else {
-                island.toggle(where[0], where[1]);
-            }
-            return true;
-        }
-        Component.onCompleted: Frame.attach(frameReport)
-        Component.onDestruction: Frame.detach(frameReport)
     }
 
     // The pointer: only the island at rest; the whole screen while something is open, so a click
@@ -205,17 +179,6 @@ PanelWindow {
         }
     }
     Component.onCompleted: if (asksHere) island.open("password", "")
-
-    // Something open puts away the shell's other surfaces, and they put it away
-    Connections {
-        target: island
-        function onOpenedChanged(): void {
-            if (island.opened !== "") {
-                win.popovers?.close();
-                win.launcher?.close();
-            }
-        }
-    }
 
     Item {
         id: canvas
@@ -399,7 +362,6 @@ PanelWindow {
                 anchors.horizontalCenter: parent.horizontalCenter
                 active: island.view === "power"
                 theme: win.themeData
-                power: win.power
                 onDone: island.close()
             }
             PasswordView {

@@ -3,23 +3,19 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import ".."
 
-// Navigation list on the left.
+// Icon rail on the left of Settings, each tab named beside it on hover.
 // State and actions stay in SettingsDialog; this is its layout.
 Rectangle {
     id: sidebarPane
 
     required property SettingsDialog page
     required property real cardRadius
-    property bool rail: false       // icons only, each named on hover
-    color: "transparent"   // on the frame's glass, as the pages are
+    color: "transparent"
     topLeftRadius: Math.max(0, sidebarPane.cardRadius - 1)
     bottomLeftRadius: Math.max(0, sidebarPane.cardRadius - 1)
     topRightRadius: 0
     bottomRightRadius: 0
 
-    Behavior on color {
-        ColorAnimation { duration: Motion.durFast }
-    }
     Behavior on topLeftRadius {
         NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
     }
@@ -32,7 +28,6 @@ Rectangle {
         anchors.margins: sidebarPane.page.internalPad
         spacing: 12
 
-        // Navigation Category List
         Column {
             width: parent.width
             spacing: 4
@@ -60,53 +55,30 @@ Rectangle {
                         ColorAnimation { duration: Motion.durFast }
                     }
 
-                    Row {
-                        anchors.fill: parent
-                        anchors.leftMargin: sidebarPane.rail ? (parent.width - 18) / 2 : 12
-                        anchors.rightMargin: 10
-                        spacing: 10
-
-                        // Tab Icon. On the rail it is centred by what it draws: a Nerd Font
-                        // glyph overhangs its cell, each by its own amount
-                        Text {
-                            id: tabIcon
-                            width: 18
-                            horizontalAlignment: Text.AlignHCenter
-                            TextMetrics { id: ink; font: tabIcon.font; text: tabIcon.text }
-                            transform: Translate {
-                                x: sidebarPane.rail ? Math.round(ink.advanceWidth / 2 - ink.tightBoundingRect.x - ink.tightBoundingRect.width / 2) : 0
-                            }
-                            text: tabItem.modelData.icon ?? "\uf013"
-                            font.family: Type.glyphs
-                            font.pixelSize: Type.icon
-                            color: tabItem.isActive ? (sidebarPane.page.themeData.accent ?? Defaults.accent) : (tabMouse.containsMouse ? (sidebarPane.page.themeData.foreground ?? Defaults.foreground) : (sidebarPane.page.themeData.foreground_muted ?? Defaults.foregroundMuted))
-                            anchors.verticalCenter: parent.verticalCenter
-
-                            Behavior on color {
-                                ColorAnimation { duration: Motion.durFast }
-                            }
+                    // Centred by what it draws: a Nerd Font glyph overhangs its cell, each by its own amount.
+                    Text {
+                        id: tabIcon
+                        anchors.centerIn: parent
+                        width: 18
+                        horizontalAlignment: Text.AlignHCenter
+                        TextMetrics { id: ink; font: tabIcon.font; text: tabIcon.text }
+                        transform: Translate {
+                            x: Math.round(ink.advanceWidth / 2 - ink.tightBoundingRect.x - ink.tightBoundingRect.width / 2)
                         }
+                        text: tabItem.modelData.icon ?? "\uf013"
+                        font.family: Type.glyphs
+                        font.pixelSize: Type.icon
+                        color: tabItem.isActive ? (sidebarPane.page.themeData.accent ?? Defaults.accent) : (tabMouse.containsMouse ? (sidebarPane.page.themeData.foreground ?? Defaults.foreground) : (sidebarPane.page.themeData.foreground_muted ?? Defaults.foregroundMuted))
 
-                        // Tab Name
-                        Text {
-                            visible: !sidebarPane.rail
-                            text: tabItem.modelData.name
-                            font.family: Type.sans
-                            font.pixelSize: Type.heading
-                            font.weight: tabItem.isActive ? Type.strong : Font.Normal
-                            color: tabItem.isActive ? (sidebarPane.page.themeData.foreground ?? Defaults.foreground) : (tabMouse.containsMouse ? (sidebarPane.page.themeData.foreground ?? Defaults.foreground) : (sidebarPane.page.themeData.foreground_muted ?? Defaults.foregroundMuted))
-                            anchors.verticalCenter: parent.verticalCenter
-
-                            Behavior on color {
-                                ColorAnimation { duration: Motion.durFast }
-                            }
+                        Behavior on color {
+                            ColorAnimation { duration: Motion.durFast }
                         }
                     }
 
-                    // On the rail: its name beside it while the pointer is on it
+                    // Its name beside it while the pointer is on it
                     Rectangle {
-                        visible: sidebarPane.rail && opacity > 0.01
-                        opacity: sidebarPane.rail && tabMouse.containsMouse ? 1 : 0
+                        visible: opacity > 0.01
+                        opacity: tabMouse.containsMouse ? 1 : 0
                         Behavior on opacity { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
                         x: parent.width + sidebarPane.page.internalPad + 8     // past the column's edge
                         anchors.verticalCenter: parent.verticalCenter

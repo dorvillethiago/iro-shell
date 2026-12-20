@@ -1,8 +1,0 @@
-{
-  "name": "Tab",
-  "about": "The side bar as a tab on the screen's left edge, the desktop free around it",
-  "options": [
-    { "key": "shape", "label": "Shape", "choices": [["short", "Short"], ["full", "Full height"], ["floating", "Floating"]], "default": "short" },
-    { "key": "capsules", "label": "Capsules", "switch": true, "default": false }
-  ]
-}

@@ -51,12 +51,16 @@ ShellRoot {
         id: win
         implicitWidth: 600
         implicitHeight: 700
-        PagePopover {
+        Item {
             id: pop
             visible: false
-            BrightnessPage { host: pop.host }
+            width: host.contentWidth
+            height: page.implicitHeight
+            readonly property PageHost host: PageHost { active: pop.visible }
+            function open(): void { visible = true; host.opened(); }
+            function close(): void { visible = false; }
+            BrightnessPage { id: page; width: parent.width; host: pop.host }
         }
-        ActionCluster { id: bar; x: 400; output: "DP-2" }
     }
     DimOverlay { id: overlay; screenTarget: Quickshell.screens[0] }
     readonly property var t: again.item
@@ -108,24 +112,8 @@ ShellRoot {
             BrightnessState.set("HDMI-A-1", 5);
             root.idle();
         },
-        "scrolling on the icon changes that screen, and a click asks for the popover": function () {
-            let asked = 0;
-            bar.brightnessRequested.connect(() => asked++);
-            BrightnessState.set("DP-2", 50);
-            t.wait(50);
-            const glyph = t.textItem(bar, BrightnessState.glyph("DP-2"));
-            const area = Array.from(glyph.parent.children).find(c => t.isType(c, "QQuickMouseArea"));
-            t.input.mouseWheel(area, 5, 5, 0, 120);
-            t.eq(root.row("DP-2").value, 55);
-            t.input.mouseWheel(area, 5, 5, 0, -120);
-            t.input.mouseWheel(area, 5, 5, 0, -120);
-            t.eq(root.row("DP-2").value, 45);
-            t.input.mouseWheel(area, 5, 5, 120, 0);
-            t.eq([root.row("DP-2").value, root.row("HDMI-A-1").value], [45, 5]);
-            t.click(area);
-            t.eq(asked, 1);
-        },
         "a screen keeps its dim level while it is unplugged": function () {
+            BrightnessState.set("DP-2", 45);
             BrightnessState.outputs = root.both.slice(0, 1);
             root.idle();
             t.eq([BrightnessState.screens.length, root.row("DP-2")], [1, null]);

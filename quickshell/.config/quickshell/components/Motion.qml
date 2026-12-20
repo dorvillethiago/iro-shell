@@ -64,11 +64,9 @@ Singleton {
     readonly property int durExit: speedFactor === 0 ? 0 : Math.max(1, Math.round(200 * speedFactor))
     readonly property int durWallpaper: speedFactor === 0 ? 0 : Math.max(1, Math.round(1000 * speedFactor))   // one wallpaper fading into the next
 
-    // Settings closing: its pages (another process) fade over settingsPagesOut, and the shell's
-    // frame waits settingsFoldWait before it folds, so the pages are mostly gone by then and none
-    // is left past the frame's edge. Change one and look at the other.
+    // Settings closing: its pages (another process) fade over settingsPagesOut; the island waits
+    // that long before coming back.
     readonly property int settingsPagesOut: durFast
-    readonly property int settingsFoldWait: durInstant
 
     // -------------------------------------------------------------
     // Easing Curves (Physics & Motion Profiles)
@@ -88,5 +86,4 @@ Singleton {
     readonly property real overshootShape: speedFactor === 0 ? 0 : 0.9                  // The island settling to a new size: a slight give
     readonly property real scaleHover: speedFactor === 0 ? 1.0 : 1.08                  // Standard hover scale
     readonly property real scalePress: speedFactor === 0 ? 1.0 : 0.94                  // Standard tactile press depression
-    readonly property real scaleIntro: speedFactor === 0 ? 1.0 : 1.04                  // The chassis settling to its size at startup
 }

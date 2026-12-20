@@ -1,8 +1,8 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import "../../components"
-import "../../components/pages"
+import ".."
+import "../pages"
 
 // What just happened, for a moment (IslandState.moment): a level, a notification, a new track,
 // Caps Lock. Its size is the island's while it shows.

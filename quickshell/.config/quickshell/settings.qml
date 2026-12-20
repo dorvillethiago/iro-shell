@@ -56,10 +56,6 @@ ShellRoot {
     }
 
     FontLoader {
-        source: "file:///usr/share/fonts/google-noto-sans-cjk-vf-fonts/NotoSansCJK-VF.ttc"
-    }
-
-    FontLoader {
         source: "file://" + Quickshell.env("HOME") + "/.local/share/fonts/JetBrainsMonoNF/JetBrainsMonoNerdFont-Regular.ttf"
     }
 

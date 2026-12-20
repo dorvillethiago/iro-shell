@@ -29,7 +29,7 @@ Details: [docs/installer.md](docs/installer.md).
 
 - **OS:** Fedora Linux
 - **Compositor:** [Niri](https://github.com/YaLTeR/niri) (Scrollable tiling window manager)
-- **Desktop Shell:** [QuickShell](https://github.com/quickshell-mirror/quickshell) (Custom hardware chassis & sidebar)
+- **Desktop Shell:** [QuickShell](https://github.com/quickshell-mirror/quickshell) (Dynamic island at the screen edge)
 - **Terminal:** [Alacritty](https://github.com/alacritty/alacritty) (GPU-accelerated, borderless)
 - **App Launcher:** [QuickShell](https://github.com/quickshell-mirror/quickshell) (Custom modern application launcher)
 - **Wallpaper:** `swaybg`, with a fade between wallpapers drawn by the shell; wallpapers live in `~/Wallpapers` (a default is provided)
@@ -54,7 +54,7 @@ Managed with **GNU Stow**:
 │   ├── README.md              # Documentation index
 │   ├── agent-rules.md         # Operational rules & zero git-pollution guidelines
 │   ├── theme-engine.md        # Central theme engine architecture
-│   ├── quickshell.md          # Hardware chassis, layer-shell spacers & QML gotchas
+│   ├── quickshell.md          # Island architecture, layer-shell spacers & QML gotchas
 │   ├── niri-compositor.md     # Multi-monitor setup & window management
 │   ├── fonts-and-glyphs.md    # Typography, Nerd Fonts & Japanese CJK guide
 │   ├── zsh.md                 # Shell setup, stow conflicts & nvm loading
@@ -89,7 +89,7 @@ Comprehensive architecture guides, tricky gotchas, and guidelines for maintainer
 
 - 🤖 **[Agent Rules & Git Hygiene](docs/agent-rules.md):** Mandatory review workflow (never auto-commit) and zero-runtime-pollution standards.
 - 🎨 **[Theme Engine](docs/theme-engine.md):** Base variant catalog, dynamic accent calculation, and radius geometry modes.
-- 🖥️ **[QuickShell Chassis](docs/quickshell.md):** Optical cutout illusion, input mask click-through, and layer-shell spacers.
+- 🖥️ **[QuickShell Island](docs/quickshell.md):** Dynamic island, input mask click-through, and layer-shell spacers.
 - 🪟 **[Niri Compositor](docs/niri-compositor.md):** Monitor settings, scaling and window layout rules.
 - 🔤 **[Fonts & Glyphs](docs/fonts-and-glyphs.md):** Fedora Nerd Font installation, CJK `.ttc` handling, and Japanese kanji rendering.
 - 🐚 **[Zsh Shell](docs/zsh.md):** Bash-login vs zsh-terminal split, stowing `.zshrc`, and loading nvm/Node.
@@ -142,7 +142,7 @@ stow -D --target="$HOME" <package-name>
 Iro Shell has no telemetry. What it may request online:
 
 - **Web app icons:** adding a web app, refreshing its icon or running `webapp sync` (the installer runs it if you pick web apps) asks the site for an icon. If the site has none that works, its domain goes to Google's favicon service. `webapp add NAME URL --no-icon` skips this only until the next `webapp sync` without `--no-icons`, such as the one `iros update` may run; setting an icon file (`webapp icon NAME FILE`) avoids it for good.
-- **Album art:** the side bar loads the cover address your media player gives it, which can be on the internet. The lock screen loads only local files.
+- **Album art:** the island loads the cover address your media player gives it, which can be on the internet. The lock screen loads only local files.
 - **Wi-Fi sign-in pages:** signing in to a network from the internet popover opens a Fedora test page.
 - **Installing and updating:** Fedora, COPR and GitHub.
 

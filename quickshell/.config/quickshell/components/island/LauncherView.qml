@@ -1,10 +1,9 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import "../../components"
-import "../../components/launcher" as L
+import ".."
 
-// The launcher in the island, in one of three styles (the layout's "launcher" option):
+// The launcher in the island, in one of three styles (Settings > Island > Launcher):
 //   list   the search, then a list of apps with what each is, as the shell's launcher
 //   grid   the search, then a grid of icons with names
 //   bar    the island stays a bar: the search, then a row of icons; the selected one's name
@@ -43,10 +42,9 @@ Item {
     implicitWidth: style === "bar" ? grid.x + grid.width + 12 + barName.width : 480
     implicitHeight: style === "bar" ? 44 : search.height + (style === "grid" ? 12 : 6) + (results.length === 0 ? empty.height : style === "grid" ? grid.height : list.height)
 
-    // The list and the grid: the button beside the search changes one for the other (the layout's
-    // Launcher option)
+    // The list and the grid: the button beside the search changes one for the other
     function switchStyle(): void {
-        UserSettings.set("preset_island_launcher", style === "grid" ? "list" : "grid");
+        UserSettings.set("island_launcher", style === "grid" ? "list" : "grid");
     }
 
     // Each opening starts afresh, with the keys here
@@ -255,7 +253,7 @@ Item {
                 opacity: row.chosen ? 1 : rowArea.containsMouse ? 0.5 : 0
                 Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
             }
-            L.AppIconTile {
+            AppIconTile {
                 id: tileIcon
                 x: row.chosen ? 7 : 13
                 anchors.verticalCenter: parent.verticalCenter
@@ -355,7 +353,7 @@ Item {
                 color: chosen ? view.surface : cellArea.containsMouse ? Qt.rgba(view.surface.r, view.surface.g, view.surface.b, 0.5) : "transparent"
                 border.color: chosen ? view.border : "transparent"
                 Behavior on color { ColorAnimation { duration: Motion.durFast } }
-                L.AppIconTile {
+                AppIconTile {
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: view.style === "bar" ? 6 : 12
                     width: view.style === "bar" ? 32 : 40

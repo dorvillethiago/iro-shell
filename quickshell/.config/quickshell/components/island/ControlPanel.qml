@@ -3,9 +3,9 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Services.SystemTray
-import "../../components"
-import "../../components/pages"
-import "../../components/settings" as S
+import ".."
+import "../pages"
+import "../settings" as S
 
 // The island opened: the time and date, the apps' tray, Settings and Power; Wi-Fi and Bluetooth
 // in one card, Do Not Disturb and Night Light beside it; the screen's brightness and the sound;

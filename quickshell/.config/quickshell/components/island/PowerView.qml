@@ -1,16 +1,15 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import "../../components"
+import Quickshell
+import ".."
 
-// Power in the island: lock, log out, restart, shut down. The choices and what each runs are
-// PowerDialog's (power.choices, power.run), so they are written once. What can lose work asks
-// first, in place: chosen once it turns red and says so; chosen again it happens.
+// Power in the island: lock, log out, restart, shut down. What can lose work asks first, in
+// place: chosen once it turns red and says so; chosen again it happens.
 Item {
     id: view
     property bool active: false
     property var theme: ({})
-    property var power: null            // PowerDialog
     signal done()
 
     readonly property bool square: (theme.container_radius ?? 16) === 0
@@ -18,7 +17,18 @@ Item {
     readonly property color muted: theme.foreground_muted ?? Defaults.foregroundMuted
     readonly property color accent: theme.accent ?? Defaults.accent
     readonly property color urgent: theme.urgent ?? Defaults.urgent
-    readonly property var choices: power?.choices ?? []
+    readonly property var choices: [
+        { id: "lock", name: "Lock", icon: "󰌾", key: "L", asks: "" },
+        { id: "logout", name: "Log Out", icon: "󰍃", key: "O", asks: "log out" },
+        { id: "restart", name: "Restart", icon: "󰜉", key: "R", asks: "restart" },
+        { id: "shutdown", name: "Shut Down", icon: "⏻", key: "S", asks: "shut down" }
+    ]
+    readonly property var commands: ({
+        lock: [Quickshell.env("HOME") + "/dotfiles/quickshell/.config/quickshell/scripts/lock.sh"],
+        logout: ["niri", "msg", "action", "quit", "--skip-confirmation"],
+        restart: ["systemctl", "reboot"],
+        shutdown: ["systemctl", "poweroff"]
+    })
 
     property int selected: 0
     property string armed: ""           // the choice that has been asked about
@@ -55,7 +65,7 @@ Item {
         armed = "";
     }
     function choose(index: int): void {
-        if (!active || !power)
+        if (!active)
             return;
         select(index);
         const choice = choices[selected];
@@ -70,7 +80,11 @@ Item {
                 return;
         }
         done();
-        power.run(choice.id);
+        run(choice.id);
+    }
+    function run(id: string): void {
+        if (commands[id])
+            Quickshell.execDetached(commands[id]);
     }
     Timer {
         interval: 6000

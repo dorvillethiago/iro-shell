@@ -69,13 +69,19 @@ ShellRoot {
         Item {
             id: stage
             anchors.fill: parent
-            PagePopover {
+            Item {
                 id: pop
                 visible: false
-                onRequestClose: close()
-                NetworkPage { id: page; host: pop.host }
+                focus: visible
+                width: host.contentWidth
+                height: page.implicitHeight
+                readonly property PageHost host: PageHost { active: pop.visible }
+                function open(): void { visible = true; host.opened(); forceActiveFocus(); }
+                function close(): void { visible = false; }
+                function closeInstant(): void { visible = false; }
+                Keys.onEscapePressed: close()
+                NetworkPage { id: page; width: parent.width; host: pop.host }
             }
-            ActionCluster { id: cluster; x: 400 }
             Harness { id: t; cases: root.cases }
         }
     }
@@ -128,25 +134,6 @@ ShellRoot {
             root.reset([]);
             fakeService.backend = NetworkBackendType.None;
             t.eq(net.message, "NetworkManager isn't running.");
-        },
-        "the bar's icon follows the state": function () {
-            const icon = g => t.textItem(cluster, String.fromCodePoint(g));
-            root.reset([radio, cable]);
-            icon(0xF01E7);
-            cable.state = ConnectionState.Disconnected;
-            icon(0xF0928);
-            fakeService.connectivity = NetworkConnectivity.Limited;
-            icon(0xF0929);
-            home.state = ConnectionState.Disconnected;
-            icon(0xF092F);
-            fakeService.wifiEnabled = false;
-            icon(0xF092D);
-            net.devices = [cable];
-            icon(0xF0202);
-            net.devices = [];
-            icon(0xF0C9B);
-            net.settled = false;
-            icon(0xF059F);
         },
         "networks: connected, then known, then by signal, none without a name": function () {
             root.reset();
@@ -339,15 +326,10 @@ ShellRoot {
             t.clickText(pop, "󰆴");
             t.wait(50);
             t.ok(root.shows("Forget"));
-            Motion.setSpeed(1.4);   // hiding the row does it too, so reopen during the fade
             pop.close();
-            t.wait(30);
-            const fading = pop.visible;
             pop.open();
             t.wait(50);
-            const left = root.shows("Forget");
-            Motion.setSpeed(0);
-            t.eq([fading, left], [true, false]);
+            t.eq(root.shows("Forget"), false);
         }
     })
 }

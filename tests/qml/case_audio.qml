@@ -30,13 +30,17 @@ ShellRoot {
         Item {
             id: stage
             anchors.fill: parent
-            PagePopover {
+            Item {
                 id: pop
                 visible: false
-                onRequestClose: close()
-                SoundPage { id: page; host: pop.host; sink: speakers; source: mic; sinks: [speakers]; sources: [mic] }
+                width: host.contentWidth
+                height: page.implicitHeight
+                readonly property PageHost host: PageHost { active: pop.visible }
+                function open(): void { visible = true; host.opened(); }
+                function close(): void { visible = false; }
+                function closeInstant(): void { visible = false; }
+                SoundPage { id: page; width: parent.width; host: pop.host; sink: speakers; source: mic; sinks: [speakers]; sources: [mic] }
             }
-            ActionCluster { id: cluster; x: 400; sink: speakers }
             Harness { id: t; cases: root.cases }
         }
     }
@@ -44,7 +48,6 @@ ShellRoot {
     function levels(): var { return t.find(page, i => i.objectName === "levelPill"); }
     function areaOf(level): var { return t.find(level, i => t.isType(i, "QQuickMouseArea"))[0]; }
     function at(area, share): real { return area.width * share; }
-    function marks(): int { return t.find(cluster, i => t.isType(i, "QQuickRectangle") && i.width === 7 && String(i.color) === String(cluster.urgentColor)).length; }
     function clickListen(): void { t.clickText(page, "Listen"); }
     function boostSaved(): var { return JSON.parse(t.read(".config/dotfiles/settings.json")).volume_boost; }
     function clickBoost(): void { t.clickText(page, "Boost"); }
@@ -75,27 +78,6 @@ ShellRoot {
             t.eq(mic.audio.muted, true);
             root.clickIcon(root.levels()[1]);
         },
-        "sidebar mute toggles exactly once": function () {
-            const n = speakers.audio.muteChanges, w = t.calls("wpctl set-mute").length;
-            cluster.toggleMute();
-            t.wait(200);
-            t.eq(speakers.audio.muteChanges - n + t.calls("wpctl set-mute").length - w, 1, "toggles");
-            cluster.toggleMute();
-        },
-        "sidebar scroll stops at 100%": function () {
-            speakers.audio.volume = 0.98;
-            cluster.adjustVolume(0.05);
-            t.wait(200);
-            t.eq(speakers.audio.volume, 1);
-            t.eq(t.calls("wpctl set-volume"), [], "second step through wpctl");
-        },
-        "sidebar scroll moves one 5% step": function () {
-            speakers.audio.volume = 0.5;
-            cluster.adjustVolume(-0.05);
-            t.wait(200);
-            t.eq(speakers.audio.volume.toFixed(2), "0.45");
-            t.eq(t.calls("wpctl set-volume"), []);
-        },
         "dragging the volume follows the mouse": function () {
             const area = root.areaOf(root.levels()[0]);
             t.input.mousePress(area, root.at(area, 0.2), 10);
@@ -109,7 +91,6 @@ ShellRoot {
             t.eq(MicMonitor.on, false);
             t.eq(t.calls("setpriv"), []);
             t.eq(root.levels().length, 2, "the sound's and the mic's level only");
-            t.eq(root.marks(), 0, "mark on the bar");
         },
         "clicking Listen starts one loopback, quietly": function () {
             root.clickListen();
@@ -120,7 +101,6 @@ ShellRoot {
             t.ok(cmd.includes("state.restore-props=false"), "forgets the last volume");
             t.eq(MicMonitor.on, true);
             t.eq(MicMonitor.volume, 0.3);
-            t.eq(root.marks(), 1, "mark on the bar");
         },
         "its level changes only the loopback": function () {
             MicMonitor.node = monitorNode;
@@ -149,7 +129,6 @@ ShellRoot {
             t.wait(() => !MicMonitor.stopping);
             t.eq(MicMonitor.error, "");
             t.wait(() => root.levels().length === 2, "Listen's level folds away");
-            t.eq(root.marks(), 0);
         },
         "off and on at once never leaves two running": function () {
             const n = t.calls("setpriv").length;
@@ -188,15 +167,6 @@ ShellRoot {
             t.wait(() => !MicMonitor.stopping);
             page.source = mic;
         },
-        "without a device, the side bar falls back to wpctl": function () {
-            cluster.sink = null;
-            const w = t.calls("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle").length;
-            cluster.toggleMute();
-            t.wait(() => t.calls("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle").length === w + 1);
-            cluster.adjustVolume(0.05);
-            t.wait(() => t.calls("wpctl set-volume -l 1.0").length === 1);
-            cluster.sink = speakers;
-        },
         "device names never load remote images": function () {
             t.wait(500);
             t.eq(t.read("http.log"), "");
@@ -213,12 +183,11 @@ ShellRoot {
         "a step up leaves a louder volume alone, a step down doesn't": function () {
             speakers.audio.volume = 1.53;
             root.wheel(root.levels()[0], true);
-            cluster.adjustVolume(0.05);
             t.eq(speakers.audio.volume, 1.53);
             root.wheel(root.levels()[0], false);
             t.eq(speakers.audio.volume, 1);
         },
-        "Boost is saved and lets the level and the bar reach 150%": function () {
+        "Boost is saved and lets the level reach 150%": function () {
             root.clickBoost();
             t.wait(() => !UserSettings.saving);
             t.eq(root.boostSaved(), true);
@@ -230,15 +199,9 @@ ShellRoot {
             t.eq(level.shown.toFixed(2), "1.00", "full at 150%");
             speakers.audio.volume = 1;
             t.eq(level.shown.toFixed(2), "0.67");
-            cluster.adjustVolume(0.05);
-            t.eq(speakers.audio.volume.toFixed(2), "1.05");
             speakers.audio.volume = 1.48;
             root.wheel(level, true);
             t.eq(speakers.audio.volume.toFixed(2), "1.50");
-            cluster.sink = null;
-            cluster.adjustVolume(0.05);
-            t.wait(() => t.calls("wpctl set-volume -l 1.5").length === 1);
-            cluster.sink = speakers;
         },
         "the microphone still stops at 100%": function () {
             mic.audio.volume = 0.98;
@@ -257,18 +220,6 @@ ShellRoot {
             root.clickBoost();
             t.eq(speakers.audio.volume, 0.4);
             t.wait(() => !UserSettings.saving);
-        },
-        "the card slides with its fade, also after it has been closed once": function () {
-            const card = pop.cardItem;
-            for (let n = 0; n < 2; n++) {
-                pop.open();
-                pop.close();
-            }
-            for (const o of [0, 0.5, 1]) {
-                card.opacity = o;
-                t.eq(card.x, -8 * (1 - o), "at opacity " + o);
-            }
-            card.opacity = 1;
         },
         "the volume is the shared pill: scrolled in steps, marked at 100% above it, gray when muted": function () {
             pop.open();

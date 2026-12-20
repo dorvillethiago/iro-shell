@@ -10,7 +10,7 @@ Welcome to the internal engineering documentation for **Iro Shell**. This docume
 | :--- | :--- | :--- |
 | **[agent-rules.md](agent-rules.md)** | **Strict Operational Rules for AI Agents** | Never auto-commit rule, zero runtime git pollution, GNU Stow conventions, headless verification |
 | **[theme-engine.md](theme-engine.md)** | **Central Dynamic Theme System** | Three-tier architecture, catalog vs runtime cache, contrast luminance, radius modes (shared vs concentric) |
-| **[quickshell.md](quickshell.md)** | **Desktop Chassis & Wayland Layer-Shell** | Optical cutout illusion, Region masking, Layer-shell spacers vs struts, QML gotchas, dynamic workspace stream, focused-app widget & Niri state singleton |
+| **[quickshell.md](quickshell.md)** | **Desktop Island & Wayland Layer-Shell** | Dynamic island, Region masking, Layer-shell spacers, QML gotchas, Settings, lock & Niri state singleton |
 | **[niri-compositor.md](niri-compositor.md)** | **Niri Compositor & Multi-Monitor Setup** | Where monitor settings live, scaling stacked monitors, window rules, IPC |
 | **[fonts-and-glyphs.md](fonts-and-glyphs.md)** | **Typography, Fonts & Glyphs Guide** | Fedora Nerd Font trap, CJK font installation, variable `.ttc` handling in QML, Japanese kanji rendering |
 | **[zsh.md](zsh.md)** | **Zsh Shell Setup** | Bash login shell vs Alacritty zsh, stowing `.zshrc`, installers that only patch `.bashrc`, nvm/Node loading |
@@ -28,10 +28,10 @@ flowchart TD
         LiveWallpaper["swaybg (WlrLayer.Background)\nOne still picture per screen; the shell fades between them"]
     end
 
-    subgraph ShellTier ["Desktop Shell & Framing Layer"]
-        Chassis["QuickShell Chassis (WlrLayer.Top)\n#111111 background + OddEvenFill transparent cutout"]
-        Spacers["QuickShell Spacers (WlrLayer.Bottom)\n4 transparent exclusiveZone panels"]
-        Mask["Region Input Mask\nAllows clicks through to windows & wallpaper"]
+    subgraph ShellTier ["Desktop Shell Layer"]
+        Island["QuickShell Island (WlrLayer.Top)\nOne bubble at the top or bottom edge per screen"]
+        Spacers["QuickShell Spacers (WlrLayer.Bottom)\nTransparent exclusiveZone panels"]
+        Mask["Region Input Mask\nPasses clicks through outside the island"]
     end
 
     subgraph AppTier ["User Applications"]
@@ -49,13 +49,13 @@ flowchart TD
     ColorsJson --> ApplyPy
     ApplyPy --> Cache
     Cache --> Niri
-    Cache --> Chassis
+    Cache --> Island
     Cache --> Term
     Cache --> Launch
     Cache --> Prompt
 
     Spacers -->|wlr-layer-shell exclusive zones| Niri
-    Chassis --> Mask
+    Island --> Mask
     Mask -.-> Term
     Mask -.-> LiveWallpaper
 ```

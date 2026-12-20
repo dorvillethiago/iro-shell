@@ -1,14 +1,7 @@
     // Inserted into a copy of shell.qml, so it sees the real shell's ids.
-    Harness { id: t; parent: appLauncher.contentItem; cases: root.testCases }
+    Harness { id: t; parent: islandWindows[0].contentItem; cases: root.testCases }
     function setTheme(json: string): void {
         t.run("sh", "-c", "printf %s '" + json + "' > $HOME/.cache/theme/t && mv $HOME/.cache/theme/t $HOME/.cache/theme/theme.json");
-    }
-    function pressEscape(): void { t.input.keyClick(Qt.Key_Escape); }
-    // A binding on what the layout reports (Frame), as other parts of the shell will have
-    QtObject {
-        id: frameWatch
-        property string screenName: "-"
-        readonly property real openingWidth: Frame.opening(screenName).width
     }
     // Settings runs as its own process; tests/qml/run.py's `qs` stands in for it and logs this.
     function settingsStarts(): var { return t.calls("settings-app"); }
@@ -19,34 +12,18 @@
     }
     function ipcSettingsCalls(): int { return t.calls("qs ipc").filter(c => c.includes(" call settings ")).length; }
     function socketReady(): int { return t.calls("settings-socket-ready").length; }
-    // A window on the screen's active workspace that fills the screen, or leaves it; its size
-    // changes as niri says it, with WindowLayoutsChanged
-    function fullscreen(screen, on: bool): void {
-        if (!Niri.windows[99]) {
-            Niri._handle({ WorkspacesChanged: { workspaces: [{ id: 50, idx: 1, output: screen.name, is_active: true, is_focused: true,
-                                                               is_urgent: false, active_window_id: 99 }] } });
-            Niri._handle({ WindowOpenedOrChanged: { window: { id: 99, title: "Video", app_id: "player", workspace_id: 50, is_focused: true,
-                                                              is_floating: false, is_urgent: false, layout: { window_size: [400, 300] } } } });
-        }
-        const size = on ? [screen.width, screen.height] : [screen.width - 100, screen.height - 120];
-        Niri._handle({ WindowLayoutsChanged: { changes: [[99, { window_size: size }]] } });
-    }
     function focusedTitle(): string { return Object.values(Niri.windows).find(w => w.is_focused)?.title ?? ""; }
     function spectrumCalls(): var { return t.calls("python3").filter(c => c.includes("audio-spectrum")); }
-    // The island chosen for one case: returns its window, its state and how to put things back
-    function islandFor(extra): var {
-        const file = Quickshell.env("HOME") + "/.config/dotfiles/settings.json", before = t.read(".config/dotfiles/settings.json");
-        t.run("sh", "-c", 'mkdir -p "$(dirname "$1")" && printf %s "$2" >"$1.tmp" && mv "$1.tmp" "$1"', "sh", file,
-              JSON.stringify(Object.assign({ preset: "island" }, extra ?? {})));
-        t.wait(() => Presets.name === "island" && layoutWindows.every(w => w?.islandState !== undefined), "the island");
-        const win = layoutWindows[0];
-        return { win: win, island: win.islandState, restore: () => {
-            win.islandState.close();
-            if (before === "") t.run("rm", "-f", file);
-            else t.run("sh", "-c", 'printf %s "$1" >"$2"', "sh", before, file);
-            t.wait(() => t.read(".config/dotfiles/settings.json") === before);
-            if (!before.includes("island"))
-                t.wait(() => layoutWindows.every(w => w?.frameShadow !== undefined), "back to the frame");
+    // The island for one case, optionally with temporary island settings, and a restore callback
+    function islandTest(extra): var {
+        const win = islandWindows[0], island = win.islandState;
+        const saved = Object.assign({}, UserSettings.values);
+        if (extra) {
+            UserSettings.values = Object.assign({}, UserSettings.values, extra);
+        }
+        return { win: win, island: island, restore: () => {
+            island.close();
+            if (extra) UserSettings.values = saved;
         } };
     }
     // Every item, shown or not (t.find walks only what is visible)
@@ -118,19 +95,6 @@
             t.wait(() => root.spectrumCalls().length >= 2);
             AudioSpectrum.playing = false;
         },
-        "notifications and window titles never load remote images": function () {
-            const u = Quickshell.env("HTTP");
-            const img = n => "x <img src='" + u + "/" + n + ".png'>";
-            t.run("gdbus", "call", "--session", "--dest", "org.freedesktop.Notifications", "--object-path", "/org/freedesktop/Notifications",
-                  "--method", "org.freedesktop.Notifications.Notify", img("app"), "0", u + "/icon.png", img("summary"), "<b>bold</b> " + img("body"),
-                  "['a', \"" + img("action") + "\"]", "{'image-path': <'" + u + "/hint.png'>}", "0");
-            t.wait(() => Notifications.count === 1);
-            t.wait(500);
-            sidebarPopovers.openNotifications(Quickshell.screens[0]);
-            t.wait(700);
-            sidebarPopovers.close();
-            t.eq(t.read("http.log"), "");
-        },
         "notification markup keeps only the safe tags": function () {
             t.eq(Notifications.safeMarkup("<b>a</b> <i>b</i><br>c\nd"), "<b>a</b> <i>b</i><br>c<br>d");
             t.eq(Notifications.safeMarkup("1 < 2 & 3 &amp; 4"), "1 &lt; 2 &amp; 3 &amp; 4");
@@ -140,116 +104,17 @@
         "notification icons are never web addresses": function () {
             t.eq(["http://x/i.png", "HTTPS://x", "/p/i.png"].map(p => Notifications.resolveIcon("", p)), ["", "", "file:///p/i.png"]);
         },
-        "the launcher lists and walks through apps": function () {
-            appLauncher.open(Quickshell.screens[0]);
-            t.wait(() => appLauncher.filteredApps.length === 3);
-            const first = appLauncher.selectedIndex;
-            appLauncher.navigateDown();
-            t.eq(appLauncher.selectedIndex, (first + 1) % 3);
-            appLauncher.navigateUp();
-            t.eq(appLauncher.selectedIndex, first);
-            appLauncher.close();
-        },
-        "the search cursor stands clear of the placeholder, typed text starts at it": function () {
-            appLauncher.open(Quickshell.screens[0]);
-            t.wait(150);
-            const input = t.inputs(appLauncher.contentItem)[0], hint = t.textItem(appLauncher.contentItem, "Search applications...");
-            const gap = hint.mapToItem(input, hint.leftPadding, 0).x - (input.cursorRectangle.x + input.cursorRectangle.width);
-            t.ok(gap >= 2 && gap <= 5, "gap " + gap);
-            input.text = "e";
-            t.wait(50);
-            t.eq([hint.visible, input.leftPadding], [false, 0]);
-            input.text = "";
-        },
-        "rows have no Open badge, and names use the space": function () {
-            t.wait(() => appLauncher.filteredApps.length === 3);
-            const rows = t.find(appLauncher.contentItem, i => i.appEntry !== undefined && i.isSelected !== undefined);
-            t.ok(rows.length > 0 && rows.some(r => r.isSelected), "a selected row");
-            for (const row of rows) {
-                t.eq(t.find(row, i => i.text === "Open" || i.text === "↵").length, 0);
-                const name = t.textItem(row, row.appEntry.name);
-                t.eq(Math.round(name.mapToItem(row, name.width, 0).x), Math.round(row.width - 12));
-            }
-            appLauncher.close();
-        },
-        "only one popover is open at a time": function () {
-            sidebarPopovers.openCalendar(Quickshell.screens[0]);
-            t.wait(100);
-            t.eq(sidebarPopovers.activePopup, "calendar");
-            sidebarPopovers.openNotifications(Quickshell.screens[0]);
-            t.wait(100);
-            t.eq(sidebarPopovers.activePopup, "notifications");
-            sidebarPopovers.close();
-        },
-        "the power dialog opens alone": function () {
-            sidebarPopovers.openCalendar(Quickshell.screens[0]);
-            t.wait(50);
-            root.togglePower(Quickshell.screens[0]);
-            t.wait(100);
-            t.eq([powerDialog.isOpen, powerDialog.visible, sidebarPopovers.activePopup], [true, true, ""]);
-            root.togglePower(Quickshell.screens[0]);
-            t.wait(100);
-            t.eq([powerDialog.isOpen, powerDialog.visible], [false, false]);
-            settingsDialog.open(Quickshell.screens[0], "display");
-            t.wait(100);
-            root.openPower(Quickshell.screens[0]);
-            t.wait(400);
-            t.wait(() => !settingsDialog.visible);   // asked to close, and gone
-            t.eq(powerDialog.isOpen, true);
-            powerDialog.close();
-            appLauncher.open(Quickshell.screens[0]);
-            t.wait(100);
-            root.openPower(Quickshell.screens[0]);
-            t.wait(400);
-            t.eq([powerDialog.isOpen, appLauncher.visible], [true, false]);
-            powerDialog.close();
-            t.eq(t.calls("systemctl").concat(t.calls("lock")), []);
-        },
-        "the launcher names Escape once, in the footer, and clearing still works": function () {
-            appLauncher.open(Quickshell.screens[0]);
-            t.wait(() => appLauncher.filteredApps.length === 3);
-            const content = appLauncher.contentItem, input = t.inputs(content)[0];
-            const keys = t.find(content, i => i.text === "ESC");
-            t.eq(keys.length, 1);
-            t.ok(keys[0].mapToItem(content, 0, 0).y > input.mapToItem(content, 0, input.height).y, "it is below the search field");
-            input.text = "zzz";
-            t.wait(() => appLauncher.filteredApps.length === 0);
-            t.wait(100);   // the button has to be laid out before it can be clicked
-            const cross = t.textItem(content, "󰅖");
-            t.ok(cross.mapToItem(content, cross.width, 0).x <= content.width && cross.mapToItem(input, 0, 0).x >= input.width, "the button is right of the field: " + cross.mapToItem(input, 0, 0).x + " / " + input.width + " / row " + cross.parent.parent.width + " x " + cross.parent.x);
-            t.clickText(content, "󰅖");
-            t.wait(() => appLauncher.filteredApps.length === 3);
-            t.eq(input.text, "");
-            root.pressEscape();
-            t.wait(() => !appLauncher.visible);
-        },
-        "the Bluetooth popover opens alone, and the others close it": function () {
-            const screen = Quickshell.screens[0];
-            sidebarPopovers.openAudio(screen);
-            t.wait(50);
-            sidebarPopovers.toggleBluetooth(screen);
-            t.wait(50);
-            t.eq([sidebarPopovers.activePopup, BluetoothState.open], ["bluetooth", true]);
-            for (const open of ["openAudio", "openNotifications", "openCalendar"]) {
-                sidebarPopovers.openBluetooth(screen);
-                t.wait(50);
-                sidebarPopovers[open](screen);
-                t.wait(50);
-                t.eq([open, BluetoothState.open], [open, false]);
-            }
-            sidebarPopovers.openBluetooth(screen);
-            sidebarPopovers.toggleBluetooth(screen);
-            t.eq([sidebarPopovers.activePopup, BluetoothState.open], ["", false]);
-        },
         "brightness has a slider for each screen, and says which ones dim the picture": function () {
+            const { win, island, restore } = root.islandTest();
             BrightnessState.outputs = [{ name: "HDMI-A-1", model: "Wide <b>One</b>" }, { name: "eDP-1", model: "Panel" }, { name: "DP-2", model: "TV" }];
             t.wait(() => BrightnessState.looked && !BrightnessState.looking);
-            sidebarPopovers.openBrightness(Quickshell.screens[0]);
+            island.open("panel", "brightness");
             t.wait(100);
             t.wait(() => !BrightnessState.looking);
             t.eq(BrightnessState.screens.map(s => [s.value, s.dims]), [[40, false], [80, false], [100, true]]);
-            t.textItem(sidebarPopovers.contentItem, "Wide <b>One</b>");
-            t.eq(t.find(sidebarPopovers.contentItem, i => i.text === "Dims the picture").length, 1);
+            t.textItem(win.contentItem, "Wide <b>One</b>");
+            t.eq(t.find(win.contentItem, i => i.text === "Dims the picture").length, 1);
+            restore();
         },
         "dragging sends the first and the last value, to the hardware only": function () {
             const sent = () => t.calls("python3").filter(c => c.includes("brightness.py set")).map(c => c.split(" set ")[1]);
@@ -261,64 +126,40 @@
             t.eq(sent(), ["ddc:4:100 50", "ddc:4:100 5"]);
             t.eq(BrightnessState.error, "");
         },
-        "a bar's icon changes only its own screen": function () {
-            const values = () => BrightnessState.screens.map(s => s.value);
-            const before = values();
-            BrightnessState.step("DP-2", 5);
-            BrightnessState.step("DP-9", 5);
-            t.eq(values(), [before[0], before[1], before[2] + 5]);
-        },
-        "whatever opens has the dimming put on top of it": function () {
-            let n = 0;
-            const count = () => n++;
-            BrightnessState.surfaceOpened.connect(count);
-            const screen = Quickshell.screens[0];
-            sidebarPopovers.close();
-            t.wait(() => !sidebarPopovers.visible);
-            for (const [name, open, close] of [
-                ["popovers", () => sidebarPopovers.openCalendar(screen), () => sidebarPopovers.close()],
-                ["launcher", () => appLauncher.open(screen), () => appLauncher.close()],
-                ["settings", () => settingsDialog.open(screen), () => settingsDialog.close()],
-                ["power", () => powerDialog.open(screen), () => powerDialog.close()]]) {
-                n = 0;
-                open();
-                t.wait(100);
-                t.eq([name, n > 0], [name, true]);
-                close();
-                t.wait(200);
-            }
-            n = 0;
-            notificationToasts.toasts.clear();
-            t.run("gdbus", "call", "--session", "--dest", "org.freedesktop.Notifications", "--object-path", "/org/freedesktop/Notifications",
-                  "--method", "org.freedesktop.Notifications.Notify", "x", "0", "", "toast", "", "[]", "{}", "0");
-            t.wait(() => n > 0);
-            BrightnessState.surfaceOpened.disconnect(count);
-            sidebarPopovers.openBrightness(screen);
-            t.wait(50);
-        },
         "a refused change is shown, and the real value comes back": function () {
+            const { win, island, restore } = root.islandTest();
+            island.open("panel", "brightness");
+            t.wait(() => !BrightnessState.looking);
             t.run("touch", t.home + "/brightness.fail");
             t.wait(100);
             BrightnessState.set("eDP-1", 20);
             t.wait(() => BrightnessState.error !== "" && !BrightnessState.looking && BrightnessState.screens[1].value === 80);
-            t.textItem(sidebarPopovers.contentItem, "Error: DDC failed");
-            sidebarPopovers.toggleBrightness(Quickshell.screens[0]);
-            t.eq(sidebarPopovers.activePopup, "");
+            t.textItem(win.contentItem, "Error: DDC failed");
+            t.run("rm", "-f", t.home + "/brightness.fail");
+            restore();
         },
         "the launcher finds Settings and its pages, only by searching": function () {
-            appLauncher.open(Quickshell.screens[0]);
-            t.wait(() => appLauncher.filteredApps.length === 3);
-            appLauncher.filterApps("settings");
-            t.eq([appLauncher.filteredApps[0].name, appLauncher.filteredApps.length], ["Settings", 1 + settingsDialog.tabs.length]);
-            appLauncher.filterApps("trackpad");
-            t.eq(appLauncher.filteredApps.map(a => a.name), ["Input"]);
-            const before = root.settingsStarts().length;
-            appLauncher.launchCurrent();
-            t.wait(() => settingsDialog.visible && !appLauncher.visible);
-            t.wait(() => root.settingsStarts().length === before + 1);
-            t.eq(root.settingsStarts()[before].split(" ")[1], "tab=input");
+            const { win, island, restore } = root.islandTest();
+            launcherIpc.open();
+            t.eq(island.opened, "launcher");
+            const view = t.find(win.contentItem, i => t.isType(i, "LauncherView"))[0];
+            t.wait(() => view.results.length === 3);
+            view.query = "settings";
+            t.eq([view.results[0].name, view.results.length], ["Settings", 1 + settingsDialog.tabs.length]);
+            view.query = "trackpad";
+            t.eq(view.results.map(a => a.name), ["Input"]);
+            const beforeStarts = root.settingsStarts().length, beforeCalls = root.settingsCalls().length;
+            view.launch(view.results[0]);
+            t.wait(() => settingsDialog.visible && island.opened === "");
+            t.wait(() => root.settingsStarts().length > beforeStarts || root.settingsCalls().length > beforeCalls);
+            if (root.settingsStarts().length > beforeStarts)
+                t.eq(root.settingsStarts()[beforeStarts].split(" ")[1], "tab=input");
+            else
+                t.ok(root.settingsCalls()[beforeCalls].startsWith("open input "), root.settingsCalls()[beforeCalls]);
+            t.wait(() => root.socketReady() === root.settingsStarts().length);
             settingsDialog.close();
-            t.wait(() => !settingsDialog.visible);
+            t.wait(() => !settingsDialog.visible && !settingsDialog.running);
+            restore();
         },
         "the audio analyzer listens only while sound plays": function () {
             t.wait(1200);   // a restart left from the case above would land here
@@ -334,83 +175,6 @@
             t.eq(AudioSpectrum.levels, [0, 0, 0, 0]);
             t.wait(1200);
             t.eq(root.spectrumCalls().length, n + 1, "and not started again");
-        },
-        "a toast its app closes leaves with its text, and the others stay": function () {
-            const call = (method, ...args) => t.run("gdbus", "call", "--session", "--dest", "org.freedesktop.Notifications",
-                "--object-path", "/org/freedesktop/Notifications", "--method", "org.freedesktop.Notifications." + method, ...args);
-            const notify = text => call("Notify", "app", "0", "", text, "", "[]", "{}", "0");
-            const cards = () => t.find(notificationToasts.contentItem, i => i.toastId !== undefined);
-            notificationToasts.toasts.clear();
-            notify("first");
-            t.wait(() => cards().length === 1);
-            const first = cards()[0];
-            notify("second");
-            t.wait(() => cards().length === 2);
-            t.ok(cards().includes(first), "the first card is not rebuilt when another comes");
-            const shown = [];
-            first.shownChanged.connect(() => shown.push(first.shown?.summary));
-            call("CloseNotification", String(first.toastId));   // what Discord does before its next message
-            t.wait(() => notificationToasts.toasts.count === 1);
-            t.eq(shown, ["first"], "the closing card keeps its text");
-            t.eq(cards().map(c => c.shown.summary), ["second"]);
-        },
-        "the workspaces stay centred, clear of the media and the bottom, also on a short screen": function () {
-            const items = t.find(layoutWindows[0].contentItem, i => t.isType(i, "Workspaces_"));
-            t.eq(items.length, 1, "one workspaces capsule");
-            const ws = items[0];
-            const sidebar = ws.parent;
-            const media = t.find(sidebar, i => t.isType(i, "MediaPlayer_"))[0];
-            const bottom = t.find(sidebar, i => t.isType(i, "ActionCluster_"))[0].parent;
-            const show = n => {
-                const list = {};
-                for (let i = 1; i <= n; i++)
-                    list[i] = { id: i, idx: i, output: ws.screenName, is_active: i === 1, is_focused: i === 1, is_urgent: false, active_window_id: null };
-                Niri.workspaces = list;
-            };
-            const settle = () => { let last = -1; t.wait(() => { const now = ws.y + ws.height + ws.gap; const same = now === last; last = now; return same; }); };
-            const clear = what => {
-                t.ok(ws.y >= media.y + media.height + 12 - 0.5, what + ": clear of the media capsule");
-                t.ok(ws.y + ws.height <= bottom.y - 12 + 0.5, what + ": clear of the bottom cluster");
-            };
-            const tall = sidebar.height;
-
-            sidebar.height = 1080;
-            show(3);
-            t.wait(100); settle();
-            t.eq(Math.round(ws.y + ws.height / 2), 540, "centred on the whole sidebar");
-            t.eq(ws.gap, 10, "the full gap when there is room");
-            const mediaSize = media.height;
-            AudioSpectrum.active = true;
-            t.wait(100);
-            t.eq(media.height, mediaSize, "the media capsule keeps its size while sound plays");
-            AudioSpectrum.active = false;
-            clear("1080, 3 workspaces");
-
-            sidebar.height = 720;   // a 1080p laptop at 150%
-            show(6);
-            t.wait(100); settle();
-            clear("720, 6 workspaces");
-
-            // Whatever the bottom cluster holds here, leave room 12px short of what 6 pills
-            // need at the full gap: they must move closer, not cross either neighbour.
-            const full = 2 * ws.verticalPad + ws.activePillSize + 5 * ws.pillSize + 5 * ws.fullGap;
-            sidebar.height += full - 12 - ws.maxHeight;
-            t.wait(100); settle();
-            clear("12px short");
-            t.ok(ws.gap < 10 && ws.gap >= 6, "the pills move closer, but not closer than 6: " + ws.gap);
-
-            show(2);
-            t.wait(100); settle();
-            t.eq(ws.gap, 10, "the gap comes back when there is room again");
-            sidebar.height = tall;
-        },
-        "with nothing playing, previous and next are muted and the bars rest flat": function () {
-            const media = t.find(layoutWindows[0].contentItem, i => t.isType(i, "MediaPlayer_"))[0];
-            t.eq([media.hasMedia, media.previousEnabled, media.nextEnabled], [false, false, false]);
-            const bars = t.find(media, i => t.isType(i, "QQuickRectangle") && i.width === 3);
-            t.eq(bars.length, 4, "four bars");
-            AudioSpectrum.active = false;
-            t.wait(() => bars.every(b => b.height === 3));
         },
         "Settings waits hidden in a process of its own, shows when asked, and a new one waits once it has closed": function () {
             const screen = Quickshell.screens[0];
@@ -509,41 +273,6 @@
             t.run("python3", Quickshell.env("SETTINGS_PY"), "set", "clock_24h=" + (now ? "true" : "false"));
             t.wait(() => UserSettings.values.clock_24h === now);
         },
-        "a long app list gets a scroll marker in its margin, a short one none": function () {
-            appLauncher.open(Quickshell.screens[0]);
-            t.wait(() => appLauncher.filteredApps.length === 3);
-            const list = t.find(appLauncher.contentItem, i => t.isType(i, "AppList"))[0];
-            const pill = Array.from(list.children).find(c => t.isType(c, "ScrollPill"));
-            t.ok(!pill.scrollable && !pill.visible, "three apps fit: no marker");
-            const apps = appLauncher.filteredApps;
-            appLauncher.filteredApps = [].concat(apps, apps, apps, apps);
-            t.wait(() => pill.scrollable && pill.visible);
-            const view = pill.view, right = i => i.mapToItem(list, i.width, 0).x;
-            t.ok(pill.mapToItem(list, 0, 0).x >= right(view), "beside the rows, not over them");
-            t.ok(right(pill) <= list.width, "inside the launcher");
-            appLauncher.close();
-        },
-        "a long notification list scrolls inside its card, with its edge fading; a short one doesn't": function () {
-            Notifications.dismissAll();
-            const send = n => t.run("gdbus", "call", "--session", "--dest", "org.freedesktop.Notifications", "--object-path", "/org/freedesktop/Notifications",
-                "--method", "org.freedesktop.Notifications.Notify", "app", "0", "", "summary " + n, "body", "[]", "{}", "0");
-            send(1);
-            t.wait(() => Notifications.count === 1);
-            sidebarPopovers.openNotifications(Quickshell.screens[0]);
-            const pop = sidebarPopovers.cards.notifications;
-            const inbox = t.find(pop, i => t.isType(i, "InboxPage"))[0];
-            const list = inbox.noteList;
-            t.wait(300);
-            t.ok(!list.interactive && !list.layer.enabled, "one fits: no scrolling, no fade");
-            for (let n = 2; n <= 10; n++) send(n);
-            t.wait(() => Notifications.count === 10);
-            t.wait(() => list.interactive && list.contentHeight > list.height, "ten scroll");
-            t.ok(list.layer.enabled, "with the edge fading");
-            const card = pop.cardItem, bottom = list.mapToItem(card, 0, list.height).y;
-            t.ok(bottom <= card.height, "inside the card: " + bottom + " of " + card.height);
-            sidebarPopovers.close();
-            Notifications.dismissAll();
-        },
         "reloading the overview backdrop never leaves it blank, and ends on the newest picture": function () {
             // A one-pixel picture under the name the shell reads (Qt finds the format by content).
             t.run("sh", "-c", "printf 'P3 1 1 255 0 0 0' > $HOME/.cache/theme/wallpaper_blur.jpg");
@@ -564,210 +293,51 @@
                          && images.filter(i => String(i.source) !== "").length === 1);
             Motion.setSpeed(speed);
         },
-        "toasts sit at the top middle of the desktop, between the left bar and the right frame": function () {
-            const theme = notificationToasts.themeData, pad = theme.outer_padding ?? 14, side = theme.sidebar_width ?? 50;
-            const w = notificationToasts.screen.width;
-            const desktopLeft = side + pad, desktopRight = w - pad;
-            const left = notificationToasts.windowLeft + notificationToasts.shadowRoom;
-            t.eq(left + notificationToasts.toastWidth / 2, (desktopLeft + desktopRight) / 2);
-        },
-        "the frame's shadow comes with its setting, changes strength and goes": function () {
-            const win = layoutWindows[0].frameShadow;
-            const painted = () => t.find(win, i => i.objectName === "frameShadow").length;
-            // The blur that is shown, as [reach, darkness]: real numbers, not ones that draw nothing.
-            const blur = () => t.find(win, i => i.objectName === "frameShadowBlur")
-                .map(e => [e.blurMax, Math.round(e.opacity * 100) / 100]);
+        "the island casts a card shadow, and loses it when shadows are off": function () {
+            const win = islandWindows[0];
             const before = root.themeData;
             const shadow = v => root.themeData = Object.assign({}, before, { frame_shadow: v });
-            t.eq([win.visible, painted()], [false, 0], "off by default");
-            shadow("soft");
-            t.wait(() => win.visible && win.strength === "soft" && painted() === 1);
-            t.eq(blur(), [[58, 0.7]]);
-            shadow("deep");
-            t.wait(() => win.strength === "deep" && painted() === 1);
-            t.eq(blur(), [[64, 0.98]]);
-            const chassis = layoutWindows[0];
-            const opening = () => [win.openX, win.openY, win.openW, win.openH];
-            const cutout = () => [chassis.cutoutX, chassis.cutoutY, chassis.cutoutW, chassis.cutoutH];
-            t.eq(opening(), cutout(), "the opening is the chassis's");
-            const rest = chassis.cutoutW;
-            settingsDialog.open(chassis.screen, "general");
-            t.wait(() => chassis.cutoutW < rest - 20);
-            t.eq(opening(), cutout(), "and follows the frame as Settings widens it");
-            settingsDialog.close();
-            t.wait(() => chassis.cutoutW === rest);
-            shadow("sideways");
-            t.wait(() => !win.visible && painted() === 0);
-            root.themeData = before;
-        },
-        "floating cards cast the frame's shadow, under the card, and lose it when it's off": function () {
-            const before = root.themeData;
-            const shadow = v => root.themeData = Object.assign({}, before, { frame_shadow: v });
-            sidebarPopovers.openCalendar(Quickshell.screens[0]);
-            const card = sidebarPopovers.cards.calendar.cardItem;
-            const casts = () => t.find(sidebarPopovers.cards.calendar, i => i.objectName === "cardShadow");
+            const casts = () => t.find(win.contentItem, i => i.objectName === "cardShadow");
             t.eq(casts().length, 0, "none while shadows are off");
             shadow("deep");
             t.wait(() => casts().length === 1);
-            const s = casts()[0];
+            const s = casts()[0], card = win.main.body;
             t.wait(() => Math.abs(s.color.a - 0.7) < 0.01);
-            t.eq([s.x, s.y, s.width, s.height, s.radius], [card.x, card.y, card.width, card.height, card.radius], "under the card");
+            t.eq([s.x, s.y, s.width, s.height, s.radius], [card.x, card.y, card.width, card.height, card.radius], "under the island");
             t.eq([s.blur, s.offset.y], [64, 13]);
-            t.ok(s.parent === card.parent && s.z <= card.z, "beside the card, behind it");
             shadow("faint");
             t.wait(() => Math.abs(s.color.a - 0.35) < 0.01 && s.blur === 52);
             shadow("off");
             t.wait(() => casts().length === 0);
-            sidebarPopovers.close();
             root.themeData = before;
         },
-        "idle workspace dots follow the capsule's colors, so they show on every base": function () {
-            const ws = t.find(layoutWindows[0].contentItem, i => t.isType(i, "Workspaces_"))[0];
-            const before = root.themeData;
-            root.themeData = Object.assign({}, before, { surface_variant: "#222222", foreground_muted: "#8c8c8c" });
-            t.wait(() => String(ws.inactiveColor) === "#383838");   // Minimal: as it always was
-            root.themeData = Object.assign({}, before, { surface_variant: "#26313a", foreground_muted: "#8ea0b1" });
-            t.wait(() => String(ws.inactiveColor) === "#3c4853");   // Gray, rich: lighter, and tinted like the capsule
-            root.themeData = before;
-        },
-        "the media capsule takes the support color, and the accent without one": function () {
-            const media = t.find(layoutWindows[0].contentItem, i => t.isType(i, "MediaPlayer"))[0];
-            const before = root.themeData;
-            root.themeData = Object.assign({}, before, { accent: "#61c7db", support_color: "#88bdf9" });
-            t.wait(() => String(media.accentColor) === "#88bdf9");
-            const rest = Object.assign({}, before, { accent: "#61c7db" });
-            delete rest.support_color;
-            root.themeData = rest;
-            t.wait(() => String(media.accentColor) === "#61c7db");
-            root.themeData = before;
-        },
-        "the side bar's pages take the theme the side bar has": function () {
-            const cluster = t.find(layoutWindows[0].contentItem, i => t.isType(i, "ActionCluster"))[0];
-            const before = root.themeData;
-            root.themeData = Object.assign({}, before, { accent: "#61c7db", support_color: "#88bdf9" });
-            t.wait(() => String(cluster.supportColor) === "#88bdf9", "the side bar's levels take the support color");
-            for (const name of ["notifications", "audio", "brightness", "network", "bluetooth", "media"])
-                t.eq(String(sidebarPopovers.cards[name].host.accent), "#61c7db", name + ": the accent");
-            const rest = Object.assign({}, before, { accent: "#61c7db" });
-            delete rest.support_color;
-            root.themeData = rest;
-            t.wait(() => String(cluster.supportColor) === "#61c7db", "and the accent without one");
-            root.themeData = before;
-        },
-        "the launcher's glass is the blurred wallpaper where the card is, and fades and moves with it": function () {
-            const speed = Motion.speedFactor;
-            Motion.setSpeed(1.4);
-            appLauncher.open(Quickshell.screens[0]);
-            t.wait(() => t.find(appLauncher.contentItem, i => t.isType(i, "WallpaperGlass")).length === 1, "seen as the card fades in");
-            const glass = t.find(appLauncher.contentItem, i => t.isType(i, "WallpaperGlass"))[0];
-            const picture = t.find(glass, i => i.objectName === "glassImage")[0];
-            const card = glass.target;
-            const same = () => {
-                t.eq([glass.x, glass.y, glass.width, glass.height], [card.x, card.y, card.width, card.height], "on the card");
-                t.eq(glass.opacity, card.opacity, "as see-through as the card");
-                const corner = picture.mapToItem(appLauncher.contentItem, 0, 0);
-                t.eq([Math.round(corner.x), Math.round(corner.y)], [0, 0], "the picture where it is on the screen");
-                const area = t.find(glass, i => i.objectName === "glassArea")[0].mapToItem(appLauncher.contentItem, 0, 0);
-                const at = card.mapToItem(appLauncher.contentItem, 0, 0);
-                t.eq([Math.round(area.x - at.x), Math.round(area.y - at.y)], [card.border.width, card.border.width], "inside the border");
-                t.eq([picture.width, picture.height], [appLauncher.width, appLauncher.height], "filling the screen");
-            };
-            t.eq(glass.source, root.glassSource);
-            t.ok(card.opacity < 0.95, "found mid fade-in");
-            same();
-            t.wait(() => card.opacity === 1 && card.yOffset === 0);
-            same();
-            appLauncher.close();
-            t.wait(() => !appLauncher.visible);
-            Motion.setSpeed(speed);
-        },
-        "each popover card and panel has the glass where it is on the screen, fading and sliding with it": function () {
-            const speed = Motion.speedFactor;
-            Motion.setSpeed(1.4);
-            const check = (open, name, panels) => {
-                open(Quickshell.screens[0]);
-                const glasses = () => t.find(sidebarPopovers.cards[name], i => i.objectName === "wallpaperGlass");
-                // a page built of cards: one per card it shows (Sound's Input only with a microphone)
-                const want = panels >= 0 ? panels : sidebarPopovers.cards[name].cardColumn.children.filter(c => c.visible && c.radius !== undefined).length;
-                t.wait(() => glasses().length === want, name + ": one glass per panel, mid fade-in");
-                const card = sidebarPopovers.cards[name].cardItem;
-                const midFade = card.opacity < 0.95;
-                for (const g of glasses()) {
-                    const at = g.target.mapToItem(sidebarPopovers.contentItem, 0, 0);
-                    const picture = t.find(g, i => i.objectName === "glassImage")[0];
-                    const corner = picture.mapToItem(sidebarPopovers.contentItem, 0, 0);
-                    t.eq([Math.round(corner.x), Math.round(corner.y)], [0, 0], name + ": the picture where it is on the screen");
-                    const area = t.find(g, i => i.objectName === "glassArea")[0].mapToItem(sidebarPopovers.contentItem, 0, 0);
-                    t.eq([Math.round(area.x - at.x), Math.round(area.y - at.y)], [g.target.border.width, g.target.border.width], name + ": inside the border");
-                    t.eq([g.width, g.height], [g.target.width, g.target.height], name + ": the panel's size");
-                    // As drawn: the glass's own opacity times its parents', as the card's is.
-                    const drawn = i => { let o = 1; for (; i && i !== sidebarPopovers.contentItem; i = i.parent) o *= i.opacity; return o; };
-                    t.eq(Math.round(drawn(g) * 1000), Math.round(drawn(card) * 1000), name + ": as see-through as the card");
-                    t.eq(g.source, root.glassSource);
-                }
-                sidebarPopovers.close();
-                t.wait(() => glasses().length === 0, name + ": gone with the card");
-                return midFade;
-            };
-            // a page built of cards: each of its cards has its own glass, and the popover none
-            const fading = [check(sidebarPopovers.openCalendar, "calendar", 1), check(sidebarPopovers.openAudio, "audio", -1),
-                            check(sidebarPopovers.openBrightness, "brightness", 1), check(sidebarPopovers.openNotifications, "notifications", 1)];
-            t.ok(fading.some(f => f), "seen at least once mid fade-in");
-            t.wait(() => !sidebarPopovers.visible);
-            Motion.setSpeed(speed);
-        },
-        "the frame's glass is the blurred wallpaper, cut to the frame as Settings widens it": function () {
-            const chassis = layoutWindows[0];
-            const glass = t.find(chassis.contentItem, i => i.objectName === "frameGlass");
-            t.eq(glass.length, 1, "drawn");
-            t.eq([glass[0].x, glass[0].y, glass[0].width, glass[0].height], [0, 0, chassis.width, chassis.height], "over the whole screen, under the frame");
-            t.eq(String(glass[0].children[0].source), root.glassSource);
-            const shape = chassis.frameGlassShape;
-            const opening = () => [shape.cutoutX, shape.cutoutY, shape.cutoutW, shape.cutoutH, shape.cornerR];
-            // 1 px short of the opening, off the frame's soft edge
-            const cutout = () => [chassis.cutoutX - 1, chassis.cutoutY - 1, chassis.cutoutW + 2, chassis.cutoutH + 2, chassis.cornerR + 1];
-            t.eq(opening(), cutout(), "cut where the opening is");
-            const rest = chassis.cutoutW;
-            settingsDialog.open(chassis.screen, "general");
-            t.wait(() => chassis.cutoutW < rest - 20);
-            t.eq(opening(), cutout(), "and follows the frame as Settings widens it");
-            settingsDialog.close();
-            t.wait(() => chassis.cutoutW === rest);
-        },
-        "the glass is its own picture, also with the blur off: never the windows under the cards": function () {
-            const chassis = layoutWindows[0];
-            const frame = () => t.find(chassis.contentItem, i => i.objectName === "frameGlass").length;
+        "the glass is its own picture, also with the blur off": function () {
+            const win = islandWindows[0];
             t.ok(root.glassSource.includes("/.cache/theme/wallpaper_glass.jpg?v="), "the glass's picture, not the overview's");
             const before = root.themeData;
             root.themeData = Object.assign({}, before, { blur: 0 });
             t.wait(() => root.themeData.blur === 0);
             t.ok(root.glassSource.includes("/.cache/theme/wallpaper_glass.jpg?v="), "off: still the glass's picture");
-            t.eq(frame(), 1, "the frame keeps it");
-            appLauncher.open(Quickshell.screens[0]);
-            t.wait(() => t.find(appLauncher.contentItem, i => i.objectName === "wallpaperGlass").length === 1, "and the launcher's card");
-            appLauncher.close();
-            t.wait(() => !appLauncher.visible);
+            t.eq(t.find(win.contentItem, i => i.objectName === "wallpaperGlass").length, 1);
             root.themeData = before;
         },
         "a dark glass gets see-through cards, so it shows as much as a light one": function () {
-            const chassis = layoutWindows[0];
-            // The frame and the cards at its edges go by the glass's middle value, the launcher by what is behind the windows
-            const edges = () => [chassis.chassisOpacity, sidebarPopovers.chassisOpacity];
-            const near = (want, launcher, why) => t.wait(() => edges().every(v => Math.abs(v - want) < 0.002)
-                && Math.abs(appLauncher.chassisOpacity - launcher) < 0.002, why + ": " + edges() + " " + appLauncher.chassisOpacity);
+            const win = islandWindows[0];
+            const near = (want, middle, why) => t.wait(() => Math.abs(win.chassisOpacity - want) < 0.002
+                && Math.abs(Glass.opacity(root.themeData.chassis_opacity ?? 0.92, root.themeData.background, true) - middle) < 0.002,
+                why + ": " + win.chassisOpacity);
             const glass = (level, behind) => t.run("sh", "-c", "printf '{\"level\": " + level + ", \"behind\": " + behind
                 + "}' > $HOME/.cache/theme/g && mv $HOME/.cache/theme/g $HOME/.cache/theme/wallpaper_glass.json");
             const before = root.themeData;
             root.themeData = Object.assign({}, before, { background: "#000000", chassis_opacity: 0.92 });
-            // The launcher: the brightest tenth (behind) may come through 22/255 above its color
             glass(0.5, 0.7);
-            near(0.92, 1 - (22 / 255) / 0.7, "a light glass: the edges keep the chosen opacity, the launcher as its text allows");
+            near(0.92, 1 - (22 / 255) / 0.7, "a light glass: edges keep chosen opacity, middle as text allows");
             glass(0.125, 0.125);
-            near(0.8208, 0.72, "a dark one: the edges let through as much as a light one shows, 8% of 0.28 over 0.125");
+            near(0.8208, 0.72, "a dark one: edges let through as much as a light one shows");
             glass(0.01, 0.01);
-            near(0.72, 0.72, "never more than 0.2 under the chosen, so text stays on a dark glass");
+            near(0.72, 0.72, "never more than 0.2 under the chosen");
             glass(0.125, 0.6);
-            near(0.8208, 1 - (22 / 255) / 0.6, "dark edges and a sunlit middle: the launcher, in the middle, stays solid");
+            near(0.8208, 1 - (22 / 255) / 0.6, "dark edges and a sunlit middle");
             root.themeData = Object.assign({}, before, { background: "#808080", chassis_opacity: 0.92 });
             glass(0.5, 0.5);
             near(0.72, 0.72, "it is the contrast with the card's color that shows, not brightness");
@@ -777,16 +347,19 @@
             near(0.6, 0.6, "and the most it drops is under the chosen one");
             t.run("sh", "-c", "printf '{\"level\": 0.5}' > $HOME/.cache/theme/g && mv $HOME/.cache/theme/g $HOME/.cache/theme/wallpaper_glass.json");
             t.wait(() => Glass.level === 0.5);
-            t.eq(Glass.behind, 0.01, "a file without it keeps the last, never easing through dark on the way");
+            t.eq(Glass.behind, 0.01, "a file without it keeps the last");
             glass("\"bright\"", 0.3);
             t.wait(() => Glass.behind === 0.3);
             t.eq(Glass.level, 0.5, "a damaged value keeps the last level");
             root.themeData = before;
         },
         "launcher icons: a web app's file gives way to the theme's icon of its name; only the selected one in color": function () {
-            appLauncher.open(Quickshell.screens[0]);
-            t.wait(() => appLauncher.filteredApps.length === 3);
-            const tiles = () => t.find(appLauncher.contentItem, i => i.glyph !== undefined && i.selected !== undefined && i.icon !== undefined);
+            const { win, island, restore } = root.islandTest();
+            launcherIpc.open();
+            t.eq(island.opened, "launcher");
+            const view = t.find(win.contentItem, i => t.isType(i, "LauncherView"))[0];
+            t.wait(() => view.results.length === 3);
+            const tiles = () => t.find(view, i => i.glyph !== undefined && i.selected !== undefined && i.icon !== undefined);
             const tile = name => tiles().find(i => i.name === name);
             t.wait(() => tile("Editor") && tile("Terminal") && tile("Files"));
             t.eq(tile("Editor").source, "file:///nowhere/webapps/icons/iro-site.png", "no theme icon of its name");
@@ -796,419 +369,38 @@
             t.eq(editor.source, "image://icon/iro-site");
             editor.lookup = name => "";
             t.eq(editor.source, "file:///nowhere/webapps/icons/iro-site.png");
-            // Read even while hidden: the test's icons are files that don't exist
             const image = i => i.children.find(c => t.isType(c, "QQuickImage"));
             const gray = i => i.children.find(c => String(c).includes("MultiEffect"));
             for (let step = 0; step < 3; step++) {
-                // The colored icon shows only on the selected tile, the gray one on the others
                 t.wait(() => tiles().every(i => image(i).opacity === (i.selected ? 1 : 0) && gray(i).opacity === (i.selected ? 0 : 1)));
                 t.eq(tiles().filter(i => i.selected).length, 1);
-                appLauncher.navigateDown();
+                view.move(1);
             }
-            appLauncher.close();
+            restore();
         },
-        "a toast's glass is the blurred wallpaper where the card is on the screen, still as the card slides in": function () {
-            const speed = Motion.speedFactor;
-            Motion.setSpeed(1.4);
-            notificationToasts.toasts.clear();
-            // A real notification: the model's notif role already holds objects from the bus
-            t.run("gdbus", "call", "--session", "--dest", "org.freedesktop.Notifications", "--object-path", "/org/freedesktop/Notifications",
-                  "--method", "org.freedesktop.Notifications.Notify", "app", "0", "", "glass", "", "[]", "{}", "0");
-            const win = notificationToasts.contentItem;
-            const glasses = () => t.find(win, i => i.objectName === "wallpaperGlass");
-            t.wait(() => glasses().length === 1, "seen as the card fades in");
-            const g = glasses()[0], card = g.target;
-            const check = what => {
-                const picture = t.find(g, i => i.objectName === "glassImage")[0];
-                const corner = picture.mapToItem(win, 0, 0);
-                // The window starts windowLeft from the screen's left edge, at its top
-                t.eq([Math.round(corner.x), Math.round(corner.y)], [-notificationToasts.windowLeft, 0], what + ": the picture where it is on the screen");
-                t.eq([picture.width, picture.height], [notificationToasts.screen.width, notificationToasts.screen.height], what + ": the screen's size, not the window's");
-                const area = t.find(g, i => i.objectName === "glassArea")[0].mapToItem(win, 0, 0);
-                const at = card.mapToItem(win, 0, 0);
-                t.eq([Math.round(area.x - at.x), Math.round(area.y - at.y)], [card.border.width, card.border.width], what + ": inside the border");
-                t.eq(g.opacity, card.opacity, what + ": as see-through as the card");
-            };
-            t.eq(g.source, root.glassSource);
-            t.ok(card.opacity < 0.95, "found mid fade-in");
-            check("sliding in");
-            t.wait(() => card.opacity === 1);
-            check("in place");
-            t.ok(card.color.a < 1 && Math.abs(card.color.a - notificationToasts.chassisOpacity) < 0.01, "see-through by the glass's rule");
-            notificationToasts.toasts.clear();
-            Motion.setSpeed(speed);
-        },
-        "the launcher is in the middle of the desktop inside the frame, and of the screen over a fullscreen window": function () {
-            const screen = Quickshell.screens[0], side = root.themeData.sidebar_width ?? 50;
-            const saved = [Niri.workspaces, Niri.windows];
-            appLauncher.open(screen);
-            t.wait(() => t.find(appLauncher.contentItem, i => t.isType(i, "WallpaperGlass")).length === 1);
-            const card = t.find(appLauncher.contentItem, i => t.isType(i, "WallpaperGlass"))[0].target;
-            const middle = () => Math.round(card.mapToItem(appLauncher.contentItem, card.width / 2, 0).x);
-            // The launcher's window is the screen (here a test window, not a layer, so its own width)
-            const w = appLauncher.width;
-            t.eq(middle(), Math.round((w + side) / 2), "inside the frame");
-            root.fullscreen(screen, true);
-            t.wait(() => middle() === Math.round(w / 2), "the screen's middle over a fullscreen window");
-            root.fullscreen(screen, false);
-            t.wait(() => middle() === Math.round((w + side) / 2), "back inside the frame when it leaves fullscreen");
-            appLauncher.close();
-            t.wait(() => !appLauncher.visible);
-            Niri.workspaces = saved[0];
-            Niri.windows = saved[1];
-        },
-        "toasts go to the screen's middle over a fullscreen window, and a stack that shows stays where it is": function () {
-            const screen = notificationToasts.screen, side = root.themeData.sidebar_width ?? 50;
-            const saved = [Niri.workspaces, Niri.windows];
-            const notify = text => t.run("gdbus", "call", "--session", "--dest", "org.freedesktop.Notifications", "--object-path",
-                "/org/freedesktop/Notifications", "--method", "org.freedesktop.Notifications.Notify", "app", "0", "", text, "", "[]", "{}", "0");
-            const middle = () => notificationToasts.windowLeft + notificationToasts.shadowRoom + notificationToasts.toastWidth / 2;
-            const desktop = Math.round((screen.width + side) / 2), whole = Math.round(screen.width / 2);
-            notificationToasts.toasts.clear();
-            notify("one");
-            t.wait(() => notificationToasts.toasts.count === 1);
-            t.eq(middle(), desktop, "inside the frame, on the launcher's line");
-            root.fullscreen(screen, true);
-            notify("two");
-            t.wait(() => notificationToasts.toasts.count === 2);
-            t.eq(middle(), desktop, "a stack that shows stays put when a window goes fullscreen");
-            notificationToasts.toasts.clear();
-            notify("three");
-            t.wait(() => notificationToasts.toasts.count === 1);
-            t.eq(middle(), whole, "a new stack over the fullscreen window is in the screen's middle");
-            root.fullscreen(screen, false);
-            notify("four");
-            t.wait(() => notificationToasts.toasts.count === 2);
-            t.eq(middle(), whole, "and stays there when the window leaves fullscreen");
-            notificationToasts.toasts.clear();
-            notify("five");
-            t.wait(() => notificationToasts.toasts.count === 1);
-            t.eq(middle(), desktop, "the next stack is inside the frame again");
-            notificationToasts.toasts.clear();
-            Niri.workspaces = saved[0];
-            Niri.windows = saved[1];
-        },
-        "Settings grows the right frame on its screen, and folds it again": function () {
-            const chassis = layoutWindows[0];
-            const slot = t.find(chassis.contentItem, i => t.isType(i, "SettingsSlot"))[0];
-            settingsDialog.open(chassis.screen, "general");
-            t.eq(slot.open, true);
-            settingsDialog.close();
-            t.eq(slot.open, false);
-            t.wait(() => !settingsDialog.visible && slot.folded);
-        },
-        "the shell tells Settings where its frame makes room for the pages: at start, and when it changes": function () {
-            const chassis = layoutWindows[0], name = chassis.screen.name;
-            const slot = t.find(chassis.contentItem, i => t.isType(i, "SettingsSlot"))[0];
-            const w = chassis.width, h = chassis.height, panel = SettingsTabs.panelWidth;
-            t.eq(slot.area, [w - 14 - panel, 14, panel, h - 28], "at the right, inside the frame");
-            t.eq(settingsDialog.areas[name], JSON.stringify(slot.area));
+        "the shell tells Settings where the island makes room for it: at start, and when it changes": function () {
+            const { win, restore } = root.islandTest();
+            const name = win.screen.name;
+            t.eq(settingsDialog.areas[name], JSON.stringify(win.settingsArea));
             t.wait(() => settingsDialog.running);
             const started = t.calls("settings-areas ");
-            t.ok(started.length > 0 && JSON.parse(started[started.length - 1].slice("settings-areas ".length))[name] === JSON.stringify(slot.area),
+            t.ok(started.length > 0 && JSON.parse(started[started.length - 1].slice("settings-areas ".length))[name] === JSON.stringify(win.settingsArea),
                  "a Settings starting gets them all: " + started[started.length - 1]);
-            const before = root.themeData, calls = root.settingsCalls().length;
-            root.themeData = Object.assign({}, before, { outer_padding: 20 });
-            const moved = [w - 20 - panel, 20, panel, h - 40];
-            t.wait(() => root.settingsCalls().slice(calls).includes("area " + name + " " + JSON.stringify(moved)), "one running gets the change");
-            const sent = root.settingsCalls().length;
-            root.themeData = Object.assign({}, before, { outer_padding: 20, accent: "#123456" });
-            t.wait(200);
-            t.eq(root.settingsCalls().length, sent, "and nothing when the room stays the same");
-            root.themeData = before;
-            t.wait(() => settingsDialog.areas[name] === JSON.stringify(slot.area) && slot.area[0] === w - 14 - panel);
+            const calls = root.settingsCalls().length;
+            const before = Object.assign({}, UserSettings.values);
+            UserSettings.values = Object.assign({}, before, { island_edge: "bottom" });
+            t.wait(() => root.settingsCalls().slice(calls).includes("area " + name + " " + JSON.stringify(win.settingsArea)), "one running gets the change");
+            UserSettings.values = before;
+            t.wait(() => settingsDialog.areas[name] === JSON.stringify(win.settingsArea));
+            restore();
         },
-        "the chassis tells the rest of the shell where things are (Frame), and a binding follows it": function () {
-            const chassis = layoutWindows[0], name = chassis.screen.name, w = chassis.width, h = chassis.height;
-            t.ok(Frame.reportFor(name) !== null, "it reports");
-            t.eq(Frame.insets(name), { left: 64, top: 14, right: 14, bottom: 14 });
-            const watcher = { get width() { return frameWatch.openingWidth; } };
-            frameWatch.screenName = name;
-            t.wait(() => Frame.opening(name).width === w - 64 - 14);
-            t.eq(Frame.opening(name), { x: 64, y: 14, width: w - 78, height: h - 28, radius: chassis.cornerR });
-            t.eq(watcher.width, w - 78);
-            t.eq(Frame.handle("hub", "toggle"), false, "no hub");
-            settingsDialog.open(chassis.screen, "general");
-            t.wait(() => watcher.width === w - 78 - SettingsTabs.panelWidth, "a binding follows the opening as Settings widens the frame");
-            settingsDialog.close();
-            t.wait(() => watcher.width === w - 78);
-            frameWatch.screenName = "-";
-            const slot = t.find(chassis.contentItem, i => t.isType(i, "SettingsSlot"))[0];
-            t.eq(Frame.settingsArea(name), slot.area);
-            const clock = t.find(chassis.contentItem, i => t.isType(i, "VerticalClock"))[0];
-            t.eq(Frame.popoverAnchor(name, "calendar"), { x: 64, y: clock.y, align: "top" }, "the calendar beside the clock");
-            t.eq(Frame.popoverAnchor(name, "audio"), { x: 64, y: h - 14, align: "bottom" }, "the rest on the bottom line");
-            t.eq(Frame.handle("calendar", "toggle"), true);
-            t.eq(sidebarPopovers.activePopup, "calendar");
-            t.eq(Frame.handle("calendar", "close"), true);
-            t.eq(sidebarPopovers.activePopup, "");
-            t.eq([Frame.handle("hub", "spin"), Frame.handle("dock", "open")], [false, false], "what it doesn't have");
-        },
-        "what a report leaves out is today's layout": function () {
-            const fake = { screenName: "elsewhere" };
-            Frame.attach(fake);
-            t.eq(Frame.insets("elsewhere"), { left: 64, top: 14, right: 14, bottom: 14 });
-            t.eq(Frame.popoverAnchor("elsewhere", "calendar"), { x: 64, y: 54, align: "top" });
-            t.eq(Frame.settingsArea("elsewhere")[2], SettingsTabs.panelWidth);
-            Frame.attach(fake);
-            t.eq(Frame.reports.filter(r => r === fake).length, 1, "attached once");
-            Frame.detach(fake);
-            t.eq(Frame.reportFor("elsewhere"), null);
-        },
-        "niri keeps windows clear of what the layout reports: the side bar and the frame": function () {
-            const spacers = spacerSets.instances[0], name = layoutWindows[0].screen.name;
-            t.eq(spacers.zones, [64, 14, 14, 14], "left, top, right, bottom");
-            const before = root.themeData;
-            root.themeData = Object.assign({}, before, { sidebar_width: 60, outer_padding: 10 });
-            t.wait(() => spacers.zones.join() === [70, 10, 10, 10].join(), "and follow it");
-            t.eq(Frame.insets(name), { left: 70, top: 10, right: 10, bottom: 10 });
-            root.themeData = before;
-            t.wait(() => spacers.zones.join() === [64, 14, 14, 14].join());
-        },
-        "side popovers open where the layout says, and not where it has none": function () {
-            const chassis = layoutWindows[0], screen = chassis.screen, name = screen.name, h = chassis.height;
-            const clock = t.find(chassis.contentItem, i => t.isType(i, "VerticalClock"))[0];
-            sidebarPopovers.openCalendar(screen);
-            t.wait(() => sidebarPopovers.cards.calendar.visible);
-            t.eq([sidebarPopovers.cards.calendar.x, sidebarPopovers.cards.calendar.y], [64 + 10, clock.y], "beside the bar, level with the clock");
-            sidebarPopovers.openAudio(screen);
-            const audio = sidebarPopovers.cards.audio;
-            t.wait(() => audio.visible && audio.height > 0);
-            t.eq([audio.x, audio.y + audio.height], [64 + 10, h - 14 - 10], "on the bottom line");
-            sidebarPopovers.close();
-            t.wait(() => !sidebarPopovers.visible);
-            // A layout with no side popovers
-            const real = Frame.reportFor(name);
-            const bare = { screenName: name, insets: real.insets, opening: real.opening, settingsArea: null,
-                           popoverAnchor: () => null, closePanels: () => {}, handle: () => false };
-            Frame.detach(real);
-            Frame.attach(bare);
-            sidebarPopovers.toggleCalendar(screen);
-            sidebarPopovers.openAudio(screen);
-            t.eq(sidebarPopovers.activePopup, "", "nothing opens");
-            Frame.detach(bare);
-            Frame.attach(real);
-            t.eq(Frame.reportFor(name), real);
-        },
-        "the preset on every screen fills in all of what the shell asks of a layout": function () {
-            t.eq(Frame.reports.length, Quickshell.screens.length, "one report a screen");
-            for (const r of Frame.reports) {
-                t.eq(Frame.parts.filter(p => r[p] === undefined), [], r.screenName + ": nothing left to today's defaults");
-                t.eq(["popoverAnchor", "closePanels", "handle"].filter(f => typeof r[f] !== "function"), []);
-                t.eq(["left", "top", "right", "bottom"].filter(k => typeof r.insets[k] !== "number"), [], "insets");
-                t.eq(["x", "y", "width", "height", "radius"].filter(k => typeof r.opening[k] !== "number"), [], "opening");
-                t.ok(r.settingsArea === null || (Array.isArray(r.settingsArea) && r.settingsArea.length === 4), "settingsArea");
-            }
-        },
-        "the layout chosen in Settings is built on every screen, with its options, and a bad one gives the frame": function () {
-            const dir = Quickshell.shellDir + "/presets", home = Quickshell.env("HOME");
-            const probe = `import QtQuick
-import Quickshell
-import "../../components"
-FloatingWindow {
-    id: w
-    objectName: "probe"
-    property var modelData
-    screen: modelData
-    property var options: ({})
-    property var themeData
-    property string glassSource
-    property string kanjiFont
-    property var settings
-    property var popovers
-    property var launcher
-    property var power
-    signal powerRequested(var screen)
-    implicitWidth: 100
-    implicitHeight: 100
-    QtObject {
-        id: report
-        readonly property string screenName: w.screen?.name ?? ""
-        readonly property var insets: ({ left: 30, top: 0, right: 0, bottom: 0 })
-        Component.onCompleted: Frame.attach(report)
-        Component.onDestruction: Frame.detach(report)
-    }
-}
-`;
-            const about = JSON.stringify({ name: "Probe", options: [
-                { key: "size", label: "Size", choices: [["small", "Small"], ["big", "Big"]], default: "small" },
-                { key: "lit", label: "Lit", switch: true, default: false }] });
-            t.run("sh", "-c", 'mkdir -p "$1/probe" "$1/broken" && printf %s "$2" >"$1/probe/Preset.qml" && printf %s "$3" >"$1/probe/preset.json"'
-                  + ' && printf "FloatingWindow {" >"$1/broken/Preset.qml" && printf "{}" >"$1/broken/preset.json" && echo ok >"$4/probe-ready"',
-                  "sh", dir, probe, about, home);
-            t.wait(() => t.read("probe-ready") !== "");
-            const before = t.read(".config/dotfiles/settings.json");
-            if (before === "") {
-                // The first save ever: the shell sees it when it reads the settings again
-                t.run("sh", "-c", 'mkdir -p "$(dirname "$1")" && echo "{}" >"$1"', "sh", home + "/.config/dotfiles/settings.json");
-                t.wait(() => t.read(".config/dotfiles/settings.json") !== "");
-                UserSettings.load();
-                t.wait(500);
-            }
-            const choose = values => t.run("sh", "-c", 'mkdir -p "$(dirname "$2")" && printf %s "$1" >"$2.tmp" && mv "$2.tmp" "$2"',
-                                           "sh", JSON.stringify(values), home + "/.config/dotfiles/settings.json");
-            const name = layoutWindows[0].screen.name, spacers = spacerSets.instances[0];
-
-            choose({ preset: "probe", preset_probe_size: "big" });
-            t.wait(() => layoutWindows.every(w => w?.objectName === "probe"), "the probe on every screen");
-            t.eq(layoutWindows[0].options, { size: "big", lit: false }, "its options, defaults filled in");
-            t.eq(Frame.reports.length, Quickshell.screens.length, "the frame's reports went with its windows");
-            t.wait(() => spacers.zones[0] === 30, "niri's zones follow the new layout");
-            t.eq(Frame.insets(name).left, 30);
-
-            choose({ preset: "probe", preset_probe_size: "huge", preset_probe_lit: true });
-            t.wait(() => layoutWindows[0].options.lit === true);
-            t.eq(layoutWindows[0].options, { size: "small", lit: true }, "a value it doesn't have is its default");
-
-            sidebarPopovers.openAudio(layoutWindows[0].screen);
-            choose({ preset: "frame" });
-            t.wait(() => layoutWindows.every(w => w?.frameShadow !== undefined), "back to the frame");
-            t.eq(sidebarPopovers.activePopup, "", "what was open closed first");
-            t.wait(() => spacers.zones[0] === 64);
-
-            for (const bad of ["nothere", "broken"]) {
-                const old = layoutWindows[0];
-                choose({ preset: "probe" });
-                t.wait(() => layoutWindows[0]?.objectName === "probe");
-                choose({ preset: bad });
-                t.wait(() => layoutWindows.every(w => w?.frameShadow !== undefined), bad + ": the frame instead");
-                t.eq(Presets.name, "frame");
-                t.ok(layoutWindows[0] !== old);
-            }
-            if (before === "") t.run("rm", "-f", home + "/.config/dotfiles/settings.json");
-            else t.run("sh", "-c", 'printf %s "$1" >"$2"', "sh", before, home + "/.config/dotfiles/settings.json");
-            t.wait(() => t.read(".config/dotfiles/settings.json") === before);
-        },
-        "the tab layout: the side bar on the left edge in each shape, capsules only when chosen, and no hub": function () {
-            const home = Quickshell.env("HOME"), file = home + "/.config/dotfiles/settings.json";
-            const before = t.read(".config/dotfiles/settings.json");
-            const choose = values => t.run("sh", "-c", 'printf %s "$1" >"$2.tmp" && mv "$2.tmp" "$2"', "sh", JSON.stringify(values), file);
-            choose({ preset: "tab" });
-            t.wait(() => layoutWindows.every(w => w?.tab !== undefined), "the tab on every screen");
-            const win = layoutWindows[0], name = win.screen.name, spacers = spacerSets.instances[0];
-            t.eq(Frame.reports.length, Quickshell.screens.length);
-            const r = Frame.reportFor(name);
-            t.eq(Frame.parts.filter(p => r[p] === undefined), [], "it fills in the whole contract");
-            t.eq(Frame.insets(name), { left: 58, top: 0, right: 0, bottom: 0 }, "windows start right of the tab, nothing else kept clear");
-            t.wait(() => spacers.zones.join() === [58, 0, 0, 0].join());
-            t.wait(() => win.tab.y === Math.round(win.height * 0.09), "short: a tenth of the screen above it");
-            t.eq(win.height - win.tab.y - win.tab.height, Math.round(win.height * 0.09), "and below");
-            t.eq(win.tab.x + win.tab.width, 58, "flush on the left edge");
-
-            const ws = t.find(win.contentItem, i => t.isType(i, "Workspaces"))[0];
-            t.eq(ws.surfaceColor.a, 0, "no capsules by default");
-            t.eq(Frame.handle("hub", "toggle"), false, "no hub here");
-            t.wait(() => JSON.parse(settingsDialog.areas[name] ?? "{}").card === true, "Settings is told to bring its own card");
-            t.eq(JSON.parse(settingsDialog.areas[name]).area, Frame.settingsArea(name));
-
-            sidebarPopovers.openCalendar(win.screen);
-            t.wait(() => sidebarPopovers.cards.calendar.visible);
-            const clock = t.find(win.contentItem, i => t.isType(i, "VerticalClock"))[0];
-            t.eq([sidebarPopovers.cards.calendar.x, sidebarPopovers.cards.calendar.y], [58 + 10, Math.round(win.tab.y + clock.y)], "the calendar beside the tab, level with the clock");
-            sidebarPopovers.close();
-            t.wait(() => !sidebarPopovers.visible);
-            const cluster = t.find(win.contentItem, i => t.isType(i, "ActionCluster"))[0];
-            for (const name of ["bluetooth", "notifications"]) {
-                sidebarPopovers["open" + name[0].toUpperCase() + name.slice(1)](win.screen);
-                const card = sidebarPopovers.cards[name], button = cluster.buttonFor(name);
-                t.wait(() => card.visible && card.height > 0 && card.opacity === 1);
-                const middle = button.mapToItem(win.contentItem, 0, button.height / 2).y;
-                const top = win.tab.y, bottom = win.tab.y + win.tab.height;
-                const want = Math.round(Math.max(top, Math.min(bottom - card.height, middle - card.height / 2)));
-                t.eq([card.x, card.y], [58 + 10, want], name + ": beside the tab, centred on its button, moved up or down to stay beside it");
-                t.ok(card.y >= top && card.y + card.height <= bottom, name + ": within the tab's ends");
-                sidebarPopovers.close();
-                t.wait(() => !sidebarPopovers.visible);
-            }
-            // Taller than the tab: the screen's padding is the limit
-            const real = Frame.reportFor(name), anchor = real.popoverAnchor("audio");
-            const tall = win.height - 40;
-            t.eq(sidebarPopovers.popoverY("audio", tall), Math.round(Math.max(14, Math.min(win.height - 14 - tall, anchor.y - tall / 2))), "a popover taller than the tab uses the screen");
-            t.eq(sidebarPopovers.popoverY("audio", 40), Math.round(Math.max(anchor.top, Math.min(anchor.bottom - 40, anchor.y - 20))));
-
-            choose({ preset: "tab", preset_tab_shape: "full", preset_tab_capsules: true });
-            const gaps = Defaults.windowGaps;
-            t.wait(() => win.tab.y === gaps && win.tab.height === win.height - 2 * gaps, "full height: the windows' gaps above and below");
-            t.wait(() => ws.surfaceColor.a > 0, "capsules when chosen");
-            t.ok(layoutWindows[0] === win, "an option changes the layout in place");
-
-            choose({ preset: "tab", preset_tab_shape: "floating" });
-            const half = Math.round(gaps * 0.75);
-            t.wait(() => win.tab.x === half && win.tab.y === gaps, "floating: three quarters of the gaps from the screen's edge, its top and bottom level with the windows'");
-            t.eq(Frame.insets(name).left + gaps, half + 58 + half, "and the windows as far right of it");
-            t.wait(() => spacers.zones[0] === half + 58 + half - gaps);
-            t.eq(t.find(win.contentItem, i => t.isType(i, "ScreenCorner")).length, 4, "the screen's four corners rounded");
-
-            choose({ preset: "frame" });
-            t.wait(() => layoutWindows[0]?.frameShadow !== undefined);
-            const frameWs = () => t.find(layoutWindows[0].contentItem, i => t.isType(i, "Workspaces"))[0];
-            t.wait(() => frameWs()?.surfaceColor.a > 0);
-            const idle = String(frameWs().inactiveColor);
-            choose({ preset: "frame", preset_frame_capsules: false });
-            t.wait(() => frameWs().surfaceColor.a === 0, "the frame without capsules, when chosen");
-            t.eq(String(frameWs().inactiveColor), idle, "its idle workspaces the same as with them");
-            choose({ preset: "frame" });
-            t.wait(() => frameWs().surfaceColor.a > 0, "and with them by default");
-
-            if (before === "") t.run("rm", "-f", file);
-            else t.run("sh", "-c", 'printf %s "$1" >"$2"', "sh", before, file);
-            t.wait(() => t.read(".config/dotfiles/settings.json") === before);
-            t.wait(() => layoutWindows.every(w => w?.frameShadow !== undefined), "back to the frame");
-        },
-
-        "a layout may take the launcher, the popovers, the wallpaper picker and the toasts; what it doesn't take, the shell does": function () {
-            const kept = Frame.reports;
-            const old = kept[0];
-            const asked = [];
-            Frame.reports = [{ screenName: old.screenName, insets: old.insets, opening: old.opening, settingsArea: old.settingsArea,
-                               settingsCard: false, popoverAnchor: n => old.popoverAnchor(n), closePanels: () => {}, toasts: "own",
-                               handle: (target, action) => { asked.push(target + " " + action); return target !== "audio"; } }];
-
-            launcherIpc.toggle();
-            t.eq(asked.pop(), "launcher toggle", "the launcher key asks the layout first");
-            t.ok(!appLauncher.visible, "and the shell's launcher stays shut when the layout took it");
-            wallpapersIpc.open();
-            t.eq(asked.pop(), "wallpapers open", "so does Mod+Shift+W");
-
-            audioIpc.toggle();
-            t.eq(asked.pop(), "audio toggle");
-            t.wait(() => sidebarPopovers.activePopup === "audio", "what the layout doesn't take, the shell's popover does");
-            audioIpc.close();
-            t.wait(() => sidebarPopovers.activePopup === "");
-
-            const before = notificationToasts.toasts.count;
-            notificationToasts.addToast({ id: 4242, urgency: 1, expireTimeout: 0, summary: "Kept by the layout", body: "", appName: "test" });
-            t.eq(notificationToasts.toasts.count, before, "no shell toast on a screen whose layout shows its own");
-
-            const seen = [];
-            const note = (kind, data) => seen.push(kind);
-            Moments.happened.connect(note);
-            MediaState.trackChanged();
-            BrightnessState.levelSet("DP-1", 40);
-            Notifications.toastRequested({ id: 4243, summary: "Hi" });
-            Moments.happened.disconnect(note);
-            t.eq(seen, ["track", "brightness", "notification"], "moments, one place for any layout to listen");
-
-            Frame.reports = kept;
-            t.ok(!Frame.ownsToasts(old.screenName), "the frame keeps the shell's toasts");
-        },
-
         "the island: at rest it keeps windows clear, moments come and go, and it opens the panel, the launcher and the wallpapers": function () {
-            const home = Quickshell.env("HOME"), file = home + "/.config/dotfiles/settings.json";
-            const before = t.read(".config/dotfiles/settings.json");
-            const choose = values => t.run("sh", "-c", 'printf %s "$1" >"$2.tmp" && mv "$2.tmp" "$2"', "sh", JSON.stringify(values), file);
-            choose({ preset: "island" });
-            t.wait(() => Presets.name === "island" || Presets.broken === "island", "chosen");
-            t.ok(Presets.broken !== "island", "the island loads: " + Presets.brokenWhy);
-            t.wait(() => layoutWindows[0] !== null && layoutWindows[0] !== undefined, "a window");
-            t.wait(() => layoutWindows.every(w => w?.islandState !== undefined), "the island on every screen");
-            const win = layoutWindows[0], island = win.islandState, name = win.screen.name, spacers = spacerSets.instances[0];
+            const { win, island, restore } = root.islandTest();
+            const spacers = spacerSets.instances[0];
 
-            t.wait(() => Frame.insets(name).top === win.restReach && win.restReach > 20, "windows keep clear of the island at rest");
-            t.eq([Frame.insets(name).left, Frame.insets(name).bottom], [0, 0], "and nothing else: no side bar, no frame");
+            t.wait(() => win.insets.top === win.restReach && win.restReach > 20, "windows keep clear of the island at rest");
+            t.eq([win.insets.left, win.insets.bottom], [0, 0], "and nothing else: no side bar, no frame");
             t.wait(() => spacers.zones[1] === win.restReach);
-            t.ok(Frame.ownsToasts(name), "it shows notifications itself");
-            t.eq(Frame.popoverAnchor(name, "audio"), null, "and the side popovers in its panel");
             t.eq(island.view, "rest");
             const rest = t.find(win.contentItem, i => t.isType(i, "RestView"))[0];
             t.ok(rest.visible && t.find(rest, i => t.isType(i, "IslandDots")).length === 0, "at rest only the time, no workspaces");
@@ -1244,7 +436,7 @@ FloatingWindow {
             island.hovered = true;
             t.wait(() => island.view === "hover", "resting the pointer shows the hover card");
             t.wait(() => win.main.body.height > win.restReach + 20, "grown over the windows");
-            t.eq(Frame.insets(name).top, win.restReach, "which keep their place");
+            t.eq(win.insets.top, win.restReach, "which keep their place");
             island.hovered = false;
             t.wait(() => island.view === "rest");
 
@@ -1268,7 +460,6 @@ FloatingWindow {
             audioIpc.open();
             t.eq([island.opened, island.page], ["panel", "audio"], "the sound key opens its details in the panel");
             t.wait(() => t.find(win.contentItem, i => t.isType(i, "SoundPage")).length === 1, "its own sound page");
-            t.ok(sidebarPopovers.activePopup === "", "not the shell's popover");
             audioIpc.close();
             t.eq(island.opened, "", "and closes it");
             const btWas = { adapter: BluetoothState.adapter, devices: BluetoothState.devices, hardware: BluetoothState.hardware };
@@ -1278,7 +469,7 @@ FloatingWindow {
             BluetoothState.adapter = adapter;
             BluetoothState.devices = [device("One"), device("Two"), device("Three")];
             island.open("panel", "bluetooth");
-            t.wait(() => BluetoothState.open, "Bluetooth's page looks for devices, as the side bar's does");
+            t.wait(() => BluetoothState.open, "Bluetooth's page looks for devices");
             t.wait(() => win.main.body.height === win.main.visibleHeight + win.main.lift);
             const offHeight = win.main.body.height;
             adapter.enabled = true;
@@ -1299,12 +490,11 @@ FloatingWindow {
             Notifications.setDnd(dndBefore);
             const levels = t.find(panel, i => i.shown !== undefined && i.sound !== undefined);
             t.eq(levels.length, 2, "the screen's brightness and the sound");
-            // the device's icon at the end of the sound's row
             const soundArea = t.find(levels[1], i => t.isType(i, "QQuickMouseArea") && i.cursorShape === Qt.PointingHandCursor && i.parent.text !== undefined)[0];
             t.wait(() => Math.abs(win.main.body.height - (win.main.visibleHeight + win.main.lift)) < 0.5, "grown into the panel");
             t.input.mouseClick(soundArea, soundArea.width / 2, soundArea.height / 2);
             t.eq(island.page, "audio", "a level's icon opens its details");
-            panel.Window.window.requestActivate();     // what the compositor does for an exclusive surface
+            panel.Window.window.requestActivate();
             t.wait(() => panel.Window.window.active, "the island has the keys");
             t.input.keyClick(Qt.Key_Escape);
             t.eq([island.opened, island.page], ["panel", ""], "Escape goes back from a detail");
@@ -1320,7 +510,6 @@ FloatingWindow {
 
             launcherIpc.toggle();
             t.eq(island.opened, "launcher", "the launcher key opens the launcher in the island");
-            t.ok(!appLauncher.visible, "not the shell's");
             const view = t.find(win.contentItem, i => t.isType(i, "LauncherView"))[0];
             view.query = "zzzz-nothing";
             t.eq(view.results.length, 0);
@@ -1349,31 +538,23 @@ FloatingWindow {
             wallpapersIpc.toggle();
             t.eq(island.opened, "", "and Mod+Shift+W closes them");
 
-            choose({ preset: "island", preset_island_moment_volume: false, preset_island_edge: "bottom" });
-            t.wait(() => win.options.moment_volume === false);
+            const savedVals = Object.assign({}, UserSettings.values);
+            UserSettings.values = Object.assign({}, savedVals, { island_moment_volume: false, island_edge: "bottom" });
+            t.wait(() => win.shows.volume === false);
             Moments.happened("volume", { value: 0.3, muted: false });
             t.eq(island.view, "rest", "a moment switched off in Settings doesn't show");
-            t.wait(() => Frame.insets(name).bottom === win.restReach && Frame.insets(name).top === 0, "at the bottom edge, windows keep clear below");
+            t.wait(() => win.insets.bottom === win.restReach && win.insets.top === 0, "at the bottom edge, windows keep clear below");
             t.wait(() => Math.abs(win.main.body.height - (win.main.visibleHeight + win.main.lift)) < 0.5);
             t.wait(200);
             t.eq(Math.round(win.main.body.height - win.main.lift), win.restReach, "at rest the island keeps its height");
-            t.ok(layoutWindows[0] === win, "options change the island in place");
-
-            if (before === "") t.run("rm", "-f", file);
-            else t.run("sh", "-c", 'printf %s "$1" >"$2"', "sh", before, file);
-            t.wait(() => t.read(".config/dotfiles/settings.json") === before);
-            t.wait(() => layoutWindows.every(w => w?.frameShadow !== undefined), "back to the frame");
+            UserSettings.values = savedVals;
+            restore();
         },
         "a track's moment waits for its cover, but not long": function () {
             const file = Quickshell.env("HOME") + "/next-cover.png", file2 = Quickshell.env("HOME") + "/next-cover2.png";
             const png = 'printf %s iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg== | base64 -d >"$1"';
-            const settings = Quickshell.env("HOME") + "/.config/dotfiles/settings.json", before = t.read(".config/dotfiles/settings.json");
-            t.run("sh", "-c", 'mkdir -p "$(dirname "$1")" && printf %s \'{"preset": "island"}\' >"$1"', "sh", settings);
-            t.wait(() => layoutWindows.every(w => w?.islandState !== undefined), "the island");
-            const win = layoutWindows[0], island = win.islandState;
-            // never shown, so not by t.find, which walks only what is visible
-            const all = (i, out) => { out.push(i); for (const c of i.children) all(c, out); return out; };
-            const wait = all(win.contentItem, []).find(i => i.objectName === "coverWait");
+            const { win, island, restore } = root.islandTest();
+            const wait = root.everything(win.contentItem).find(i => i.objectName === "coverWait");
             wait.art = "";
             Moments.happened("track", { title: "Next", artist: "Someone", artUrl: "" });
             t.eq(island.view, "rest", "a new track waits for its cover");
@@ -1400,10 +581,7 @@ FloatingWindow {
             wait.limit = 500;
             wait.art = Qt.binding(() => MediaState.artUrl);
             t.run("rm", "-f", file, file2);
-            if (before === "") t.run("rm", "-f", settings);
-            else t.run("sh", "-c", 'printf %s "$1" >"$2"', "sh", before, settings);
-            t.wait(() => t.read(".config/dotfiles/settings.json") === before);
-            t.wait(() => layoutWindows.every(w => w?.frameShadow !== undefined), "back to the frame");
+            restore();
         },
         "a cover whose file comes after its name still shows": function () {
             const file = Quickshell.env("HOME") + "/late-cover.png";
@@ -1417,23 +595,19 @@ FloatingWindow {
             t.run("rm", "-f", file);
         },
         "the island's power: the power key opens it in the island, and what loses work asks first": function () {
-            const settings = Quickshell.env("HOME") + "/.config/dotfiles/settings.json", before = t.read(".config/dotfiles/settings.json");
-            t.run("sh", "-c", 'mkdir -p "$(dirname "$1")" && printf %s \'{"preset": "island"}\' >"$1"', "sh", settings);
-            t.wait(() => layoutWindows.every(w => w?.islandState !== undefined), "the island");
-            const win = layoutWindows[0], island = win.islandState;
+            const { win, island, restore } = root.islandTest();
             const count = what => t.calls(what).length;
             const reboots = count("systemctl reboot"), locks = count("lock");
 
-            root.togglePower(Quickshell.screens[0]);
+            root.handle("power", "toggle");
             t.wait(() => island.view === "power", "opens in the island");
             t.wait(() => t.find(win.contentItem, i => t.isType(i, "PowerView")).length === 1);
-            const view = t.find(win.contentItem, i => t.isType(i, "PowerView"))[0];   // found while shown
-            t.eq(powerDialog.isOpen, false, "not the dialog");
-            t.eq(view.choices.map(c => c.id), ["lock", "logout", "restart", "shutdown"], "the dialog's choices");
-            root.togglePower(Quickshell.screens[0]);
+            const view = t.find(win.contentItem, i => t.isType(i, "PowerView"))[0];
+            t.eq(view.choices.map(c => c.id), ["lock", "logout", "restart", "shutdown"]);
+            root.handle("power", "toggle");
             t.wait(() => island.opened === "", "the key again closes it");
 
-            root.openPower(Quickshell.screens[0]);
+            root.handle("power", "open");
             t.wait(() => island.view === "power");
             view.choose(2);
             t.eq([view.armed, count("systemctl reboot")], ["restart", reboots], "Restart asks first");
@@ -1444,7 +618,7 @@ FloatingWindow {
             t.wait(() => count("systemctl reboot") === reboots + 1, "chosen again, it restarts");
             t.wait(() => island.opened === "", "and closes");
 
-            root.openPower(Quickshell.screens[0]);
+            root.handle("power", "open");
             t.wait(() => island.view === "power");
             t.eq([view.selected, view.armed], [0, ""], "each opening starts afresh");
             view.choose(0);
@@ -1455,16 +629,10 @@ FloatingWindow {
             const panel = t.find(win.contentItem, i => t.isType(i, "ControlPanel"))[0];
             panel.powerRequested();
             t.wait(() => island.view === "power", "the panel's power button opens it too");
-            island.close();
-
-            if (before === "") t.run("rm", "-f", settings);
-            else t.run("sh", "-c", 'printf %s "$1" >"$2"', "sh", before, settings);
-            t.wait(() => t.read(".config/dotfiles/settings.json") === before);
-            if (!before.includes("island"))     // a case before may have left the island chosen
-                t.wait(() => layoutWindows.every(w => w?.frameShadow !== undefined), "back to the frame");
+            restore();
         },
         "the island's panel: the wheel slides through its tabs, which open where asked and stay while it fades out": function () {
-            const { win, island, restore } = root.islandFor();
+            const { win, island, restore } = root.islandTest();
             island.open("panel", "");
             const panel = t.find(win.contentItem, i => t.isType(i, "ControlPanel"))[0];
             t.eq(panel.tabs, ["wallpaper", "media", "panel", "inbox"]);
@@ -1503,7 +671,7 @@ FloatingWindow {
             restore();
         },
         "the island's inbox: a card per notification, Do Not Disturb, and an empty inbox says so": function () {
-            const { win, island, restore } = root.islandFor();
+            const { win, island, restore } = root.islandTest();
             island.open("panel", "notifications");
             t.wait(() => t.find(win.contentItem, i => t.isType(i, "InboxPage")).length === 1);
             const inbox = t.find(win.contentItem, i => t.isType(i, "InboxPage"))[0];
@@ -1511,7 +679,7 @@ FloatingWindow {
                                                               appIcon: "", image: "", actions: [], urgency: 1 }, extra ?? {});
             inbox.notes = [note("First"), note("Second", { actions: [{ identifier: "reply", text: "Reply" }, { identifier: "default", text: "Open" }] })];
             t.wait(() => inbox.noteList.count === 2, "a card each");
-            t.ok(t.find(inbox, i => i.text === "Reply").length === 1, "its actions, as pills");
+            t.wait(() => t.find(inbox, i => i.text === "Reply").length === 1, "its actions, as pills");
             t.eq(t.find(inbox, i => i.text === "Open").length, 0, "but not the default one, which a click on the card runs");
             t.ok(t.find(inbox, i => i.text === "Clear All").length === 1);
             const dnd = Notifications.dnd;
@@ -1524,8 +692,8 @@ FloatingWindow {
             inbox.notes = Qt.binding(() => Notifications.notificationList);
             restore();
         },
-        "the island's launcher: the search waits for a pause, the style button switches the layout's option": function () {
-            const { win, island, restore } = root.islandFor();
+        "the island's launcher: the search waits for a pause, the style button switches the Launcher option": function () {
+            const { win, island, restore } = root.islandTest();
             launcherIpc.toggle();
             t.eq(island.opened, "launcher");
             const view = t.find(win.contentItem, i => t.isType(i, "LauncherView"))[0];
@@ -1543,14 +711,14 @@ FloatingWindow {
             const style = win.launcherStyle;
             view.switchStyle();
             t.wait(() => win.launcherStyle === (style === "grid" ? "list" : "grid"), "the button switches list and grid");
-            t.eq(UserSettings.values.preset_island_launcher, win.launcherStyle, "as the layout's Launcher option");
+            t.eq(UserSettings.values.island_launcher, win.launcherStyle, "as the island's Launcher option");
             view.switchStyle();
             t.wait(() => win.launcherStyle === style);
             launcherIpc.toggle();
             restore();
         },
         "the island at rest: the time with its ring of the hour's minutes and the short date": function () {
-            const { win, island, restore } = root.islandFor();
+            const { win, island, restore } = root.islandTest();
             t.wait(() => island.view === "rest");
             const rest = t.find(win.contentItem, i => t.isType(i, "RestView"))[0];
             rest.playing = false;
@@ -1563,8 +731,8 @@ FloatingWindow {
             restore();
         },
         "a theme with square corners makes the whole island square": function () {
-            const theme = JSON.stringify(root.themeData);     // what the shell holds (a case before leaves a broken file)
-            const { win, island, restore } = root.islandFor();
+            const theme = JSON.stringify(root.themeData);
+            const { win, island, restore } = root.islandTest();
             island.open("panel", "");
             const panel = t.find(win.contentItem, i => t.isType(i, "ControlPanel"))[0];
             t.ok(win.islandRadius > 0 && panel.tileRadius > 0 && panel.rr(12) === 12, "rounded with the usual theme");
@@ -1580,7 +748,7 @@ FloatingWindow {
             restore();
         },
         "Caps Lock's key lights and darkens through its animation, never jumping to its end first": function () {
-            const { win, island, restore } = root.islandFor();
+            const { win, island, restore } = root.islandTest();
             const pace = Motion.speedFactor;
             Motion.setSpeed(1.4);
             Moments.happened("capslock", { on: true });
@@ -1596,15 +764,13 @@ FloatingWindow {
             restore();
         },
         "a password asked in the island: nothing opens over it, a click beside it cancels, and notifications wait after an answer": function () {
-            const { win, island, restore } = root.islandFor();
+            const { win, island, restore } = root.islandTest();
             const name = win.screen.name;
-            t.ok(Frame.ownsPasswords(name), "the island asks passwords itself");
             let answer = root.askSudo();
             Passwords.screenName = name;
             t.wait(() => island.view === "password", "a sudo password opens the island onto it");
-            t.eq(polkitDialog.isOpen, false, "not the dialog");
             island.open("launcher", "");
-            Frame.closePanels();
+            win.closePanels();
             t.eq(island.view, "password", "nothing opens over it, or puts it away");
             const canvasArea = t.find(win.contentItem, i => t.isType(i, "QQuickMouseArea") && i.width === win.width && i.enabled)[0];
             t.input.mouseClick(canvasArea, 4, win.height - 4);
@@ -1627,7 +793,7 @@ FloatingWindow {
             restore();
         },
         "the island's Wi-Fi page looks for networks only while it shows, and pictures take the music's tint": function () {
-            const { win, island, restore } = root.islandFor();
+            const { win, island, restore } = root.islandTest();
             island.open("panel", "network");
             t.wait(() => NetworkState.open, "open, it looks");
             island.close();
@@ -1644,7 +810,7 @@ FloatingWindow {
             restore();
         },
         "the island's line at rest: a beat enters on the right, runs left and leaves; its ends stay on the middle": function () {
-            const { win, island, restore } = root.islandFor();
+            const { win, island, restore } = root.islandTest();
             t.wait(() => island.view === "rest");
             const rest = t.find(win.contentItem, i => t.isType(i, "RestView"))[0];
             AudioSpectrum.bass = 0;
@@ -1652,7 +818,6 @@ FloatingWindow {
             AudioSpectrum.snare = 0;
             rest.playing = true;
             const mid = rest.waveHeight / 2, w = rest.waveWidth, full = (mid - 2) * rest.maxHeight;
-            // how far the line strays from the middle, in one part of its width (0 is its left end)
             const away = (from, to) => Math.max(0, ...rest.wave.filter(p => p.x >= from * w && p.x <= to * w).map(p => Math.abs(p.y - mid)));
             const ripple = rest.silentRipple * full;
             t.wait(() => rest.wave.length > 0 && away(0, 1) > ripple * 0.7 && away(0, 1) < ripple + 0.1,
@@ -1691,7 +856,7 @@ FloatingWindow {
             restore();
         },
         "the island's line slows without bass, and the bass coming back after a while gives it a push; kicks don't": function () {
-            const { win, island, restore } = root.islandFor();
+            const { win, island, restore } = root.islandTest();
             t.wait(() => island.view === "rest");
             const rest = t.find(win.contentItem, i => t.isType(i, "RestView"))[0];
             AudioSpectrum.bass = 0;
@@ -1702,7 +867,7 @@ FloatingWindow {
             t.wait(1000);
             const rate = (rest.flowed - clockFrom) / ((Date.now() - timeFrom) / 1000);
             t.ok(Math.abs(rate - rest.speed) < 0.12, "and the whole line runs at that pace: " + rate.toFixed(2) + "x");
-            t.wait(1500);       // a build-up's worth of no bass, with the second above
+            t.wait(1500);
             AudioSpectrum.bass = 0.05;
             let seen = "";
             try {
@@ -1729,7 +894,7 @@ FloatingWindow {
         "what the island holds stays put while the island changes shape": function () {
             const pace = Motion.speedFactor;
             Motion.setSpeed(1.4);
-            const { win, island, restore } = root.islandFor();
+            const { win, island, restore } = root.islandTest();
             t.wait(() => island.view === "rest");
             t.wait(400);
             island.open("panel", "");
@@ -1746,15 +911,15 @@ FloatingWindow {
         },
         "a slide back to the tab that still shows, while it was leaving, shows it again": function () {
             const pace = Motion.speedFactor;
-            const { win, island, restore } = root.islandFor();
-            Motion.setSpeed(6);      // slow: the page takes long enough leaving to slide back meanwhile
+            const { win, island, restore } = root.islandTest();
+            Motion.setSpeed(6);
             island.open("panel", "");
             const panel = root.everything(win.contentItem).find(i => t.isType(i, "ControlPanel"));
             const body = root.everything(panel).find(i => i.objectName === "tabBody");
             t.wait(() => panel.opacity === 1 && body.opacity === 1);
             t.input.mouseWheel(panel, 40, 12, 0, -120);
             t.wait(() => island.tab === "inbox", "a slide down chooses the inbox");
-            t.eq(panel.shownTab, "panel", "the control center is still leaving (speed " + Motion.speedFactor + ", " + Motion.durInstant + " ms)");
+            t.eq(panel.shownTab, "panel", "the control center is still leaving");
             t.input.mouseWheel(panel, 40, 12, 0, 120);
             t.ok(panel.scrubbing, "and a slide back up begins before it has gone");
             t.wait(() => island.tab === "panel", "back on the control center");
@@ -1763,7 +928,7 @@ FloatingWindow {
             restore();
         },
         "on a notch, a moment pops out like the launcher and the panel, and goes back in after": function () {
-            const { win, island, restore } = root.islandFor({ preset_island_shape: "notch" });
+            const { win, island, restore } = root.islandTest({ island_shape: "notch" });
             t.wait(() => island.view === "rest");
             t.eq(win.main.notch, true, "at rest it sits in the notch");
             Moments.happened("volume", { value: 0.4, muted: false });
@@ -1775,7 +940,7 @@ FloatingWindow {
             restore();
         },
         "a wallpaper clicked in the island slides to the middle of the row, as far as its ends allow": function () {
-            const { win, island, restore } = root.islandFor();
+            const { win, island, restore } = root.islandTest();
             island.open("panel", "wallpaper");
             const strip = root.everything(win.contentItem).find(i => t.isType(i, "WallpaperStrip"));
             t.wait(() => !strip.library.isRefreshing);
@@ -1796,7 +961,7 @@ FloatingWindow {
         },
         "the island's inbox: an empty inbox's words and its Do Not Disturb bell change with a fade, never at once": function () {
             const pace = Motion.speedFactor;
-            const { win, island, restore } = root.islandFor();
+            const { win, island, restore } = root.islandTest();
             Motion.setSpeed(1.4);
             island.open("panel", "notifications");
             t.wait(() => t.find(win.contentItem, i => t.isType(i, "InboxPage")).length === 1);
@@ -1807,7 +972,6 @@ FloatingWindow {
             t.wait(() => quiet.opacity === 1, "the empty inbox says so");
             const words = quiet.children[0];
             const bell = root.everything(inbox).find(i => t.isType(i, "SwapText") && i !== words);
-            // the lowest each falls to while its text changes
             const swapped = (item, to) => {
                 let least = 1;
                 t.wait(() => { least = Math.min(least, item.opacity); return item.text === to && item.opacity === 1; });
@@ -1827,10 +991,9 @@ FloatingWindow {
         },
         "on a laptop the island's ring at rest is the battery: plain, red when low, the accent breathing on the charger": function () {
             const device = BatteryState.device;
-            // A battery as UPower reports it (states: 1 charging, 2 on battery, 4 full)
             const battery = (fraction, state) => ({ ready: true, isLaptopBattery: true, isPresent: true, percentage: fraction,
                                                     state: state, timeToEmpty: 0, timeToFull: 0 });
-            const { win, island, restore } = root.islandFor();
+            const { win, island, restore } = root.islandTest();
             t.wait(() => island.view === "rest");
             const rest = t.find(win.contentItem, i => t.isType(i, "RestView"))[0];
             rest.playing = false;
@@ -1854,7 +1017,6 @@ FloatingWindow {
             t.wait(() => Math.abs(ring.sweep - new Date().getMinutes() / 60 * 360) <= 6 && Qt.colorEqual(ring.tone, rest.accent),
                    "without a battery, the hour's minutes again");
 
-            // Hovered: the battery above the clock, small
             const card = root.everything(win.contentItem).find(i => t.isType(i, "HoverCard"));
             const row = root.everything(card).find(i => i.objectName === "hoverBattery");
             t.ok(!BatteryState.present && row.visible === false, "nothing above the clock without a battery");
@@ -1871,7 +1033,7 @@ FloatingWindow {
             restore();
         },
         "the island never loads remote images a notification names: not as a moment, not in the inbox": function () {
-            const { win, island, restore } = root.islandFor();
+            const { win, island, restore } = root.islandTest();
             t.wait(() => island.view === "rest");
             const u = Quickshell.env("HTTP");
             const img = n => "x <img src='" + u + "/" + n + ".png'>";
@@ -1888,14 +1050,13 @@ FloatingWindow {
             restore();
         },
         "the island's panel: a sideways slide goes through the tabs too, also over the wallpapers, which keep the up and down": function () {
-            const { win, island, restore } = root.islandFor();
+            const { win, island, restore } = root.islandTest();
             let step = "opening";
             try {
                 island.open("panel", "");
                 const panel = t.find(win.contentItem, i => t.isType(i, "ControlPanel"))[0];
                 t.wait(() => panel.shownTab === "panel");
                 step = "first slide";
-                // Qt's test events can't slide only sideways: the panel's sideways handler is handed it
                 const sideways = (x, y, dx) => panel.slide({ x: x, y: y, angleDelta: Qt.point(dx, 0) }, true);
                 t.eq(Array.from(panel.data).filter(i => t.isType(i, "QQuickWheelHandler") && i.orientation === Qt.Horizontal && i.enabled).length, 1, "a handler for sideways slides");
                 sideways(40, 12, -120);
@@ -1913,7 +1074,7 @@ FloatingWindow {
                 if (!row) throw new Error("no wallpaper row");
                 const middle = row.mapToItem(panel, row.width / 2, row.height / 2);
                 const x = row.contentX;
-                step = "up and down over the row at " + Math.round(middle.x) + "," + Math.round(middle.y) + " in " + panel.width + "x" + panel.height;
+                step = "up and down over the row";
                 t.input.mouseWheel(panel, middle.x, middle.y, 0, -120);
                 t.wait(500);
                 t.eq([panel.scrubbing, island.tab], [false, "wallpaper"], "up and down over the pictures stay theirs");
@@ -1929,34 +1090,8 @@ FloatingWindow {
                 restore();
             }
         },
-        "beside the side bar, the inbox shows the tray's apps under the notifications, and an app's menu": function () {
-            const was = sidebarPopovers.trayItems;
-            let ran = false;
-            // SystemTray's Status by number (shell.qml doesn't import it): 0 passive, 1 active
-            const app = { id: "an-app", title: "An app", status: 1, icon: "", hasMenu: true, onlyMenu: false,
-                          menu: { children: [{ text: "Quit", enabled: true, triggered: () => ran = true }] } };
-            const quiet = { id: "quiet", title: "Quiet", status: 0, icon: "" };
-            sidebarPopovers.trayItems = [app, quiet];
-            sidebarPopovers.toggleNotifications(Quickshell.screens[0]);
-            const card = sidebarPopovers.cards.notifications;
-            t.wait(() => card.visible);
-            t.eq(card.host.trayApps.map(a => a.id), ["an-app"], "passive apps left out");
-            t.wait(() => t.find(card, i => i.text === "An app").length === 1, "one app shows with its name");
-            card.host.trayItem = app;
-            card.host.trayMenu = true;
-            t.wait(() => t.find(card, i => t.isType(i, "TrayMenu")).length === 1, "its menu opens in the card");
-            t.wait(() => t.find(card, i => i.text === "Quit").length > 0);
-            card.host.done();
-            t.wait(() => sidebarPopovers.activePopup === "", "an entry that ran closes the popover");
-            sidebarPopovers.toggleNotifications(Quickshell.screens[0]);
-            t.wait(() => card.visible);
-            t.eq(card.host.trayMenu, false, "opened again, it starts on the notifications");
-            sidebarPopovers.close();
-            t.wait(() => !card.visible);
-            sidebarPopovers.trayItems = was;
-        },
         "the island's keys: Ctrl+Tab and Left and Right go through the tabs; on the control center the arrows bring a ring and move it, Space and Enter act, Escape steps back": function () {
-            const { win, island, restore } = root.islandFor();
+            const { win, island, restore } = root.islandTest();
             const dndWas = Notifications.dnd;
             let step = "opening";
             try {
@@ -1964,7 +1099,7 @@ FloatingWindow {
                 const panel = t.find(win.contentItem, i => t.isType(i, "ControlPanel"))[0];
                 t.wait(() => panel.shownTab === "panel");
                 t.wait(() => panel.Window.window !== null, "the panel in its window");
-                panel.Window.window.requestActivate();     // what the compositor does for an exclusive surface
+                panel.Window.window.requestActivate();
                 t.wait(() => panel.Window.window.active, "the island has the keys");
                 t.wait(() => panel.activeFocus, "the panel has them");
                 const key = (k, mods) => t.input.keyClick(k, mods ?? Qt.NoModifier);
@@ -1992,7 +1127,6 @@ FloatingWindow {
                 t.eq(panel.keyStop, "brightness", "from a pair down to a level");
                 key(Qt.Key_Down);
                 t.eq(panel.keyStop, "audio");
-                const calls = t.calls("wpctl").length;
                 key(Qt.Key_Right);
                 t.eq(panel.keyStop, "audio", "on a level Left and Right change it, the ring stays");
                 key(Qt.Key_Up);
@@ -2021,7 +1155,7 @@ FloatingWindow {
             }
         },
         "the island's keys in the inbox and the music: a ring of their own, actions and dismissing, an app's menu, play and seek": function () {
-            const { win, island, restore } = root.islandFor();
+            const { win, island, restore } = root.islandTest();
             let step = "opening";
             let inbox = null;
             try {
@@ -2146,7 +1280,7 @@ FloatingWindow {
             }
         },
         "in the island Settings is a card in its place: the island fades away first, and is back once Settings has gone": function () {
-            const { win, island, restore } = root.islandFor();
+            const { win, island, restore } = root.islandTest();
             const real = win.settings;
             const asked = [];
             const fake = Qt.createQmlObject('import QtQuick; QtObject { property bool panelOut: false; property string screenName: ""; '
@@ -2158,9 +1292,7 @@ FloatingWindow {
             Motion.setSpeed(1.4);
             try {
                 win.settings = fake;
-                const r = Frame.reports.find(x => x.screenName === win.screen.name);
-                t.eq(r.settingsArea, [Math.round(win.width / 2 - 300), win.margin, 600, 500], "centred where the island is, as big as one of its menus");
-                t.eq(r.settingsCard, true, "a card of its own");
+                t.eq(win.settingsArea, [Math.round(win.width / 2 - 300), win.margin, 600, 500], "centred where the island is, as big as one of its menus");
                 island.open("panel", "");
                 const panel = root.everything(win.contentItem).find(i => t.isType(i, "ControlPanel"));
                 t.wait(() => canvas.opacity === 1 && panel.opacity === 1);
@@ -2199,7 +1331,7 @@ FloatingWindow {
             }
         },
         "the island's wallpaper strip: the chosen card alone lifts, shows its faint outline and name, hovering does nothing, and stepping keeps it in the middle": function () {
-            const { win, island, restore } = root.islandFor();
+            const { win, island, restore } = root.islandTest();
             island.open("panel", "wallpaper");
             const strip = root.everything(win.contentItem).find(i => t.isType(i, "WallpaperStrip"));
             t.wait(() => strip.library.wallpapersList.length > 0 && !strip.library.isRefreshing);

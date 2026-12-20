@@ -3,8 +3,8 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import QtQuick.Shapes
-import "../../components"
-import "../../components/pages"
+import ".."
+import "../pages"
 
 // The island at rest: one thing only. The time (the hour filling a ring, the day beside it);
 // while music plays, what plays instead (its cover, its title, the sound as bars). One leaves at

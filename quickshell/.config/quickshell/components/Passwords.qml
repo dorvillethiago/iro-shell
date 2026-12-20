@@ -2,17 +2,18 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Services.Polkit
 
 // Every password the session asks for, in one place, one at a time:
-//   polkit's: an app wants an admin action (PolkitDialog's agent hands over its AuthFlow)
+//   polkit's: an app wants an admin action (the session's PolkitAgent)
 //   sudo's: a command in the terminal runs as administrator (scripts/askpass.py asks over IPC
 //           and listens on a socket of its own; the answer goes there, and nowhere else)
-// polkit's comes first; sudo's wait their turn. Where it shows is the layout's business: the
-// island asks in itself (Frame.ownsPasswords), otherwise PolkitDialog asks over the desktop.
+// polkit's comes first; sudo's wait their turn. The island asks on the focused screen (PasswordView).
 Singleton {
     id: root
 
-    property var flow: null     // polkit's AuthFlow, or null; tests give a stand-in
+    PolkitAgent { id: agent }
+    property var flow: agent.flow   // polkit's AuthFlow, or null; tests give a stand-in
     property var sudo: []       // asks from askpass.py, oldest first: { path, command, retry }
 
     readonly property bool polkitOpen: flow !== null && !flow.isCompleted

@@ -16,7 +16,6 @@ Singleton {
     property string systemLayout: ""
     property string defaultScreenshotDir: ""
     property var layouts: []
-    property var presets: []   // the desktop's layouts and their options (settings.py presets())
     property string error: ""
     readonly property bool ready: Object.keys(defaults).length > 0
     property bool busy: false   // a save is running; Process.running turns true too late to tell
@@ -93,21 +92,29 @@ Singleton {
     FileView {
         id: settingsFile
         path: Quickshell.env("HOME") + "/.config/dotfiles/settings.json"
+        blockLoading: true
         watchChanges: true
         printErrors: false   // no settings.json until something is saved
         onFileChanged: reload()
         onLoaded: settings.fileChanged(text())
     }
 
-    // The file keeps what differs from the defaults. Our own saves match what we hold already.
+    // The file keeps what differs from the defaults. Before settings.py has answered, take its
+    // values as they stand so the island starts on the saved edge and shape from its first frame.
     function fileChanged(text): void {
-        if (!ready || saving)
+        if (saving)
             return;
         let chosen;
         try {
             chosen = JSON.parse(text);
         } catch (e) {
             return;   // half written; the rest comes with the next change
+        }
+        if (!chosen || typeof chosen !== "object")
+            return;
+        if (!ready) {
+            values = chosen;
+            return;
         }
         const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
         if (Object.keys(defaults).some(k => !same(values[k], k in chosen ? chosen[k] : defaults[k])))
@@ -129,7 +136,6 @@ Singleton {
                 settings.defaultScreenshotDir = data.screenshot_dir;
                 settings.hasTouchpad = data.touchpad;
                 settings.systemLayout = data.system_layout;
-                settings.presets = data.presets ?? [];
             } catch (e) {
                 settings.error = "Error: couldn't read the settings";
             }

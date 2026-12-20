@@ -1,6 +1,6 @@
 # Typography, Fonts & Glyphs Guide
 
-This document captures the font stack, glyph handling, and tricky pitfalls encountered when dealing with terminal icons, Nerd Font codepoints, and Japanese CJK characters on Fedora Linux.
+This document captures the font stack, glyph handling, and tricky pitfalls encountered when dealing with terminal icons and Nerd Font codepoints on Fedora Linux.
 
 ---
 
@@ -9,9 +9,9 @@ This document captures the font stack, glyph handling, and tricky pitfalls encou
 | Component | Font Family | Source | Purpose |
 | :--- | :--- | :--- | :--- |
 | **Terminal (Alacritty)** | `JetBrainsMono Nerd Font` | Manual GitHub release | Code editing, CLI icons, terminal glyphs |
-| **Desktop Shell (QuickShell)** | `Noto Sans CJK JP` | `google-noto-sans-cjk-vf-fonts` | Kanji logo (**色**), Japanese typography |
+| **Desktop Shell UI (QuickShell)** | `Geist` | Variable font (`Type.sans`) | Labels, titles, notifications, Settings |
+| **Desktop Shell Mono & Icons (QuickShell)** | `JetBrainsMono Nerd Font` | User fonts (`Type.mono`, `Type.glyphs`) | Clock, values, Nerd Font icons |
 | **System Interface** | `Noto Sans` / `Cantarell` | Fedora base system | General desktop UI labels |
-| **App Launcher (QuickShell)** | `JetBrainsMono Nerd Font` | User fonts | Application search palette |
 
 ---
 
@@ -51,38 +51,6 @@ style = "Regular"
 
 ---
 
-## 3. Japanese Kanji & CJK Rendering in QuickShell
+## 3. Japanese Kanji & CJK Rendering in QuickShell (Reference)
 
-### 3.1 Why Vector Drawing (SVG Paths) Was Dropped
-In early iterations, the top sidebar icon was rendered using raw SVG paths extracted from KanjiVG (4 stroked `ShapePath` elements inside a QML `Shape`). While vector paths are technically font-independent:
-1. QuickShell's Qt Quick Shapes implementation does not support `strokeLineCap` or `strokeLineJoin`, causing lines to terminate with harsh rectangular butts.
-2. True font rendering provides native hinting, subpixel antialiasing, optical stroke weight balancing, and kerning that raw SVG strokes cannot match.
-
-### 3.2 Proper CJK Installation on Fedora
-To render Japanese kanji natively:
-```bash
-sudo dnf install -y google-noto-sans-cjk-vf-fonts
-```
-This installs `NotoSansCJK-VF.ttc` (Variable TrueType Collection) into `/usr/share/fonts/google-noto-sans-cjk-vf-fonts/`.
-
-### 3.3 Loading Variable TTC Fonts in QML
-Because `NotoSansCJK-VF.ttc` contains multiple language sub-fonts (SC, TC, JP, KR, HK) inside a single `.ttc` container, standard QML `font.family: "Noto Sans CJK JP"` can fail to resolve depending on Qt fontconfig matching.
-
-**The Reliable Solution:** Load the file explicitly via `FontLoader`:
-```qml
-FontLoader {
-    id: cjkFont
-    source: "file:///usr/share/fonts/google-noto-sans-cjk-vf-fonts/NotoSansCJK-VF.ttc"
-}
-
-Text {
-    anchors.centerIn: parent
-    text: "色"
-    color: root.themeData.accent ?? "#e0e0e0"
-    font.family: cjkFont.name
-    font.pixelSize: 22
-    font.weight: 600 // Maximizes visual presence in dark mode
-}
-```
-
-- Setting `font.weight: 600` ensures the kanji character (**色** - *iro, "color"*) has sufficient optical mass to balance against the workspace pills and clock numbers below it.
+If rendering Japanese/CJK text in QML on Fedora, install `google-noto-sans-cjk-vf-fonts` (`NotoSansCJK-VF.ttc`) and load it explicitly with `FontLoader` (`source: "file:///usr/share/fonts/google-noto-sans-cjk-vf-fonts/NotoSansCJK-VF.ttc"`), as plain `font.family: "Noto Sans CJK JP"` can fail to resolve inside variable `.ttc` collections.

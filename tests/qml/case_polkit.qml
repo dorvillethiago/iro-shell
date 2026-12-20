@@ -1,14 +1,24 @@
 import QtQuick
 import Quickshell
 import "components"
+import "components/island"
 
 ShellRoot {
     id: root
-    PolkitDialog { id: dialog; themeData: ({ accent: "#00ffd0", urgent: "#ff0055" }) }
     FloatingWindow {
-        implicitWidth: 300
-        implicitHeight: 200
-        Harness { id: t; cases: root.cases }
+        implicitWidth: 500
+        implicitHeight: 300
+        Item {
+            id: stage
+            anchors.fill: parent
+            PasswordView {
+                id: view
+                anchors.centerIn: parent
+                active: Passwords.asking
+                theme: ({ accent: "#00ffd0", urgent: "#ff0055" })
+            }
+            Harness { id: t; cases: root.cases }
+        }
     }
 
     // Stands in for polkit's AuthFlow: records what is sent, and ends like the agent does
@@ -28,23 +38,23 @@ ShellRoot {
             function cancelAuthenticationRequest(): void { cancels++; isCompleted = true; }
             // polkit says no, then starts a new attempt by itself
             function fail(): void { authenticationFailed(); isResponseRequired = true; }
-            onIsCompletedChanged: if (isCompleted && dialog.flow === this) dialog.flow = null
+            onIsCompletedChanged: if (isCompleted && Passwords.flow === this) Passwords.flow = null
         }
     }
     property var flow: null
     function ask(properties): void {
         root.flow = flowMaker.createObject(root, properties ?? {});
-        dialog.flow = root.flow;
+        Passwords.flow = root.flow;
         t.wait(80);
     }
-    function input(): var { return t.inputs(dialog.contentItem)[0]; }
-    function field(): var { return t.find(dialog.contentItem, i => i.wrong !== undefined)[0]; }
+    function input(): var { return t.inputs(stage)[0]; }
+    function field(): var { return t.find(stage, i => i.wrong !== undefined)[0]; }
     function dots(): int { return t.find(field(), i => t.isType(i, "QQuickRectangle") && i.width === 8 && i.height === 8).length; }
     function said(text): bool {
-        return t.find(dialog.contentItem, i => i.text !== undefined && !t.isType(i, "QQuickTextInput") && String(i.text).includes(text)).length > 0;
+        return t.find(stage, i => i.text !== undefined && !t.isType(i, "QQuickTextInput") && String(i.text).includes(text)).length > 0;
     }
     function type(text): void { for (const ch of text) t.input.keyClick(ch); t.wait(30); }
-    function closed(): void { t.wait(() => !dialog.visible); }
+    function closed(): void { t.wait(() => !view.visible); }
 
     // Stands in for askpass.py: listens on its socket, writes the line it gets to a file
     // ("hangup": ends at once, as when sudo is stopped with Ctrl+C)
@@ -78,9 +88,9 @@ ShellRoot {
 
     property var cases: ({
         "is closed until an app asks": function () {
-            t.eq([dialog.isOpen, dialog.visible], [false, false]);
+            t.eq([Passwords.asking, view.visible], [false, false]);
             root.ask();
-            t.eq([dialog.isOpen, dialog.visible], [true, true]);
+            t.eq([Passwords.asking, view.visible], [true, true]);
             t.ok(root.said("Authentication is needed to mount Disk"), "polkit's message");
             t.ok(root.said("Enter to allow, Escape to cancel"));
             t.ok(root.input().activeFocus, "takes the typing");
@@ -107,7 +117,7 @@ ShellRoot {
             t.wait(30);
             t.ok(root.said("Wrong password"));
             t.eq(root.field().wrong, true);
-            t.eq(dialog.isOpen, true, "stays open for another try");
+            t.eq(Passwords.asking, true, "stays open for another try");
             root.type("x");
             t.eq([root.said("Wrong password"), root.field().wrong, root.dots()], [false, false, 1]);
             t.input.keyClick(Qt.Key_Return);
@@ -134,18 +144,7 @@ ShellRoot {
             const asked = root.flow;
             t.input.keyClick(Qt.Key_Escape);
             root.closed();
-            t.eq([asked.cancels, dialog.isOpen, asked.sent.length], [1, false, 2]);
-        },
-        "a click outside cancels, a click on the field doesn't": function () {
-            root.ask();
-            const f = root.field();
-            t.input.mouseClick(f, 10, 10);
-            t.wait(50);
-            t.eq([root.flow.cancels, dialog.isOpen], [0, true]);
-            const scrim = t.find(dialog.contentItem, i => t.isType(i, "Scrim"))[0];
-            t.input.mouseClick(scrim, 5, 5);
-            root.closed();
-            t.eq(root.flow.cancels, 1);
+            t.eq([asked.cancels, Passwords.asking, asked.sent.length], [1, false, 2]);
         },
         "the next request starts clean": function () {
             root.ask();
@@ -168,7 +167,7 @@ ShellRoot {
         },
         "sudo asks in the same place, with its command": function () {
             root.askSudo("dnf install thing");
-            t.eq([dialog.isOpen, dialog.visible], [true, true]);
+            t.eq([Passwords.asking, view.visible], [true, true]);
             t.ok(root.said("Run as administrator"));
             t.ok(root.said("dnf install thing"));
             t.eq(root.field().wrong, false);
@@ -209,7 +208,7 @@ ShellRoot {
             t.ok(root.said("mount Disk"));
             root.flow.isCompleted = true;
             t.wait(80);
-            t.eq(dialog.isOpen, true);
+            t.eq(Passwords.asking, true);
             t.ok(root.said("dnf upgrade"));
             root.type("pw");
             t.input.keyClick(Qt.Key_Return);
@@ -221,7 +220,7 @@ ShellRoot {
             Passwords.ask("/tmp/other.sock", "x", false);
             Passwords.ask(t.home + "/run/iro-askpass/../evil/1.sock", "x", false);
             t.wait(80);
-            t.eq([Passwords.sudo.length, dialog.isOpen], [0, false]);
+            t.eq([Passwords.sudo.length, Passwords.asking], [0, false]);
             t.run("rm", "-rf", root.sockets.replace(/iro-askpass\/$/, ""));     // the last case
         }
     })

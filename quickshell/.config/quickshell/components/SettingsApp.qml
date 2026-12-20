@@ -18,10 +18,9 @@ Scope {
     property bool shown: false     // asked to show, and not gone since
     readonly property bool visible: shown
     property var screen: null
-    // Settings' pages are out on `screen`: that screen's frame grows to hold them (SettingsSlot).
-    // Set at once when asked, so the frame doesn't wait; Settings says "opening" and "closing" on
-    // the socket, which also covers a toggle that only changed page and a close from Settings
-    // itself, and its exit folds it for good.
+    // Settings' pages are out on `screen`: that screen's island fades away while Settings is open.
+    // Set at once when asked; Settings says "opening" and "closing" on the socket, which also
+    // covers a toggle that only changed page and a close from Settings itself, and its exit clears it.
     property bool panelOut: false
     readonly property string panelScreen: panelOut ? (screen?.name ?? "") : ""
     // How long after the shell starts, or Settings exits, the next one is started to wait.
@@ -77,13 +76,11 @@ Scope {
         return [scr, tab ?? ""];
     }
 
-    // Where each screen's frame makes room for the pages (SettingsSlot.area), by screen name, as
-    // JSON: [x, y, width, height], or { area, card: true } where the layout has no glass behind
-    // them and Settings draws its own card. A Settings starting gets them all; one running gets
-    // each change.
+    // Where Settings opens on each screen (IslandWindow.settingsArea), by screen name, as JSON:
+    // [x, y, width, height]. A Settings starting gets them all; one running gets each change.
     property var areas: ({})
-    function setArea(name: string, area, card): void {
-        const json = JSON.stringify(card ? { area: area, card: true } : area);
+    function setArea(name: string, area): void {
+        const json = JSON.stringify(area);
         if (areas[name] === json)
             return;
         const next = Object.assign({}, areas);

@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell.Io
-import "../../components"
+import ".."
 
 // A screen's workspaces as a row of dots, the focused one long, in the accent; a click goes
 // there. Niri's state, as the side bar's Workspaces reads it.

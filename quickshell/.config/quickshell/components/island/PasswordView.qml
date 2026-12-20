@@ -1,7 +1,7 @@
 import QtQuick
 import Quickshell
-import "../../components"
-import "../../components/lock"
+import ".."
+import "../lock"
 
 // The island asking for a password (Passwords): an app's admin action (polkit) or a command in
 // the terminal (sudo). Who asks and what for, the lock screen's field, and how to answer.

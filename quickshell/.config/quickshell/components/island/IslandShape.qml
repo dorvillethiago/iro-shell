@@ -1,5 +1,5 @@
 import QtQuick
-import "../../components"
+import ".."
 
 // One bubble of the island, sized by what it holds (contentWidth, contentHeight) and moved,
 // grown and shrunk through Motion. On a notch it is flush with the screen's edge, its corners on

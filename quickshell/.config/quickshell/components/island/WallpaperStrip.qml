@@ -2,8 +2,8 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Effects
-import "../../components"
-import "../../components/settings"
+import ".."
+import "../settings"
 
 // The downloaded wallpapers as a row that scrolls sideways, the one in use outlined and brought
 // to the middle; a click (or Enter) puts one on the desktop, with the same fade and one change at

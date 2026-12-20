@@ -1,5 +1,5 @@
 import QtQuick
-import "../../components"
+import ".."
 
 // One part's arrival, for views whose parts come one after another: `k` eases from 0 to 1
 // after `delay` once `shown`, and back to 0 at once (no delay, quickly) when not. A part reads it for its

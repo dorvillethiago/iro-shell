@@ -2,8 +2,8 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
-import "../../components"
-import "../../components/pages"
+import ".."
+import "../pages"
 
 // The pointer rests on the island: the time large, the date, and on the other side what plays
 // (with how far along) and the workspaces.

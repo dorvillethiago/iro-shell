@@ -16,7 +16,7 @@ Singleton {
     property real bass: 0                  // raw strength, 30-150 Hz; the reader scales it
     property real mids: 0                  // raw strength, 150-2000 Hz
     property real snare: 0                 // raw strength, 1800-5000 Hz: where a snare cracks
-    // LineDebug: property bool debugView: false   // the island's line debug window (see presets/island/LineDebug.qml)
+    // LineDebug: property bool debugView: false   // the island's line debug window (see components/island/LineDebug.qml)
     property bool active: false            // sound was heard within the last 800ms
     readonly property bool running: proc.running
     property int restartDelay: 1000        // ms; doubles while the analyzer keeps failing

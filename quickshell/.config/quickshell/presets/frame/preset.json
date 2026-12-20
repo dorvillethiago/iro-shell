@@ -1,7 +1,0 @@
-{
-  "name": "Frame",
-  "about": "The desktop in a frame, the side bar on the left and the hub on the right",
-  "options": [
-    { "key": "capsules", "label": "Capsules", "switch": true, "default": true }
-  ]
-}

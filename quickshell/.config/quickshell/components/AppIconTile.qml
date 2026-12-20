@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Effects
 import Quickshell
-import ".."
+import "."
 
 // An app's icon in the launcher, in gray on a quiet tile; the selected one fades to its own
 // colors and its tile takes the accent. The icon theme (Papirus) gives the icons one style. With no icon the tile

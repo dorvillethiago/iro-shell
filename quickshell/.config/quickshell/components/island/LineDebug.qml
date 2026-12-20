@@ -3,13 +3,13 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
-import "../../components"
+import ".."
 import "."
 
 // For tuning the rest view's line: what it hears and decides, live, and a log of it for Claude
 // ("@@line" in the shell's log). Off: to use it, uncomment the three places marked "LineDebug"
-// (AudioSpectrum.debugView, the "linedebug" IPC in shell.qml, the window in presets/island/
-// Preset.qml), reload and run `qs ipc call linedebug toggle`. Nothing is saved.
+// (AudioSpectrum.debugView, the "linedebug" IPC in shell.qml, the window in components/island/
+// IslandWindow.qml), reload and run `qs ipc call linedebug toggle`. Nothing is saved.
 PanelWindow {
     id: debug
     required property RestView rest

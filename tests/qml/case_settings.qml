@@ -45,15 +45,16 @@
             t.wait(() => !settingsDialog.visible);
         },
         "each settings tab opens": function () {
-            for (const name of ["Wallpaper", "Web Apps", "Display", "Input", "Windows", "General", "Layout", "Appearance"]) {
+            const side = t.find(settingsDialog.contentItem, i => t.isType(i, "SettingsSidebar"))[0];
+            for (const tab of settingsDialog.tabs) {
                 settingsDialog.open(Quickshell.screens[0]);
                 t.wait(150);
-                t.clickText(settingsDialog.contentItem, name);
-                t.eq(settingsDialog.tabs.find(x => x.id === settingsDialog.currentTab).name, name);
+                t.clickText(side, tab.icon);
+                t.eq(settingsDialog.currentTab, tab.id);
             }
         },
         "scroll markers never cover page content": function () {
-            for (const [tab, type] of [["colors", "ColorsPage"], ["appearance", "AppearancePage"], ["wallpaper", "WallpaperPage"], ["webapps", "WebAppsPage"], ["apps", "DefaultAppsPage"], ["display", "DisplayPage"], ["input", "InputPage"], ["windows", "WindowsPage"], ["layout", "LayoutPage"], ["general", "GeneralPage"]]) {
+            for (const [tab, type] of [["colors", "ColorsPage"], ["appearance", "AppearancePage"], ["island", "IslandPage"], ["wallpaper", "WallpaperPage"], ["webapps", "WebAppsPage"], ["apps", "DefaultAppsPage"], ["display", "DisplayPage"], ["input", "InputPage"], ["windows", "WindowsPage"], ["general", "GeneralPage"]]) {
                 settingsDialog.open(Quickshell.screens[0], tab);
                 t.wait(150);
                 const page = root.dialog(type);
@@ -93,11 +94,13 @@
             t.input.keyClick(Qt.Key_Escape);
             t.wait(() => !settingsDialog.visible);
         },
-        "the pages sit in the frame's right side, and only they take clicks": function () {
+        "Settings opens as a floating glass card, and only it takes clicks": function () {
             settingsDialog.open(Quickshell.screens[0], "appearance");
             t.wait(400);
             const all = settingsDialog.contentItem, card = settingsDialog.pagesItem;
-            t.eq([card.x, card.y, card.width, card.height], [all.width - 14 - SettingsTabs.panelWidth, 14, SettingsTabs.panelWidth, all.height - 28], "told nothing: at the screen's right side");
+            t.eq([card.x, card.y, card.width, card.height], [Math.round(all.width / 2 - 300), 13, 600, 500], "told nothing: centred at the top");
+            t.ok(card.radius > 0 && card.color.a > 0.5 && card.border.width === 1, "a card: rounded, shaded, outlined");
+            t.eq(t.find(all, i => i.objectName === "wallpaperGlass" && i.target === card).length, 1, "on the wallpaper's glass");
             t.eq(t.find(all, i => t.isType(i, "Scrim") && i.visible).length, 0, "nothing dims the desktop");
             t.ok(settingsDialog.mask !== null && settingsDialog.mask.item === card, "the desktop around it stays usable");
         },
@@ -144,10 +147,11 @@
         "Settings has a Default Apps tab that reads the list each time it opens": function () {
             const lists = () => t.calls("python3").filter(c => c.endsWith("default-apps.py list")).length;
             const content = settingsDialog.contentItem;
+            const side = t.find(content, i => t.isType(i, "SettingsSidebar"))[0];
             settingsDialog.open(Quickshell.screens[0], "appearance");
             t.wait(100);
             const before = lists();
-            t.clickText(content, "Default Apps");
+            t.clickText(side, "󰀻");
             t.wait(() => lists() === before + 1);
             t.wait(300);
             t.textItem(content, "Which app opens what");
@@ -440,7 +444,7 @@
             view.contentY = view.originY + view.contentHeight + view.bottomMargin - view.height;
             t.wait(() => fade.topFade === 1 && fade.bottomFade === 0);
             view.contentY = view.originY - view.topMargin;
-            for (const [tab, type] of [["colors", "ColorsPage"], ["webapps", "WebAppsPage"], ["apps", "DefaultAppsPage"], ["display", "DisplayPage"], ["input", "InputPage"], ["windows", "WindowsPage"], ["layout", "LayoutPage"], ["general", "GeneralPage"]]) {
+            for (const [tab, type] of [["colors", "ColorsPage"], ["island", "IslandPage"], ["webapps", "WebAppsPage"], ["apps", "DefaultAppsPage"], ["display", "DisplayPage"], ["input", "InputPage"], ["windows", "WindowsPage"], ["general", "GeneralPage"]]) {
                 settingsDialog.open(Quickshell.screens[0], tab);
                 t.wait(150);
                 const v = Array.from(root.dialog(type).children).find(c => t.isType(c, "ScrollPill")).view;
@@ -449,32 +453,7 @@
             settingsDialog.close();
             t.wait(() => !settingsDialog.visible);
         },
-        "over a fullscreen window, which covers the shell's frame, it draws that part of the frame itself": function () {
-            const screen = settingsDialog.screen ?? Quickshell.screens[0];
-            const saved = [Niri.workspaces, Niri.windows];
-            const own = settingsDialog.ownFrameItem;
-            const size = on => Niri._handle({ WindowLayoutsChanged: { changes: [[99, { window_size: on ? [screen.width, screen.height] : [400, 300] }]] } });
-            Niri._handle({ WorkspacesChanged: { workspaces: [{ id: 50, idx: 1, output: screen.name, is_active: true, is_focused: true, is_urgent: false, active_window_id: 99 }] } });
-            Niri._handle({ WindowOpenedOrChanged: { window: { id: 99, title: "Video", app_id: "player", workspace_id: 50, is_focused: true,
-                                                              is_floating: false, is_urgent: false, layout: { window_size: [400, 300] } } } });
-            settingsDialog.open(screen, "general");
-            t.wait(() => settingsDialog.pagesItem.opacity === 1);
-            t.eq(own.visible, false, "on the desktop the shell's frame is there");
-            t.ok(settingsDialog.mask.item === settingsDialog.pagesItem, "its pages take the clicks");
-            size(true);
-            t.wait(() => own.opacity === 1);
-            const all = settingsDialog.contentItem;
-            t.eq([own.x, own.width, own.height], [all.width - 14 - SettingsTabs.panelWidth, 14 + SettingsTabs.panelWidth, all.height]);
-            t.ok(t.find(all, i => i.objectName === "wallpaperGlass" && i.target === own)[0]?.visible, "on the wallpaper's glass");
-            t.ok(settingsDialog.mask.item === own, "its clicks stay off the window under it");
-            size(false);
-            t.wait(() => !own.visible);
-            settingsDialog.close();
-            t.wait(() => !settingsDialog.visible);
-            Niri.workspaces = saved[0];
-            Niri.windows = saved[1];
-        },
-        "it tells the shell as it opens and as it closes, so the frame grows and folds with it": function () {
+        "it tells the shell as it opens and as it closes": function () {
             const said = [];
             const note = m => said.push(m.join(" "));
             root.said.connect(note);
@@ -484,106 +463,54 @@
             root.said.disconnect(note);
             t.eq(said, ["opening", "closing"]);
         },
-        "the pages go where the shell's frame makes room for them, and stay put on nonsense": function () {
+        "the card goes where the shell says, and stays put on nonsense": function () {
             const screen = Quickshell.screens[0];
-            const card = settingsDialog.pagesItem, own = settingsDialog.ownFrameItem;
+            const card = settingsDialog.pagesItem;
             t.eq(settingsDialog.areas[screen.name], undefined, "the tests' shell passed none");
-            root.call("area", screen.name, JSON.stringify([100, 20, 500, 400]));
+            root.call("area", screen.name, JSON.stringify([100, 20, 600, 500]));
             settingsDialog.open(screen, "general");
             t.wait(() => card.opacity === 1);
-            t.eq([card.x, card.y, card.width, card.height], [100, 20, 500, 400]);
-            t.eq([own.x, own.width], [100, settingsDialog.contentItem.width - 100], "its own frame, over a fullscreen window, from there to the edge");
+            t.eq([card.x, card.y, card.width, card.height], [100, 20, 600, 500]);
             for (const bad of ["not json", "[1, 2]", "[1, 2, 3, \"4\"]"]) {
                 root.call("area", screen.name, bad);
-                t.eq([card.x, card.y, card.width, card.height], [100, 20, 500, 400], "ignored: " + bad);
+                t.eq([card.x, card.y, card.width, card.height], [100, 20, 600, 500], "ignored: " + bad);
             }
             root.call("area", "elsewhere", JSON.stringify([7, 7, 7, 7]));
             t.eq(card.x, 100, "another screen's room is that screen's");
             settingsDialog.close();
             t.wait(() => !settingsDialog.visible);
             settingsDialog.areas = ({});
-            settingsDialog.cards = ({});
         },
-        "where the layout has no glass behind the pages, they get a card of their own": function () {
-            const screen = Quickshell.screens[0], card = settingsDialog.pagesItem;
-            const glass = () => t.find(settingsDialog.contentItem, i => i.objectName === "wallpaperGlass" && i.target === card);
-            root.call("area", screen.name, JSON.stringify({ area: [100, 20, 500, 400], card: true }));
-            settingsDialog.open(screen, "general");
-            t.wait(() => card.opacity === 1);
-            t.eq([card.x, card.y, card.width, card.height], [100, 20, 500, 400], "where the layout says");
-            t.ok(card.radius > 0 && card.color.a > 0.5 && card.border.width === 1, "a card: rounded, shaded, outlined");
-            t.eq(glass().length, 1, "on the wallpaper's glass");
-            root.call("area", screen.name, JSON.stringify([100, 20, 500, 400]));
-            t.wait(() => card.color.a === 0);
-            t.eq([card.radius, card.border.width, glass().length], [0, 0, 0], "on the frame's glass: no card");
-            settingsDialog.close();
-            t.wait(() => !settingsDialog.visible);
-            settingsDialog.areas = ({});
-            settingsDialog.cards = ({});
-        },
-        "the Layout page lists the layouts, and under the chosen one its own options, saved as its own": function () {
-            settingsDialog.open(Quickshell.screens[0], "layout");
-            t.wait(() => UserSettings.ready && root.dialog("LayoutPage") !== undefined);
-            const page = root.dialog("LayoutPage"), all = settingsDialog.contentItem;
+        "the Island page saves and resets the island's options": function () {
+            settingsDialog.open(Quickshell.screens[0], "island");
+            t.wait(() => UserSettings.ready && root.dialog("IslandPage") !== undefined);
+            const page = root.dialog("IslandPage"), all = settingsDialog.contentItem;
             const shows = text => t.find(all, i => i.text === text && !t.isType(i, "QQuickTextInput")).length > 0;
             const saved = () => { try { return JSON.parse(t.read(".config/dotfiles/settings.json")); } catch (e) { return {}; } };
-            t.eq(UserSettings.presets.map(p => p.id), ["frame", "island", "tab"], "every preset in the repo, the frame first");
-            t.ok(shows("Frame") && shows("Island") && shows("Tab"), "all offered");
-            t.wait(() => shows("Capsules"), "the frame's own option");
-            const previews = () => t.find(page, i => i.objectName === "" && i.options !== undefined && i.theme !== undefined && i.k !== undefined);
-            t.wait(() => previews().length === 3, "each layout as a small picture of the desktop");
-            t.ok(previews().every(v => v.wallpaper === (settingsDialog.themeData.wallpaper || "")), "on the wallpaper");
-            t.ok(previews().every(v => v.width > 100 && v.height === Math.round(v.width * 9 / 16)));
-            t.clickText(all, "Tab");
-            t.wait(() => saved().preset === "tab");
-            t.wait(() => shows("Full height"), "the tab's own options appear");
-            t.ok(shows("Capsules"));
-            t.ok(!shows("This layout has nothing else to set"));
-            t.clickText(all, "Full height");
-            t.wait(() => saved().preset_tab_shape === "full");
-            t.wait(() => previews().some(v => v.shape === "full"), "the tab's picture follows its options");
+            t.ok(shows("Edge") && shows("Shape") && shows("Launcher") && shows("Moments") && shows("Track change"));
+            t.clickText(all, "Floating");
+            t.wait(() => saved().island_shape === "floating");
             t.wait(() => !UserSettings.saving);
-            t.click(t.find(page, i => t.isType(i, "Toggle_"))[0]);
-            t.wait(() => saved().preset_tab_capsules === true);
-            t.wait(() => !UserSettings.saving);
-            UserSettings.reset("preset_tab");
-            t.wait(() => saved().preset_tab_shape === undefined && saved().preset_tab_capsules === undefined);
-            t.eq(saved().preset, "tab", "a reset keeps the chosen layout");
-
-            t.clickText(all, "Island");
-            t.wait(() => saved().preset === "island");
-            t.wait(() => shows("Moments") && shows("Track change"), "the island's switches together under their group");
-            t.ok(shows("Launcher") && shows("Notch") && !shows("Beside the workspaces"), "and its choices, none for what sits beside the time");
-            t.wait(() => !UserSettings.saving);
-            const volume = t.find(page, i => t.isType(i, "Toggle_") && i.parent?.modelData?.key === "moment_volume")[0];
+            const volume = t.find(page, i => t.isType(i, "Toggle_") && i.parent?.modelData?.key === "island_moment_volume")[0];
             t.ok(volume !== undefined, "a switch for each moment");
             const flick = t.find(page, i => t.isType(i, "QQuickFlickable"))[0];
             flick.contentY = Math.max(0, Math.min(flick.contentHeight - flick.height, volume.mapToItem(flick.contentItem, 0, 0).y - flick.height / 2));
             t.wait(200);
             t.click(volume);
-            t.wait(() => saved().preset_island_moment_volume === false, "saved as the island's own");
+            t.wait(() => saved().island_moment_volume === false);
             t.wait(() => !UserSettings.saving);
-            t.clickText(all, "Floating");
-            t.wait(() => saved().preset_island_shape === "floating");
-            t.wait(() => previews().some(v => v.notch === false), "the island's picture follows its options");
-            t.wait(() => !UserSettings.saving);
-            UserSettings.reset("preset_island");
-            t.wait(() => saved().preset_island_moment_volume === undefined);
-
-            flick.contentY = 0;
-            t.wait(200);
-            t.clickText(all, "Frame");
-            t.wait(() => saved().preset === undefined);
+            UserSettings.reset("island");
+            t.wait(() => saved().island_shape === undefined && saved().island_moment_volume === undefined);
             settingsDialog.close();
             t.wait(() => !settingsDialog.visible);
         },
-        "in a narrow place the tabs are icons, each named on hover, and the pages drop in without sliding": function () {
+        "the tabs are icons named on hover, and the card drops in without sliding": function () {
             const screen = Quickshell.screens[0], card = settingsDialog.pagesItem, all = settingsDialog.contentItem;
             const side = () => t.find(all, i => t.isType(i, "SettingsSidebar"))[0];
             const names = () => t.find(side(), i => i.text === "General" && i.visible);
             Motion.setSpeed(1.4);
             try {
-                root.call("area", screen.name, JSON.stringify({ area: [100, 20, 600, 500], card: true }));
+                root.call("area", screen.name, JSON.stringify([100, 20, 600, 500]));
                 const xs = [], ys = [];
                 const seen = () => { xs.push(card.x); ys.push(card.y); };
                 card.xChanged.connect(seen);
@@ -594,7 +521,7 @@
                 card.yChanged.disconnect(seen);
                 t.ok(xs.every(x => x === 100), "no sideways motion: " + xs.join(","));
                 t.ok(ys.some(y => y < 20), "it drops in from just above");
-                t.eq([side().rail, side().width], [true, 72], "the tabs are icons in a narrow column");
+                t.eq(side().width, 72, "the tabs are icons in a narrow column");
                 t.eq(names().length, 0, "no names showing");
                 const tab = t.find(side(), i => t.isType(i, "QQuickMouseArea") && i.cursorShape === Qt.PointingHandCursor).slice(-1)[0];
                 const p = tab.mapToItem(all, tab.width / 2, tab.height / 2);
@@ -605,17 +532,9 @@
                 t.wait(() => names().length === 0, "and gone after");
                 settingsDialog.close();
                 t.wait(() => !settingsDialog.visible);
-                root.call("area", screen.name, JSON.stringify({ area: [100, 20, 780, 600], card: true }));
-                settingsDialog.open(screen, "general");
-                t.wait(() => card.opacity === 1);
-                t.eq([side().rail, side().width], [false, 200], "with room, the tabs by name");
-                t.eq(names().length, 1);
-                settingsDialog.close();
-                t.wait(() => !settingsDialog.visible);
             } finally {
                 Motion.setSpeed(1);
                 settingsDialog.areas = ({});
-                settingsDialog.cards = ({});
             }
         }
     })

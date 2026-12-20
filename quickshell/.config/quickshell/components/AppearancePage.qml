@@ -106,7 +106,7 @@ Item {
             ChoiceSection {
                 theme: appearanceRoot.themeData
                 title: "Shadows"
-                description: "Under the frame, popovers and dialogs"
+                description: "Under the island and dialogs"
                 choices: appearanceRoot.shadowChoices
                 current: appearanceRoot.draftFrameShadow
                 onChosen: v => appearanceRoot.draftFrameShadow = v
@@ -159,7 +159,7 @@ Item {
             SliderSection {
                 theme: appearanceRoot.themeData
                 title: "Blur"
-                description: "Behind see-through windows, the frame and popovers"
+                description: "Behind see-through windows, the island and dialogs"
                 value: shown <= 0 ? "Off" : Math.round(shown) + "%"
                 from: 0
                 to: 100
@@ -199,7 +199,7 @@ Item {
                 theme: appearanceRoot.themeData
                 title: "Inner spacing"
                 face: "mono"
-                description: "Space inside popovers, dialogs and the launcher"
+                description: "Space inside dialogs and Settings"
                 value: current + " px"
                 choices: [6, 8, 10, 12, 14, 16].map(n => ({ label: String(n), value: n }))
                 current: appearanceRoot.draftPadding

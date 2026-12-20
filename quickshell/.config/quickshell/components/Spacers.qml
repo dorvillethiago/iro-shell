@@ -4,12 +4,12 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 
+// Transparent layer-shell spacers so tiled windows keep clear of the resting island.
 Scope {
     id: scope
     required property var screenTarget
-    // What windows keep clear of on this screen, as the layout says (Frame)
-    readonly property var insets: Frame.insets(screenTarget?.name ?? "")
-    readonly property var zones: [leftZone.implicitWidth, topZone.implicitHeight, rightZone.implicitWidth, bottomZone.implicitHeight]   // for the tests
+    property var insets: ({ left: 0, top: 0, right: 0, bottom: 0 })
+    readonly property var zones: [0, topZone.implicitHeight, 0, bottomZone.implicitHeight]   // for the tests
 
     component Spacer: PanelWindow {
         screen: scope.screenTarget
@@ -19,27 +19,15 @@ Scope {
     }
 
     Spacer {
-        id: leftZone
-        anchors { left: true; top: true; bottom: true }
-        implicitWidth: scope.insets.left
-        exclusiveZone: implicitWidth
-    }
-    Spacer {
-        id: rightZone
-        anchors { right: true; top: true; bottom: true }
-        implicitWidth: scope.insets.right
-        exclusiveZone: implicitWidth
-    }
-    Spacer {
         id: topZone
         anchors { top: true; left: true; right: true }
-        implicitHeight: scope.insets.top
+        implicitHeight: scope.insets?.top ?? 0
         exclusiveZone: implicitHeight
     }
     Spacer {
         id: bottomZone
         anchors { bottom: true; left: true; right: true }
-        implicitHeight: scope.insets.bottom
+        implicitHeight: scope.insets?.bottom ?? 0
         exclusiveZone: implicitHeight
     }
 }

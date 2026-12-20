@@ -27,7 +27,7 @@ PanelWindow {
     readonly property DisplayPage displayPage: displayLoader.item as DisplayPage
     readonly property InputPage inputPage: inputLoader.item as InputPage
     readonly property WindowsPage windowsPage: windowsLoader.item as WindowsPage
-    readonly property LayoutPage layoutPage: layoutLoader.item as LayoutPage
+    readonly property IslandPage islandPage: islandLoader.item as IslandPage
     readonly property GeneralPage generalPage: generalLoader.item as GeneralPage
     readonly property PreviewDialog wallpaperPreview: previewLoader.item as PreviewDialog
     property var wallpaperBack: null   // what the Wallpaper page's resume() gave when it was built
@@ -61,81 +61,38 @@ PanelWindow {
         property bool isOpen: false
     }
 
-    // The pages lie on the shell's frame, which grows to hold them (SettingsSlot): only
-    // they take the pointer, so the windows beside them stay in reach and a click there keeps
-    // Settings open. The full-screen parts (a picture's peek, its preview, a new web app) take it all.
+    // Only the card takes the pointer, so windows beside it stay in reach. Full-screen overlays
+    // (a wallpaper's full-screen peek, its preview, adding a web app) take the whole window.
     readonly property bool fullInput: peeking || (wallpaperPreview?.isOpen ?? false) || createWebAppModal.isOpen
     mask: fullInput ? null : panelRegion
     Region {
         id: panelRegion
-        item: dialogRoot.overFullscreen && !dialogRoot.ownCard ? ownFrame : card
+        item: card
     }
-    // A fullscreen window covers the shell's frame (niri puts it over the frame's layer, under
-    // this one): Settings then draws that part of the frame itself, the same glass and shade.
     readonly property alias pagesItem: card       // for the tests
-    readonly property alias ownFrameItem: ownFrame
-    readonly property bool overFullscreen: Niri.fullscreenOn(dialogRoot.screen)
     property real glassEpoch: Date.now()
     readonly property string glassSource: "file://" + Quickshell.env("HOME") + "/.cache/theme/wallpaper_glass.jpg?v=" + glassEpoch
 
-    // Where the shell's frame makes room for the pages on each screen, by name, as [x, y, width,
-    // height] (SettingsSlot.area), or { area, card: true } where the layout has no glass behind
-    // them (ownCard): the shell passes them at start and sends each change.
+    // Where the card opens on each screen (IslandWindow.settingsArea), by screen name, as
+    // [x, y, width, height]. The shell passes them at start and sends each change.
     property var areas: ({})
-    property var cards: ({})
     function setArea(name: string, json: string): void {
-        let given;
+        let area;
         try {
-            given = JSON.parse(json);
+            area = JSON.parse(json);
         } catch (e) {
             return;
         }
-        const card = given?.card === true, area = card ? given.area : given;
         if (!Array.isArray(area) || area.length !== 4 || area.some(v => typeof v !== "number"))
             return;
         areas = Object.assign({}, areas, { [name]: area });
-        cards = Object.assign({}, cards, { [name]: card });
     }
-    // A narrow place (the island's): the tabs are icons down the side, each named on hover
-    readonly property bool rail: area[2] < 640
-    // The layout has nothing behind the pages: they get a card of their own
-    readonly property bool ownCard: cards[screen?.name ?? ""] ?? false
-    // The shell always says; Settings started on its own puts them at the screen's right side.
-    readonly property var area: areas[screen?.name ?? ""] ?? (() => {
-        const pad = themeData.outer_padding ?? 14, w = contentItem.width, h = contentItem.height;
-        return [w - pad - SettingsTabs.panelWidth, pad, SettingsTabs.panelWidth, h - pad * 2];
-    })()
+    readonly property var area: areas[screen?.name ?? ""] ?? [Math.round(contentItem.width / 2 - 300), 13, 600, 500]
 
-    // Modal Entrance & Exit Animations (Fade in from Down)
-    ParallelAnimation {
-        id: openAnim
-        onFinished: dialogRoot.warm = true
-
-        NumberAnimation {
-            target: card
-            property: "opacity"
-            from: 0.0
-            to: 1.0
-            duration: Motion.durFast
-            easing.type: Motion.easeStandard
-        }
-
-        NumberAnimation {
-            target: card
-            property: "slide"
-            from: 24
-            to: 0
-            duration: Motion.durNormal
-            easing.type: Motion.easeStandard
-        }
-    }
-
-    // A narrow card (rail, the island's): as the island's menus, no sideways motion. It fades
-    // in with a small drop; leaving, it only fades.
+    // Fades in with a small drop, like the island's menus; leaving, it only fades.
     SequentialAnimation {
-        id: islandOpenAnim
+        id: openAnim
         PropertyAction { target: card; property: "opacity"; value: 0 }
-        PropertyAction { target: card; property: "slide"; value: 0 }
         PropertyAction { target: card; property: "drop"; value: -4 }
         ParallelAnimation {
             NumberAnimation { target: card; property: "opacity"; to: 1; duration: Motion.durNormal; easing.type: Motion.easeStandard }
@@ -147,19 +104,10 @@ PanelWindow {
     ParallelAnimation {
         id: closeAnim
 
-        // The pages go first and fast, mostly gone before the frame folds (Motion.settingsFoldWait)
         NumberAnimation {
             target: card
             property: "opacity"
             to: 0.0
-            duration: Motion.settingsPagesOut
-            easing.type: Motion.easeStandard
-        }
-
-        NumberAnimation {
-            target: card
-            property: "slide"
-            to: dialogRoot.rail ? 0 : 24
             duration: Motion.settingsPagesOut
             easing.type: Motion.easeStandard
         }
@@ -208,7 +156,7 @@ PanelWindow {
         appearancePage?.resetDraft();
         inputPage?.refresh();
         windowsPage?.refresh();
-        layoutPage?.refresh();
+        islandPage?.refresh();
         generalPage?.refresh();
         if (next === "apps") defaultAppsPage?.refresh();
         currentTab = next;
@@ -220,24 +168,17 @@ PanelWindow {
         if (currentTab === "wallpaper" && back?.onPage && back.preview) wallpaperPreview?.open(back.preview);
         if (Motion.speedFactor === 0) {
             card.opacity = 1.0;
-            card.slide = 0;
             card.drop = 0;
             warm = true;
-        } else if (rail) {
-            openAnim.stop();
-            islandOpenAnim.restart();
         } else {
-            islandOpenAnim.stop();
-            card.drop = 0;
             openAnim.restart();
         }
     }
 
     function close(): void {
-        if (!dialogState.isOpen && !openAnim.running && !islandOpenAnim.running) return;
+        if (!dialogState.isOpen && !openAnim.running) return;
         wallpaperPage?.remember(currentTab === "wallpaper", wallpaperPreview?.isOpen ? wallpaperPreview.item : null);
         openAnim.stop();
-        islandOpenAnim.stop();
         closing();
         if (Motion.speedFactor === 0) {
             card.opacity = 0.0;
@@ -315,7 +256,7 @@ PanelWindow {
         display: dialogRoot.displayPage?.statusMessage,
         input: dialogRoot.inputPage?.statusMessage,
         windows: dialogRoot.windowsPage?.statusMessage,
-        layout: dialogRoot.layoutPage?.statusMessage,
+        island: dialogRoot.islandPage?.statusMessage,
         general: dialogRoot.generalPage?.statusMessage
     })[dialogRoot.currentTab] ?? ""
     readonly property string tabSubtitle: tabStatus !== "" ? tabStatus
@@ -361,46 +302,23 @@ PanelWindow {
         visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
 
-        // The frame's right part, over a fullscreen window only (overFullscreen).
-        CardShadow { target: ownFrame }
-        WallpaperGlass { target: ownFrame; source: dialogRoot.glassSource }
-        Rectangle {
-            id: ownFrame
-            objectName: "settingsOwnFrame"
-            x: dialogRoot.area[0]
-            width: parent.width - x
-            height: parent.height
-            readonly property color base: dialogRoot.themeData.background ?? Defaults.background
-            color: Qt.rgba(base.r, base.g, base.b, Glass.opacity(dialogRoot.themeData.chassis_opacity ?? 0.92, base, false))
-            opacity: dialogRoot.overFullscreen && !dialogRoot.ownCard ? card.opacity : 0
-            visible: opacity > 0.001
-        }
+        CardShadow { target: card }
+        WallpaperGlass { target: card; source: dialogRoot.glassSource }
 
-        // A card of their own, where the layout has no glass behind the pages (ownCard)
-        Item {
-            anchors.fill: parent
-            visible: dialogRoot.ownCard
-            CardShadow { target: card }
-            WallpaperGlass { target: card; source: dialogRoot.glassSource }
-        }
-
-        // The pages, in the frame's right side, which widens for them. The frame (shell.qml) is their
-        // background: no card of their own, unless the layout has none (ownCard). They come in
-        // from the right as the frame grows.
+        // Floating glass card in the island's place
         Rectangle {
             id: card
             objectName: "settingsPages"
-            property real slide: 0
             property real drop: 0
             readonly property color base: dialogRoot.themeData.background ?? Defaults.background
 
-            x: Math.round(dialogRoot.area[0] + slide)
+            x: Math.round(dialogRoot.area[0])
             y: Math.round(dialogRoot.area[1] + drop)
             width: dialogRoot.area[2]
             height: dialogRoot.area[3]
-            radius: dialogRoot.ownCard ? (dialogRoot.themeData.container_radius ?? 16) : 0
-            color: dialogRoot.ownCard ? Qt.rgba(base.r, base.g, base.b, Glass.opacity(dialogRoot.themeData.chassis_opacity ?? 0.92, base, false)) : "transparent"
-            border.width: dialogRoot.ownCard ? 1 : 0
+            radius: dialogRoot.themeData.container_radius ?? 16
+            color: Qt.rgba(base.r, base.g, base.b, Glass.opacity(dialogRoot.themeData.chassis_opacity ?? 0.92, base, false))
+            border.width: 1
             border.color: dialogRoot.themeData.border ?? Defaults.border
             clip: true
             opacity: 0.0
@@ -424,16 +342,13 @@ PanelWindow {
                 anchors.fill: parent
                 anchors.margins: 1
 
-                // ---------------------------------------------------------
-                // Left Pane: Navigation Sidebar (~180px)
-                // ---------------------------------------------------------
+                // Left Pane: Icon Rail (72px)
                 SettingsSidebar {
                     id: sidebarPane
                     z: 1            // a tab's name, on hover, shows over the page
                     page: dialogRoot // qmllint disable incompatible-type
                     cardRadius: card.radius
-                    rail: dialogRoot.rail
-                    width: rail ? 72 : 200
+                    width: 72
                     height: parent.height
                 }
 
@@ -870,22 +785,22 @@ PanelWindow {
                         }
 
                         // =========================================================
-                        // Layout Page Wrapper
+                        // Island Page Wrapper
                         // =========================================================
                         Item {
-                            id: layoutPageWrapper
+                            id: islandPageWrapper
                             anchors.fill: parent
-                            readonly property bool isCurrent: dialogRoot.currentTab === "layout"
+                            readonly property bool isCurrent: dialogRoot.currentTab === "island"
                             visible: opacity > 0.001
                             enabled: isCurrent
                             opacity: isCurrent ? 1.0 : 0.0
 
                             property real yShift: isCurrent ? 0 : 8
-                            transform: Translate { y: layoutPageWrapper.yShift }
+                            transform: Translate { y: islandPageWrapper.yShift }
 
                             Behavior on opacity {
                                 NumberAnimation {
-                                    duration: layoutPageWrapper.isCurrent ? Motion.durNormal : Motion.durFast
+                                    duration: islandPageWrapper.isCurrent ? Motion.durNormal : Motion.durFast
                                     easing.type: Motion.easeStandard
                                 }
                             }
@@ -897,18 +812,18 @@ PanelWindow {
                             }
 
                             Loader {
-                                id: layoutLoader
+                                id: islandLoader
                                 anchors.fill: parent
                                 // Built when first shown, or in the background once the dialog is open.
                                 property bool built: false
-                                active: built || layoutPageWrapper.isCurrent || dialogRoot.warm
-                                asynchronous: !layoutPageWrapper.isCurrent
+                                active: built || islandPageWrapper.isCurrent || dialogRoot.warm
+                                asynchronous: !islandPageWrapper.isCurrent
                                 onLoaded: {
                                     built = true;
-                                    (item as LayoutPage).refresh();
+                                    (item as IslandPage).refresh();
                                 }
                                 sourceComponent: Component {
-                                    LayoutPage {
+                                    IslandPage {
                                         themeData: dialogRoot.themeData
                                     }
                                 }
