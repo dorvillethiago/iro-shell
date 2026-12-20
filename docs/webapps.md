@@ -1,13 +1,10 @@
 # Web Apps (`webapp`)
 
-`webapp` runs websites such as WhatsApp Web as standalone desktop apps, in windows with no tabs and no URL bar, listed in the **QuickShell App Launcher** like any installed application. Each app runs on one of two engines (`"engine"` in its entry):
-
-- **`chromium`** (the default for `add`): a Chromium `--app` window. All such apps share **one Chromium profile and process** by default; an app can opt into its own isolated profile. Chromium can't draw a see-through window, so these are opaque.
-- **`firefox`** (WhatsApp and Notion in the defaults): Firefox in the app's own profile, `~/.local/share/webapps/firefox/NAME/`, with its own window class `webapp-NAME`. Its toolbars are hidden and its window is glass like the terminal's: see "Firefox apps" below.
+`webapp` runs websites such as WhatsApp Web as standalone Chromium `--app` windows (no tabs, no URL bar) listed in the **QuickShell App Launcher** like any installed application. By default all web apps share **one Chromium profile and process**; an app can opt into its own isolated profile.
 
 - **Script:** `webapps/.local/bin/webapp` (Python 3, stdlib only) → stowed to `~/.local/bin/webapp`
 - **Defaults:** `webapps/.config/webapps/defaults.json` → stowed to `~/.config/webapps/defaults.json`
-- **Engines:** Chromium (`chromium-browser`, installed with the web apps option) and Firefox (`firefox`, installed with Iro; or `WEBAPP_FIREFOX`). Your default browser remains the everyday one.
+- **Engine:** Chromium (`chromium-browser`, installed with the web apps option). Your default browser remains the everyday one.
 
 > [!IMPORTANT]
 > Stow this package with **`--no-folding`**:
@@ -36,7 +33,6 @@ webapp icon whatsapp          # re-fetch icon
 webapp icon whatsapp ~/x.svg  # replace icon
 
 webapp add work-slack slack.com --isolated   # own profile: e.g. a 2nd account on a site
-webapp add chat chat.example.com --engine firefox   # glass window, own profile
 
 webapp remove gmail           # remove launcher, keep login data
 webapp remove gmail --purge   # isolated app: delete its profile; shared: see "Profiles"
@@ -50,20 +46,7 @@ After `add`, the app is immediately searchable in the App Launcher (`Super`) by 
 
 ---
 
-## Firefox apps
-
-On each `open`, `webapp` writes the profile's `user.js` (see-through window, `userChrome.css` read, no first-run pages or prompts, links to new windows). The theme engine writes the CSS to `~/.cache/theme/webapps/` (`theme/webapps.py`), and it reaches the app one of two ways:
-
-- **Live** (the installer's way, with web apps picked): two files in Firefox's own folder, `iro-webapps.cfg` (`theme/firefox/iro.cfg`, the same script Zen gets) and `defaults/pref/iro-webapps.js`. Firefox runs the script at startup; in a profile under `~/.local/share/webapps/firefox/` it loads both sheets and looks at them once a second, so a new theme reaches a running app within a second; in any other profile it does nothing. Firefox runs one such script only: if another is set up (`general.config.filename`), the installer leaves Iro's out and says so. The profiles then link no CSS (Firefox would load it after the live sheets, and it would win); `webapp sync` takes out the links of profiles made before.
-- **On restart**, when those files are missing: `webapp` links `chrome/userChrome.css` and `chrome/userContent.css` to the theme engine's files. Links, not `@import`: Firefox ignores a `file:` import in `userContent.css`.
-
-- `userChrome.css` hides the toolbars and paints the window with the theme's base at the terminal's opacity, on `body`, where Firefox paints its backdrop since version 153. niri's blur does the rest.
-- `userContent.css` has one block per site (`@-moz-document domain(...)`). WhatsApp: the rail, chat list and conversation are cleared to the glass, its wallpaper is hidden, received messages take the theme's surface and sent ones the base tinted toward the accent, and the message box is a veil of the text color. Archived, Calls, Status and settings open in a panel laid over the chat list, so the list fades out while that panel is open instead of showing through it. Notion: the sidebar, page and tables are cleared to the glass. Rules use the sites' color variables, ids, `data-testid` and named classes, never hashed class names.
-
-A site's redesign can bring back an opaque panel; the rules then need a look.
-
-Fedora's Firefox accepts only signed extensions, so nothing here is an extension.
-
+## Architecture
 
 ```mermaid
 flowchart LR

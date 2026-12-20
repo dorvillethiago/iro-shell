@@ -31,8 +31,7 @@ Item {
     // Form inputs. The name is made by `webapp add` from the title or the site.
     property string appUrl: ""
     property string appTitle: ""
-    property string engine: "firefox"    // firefox: glass, its own logins; chromium: opaque
-    property bool isIsolated: false      // chromium only
+    property bool isIsolated: false
 
     signal appCreated(string name)
 
@@ -72,7 +71,6 @@ Item {
     function resetForm(): void {
         appUrl = "";
         appTitle = "";
-        engine = "firefox";
         isIsolated = false;
         errorMessage = "";
     }
@@ -91,11 +89,11 @@ Item {
             url = "https://" + url;
         }
 
-        let args = [webappBin, "add", url, "--engine", engine];
+        let args = [webappBin, "add", url];
         if (appTitle.trim().length > 0) {
             args.push("--title", appTitle.trim());
         }
-        if (engine === "chromium" && isIsolated) {
+        if (isIsolated) {
             args.push("--isolated");
         }
 
@@ -208,42 +206,13 @@ Item {
                 }
             }
 
-            // Profile only matters for Chromium: it slides in under Browser, without a jump
-            Item {
-                id: browserBox
-                readonly property bool chromium: modalRoot.engine === "chromium"
-                width: parent.width
-                height: browserChoice.implicitHeight + (chromium ? 16 + profileChoice.implicitHeight : 0)
-                clip: true
-                Behavior on height {
-                    NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
-                }
-
-                ChoiceSection {
-                    id: browserChoice
-                    theme: modalRoot.themeData
-                    width: parent.width
-                    title: "Browser"
-                    description: browserBox.chromium ? "A solid window; shares logins with your other Chromium web apps" : "See-through like the terminal, with its own logins"
-                    choices: [{ label: "Firefox", value: "firefox" }, { label: "Chromium", value: "chromium" }]
-                    current: modalRoot.engine
-                    onChosen: v => modalRoot.engine = v
-                }
-                ChoiceSection {
-                    id: profileChoice
-                    theme: modalRoot.themeData
-                    y: browserChoice.implicitHeight + 16
-                    width: parent.width
-                    opacity: browserBox.chromium ? 1 : 0
-                    Behavior on opacity {
-                        NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
-                    }
-                    title: "Profile"
-                    description: modalRoot.isIsolated ? "Its own logins, for example a second account" : "Shares logins with your other web apps"
-                    choices: [{ label: "Shared", value: false }, { label: "Isolated", value: true }]
-                    current: modalRoot.isIsolated
-                    onChosen: v => modalRoot.isIsolated = v
-                }
+            ChoiceSection {
+                theme: modalRoot.themeData
+                title: "Profile"
+                description: modalRoot.isIsolated ? "Its own logins, for example a second account" : "Shares logins with your other web apps"
+                choices: [{ label: "Shared", value: false }, { label: "Isolated", value: true }]
+                current: modalRoot.isIsolated
+                onChosen: v => modalRoot.isIsolated = v
             }
 
             // Error Strip

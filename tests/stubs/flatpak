@@ -1,9 +1,0 @@
-#!/usr/bin/env bash
-echo "$(basename "$0") $*" >> "${STUB_LOG:-/dev/null}"
-# info APP: installed when listed in STUB_FLATPAK_INSTALLED; install APP adds it there
-case "$1" in
-    info) grep -qxF "$2" "${STUB_FLATPAK_INSTALLED:-/dev/null}" 2>/dev/null; exit $? ;;
-    install) for a in "$@"; do :; done; [ -n "$STUB_FLATPAK_INSTALLED" ] && echo "$a" >> "$STUB_FLATPAK_INSTALLED"
-             mkdir -p "$HOME/.local/share/flatpak/app/$a"; exit 0 ;;
-esac
-exit 0

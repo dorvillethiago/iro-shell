@@ -2,13 +2,11 @@
   "apps": {
     "notion": {
       "title": "Notion",
-      "url": "https://app.notion.com",
-      "engine": "firefox"
+      "url": "https://www.notion.so"
     },
     "whatsapp": {
       "title": "WhatsApp",
-      "url": "https://web.whatsapp.com",
-      "engine": "firefox"
+      "url": "https://web.whatsapp.com"
     }
   }
 }
