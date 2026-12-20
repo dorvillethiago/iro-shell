@@ -72,6 +72,47 @@ PanelWindow {
     readonly property int restReach: (notch ? 0 : margin) + restContent + restPadding
 
     readonly property alias islandState: island    // for the tests
+    readonly property int settingsWidth: 600
+    readonly property int settingsHeight: 500
+    // While Settings is out on this screen the island is away: it fades, then Settings comes in
+    // its place; once Settings' pages have faded, it is back
+    readonly property bool settingsHere: (win.settings?.panelOut ?? false) && win.settings?.panelScreen === (win.screen?.name ?? "")
+    property bool settingsAsked: false      // from the panel, before Settings is out
+    property bool away: false
+    onSettingsHereChanged: {
+        if (settingsHere) {
+            settingsAsked = false;
+            backTimer.stop();
+            away = true;
+            // opened from elsewhere (the launcher, a key): what showed doesn't come back with it
+            if (island.opened !== "" && island.opened !== "password") island.close();
+        } else if (!settingsAsked) {
+            backTimer.restart();
+        }
+    }
+    Timer {
+        id: backTimer
+        interval: Motion.settingsPagesOut
+        onTriggered: if (!win.settingsHere) win.away = false
+    }
+    Timer {
+        id: settingsAfterFade
+        interval: Motion.durFast
+        onTriggered: {
+            win.settings?.open(win.screen, "");
+            giveUp.restart();
+        }
+    }
+    // Settings that never comes out (it failed to start) doesn't keep the island away
+    property int settingsPatience: 5000
+    Timer {
+        id: giveUp
+        interval: win.settingsPatience
+        onTriggered: if (win.settingsAsked && !win.settingsHere) {
+            win.settingsAsked = false;
+            win.away = false;
+        }
+    }
     readonly property Item main: mainShape
 
     IslandState {
@@ -102,12 +143,11 @@ PanelWindow {
                                                           : ({ left: 0, top: 0, right: 0, bottom: win.restReach })
         readonly property var opening: ({ x: 0, y: win.edge === "top" ? win.restReach : 0, width: win.width,
                                           height: win.height - win.restReach, radius: win.cornerR })
-        // Settings on the right, clear of the island, in a card of its own
-        readonly property var settingsArea: {
-            const top = (win.edge === "top" ? win.restReach : 0) + win.gaps;
-            const bottom = (win.edge === "bottom" ? win.restReach : 0) + win.gaps;
-            return [win.width - win.gaps - SettingsTabs.panelWidth, top, SettingsTabs.panelWidth, win.height - top - bottom];
-        }
+        // Settings in a card of its own in the island's place (the island is away meanwhile),
+        // no bigger than one of its menus: narrow, Settings shows its tabs as icons
+        readonly property var settingsArea: [Math.round(win.width / 2 - win.settingsWidth / 2),
+            win.edge === "top" ? win.margin : win.height - win.margin - win.settingsHeight,
+            win.settingsWidth, win.settingsHeight]
         readonly property bool settingsCard: true
         readonly property string toasts: "own"      // notifications come as moments
         readonly property string passwords: "own"   // asked in the island
@@ -179,12 +219,14 @@ PanelWindow {
 
     Item {
         id: canvas
+        objectName: "islandCanvas"
         property bool drawn: false
         anchors.fill: parent
-        opacity: drawn ? 1.0 : 0.0
+        opacity: drawn && !win.away ? 1.0 : 0.0
+        enabled: !win.away
         Component.onCompleted: WallpaperFade.chassisArriving = true
         onDrawnChanged: arrived.start()
-        Behavior on opacity { NumberAnimation { duration: Motion.durShellFade; easing.type: Motion.easeStandard } }
+        Behavior on opacity { NumberAnimation { duration: canvas.drawn && !arrived.running ? Motion.durFast : Motion.durShellFade; easing.type: Motion.easeStandard } }
         Timer {
             id: arrived
             interval: Motion.durShellFade
@@ -343,9 +385,12 @@ PanelWindow {
                 screen: win.screen
                 onPageRequested: p => island.page = p
                 onDone: island.close()
+                // Everything fades, then Settings comes
                 onSettingsRequested: {
+                    win.settingsAsked = true;
+                    win.away = true;
                     island.close();
-                    win.settings?.open(win.screen, "");
+                    settingsAfterFade.restart();
                 }
                 onPowerRequested: island.open("power", "")
             }

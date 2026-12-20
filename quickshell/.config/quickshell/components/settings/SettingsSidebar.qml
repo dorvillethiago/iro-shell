@@ -10,6 +10,7 @@ Rectangle {
 
     required property SettingsDialog page
     required property real cardRadius
+    property bool rail: false       // icons only, each named on hover
     color: "transparent"   // on the frame's glass, as the pages are
     topLeftRadius: Math.max(0, sidebarPane.cardRadius - 1)
     bottomLeftRadius: Math.max(0, sidebarPane.cardRadius - 1)
@@ -61,14 +62,20 @@ Rectangle {
 
                     Row {
                         anchors.fill: parent
-                        anchors.leftMargin: 12
+                        anchors.leftMargin: sidebarPane.rail ? (parent.width - 18) / 2 : 12
                         anchors.rightMargin: 10
                         spacing: 10
 
-                        // Tab Icon
+                        // Tab Icon. On the rail it is centred by what it draws: a Nerd Font
+                        // glyph overhangs its cell, each by its own amount
                         Text {
+                            id: tabIcon
                             width: 18
                             horizontalAlignment: Text.AlignHCenter
+                            TextMetrics { id: ink; font: tabIcon.font; text: tabIcon.text }
+                            transform: Translate {
+                                x: sidebarPane.rail ? Math.round(ink.advanceWidth / 2 - ink.tightBoundingRect.x - ink.tightBoundingRect.width / 2) : 0
+                            }
                             text: tabItem.modelData.icon ?? "\uf013"
                             font.family: Type.glyphs
                             font.pixelSize: Type.icon
@@ -82,6 +89,7 @@ Rectangle {
 
                         // Tab Name
                         Text {
+                            visible: !sidebarPane.rail
                             text: tabItem.modelData.name
                             font.family: Type.sans
                             font.pixelSize: Type.heading
@@ -92,6 +100,29 @@ Rectangle {
                             Behavior on color {
                                 ColorAnimation { duration: Motion.durFast }
                             }
+                        }
+                    }
+
+                    // On the rail: its name beside it while the pointer is on it
+                    Rectangle {
+                        visible: sidebarPane.rail && opacity > 0.01
+                        opacity: sidebarPane.rail && tabMouse.containsMouse ? 1 : 0
+                        Behavior on opacity { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
+                        x: parent.width + sidebarPane.page.internalPad + 8     // past the column's edge
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: railName.implicitWidth + 20
+                        height: 28
+                        radius: tabItem.radius
+                        color: sidebarPane.page.themeData.surface_variant ?? Defaults.surfaceVariant
+                        border.color: sidebarPane.page.themeData.border ?? Defaults.border
+                        Text {
+                            id: railName
+                            anchors.centerIn: parent
+                            text: tabItem.modelData.name
+                            textFormat: Text.PlainText
+                            font.family: Type.sans
+                            font.pixelSize: Type.body
+                            color: sidebarPane.page.themeData.foreground ?? Defaults.foreground
                         }
                     }
 

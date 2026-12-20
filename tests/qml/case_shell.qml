@@ -2144,5 +2144,58 @@ FloatingWindow {
                 MediaState.lastTitle = was[0];
                 MediaState.lastArtist = was[1];
             }
+        },
+        "in the island Settings is a card in its place: the island fades away first, and is back once Settings has gone": function () {
+            const { win, island, restore } = root.islandFor();
+            const real = win.settings;
+            const asked = [];
+            const fake = Qt.createQmlObject('import QtQuick; QtObject { property bool panelOut: false; property string screenName: ""; '
+                + 'readonly property string panelScreen: panelOut ? screenName : ""; property var asked; property bool fails: false; '
+                + 'function open(scr, tab) { asked.push(fails ? "failed" : "open"); if (fails) return; screenName = scr?.name ?? ""; panelOut = true; } '
+                + 'function close() { asked.push("close"); panelOut = false; } }', root);
+            fake.asked = asked;
+            const canvas = root.everything(win.contentItem).find(i => i.objectName === "islandCanvas");
+            Motion.setSpeed(1.4);
+            try {
+                win.settings = fake;
+                const r = Frame.reports.find(x => x.screenName === win.screen.name);
+                t.eq(r.settingsArea, [Math.round(win.width / 2 - 300), win.margin, 600, 500], "centred where the island is, as big as one of its menus");
+                t.eq(r.settingsCard, true, "a card of its own");
+                island.open("panel", "");
+                const panel = root.everything(win.contentItem).find(i => t.isType(i, "ControlPanel"));
+                t.wait(() => canvas.opacity === 1 && panel.opacity === 1);
+                panel.settingsRequested();
+                t.eq(island.opened, "", "the cog closes the island");
+                t.eq(asked, [], "Settings isn't asked yet: everything fades first");
+                t.ok(!canvas.enabled, "the island takes no clicks while it goes");
+                t.wait(() => asked.length === 1, "then Settings comes");
+                t.ok(canvas.opacity < 0.05, "by then the island has faded: " + canvas.opacity);
+                t.wait(() => canvas.opacity === 0);
+                t.ok(win.away, "away while Settings is out");
+                fake.close();
+                t.wait(Motion.settingsPagesOut / 2);
+                t.ok(win.away, "still away while Settings' pages fade");
+                t.wait(() => !win.away && canvas.opacity === 1 && canvas.enabled, "then back");
+                island.open("launcher", "");
+                fake.open(win.screen, "");
+                t.eq(island.opened, "", "opened from elsewhere (the launcher): what showed closes");
+                t.ok(win.away);
+                fake.close();
+                t.wait(() => !win.away);
+                // A Settings that never comes out doesn't keep the island away
+                fake.fails = true;
+                win.settingsPatience = 600;
+                panel.settingsRequested();
+                t.ok(win.away);
+                t.wait(() => asked.includes("failed"));
+                t.ok(win.away, "it waits a while for Settings");
+                t.wait(() => !win.away, "then it's back on its own");
+            } finally {
+                Motion.setSpeed(1);
+                win.settingsPatience = 5000;
+                win.settings = real;
+                fake.destroy();
+                restore();
+            }
         }
     })

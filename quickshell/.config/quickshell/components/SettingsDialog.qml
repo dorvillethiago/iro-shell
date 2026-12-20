@@ -96,6 +96,8 @@ PanelWindow {
         areas = Object.assign({}, areas, { [name]: area });
         cards = Object.assign({}, cards, { [name]: card });
     }
+    // A narrow place (the island's): the tabs are icons down the side, each named on hover
+    readonly property bool rail: area[2] < 640
     // The layout has nothing behind the pages: they get a card of their own
     readonly property bool ownCard: cards[screen?.name ?? ""] ?? false
     // The shell always says; Settings started on its own puts them at the screen's right side.
@@ -128,6 +130,20 @@ PanelWindow {
         }
     }
 
+    // A narrow card (rail, the island's): as the island's menus, no sideways motion. It fades
+    // in with a small drop; leaving, it only fades.
+    SequentialAnimation {
+        id: islandOpenAnim
+        PropertyAction { target: card; property: "opacity"; value: 0 }
+        PropertyAction { target: card; property: "slide"; value: 0 }
+        PropertyAction { target: card; property: "drop"; value: -4 }
+        ParallelAnimation {
+            NumberAnimation { target: card; property: "opacity"; to: 1; duration: Motion.durNormal; easing.type: Motion.easeStandard }
+            NumberAnimation { target: card; property: "drop"; to: 0; duration: Motion.durNormal; easing.type: Motion.easeStandard }
+        }
+        onFinished: dialogRoot.warm = true
+    }
+
     ParallelAnimation {
         id: closeAnim
 
@@ -143,7 +159,7 @@ PanelWindow {
         NumberAnimation {
             target: card
             property: "slide"
-            to: 24
+            to: dialogRoot.rail ? 0 : 24
             duration: Motion.settingsPagesOut
             easing.type: Motion.easeStandard
         }
@@ -205,16 +221,23 @@ PanelWindow {
         if (Motion.speedFactor === 0) {
             card.opacity = 1.0;
             card.slide = 0;
+            card.drop = 0;
             warm = true;
+        } else if (rail) {
+            openAnim.stop();
+            islandOpenAnim.restart();
         } else {
+            islandOpenAnim.stop();
+            card.drop = 0;
             openAnim.restart();
         }
     }
 
     function close(): void {
-        if (!dialogState.isOpen && !openAnim.running) return;
+        if (!dialogState.isOpen && !openAnim.running && !islandOpenAnim.running) return;
         wallpaperPage?.remember(currentTab === "wallpaper", wallpaperPreview?.isOpen ? wallpaperPreview.item : null);
         openAnim.stop();
+        islandOpenAnim.stop();
         closing();
         if (Motion.speedFactor === 0) {
             card.opacity = 0.0;
@@ -368,10 +391,11 @@ PanelWindow {
             id: card
             objectName: "settingsPages"
             property real slide: 0
+            property real drop: 0
             readonly property color base: dialogRoot.themeData.background ?? Defaults.background
 
             x: Math.round(dialogRoot.area[0] + slide)
-            y: dialogRoot.area[1]
+            y: Math.round(dialogRoot.area[1] + drop)
             width: dialogRoot.area[2]
             height: dialogRoot.area[3]
             radius: dialogRoot.ownCard ? (dialogRoot.themeData.container_radius ?? 16) : 0
@@ -405,9 +429,11 @@ PanelWindow {
                 // ---------------------------------------------------------
                 SettingsSidebar {
                     id: sidebarPane
+                    z: 1            // a tab's name, on hover, shows over the page
                     page: dialogRoot // qmllint disable incompatible-type
                     cardRadius: card.radius
-                    width: 200
+                    rail: dialogRoot.rail
+                    width: rail ? 72 : 200
                     height: parent.height
                 }
 

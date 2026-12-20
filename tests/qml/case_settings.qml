@@ -576,5 +576,46 @@
             t.wait(() => saved().preset === undefined);
             settingsDialog.close();
             t.wait(() => !settingsDialog.visible);
+        },
+        "in a narrow place the tabs are icons, each named on hover, and the pages drop in without sliding": function () {
+            const screen = Quickshell.screens[0], card = settingsDialog.pagesItem, all = settingsDialog.contentItem;
+            const side = () => t.find(all, i => t.isType(i, "SettingsSidebar"))[0];
+            const names = () => t.find(side(), i => i.text === "General" && i.visible);
+            Motion.setSpeed(1.4);
+            try {
+                root.call("area", screen.name, JSON.stringify({ area: [100, 20, 600, 500], card: true }));
+                const xs = [], ys = [];
+                const seen = () => { xs.push(card.x); ys.push(card.y); };
+                card.xChanged.connect(seen);
+                card.yChanged.connect(seen);
+                settingsDialog.open(screen, "general");
+                t.wait(() => card.opacity === 1 && card.y === 20);
+                card.xChanged.disconnect(seen);
+                card.yChanged.disconnect(seen);
+                t.ok(xs.every(x => x === 100), "no sideways motion: " + xs.join(","));
+                t.ok(ys.some(y => y < 20), "it drops in from just above");
+                t.eq([side().rail, side().width], [true, 72], "the tabs are icons in a narrow column");
+                t.eq(names().length, 0, "no names showing");
+                const tab = t.find(side(), i => t.isType(i, "QQuickMouseArea") && i.cursorShape === Qt.PointingHandCursor).slice(-1)[0];
+                const p = tab.mapToItem(all, tab.width / 2, tab.height / 2);
+                t.input.mouseMove(all, p.x, p.y);
+                t.wait(() => names().length === 1 && names()[0].parent.opacity === 1, "its name beside it, on hover");
+                t.ok(names()[0].parent.mapToItem(all, 0, 0).x > side().mapToItem(all, side().width, 0).x, "beside the column, over the page");
+                t.input.mouseMove(all, p.x + 300, p.y);
+                t.wait(() => names().length === 0, "and gone after");
+                settingsDialog.close();
+                t.wait(() => !settingsDialog.visible);
+                root.call("area", screen.name, JSON.stringify({ area: [100, 20, 780, 600], card: true }));
+                settingsDialog.open(screen, "general");
+                t.wait(() => card.opacity === 1);
+                t.eq([side().rail, side().width], [false, 200], "with room, the tabs by name");
+                t.eq(names().length, 1);
+                settingsDialog.close();
+                t.wait(() => !settingsDialog.visible);
+            } finally {
+                Motion.setSpeed(1);
+                settingsDialog.areas = ({});
+                settingsDialog.cards = ({});
+            }
         }
     })
