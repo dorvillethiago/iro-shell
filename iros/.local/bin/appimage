@@ -101,7 +101,7 @@ cmd_install() {
     local icon_line=application-x-executable
     if [[ -n $icon ]]; then
         local ext=png
-        [[ $(file -b -- "$icon") == *[Ss][Vv][Gg]* ]] && ext=svg
+        [[ $(head -c 1024 -- "$icon" | tr -d '\0') == *"<svg"* ]] && ext=svg
         rm -f -- "$ICON_DIR/$id.png" "$ICON_DIR/$id.svg"
         cp -- "$icon" "$ICON_DIR/$id.$ext"
         icon_line="$ICON_DIR/$id.$ext"
