@@ -11,7 +11,6 @@ Item {
 
     // Pure in-memory draft state: zero background subprocesses while clicking!
     property int draftRadius: themeData.border_radius ?? 16
-    property int draftPadding: themeData.internal_padding ?? 12
     property real draftSpeed: typeof themeData.anim_speed === "number" ? themeData.anim_speed : 1.0
     property string draftStyle: themeData.anim_style ?? "grow"
     property string draftFrameShadow: themeData.frame_shadow ?? "off"
@@ -25,7 +24,6 @@ Item {
 
     readonly property bool hasChanges: {
         if (draftRadius !== (themeData.border_radius ?? 16)) return true;
-        if (draftPadding !== (themeData.internal_padding ?? 12)) return true;
         if (Math.abs(draftSpeed - (themeData.anim_speed ?? 1.0)) > 0.05) return true;
         if (draftStyle !== (themeData.anim_style ?? "grow")) return true;
         if (draftFrameShadow !== (themeData.frame_shadow ?? "off")) return true;
@@ -39,7 +37,6 @@ Item {
 
     function resetDraft(): void {
         draftRadius = themeData.border_radius ?? 16;
-        draftPadding = themeData.internal_padding ?? 12;
         draftSpeed = typeof themeData.anim_speed === "number" ? themeData.anim_speed : 1.0;
         draftStyle = themeData.anim_style ?? "grow";
         draftFrameShadow = themeData.frame_shadow ?? "off";
@@ -68,7 +65,6 @@ Item {
     function saveChanges(): void {
         let args = [
             "--radius", String(draftRadius),
-            "--internal-padding", String(draftPadding),
             "--anim-speed", String(draftSpeed),
             "--anim-style", draftStyle,
             "--frame-shadow", draftFrameShadow,
@@ -193,17 +189,6 @@ Item {
                 choices: [0, 8, 12, 16, 20, 24].map(n => ({ label: String(n), value: n, corner: n / 2 }))
                 current: appearanceRoot.draftRadius
                 onChosen: v => appearanceRoot.draftRadius = v
-            }
-
-            ChoiceSection {
-                theme: appearanceRoot.themeData
-                title: "Inner spacing"
-                face: "mono"
-                description: "Space inside dialogs and Settings"
-                value: current + " px"
-                choices: [6, 8, 10, 12, 14, 16].map(n => ({ label: String(n), value: n }))
-                current: appearanceRoot.draftPadding
-                onChosen: v => appearanceRoot.draftPadding = v
             }
 
             // niri doesn't animate at all when the speed is Off, so the style folds away.

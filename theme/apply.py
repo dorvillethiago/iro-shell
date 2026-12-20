@@ -288,7 +288,6 @@ def valid_state(saved: dict, bases: dict) -> dict:
         "grain": _blur,
         "window_opacity": _window_opacity,
         "border_radius": _pixels,
-        "internal_padding": _pixels,
         "radius_mode": lambda v: _one_of(v, ("shared", "concentric")),
         "chassis_opacity": _opacity,
         "anim_speed": _speed,
@@ -359,11 +358,6 @@ def main():
         "--radius",
         type=int,
         help="Base border radius in pixels (default: 16)",
-    )
-    parser.add_argument(
-        "--internal-padding",
-        type=int,
-        help="Internal content padding in pixels for popups, dialogs, toasts, launcher (default: 12)",
     )
     parser.add_argument(
         "--radius-mode",
@@ -521,7 +515,7 @@ def write_theme(args):
                     "window_opacity"):
             if key in saved:
                 active[key] = saved[key]
-        for key in ("border_radius", "internal_padding", "radius_mode", "chassis_opacity"):
+        for key in ("border_radius", "radius_mode", "chassis_opacity"):
             if key in saved:
                 geometry[key] = saved[key]
         if "wallpaper" in saved and os.path.exists(saved["wallpaper"]):
@@ -533,7 +527,6 @@ def write_theme(args):
         print(f"Active Accent:  {active.get('accent')} (auto_accent: {active.get('auto_accent', False)})")
         print(f"Color:          {active.get('color', palette.DEFAULT)} (auto_look: {active.get('auto_look', False)})")
         print(f"Border Radius:  {geometry.get('border_radius', 16)}px (mode: {geometry.get('radius_mode', 'shared')})")
-        print(f"Internal Padding: {geometry.get('internal_padding', 12)}px")
         print(f"Chassis Opacity: {geometry.get('chassis_opacity', 0.92)}")
         print(f"Animation Speed: {active.get('anim_speed', 1.0)}x")
         print(f"Animation Style: {active.get('anim_style', niri_animations.DEFAULT)}")
@@ -630,12 +623,6 @@ def write_theme(args):
             sys.exit(1)
         geometry["border_radius"] = args.radius
 
-    if args.internal_padding is not None:
-        if args.internal_padding < 0:
-            print("Error: Internal padding must be non-negative.", file=sys.stderr)
-            sys.exit(1)
-        geometry["internal_padding"] = args.internal_padding
-
     if args.radius_mode:
         geometry["radius_mode"] = args.radius_mode
 
@@ -689,7 +676,6 @@ def write_theme(args):
         "color": active.get("color", palette.DEFAULT),
         "support": active.get("support", palette.SUPPORT_DEFAULT),
         "border_radius": geometry.get("border_radius", 16),
-        "internal_padding": geometry.get("internal_padding", 12),
         "radius_mode": geometry.get("radius_mode", "shared"),
         "chassis_opacity": geometry.get("chassis_opacity", 0.92),
         "anim_speed": active.get("anim_speed", 1.0),
@@ -922,7 +908,6 @@ format = "[$all_status$ahead_behind]($style)"
         "window_radius": window_radius,
         "container_radius": container_radius,
         "outer_padding": outer_pad,
-        "internal_padding": geometry.get("internal_padding", 12),
         "sidebar_width": side_width,
         "chassis_opacity": geometry.get("chassis_opacity", 0.92),
         "anim_speed": active.get("anim_speed", 1.0),

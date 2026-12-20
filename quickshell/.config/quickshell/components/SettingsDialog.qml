@@ -31,7 +31,7 @@ PanelWindow {
     readonly property GeneralPage generalPage: generalLoader.item as GeneralPage
     readonly property PreviewDialog wallpaperPreview: previewLoader.item as PreviewDialog
     property var wallpaperBack: null   // what the Wallpaper page's resume() gave when it was built
-    readonly property int internalPad: themeData.internal_padding ?? 12
+    readonly property int internalPad: 16
 
     onThemeDataChanged: {
         glassEpoch = Date.now();   // the glass is made again with the theme

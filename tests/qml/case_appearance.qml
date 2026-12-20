@@ -4,7 +4,7 @@ import "components"
 
 ShellRoot {
     id: root
-    readonly property var saved: ({ base: "minimal", accent: "#90d5ff", border_radius: 16, internal_padding: 12, anim_speed: 1, auto_accent: false })
+    readonly property var saved: ({ base: "minimal", accent: "#90d5ff", border_radius: 16, anim_speed: 1, auto_accent: false })
     property var themeData: saved
     property var applied: []
     FloatingWindow {
@@ -19,8 +19,8 @@ ShellRoot {
     function selected() { return t.find(page, i => t.isType(i, "OptionButton") && i.selected).map(i => i.text); }
     property var cases: ({
         "shows the current theme": function () {
-            t.wait(() => root.selected().length === 8);
-            t.eq(root.selected(), ["Off", "Off", "1", "Plain", "16", "12", "Grow", "Normal"]);
+            t.wait(() => root.selected().length === 7);
+            t.eq(root.selected(), ["Off", "Off", "1", "Plain", "16", "Grow", "Normal"]);
             t.eq(page.hasChanges, false);
         },
         "Save does nothing without changes": function () {
@@ -28,11 +28,11 @@ ShellRoot {
             t.eq(root.applied, []);
         },
         "each choice makes a draft without applying it": function () {
-            for (const [label, prop, want] of [["20", "draftRadius", 20], ["14", "draftPadding", 14], ["Fast", "draftSpeed", 0.6]]) {
+            for (const [label, prop, want] of [["20", "draftRadius", 20], ["Fast", "draftSpeed", 0.6]]) {
                 t.clickText(page, label);
                 t.eq(page[prop], want);
             }
-            t.eq(root.selected(), ["Off", "Off", "1", "Plain", "20", "14", "Grow", "Fast"]);
+            t.eq(root.selected(), ["Off", "Off", "1", "Plain", "20", "Grow", "Fast"]);
             t.eq(page.hasChanges, true);
             t.eq(root.applied, []);
         },
@@ -57,7 +57,7 @@ ShellRoot {
         "Reset goes back to the saved theme": function () {
             t.wait(60);
             t.clickText(page, "Reset");
-            t.eq(root.selected(), ["Off", "Off", "1", "Plain", "16", "12", "Grow", "Normal"]);
+            t.eq(root.selected(), ["Off", "Off", "1", "Plain", "16", "Grow", "Normal"]);
             t.eq(page.hasChanges, false);
         },
         "Save sends every setting": function () {
@@ -66,12 +66,12 @@ ShellRoot {
             t.clickText(t.find(page, i => t.isType(i, "ChoiceSection") && i.title === "Corner radius")[0], "0");
             t.wait(60);
             t.clickText(page, "Save Changes");
-            t.eq(root.applied, ["--radius 0 --internal-padding 12 --anim-speed 0 --anim-style grow --frame-shadow off --window-shadow off --focus-border plain --border-width 1 --blur 80 --grain 50"]);
+            t.eq(root.applied, ["--radius 0 --anim-speed 0 --anim-style grow --frame-shadow off --window-shadow off --focus-border plain --border-width 1 --blur 80 --grain 50"]);
         },
         "saved values the page doesn't list still show": function () {
             root.themeData = Object.assign({}, root.saved, { border_radius: 13, anim_speed: 0.9 });
             t.wait(60);
-            t.eq(root.selected(), ["Off", "Off", "1", "Plain", "12", "Grow"]);
+            t.eq(root.selected(), ["Off", "Off", "1", "Plain", "Grow"]);
             t.textItem(page, "13 px");
             t.textItem(page, "216 ms");
             root.themeData = root.saved;
@@ -105,7 +105,7 @@ ShellRoot {
             t.clickText(page, "Ink");
             t.wait(60);
             t.clickText(page, "Save Changes");
-            t.eq(root.applied.pop(), "--radius 16 --internal-padding 12 --anim-speed 1 --anim-style ink --frame-shadow off --window-shadow off --focus-border plain --border-width 1 --blur 80 --grain 50");
+            t.eq(root.applied.pop(), "--radius 16 --anim-speed 1 --anim-style ink --frame-shadow off --window-shadow off --focus-border plain --border-width 1 --blur 80 --grain 50");
         },
         "each shadow has its own select, and Save sends both": function () {
             page.resetDraft();
