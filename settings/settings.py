@@ -36,7 +36,7 @@ PRESETS_DIR = os.environ.get("IRO_PRESETS_DIR") or os.path.join(
 PRESET_NAME = re.compile(r"[a-z0-9]+\Z")
 OPTION_KEY = re.compile(r"[a-z0-9_]+\Z")
 
-COLUMN_WIDTHS = {"third": "0.33333", "half": "0.5", "two-thirds": "0.66667", "full": "1.0"}
+COLUMN_WIDTHS = {"third": "0.33333", "half": "0.5", "two-thirds": "0.66667", "wide": "0.8665", "full": "1.0"}
 SCREENSHOT_DIR = "~/Pictures/Screenshots"
 MINUTES = (0, 5, 10, 15, 30)
 CAPS_OPTIONS = {"default": "", "escape": "caps:escape", "ctrl": "ctrl:nocaps"}

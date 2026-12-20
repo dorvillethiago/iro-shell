@@ -15,7 +15,7 @@ Rectangle {
 
     readonly property real shrink: screen.width / 1920   // of a 1920 wide screen
     readonly property real gap: gaps * shrink
-    readonly property real proportion: ({ third: 1 / 3, half: 0.5, "two-thirds": 2 / 3, full: 1 })[columnWidth] ?? 0.5
+    readonly property real proportion: ({ third: 1 / 3, half: 0.5, "two-thirds": 2 / 3, wide: 0.8665, full: 1 })[columnWidth] ?? 0.5
     // As in niri: a proportion of the width, with the gaps taken out of it.
     readonly property real column: (screen.width - gap) * proportion - gap
     readonly property bool bothFit: 2 * (column + gap) + gap <= screen.width + 0.5

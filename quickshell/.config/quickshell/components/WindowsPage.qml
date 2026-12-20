@@ -45,7 +45,7 @@ Item {
                 theme: page.themeData
                 title: "New window width"
                 description: "How much of the screen a window takes when it opens"
-                choices: [{ label: "Third", value: "third" }, { label: "Half", value: "half" }, { label: "Two thirds", value: "two-thirds" }, { label: "Full", value: "full" }]
+                choices: [{ label: "Third", value: "third" }, { label: "Half", value: "half" }, { label: "Two thirds", value: "two-thirds" }, { label: "Wide", value: "wide" }, { label: "Full", value: "full" }]
                 current: UserSettings.values.column_width
                 onChosen: v => UserSettings.set("column_width", v)
             }

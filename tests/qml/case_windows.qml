@@ -49,7 +49,7 @@ ShellRoot {
             t.textItem(page, "Everything is at its default");
         },
         "every control saves its own setting": function () {
-            for (const [label, key, value] of [["Third", "column_width", "third"], ["Two thirds", "column_width", "two-thirds"], ["Full", "column_width", "full"],
+            for (const [label, key, value] of [["Third", "column_width", "third"], ["Two thirds", "column_width", "two-thirds"], ["Wide", "column_width", "wide"], ["Full", "column_width", "full"],
                                                ["When it doesn't fit", "center", "on-overflow"], ["Always", "center", "always"]]) {
                 t.clickText(page, label);
                 idle();

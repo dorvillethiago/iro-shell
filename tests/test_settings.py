@@ -333,7 +333,7 @@ class SettingsTest(unittest.TestCase):
 }
 """)
         self.run_cmd("reset")
-        for name, value in (("third", "0.33333"), ("full", "1.0")):
+        for name, value in (("third", "0.33333"), ("wide", "0.8665"), ("full", "1.0")):
             self.set(f"column_width={name}")
             self.assertEqual(self.kdl, header + f"layout {{\n    default-column-width {{ proportion {value}; }}\n}}\n")
         self.run_cmd("reset")
