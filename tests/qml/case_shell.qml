@@ -2197,5 +2197,40 @@ FloatingWindow {
                 fake.destroy();
                 restore();
             }
+        },
+        "the island's wallpaper strip: the chosen card alone lifts, shows its faint outline and name, hovering does nothing, and stepping keeps it in the middle": function () {
+            const { win, island, restore } = root.islandFor();
+            island.open("panel", "wallpaper");
+            const strip = root.everything(win.contentItem).find(i => t.isType(i, "WallpaperStrip"));
+            t.wait(() => strip.library.wallpapersList.length > 0 && !strip.library.isRefreshing);
+            t.wait(300);
+            const listWas = strip.library.wallpapersList;
+            try {
+                strip.library.wallpapersList = Array.from({ length: 7 }, (_, i) => ({ path: "/w/" + i + ".jpg", name: "w" + i, thumb: "" }));
+                const row = root.everything(strip).find(i => t.isType(i, "QQuickListView"));
+                t.wait(() => row.count === 7 && row.width > 0);
+                const cardMiddle = i => row.originX + i * (216 + row.spacing) + 108 - row.contentX;
+                const card = idx => root.everything(row.contentItem).find(i => i.index === idx && typeof i.lift === "number" && typeof i.ring === "number");
+                const outline = c => root.everything(c).find(i => t.isType(i, "QQuickRectangle") && i.border.width === 2 && !Qt.colorEqual(i.border.color, strip.accent));
+                const area = c => root.everything(c).find(i => t.isType(i, "QQuickMouseArea"));
+                const caption = () => root.everything(strip).find(i => t.isType(i, "QQuickText") && i.y > row.y + row.height);
+
+                strip.choose(2);
+                t.wait(() => Math.abs(cardMiddle(2) - row.width / 2) < 1, "stepping puts the chosen card in the middle");
+                t.wait(() => card(2) && Math.abs(card(2).lift - row.lift) < 0.1, "the chosen card lifts");
+                t.wait(() => Math.abs(outline(card(2)).opacity - 1) < 0.01, "and shows its faint outline");
+                t.eq(caption().text, "w2", "and its name");
+                t.wait(() => Math.abs(card(1).lift) < 0.1 && Math.abs(outline(card(1)).opacity) < 0.01, "another card stays flat and unoutlined");
+                t.eq(area(card(1)).hoverEnabled, false, "hovering does nothing");
+
+                strip.choose(3);
+                t.wait(() => Math.abs(cardMiddle(3) - row.width / 2) < 1, "stepping right slides the whole row one card");
+                t.wait(() => card(3) && Math.abs(card(3).lift - row.lift) < 0.1 && Math.abs(card(2).lift) < 0.1, "moving the choice moves the lift");
+                t.wait(() => Math.abs(outline(card(3)).opacity - 1) < 0.01 && Math.abs(outline(card(2)).opacity) < 0.01, "and the outline");
+                t.eq(caption().text, "w3", "and the name");
+            } finally {
+                strip.library.wallpapersList = listWas;
+                restore();
+            }
         }
     })

@@ -79,11 +79,12 @@ Item {
 
     ListView {
         id: row
-        y: headerRow.height + 14 - lift
+        y: headerRow.height + 14 - lift - topPad
         width: strip.width
-        // A card's height, and room above it to rise into
+        // A card's height, room above it to rise into, and a couple pixels for the spring overshoot
         readonly property int lift: 5
-        height: 122 + lift
+        readonly property int topPad: 2
+        height: 122 + lift + topPad
         orientation: ListView.Horizontal
         spacing: 14
         clip: true
@@ -110,7 +111,6 @@ Item {
         // The wheel scrolls it sideways, eased; the pointer resting on a picture doesn't move it.
         // It takes only up and down (a WheelHandler's own direction): a sideways slide goes on to
         // the panel, through the tabs
-        property int hoveredIndex: -1
         property real wheelTo: 0
         WheelHandler {
             acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
@@ -127,22 +127,23 @@ Item {
             property: "contentX"
             to: row.wheelTo
             duration: Motion.durNormal
-            easing.type: Motion.easeStandard
+            easing.type: Motion.easeSpring
+            easing.overshoot: 0.9
         }
 
-        // A card rises a little under the pointer (room above for it); the one in use is ringed
-        // in the accent, the ring and the picture's step in from it easing in and out
+        // The card ready to select (chosen with the keys or clicked) rises a little (room above
+        // for it); the one in use is ringed in the accent, the ring and the picture's step in
+        // from it easing in and out
         delegate: Item {
             id: card
             required property int index
             readonly property var modelData: strip.list[index] ?? ({})
             readonly property bool inUse: modelData.path === lib.activePath
             readonly property bool current: ListView.isCurrentItem
-            readonly property bool hovered: row.hoveredIndex === index
             property real ring: inUse ? 1 : 0
             Behavior on ring { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
-            property real lift: hovered ? row.lift : 0
-            Behavior on lift { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
+            property real lift: current ? row.lift : 0
+            Behavior on lift { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeSpring; easing.overshoot: 1.5 } }
             width: 216
             height: row.height
             opacity: lib.changing && !inUse ? 0.6 : 1
@@ -150,21 +151,11 @@ Item {
 
             Rectangle {
                 id: face
-                y: row.lift - card.lift
+                y: row.lift + row.topPad - card.lift
                 width: parent.width
                 height: 122
                 radius: strip.cardRadius
                 color: strip.surface
-                // Pointed at or chosen with the keys: a faint line
-                Rectangle {
-                    anchors.fill: parent
-                    radius: parent.radius
-                    color: "transparent"
-                    border.width: 1
-                    border.color: Qt.rgba(strip.fg.r, strip.fg.g, strip.fg.b, 0.4)
-                    opacity: (card.current || card.hovered) ? 1 - card.ring : 0
-                    Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
-                }
                 Image {
                     anchors.fill: parent
                     anchors.margins: 4 * card.ring
@@ -194,6 +185,17 @@ Item {
                         radius: strip.rr(Math.max(0, strip.cardRadius - 4 * card.ring))
                     }
                 }
+                // Chosen with the keys or clicked: a clear line (above the picture, distinct from the picked accent ring)
+                Rectangle {
+                    anchors.fill: parent
+                    radius: parent.radius
+                    color: "transparent"
+                    border.width: 2
+                    border.color: Qt.rgba(strip.fg.r, strip.fg.g, strip.fg.b, 0.85)
+                    opacity: card.current ? 1 - card.ring : 0
+                    visible: opacity > 0
+                    Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
+                }
                 // The ring: the accent, drawn in
                 Rectangle {
                     anchors.fill: parent
@@ -207,10 +209,7 @@ Item {
             }
             MouseArea {
                 anchors.fill: face
-                hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onEntered: row.hoveredIndex = card.index
-                onExited: if (row.hoveredIndex === card.index) row.hoveredIndex = -1
                 onClicked: {
                     strip.centre(card.index);
                     strip.pick(card.index);
@@ -225,22 +224,16 @@ Item {
         width: strip.width
         horizontalAlignment: Text.AlignHCenter
         elide: Text.ElideMiddle
-        // the one under the pointer, else the one chosen by the keys
-        text: strip.list[row.hoveredIndex >= 0 ? row.hoveredIndex : row.currentIndex]?.name ?? ""
+        // the one chosen by the keys (or clicked)
+        text: strip.list[row.currentIndex]?.name ?? ""
         color: strip.fg
         font.family: Type.sans
         font.pixelSize: Type.caption
     }
 
-    // The keys' choice, brought into view, eased
+    // The keys' choice, kept in the middle of the row (as far as the ends allow)
     function choose(i: int): void {
-        if (i < 0 || i >= list.length) return;
-        row.currentIndex = i;
-        const x = row.originX + i * (216 + row.spacing);
-        const to = Math.max(row.originX, Math.min(row.originX + row.contentWidth - row.width,
-                   Math.min(Math.max(row.contentX, x + 216 - row.width + 24), x - 24)));
-        row.wheelTo = to;
-        wheelEase.restart();
+        centre(i);
     }
 
     // A click's choice, slid to the middle once, eased (as far as the ends allow)
