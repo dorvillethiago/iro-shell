@@ -62,15 +62,31 @@ Singleton {
         return player?.position ?? 0;
     }
 
-    // A new track while playing (not the same one again, not a pause)
+    // A new track while playing (not the same one again, not a pause). Players tell a track a
+    // piece at a time, and a browser resuming names the title a moment before the artist: what
+    // they say is let settle (settle ms) before it counts, and the same title with its artist
+    // given or dropped is the same track.
     signal trackChanged()
-    property string lastTrack: ""
-    readonly property string trackKey: isPlaying ? title + "\u0001" + artist : lastTrack
-    onTrackKeyChanged: {
-        if (trackKey !== lastTrack && title !== "") {
-            lastTrack = trackKey;
-            trackChanged();
+    property string lastTitle: ""
+    property string lastArtist: ""
+    readonly property int settle: 300
+    readonly property string heardNow: isPlaying ? title + "\u0001" + artist : ""
+    onHeardNowChanged: settling.restart()
+    Timer {
+        id: settling
+        interval: media.settle
+        onTriggered: media.heard(media.title, media.artist, media.isPlaying)
+    }
+    function heard(t: string, a: string, playing: bool): void {
+        if (!playing || t === "") return;
+        const same = t === lastTitle && (a === lastArtist || a === "" || lastArtist === "");
+        if (same) {
+            if (a !== "") lastArtist = a;
+            return;
         }
+        lastTitle = t;
+        lastArtist = a;
+        trackChanged();
     }
 
     function previous(): void {

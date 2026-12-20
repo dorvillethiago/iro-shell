@@ -2116,5 +2116,33 @@ FloatingWindow {
                 island.close();
                 restore();
             }
+        },
+        "a track counts as new only once: not on pausing and playing again, not when its artist comes after its title": function () {
+            let told = 0;
+            const count = () => told++;
+            MediaState.trackChanged.connect(count);
+            const was = [MediaState.lastTitle, MediaState.lastArtist];
+            try {
+                MediaState.lastTitle = "";
+                MediaState.lastArtist = "";
+                MediaState.heard("Song", "Band", true);
+                t.eq(told, 1, "a new track");
+                MediaState.heard("Song", "Band", false);
+                MediaState.heard("Song", "", true);
+                MediaState.heard("Song", "Band", true);
+                t.eq(told, 1, "paused, and played again a piece at a time: the same track");
+                MediaState.heard("Other", "", true);
+                t.eq(told, 2, "another title is another track");
+                MediaState.heard("Other", "Band", true);
+                t.eq(told, 2, "its artist coming after: still the same");
+                MediaState.heard("Other", "Choir", true);
+                t.eq(told, 3, "the same title by someone else is new");
+                MediaState.heard("", "", true);
+                t.eq(told, 3, "nothing named, nothing told");
+            } finally {
+                MediaState.trackChanged.disconnect(count);
+                MediaState.lastTitle = was[0];
+                MediaState.lastArtist = was[1];
+            }
         }
     })
