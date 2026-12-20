@@ -242,12 +242,12 @@ class SettingsTest(unittest.TestCase):
 
     def test_island_options_are_checked_and_reset_together(self):
         d = self.mod.DEFAULTS
-        self.assertEqual((d["island_edge"], d["island_shape"], d["island_launcher"]), ("top", "notch", "list"))
+        self.assertEqual((d["island_edge"], d["island_shape"]), ("top", "notch"))
         self.assertEqual((d["island_moment_volume"], d["island_moment_track"]), (True, True))
-        values = self.set("island_edge=bottom", "island_shape=floating", "island_launcher=grid", "island_moment_volume=off")
-        self.assertEqual((values["island_edge"], values["island_shape"], values["island_launcher"], values["island_moment_volume"]),
-                         ("bottom", "floating", "grid", False))
-        for bad in ("island_edge=left", "island_shape=tall", "island_launcher=dock", "island_moment_volume=maybe"):
+        values = self.set("island_edge=bottom", "island_shape=floating", "island_moment_volume=off")
+        self.assertEqual((values["island_edge"], values["island_shape"], values["island_moment_volume"]),
+                         ("bottom", "floating", False))
+        for bad in ("island_edge=left", "island_shape=tall", "island_moment_volume=maybe"):
             self.assertEqual(self.run_cmd("set", bad)[0], 1, bad)
         self.set("mouse_speed=0.4")
         self.assertEqual(self.run_cmd("reset", "island")[0], 0)

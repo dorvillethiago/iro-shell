@@ -95,7 +95,7 @@ quickshell/.config/quickshell/
 │   ├── settings/           # SettingsSidebar, SettingsHeader, Label, Slider, Toggle, ScrollPill, ScrollFade, ...
 │   ├── ColorsPage.qml      # Settings > Colors
 │   ├── AppearancePage.qml  # Settings > Appearance
-│   ├── IslandPage.qml      # Settings > Island (edge, shape, launcher, moments)
+│   ├── IslandPage.qml      # Settings > Island (edge, shape, moments)
 │   ├── WallpaperPage.qml   # Settings > Wallpaper (+ components/wallpaper/)
 │   ├── WebAppsPage.qml     # Settings > Web Apps (+ CreateWebAppDialog, components/webapps/)
 │   ├── DisplayPage.qml     # Settings > Display (+ components/display/)
@@ -196,7 +196,7 @@ Every file with a delegate (`Repeater`, `delegate:`, `Variants`) starts with `pr
 Settings and its pages are launcher results while something is typed (`SettingsTabs.qml`). The icon theme is Papirus-Dark (`QT_QPA_PLATFORMTHEME=gnome`). `components/AppIconTile.qml` draws each icon desaturated in gray until selected, when it fades to color and its tile takes the accent. A web app's file icon yields to a matching theme icon if one exists.
 
 ### The Island (`components/island/`)
-One island at the top or bottom edge of each screen, configured under **Settings > Island** (`IslandPage.qml`, keys `island_edge`, `island_shape`, `island_launcher`, `island_moment_*`):
+One island at the top or bottom edge of each screen, configured under **Settings > Island** (`IslandPage.qml`, keys `island_edge`, `island_shape`, `island_moment_*`):
 - `IslandState.qml` decides what it shows (`view`: `rest`, `moment`, `hover`, `panel`, `launcher`, `power`, `password`).
 - `IslandShape.qml` draws the morphing bubble (a notch flush with the edge, or floating; moments and opened views always float). Each view centres itself in a full-width holder so content never jitters sideways while the card morphs.
 - `RestView`: at rest, one thing only — the time (Geist strong, breathing colon, hour/battery ring, short date) or, while music plays, its cover, title, artist, and reactive beat line (`Canvas` stroked with a gradient over a 0.7 s history driven by `AudioSpectrum` bass/mids/snare; see `LineDebug.qml`).
@@ -206,7 +206,7 @@ One island at the top or bottom edge of each screen, configured under **Settings
   - Control center (`panel`): Wi-Fi/Ethernet, Bluetooth, Do Not Disturb, Night Light, brightness and sound levels, Settings, and Power. Details open in place (`SoundPage`, `BrightnessPage`, `NetworkPage`, `BluetoothPage`).
   - Music (`MediaCenter`), Inbox (`InboxPage` with notifications, Clear All, DND, and `SystemTray` apps + inline `TrayMenu`), Wallpapers (`WallpaperStrip` over `WallpaperLibrary`).
   - **Keys:** Ctrl+Tab / Left / Right cycle tabs; Up / Down show `KeyRing` and step through controls; Space / Enter act; Escape dismisses the ring, then detail page, then panel.
-- `LauncherView`: List, Grid (switchable inline via the style button, persisted to `island_launcher`), or Bar over `LauncherModel`; debounced search.
+- `LauncherView`: searchable app list over `LauncherModel` with debounced search.
 - `PowerView`: Lock, Log out, Restart, Shut down. Owns its choices and commands directly; destructive actions require a second confirmation click (ignoring double-clicks).
 - `PasswordView`: polkit and sudo prompts (`Passwords.qml`). Blocks other views until answered or cancelled; holds notifications briefly after a sudo answer in case of retry.
 

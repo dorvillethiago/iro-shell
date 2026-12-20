@@ -36,7 +36,6 @@ PanelWindow {
     // Options (Settings > Island)
     readonly property string edge: UserSettings.values.island_edge ?? "top"
     readonly property bool notch: (UserSettings.values.island_shape ?? "notch") === "notch"
-    readonly property string launcherStyle: UserSettings.values.island_launcher ?? "list"
     readonly property var shows: ({
         volume: UserSettings.values.island_moment_volume ?? true,
         brightness: UserSettings.values.island_moment_brightness ?? true,
@@ -374,7 +373,6 @@ PanelWindow {
                 id: launcherView
                 anchors.horizontalCenter: parent.horizontalCenter
                 active: island.view === "launcher"
-                style: win.launcherStyle
                 theme: win.themeData
                 screen: win.screen
                 onDone: island.close()

@@ -487,7 +487,7 @@
             const page = root.dialog("IslandPage"), all = settingsDialog.contentItem;
             const shows = text => t.find(all, i => i.text === text && !t.isType(i, "QQuickTextInput")).length > 0;
             const saved = () => { try { return JSON.parse(t.read(".config/dotfiles/settings.json")); } catch (e) { return {}; } };
-            t.ok(shows("Edge") && shows("Shape") && shows("Launcher") && shows("Moments") && shows("Track change"));
+            t.ok(shows("Edge") && shows("Shape") && shows("Moments") && shows("Track change"));
             t.clickText(all, "Floating");
             t.wait(() => saved().island_shape === "floating");
             t.wait(() => !UserSettings.saving);

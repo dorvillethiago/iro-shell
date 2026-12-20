@@ -4,7 +4,7 @@ import QtQuick
 import "."
 import "settings"
 
-// Island options: edge, shape, launcher style, and which moments show. Every change applies at once.
+// Island options: edge, shape, and which moments show. Every change applies at once.
 Item {
     id: page
     property var themeData: ({})
@@ -58,14 +58,6 @@ Item {
                 choices: [{ label: "Notch", value: "notch" }, { label: "Floating", value: "floating" }]
                 current: UserSettings.values.island_shape ?? "notch"
                 onChosen: v => UserSettings.set("island_shape", v)
-            }
-
-            ChoiceSection {
-                theme: page.themeData
-                title: "Launcher"
-                choices: [{ label: "List", value: "list" }, { label: "Grid", value: "grid" }, { label: "Bar", value: "bar" }]
-                current: UserSettings.values.island_launcher ?? "list"
-                onChosen: v => UserSettings.set("island_launcher", v)
             }
 
             SettingsSection {

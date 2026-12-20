@@ -692,7 +692,7 @@
             inbox.notes = Qt.binding(() => Notifications.notificationList);
             restore();
         },
-        "the island's launcher: the search waits for a pause, the style button switches the Launcher option": function () {
+        "the island's launcher: the search waits for a pause": function () {
             const { win, island, restore } = root.islandTest();
             launcherIpc.toggle();
             t.eq(island.opened, "launcher");
@@ -708,12 +708,6 @@
             t.eq(view.query, "abc", "Enter, the arrows and Tab search first");
             search.text = "";
             t.eq(view.query, "", "clearing is at once");
-            const style = win.launcherStyle;
-            view.switchStyle();
-            t.wait(() => win.launcherStyle === (style === "grid" ? "list" : "grid"), "the button switches list and grid");
-            t.eq(UserSettings.values.island_launcher, win.launcherStyle, "as the island's Launcher option");
-            view.switchStyle();
-            t.wait(() => win.launcherStyle === style);
             launcherIpc.toggle();
             restore();
         },
