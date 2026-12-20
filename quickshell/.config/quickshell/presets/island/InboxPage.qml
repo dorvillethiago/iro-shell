@@ -112,12 +112,13 @@ Item {
                 radius: page.host.rr(14)
                 color: Notifications.dnd ? page.host.accent : dndArea.containsMouse ? page.host.cardHover : page.host.surface
                 Behavior on color { ColorAnimation { duration: Motion.durFast } }
-                Text {
+                SwapText {
                     anchors.centerIn: parent
-                    text: Notifications.dnd ? "󰂛" : "󰂚"
+                    value: Notifications.dnd ? "󰂛" : "󰂚"
                     color: Notifications.dnd ? page.host.accentInk : page.host.fg
                     font.family: Type.glyphs
                     font.pixelSize: 14
+                    Behavior on color { ColorAnimation { duration: Motion.durFast } }
                 }
                 MouseArea {
                     id: dndArea
@@ -130,18 +131,25 @@ Item {
         }
     }
 
-    // ---- The cards; none: why it is quiet
-    Text {
-        visible: !page.menuShown && page.notes.length === 0
+    // ---- The cards; none: why it is quiet. It fades in and out, and its words change with a drop
+    Item {
+        id: quiet
+        objectName: "inboxQuiet"
+        readonly property bool shown: !page.menuShown && page.notes.length === 0
         y: head.height + 10
         width: parent.width
         height: 64
-        horizontalAlignment: Text.AlignHCenter
-        verticalAlignment: Text.AlignVCenter
-        text: Notifications.dnd ? "Do Not Disturb is on" : "No notifications"
-        color: page.host.muted
-        font.family: Type.sans
-        font.pixelSize: Type.caption
+        opacity: shown ? 1 : 0
+        visible: opacity > 0.01
+        Behavior on opacity { NumberAnimation { duration: quiet.shown ? Motion.durNormal : Motion.durFast; easing.type: Motion.easeStandard } }
+        SwapText {
+            anchors.fill: parent
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            value: Notifications.dnd ? "Do Not Disturb is on" : "No notifications"
+            color: page.host.muted
+            font.pixelSize: Type.caption
+        }
     }
     ListView {
         id: list

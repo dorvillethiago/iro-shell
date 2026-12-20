@@ -21,6 +21,7 @@ Item {
     readonly property color muted: theme.foreground_muted ?? Defaults.foregroundMuted
     readonly property color accent: theme.support_color ?? theme.accent ?? Defaults.accent
     readonly property color surface: theme.surface_variant ?? Defaults.surfaceVariant
+    readonly property color urgent: theme.urgent ?? Defaults.urgent
 
     // Its parts arrive one after another while the island grows into it, and leave together
     visible: active || dotsIn.k > 0
@@ -41,6 +42,29 @@ Item {
     Column {
         anchors.verticalCenter: parent.verticalCenter
         spacing: 2
+        // On a laptop, the battery above the clock, small: the accent on the charger, red when low
+        Row {
+            objectName: "hoverBattery"
+            visible: BatteryState.present
+            spacing: 4
+            opacity: clockIn.k
+            transform: Translate { x: card.active ? 0 : (1 - clockIn.k) * 14; y: clockIn.rise }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: BatteryState.glyph
+                color: BatteryState.plugged ? card.accent : BatteryState.low ? card.urgent : card.muted
+                font.family: Type.glyphs
+                font.pixelSize: Type.caption
+            }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: BatteryState.percent + "%"
+                color: BatteryState.low ? card.urgent : card.muted
+                font.family: Type.sans
+                font.pixelSize: Type.badge
+                font.features: { "tnum": 1 }
+            }
+        }
         Text {
             opacity: clockIn.k
             // leaving, it drifts right, toward where the control center's time comes in

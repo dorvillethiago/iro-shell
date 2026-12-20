@@ -20,6 +20,7 @@ Item {
     readonly property color fg: theme.foreground ?? Defaults.foreground
     readonly property color muted: theme.foreground_muted ?? Defaults.foregroundMuted
     readonly property color accent: theme.support_color ?? theme.accent ?? Defaults.accent
+    readonly property color urgent: theme.urgent ?? Defaults.urgent
     readonly property Item current: playing ? music : time
 
     // The line: a short, scrolling history of one smooth signal. The right end is now, the left
@@ -211,24 +212,43 @@ Item {
             width: 14
             height: 14
             preferredRendererType: Shape.CurveRenderer
-            // How far through the hour; back to empty at its turn without running backwards
-            property real sweep: clock.date.getMinutes() / 60 * 360
+            // On a laptop the ring is the battery: plain on battery, the urgent colour when low,
+            // the accent breathing slowly on the charger (as the frame's battery line does).
+            // Elsewhere, how far through the hour; back to empty at its turn without running backwards
+            readonly property bool battery: BatteryState.present
+            readonly property color tone: !battery ? rest.accent
+                : BatteryState.plugged ? rest.accent : BatteryState.low ? rest.urgent : rest.fg
+            readonly property color track: battery && BatteryState.low ? rest.urgent : rest.fg
+            property real sweep: battery ? BatteryState.percent / 100 * 360 : clock.date.getMinutes() / 60 * 360
             Behavior on sweep {
-                enabled: hourRing.sweep > 0
+                enabled: hourRing.battery || hourRing.sweep > 0
                 NumberAnimation { duration: Motion.durSlow; easing.type: Motion.easeStandard }
             }
             ShapePath {
-                strokeColor: Qt.rgba(rest.fg.r, rest.fg.g, rest.fg.b, 0.15)
+                strokeColor: Qt.rgba(hourRing.track.r, hourRing.track.g, hourRing.track.b, hourRing.battery && BatteryState.low ? 0.3 : 0.15)
                 strokeWidth: 2
                 fillColor: "transparent"
                 PathAngleArc { centerX: 7; centerY: 7; radiusX: 6; radiusY: 6; startAngle: 0; sweepAngle: 360 }
             }
             ShapePath {
-                strokeColor: rest.accent
+                id: arc
+                property real breath: 1
+                // the colour fades on its own; the breath dims it on top (a fade on the stroke
+                // itself restarted with every breath and never arrived)
+                property color shown: hourRing.tone
+                Behavior on shown { ColorAnimation { duration: Motion.durNormal } }
+                strokeColor: Qt.rgba(shown.r, shown.g, shown.b, breath)
                 strokeWidth: 2
                 fillColor: "transparent"
                 capStyle: ShapePath.RoundCap
                 PathAngleArc { centerX: 7; centerY: 7; radiusX: 6; radiusY: 6; startAngle: -90; sweepAngle: Math.max(0.01, hourRing.sweep) }
+            }
+            SequentialAnimation {
+                running: hourRing.battery && BatteryState.charging && rest.visible && Motion.speedFactor > 0
+                loops: Animation.Infinite
+                NumberAnimation { target: arc; property: "breath"; to: 0.35; duration: 1300; easing.type: Easing.InOutSine }
+                NumberAnimation { target: arc; property: "breath"; to: 1; duration: 1300; easing.type: Easing.InOutSine }
+                onRunningChanged: if (!running) arc.breath = 1
             }
         }
 

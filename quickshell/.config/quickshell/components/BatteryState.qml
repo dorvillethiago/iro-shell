@@ -18,6 +18,11 @@ Singleton {
     readonly property int state: device?.state ?? UPowerDeviceState.Unknown
     readonly property bool charging: state === UPowerDeviceState.Charging
     readonly property bool low: !charging && percent <= 15
+    // On the charger: charging, full, or held back from charging
+    readonly property bool plugged: charging || state === UPowerDeviceState.FullyCharged || state === UPowerDeviceState.PendingCharge
+    // Its glyph: a bolt on the charger, else filled as far as the charge
+    readonly property string glyph: plugged ? "󰂄"
+        : ["󰂎", "󰁺", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰂀", "󰂁", "󰂂", "󰁹"][Math.round(percent / 10)]
 
     // What the tooltip says; the number itself is already on the bar.
     readonly property string detail: {

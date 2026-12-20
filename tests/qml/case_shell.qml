@@ -1837,5 +1837,81 @@ FloatingWindow {
             t.wait(() => Math.abs(row.contentX - (row.originX + row.contentWidth - row.width)) < 1, "the last: only to its end");
             strip.library.wallpapersList = listWas;
             restore();
+        },
+        "the island's inbox: an empty inbox's words and its Do Not Disturb bell change with a fade, never at once": function () {
+            const pace = Motion.speedFactor;
+            const { win, island, restore } = root.islandFor();
+            Motion.setSpeed(1.4);
+            island.open("panel", "notifications");
+            t.wait(() => t.find(win.contentItem, i => t.isType(i, "InboxPage")).length === 1);
+            const inbox = t.find(win.contentItem, i => t.isType(i, "InboxPage"))[0];
+            const dnd = Notifications.dnd;
+            inbox.notes = [];
+            const quiet = root.everything(inbox).find(i => i.objectName === "inboxQuiet");
+            t.wait(() => quiet.opacity === 1, "the empty inbox says so");
+            const words = quiet.children[0];
+            const bell = root.everything(inbox).find(i => t.isType(i, "SwapText") && i !== words);
+            // the lowest each falls to while its text changes
+            const swapped = (item, to) => {
+                let least = 1;
+                t.wait(() => { least = Math.min(least, item.opacity); return item.text === to && item.opacity === 1; });
+                return least;
+            };
+            Notifications.setDnd(!dnd);
+            t.ok(swapped(words, !dnd ? "Do Not Disturb is on" : "No notifications") < 0.5, "its words fade out, and the new ones in");
+            Notifications.setDnd(dnd);
+            t.ok(swapped(bell, dnd ? "󰂛" : "󰂚") < 0.5, "the bell too");
+            inbox.notes = [{ id: "n", summary: "One", body: "", appName: "Test", appIcon: "", image: "", actions: [], urgency: 1 }];
+            let seen = [];
+            t.wait(() => { seen.push(quiet.opacity); return !quiet.visible; });
+            t.ok(seen.some(o => o > 0.05 && o < 0.95), "a notification coming in fades it out");
+            inbox.notes = Qt.binding(() => Notifications.notificationList);
+            Motion.setSpeed(pace);
+            restore();
+        },
+        "on a laptop the island's ring at rest is the battery: plain, red when low, the accent breathing on the charger": function () {
+            const device = BatteryState.device;
+            // A battery as UPower reports it (states: 1 charging, 2 on battery, 4 full)
+            const battery = (fraction, state) => ({ ready: true, isLaptopBattery: true, isPresent: true, percentage: fraction,
+                                                    state: state, timeToEmpty: 0, timeToFull: 0 });
+            const { win, island, restore } = root.islandFor();
+            t.wait(() => island.view === "rest");
+            const rest = t.find(win.contentItem, i => t.isType(i, "RestView"))[0];
+            rest.playing = false;
+            const ring = root.everything(rest).find(i => i.sweep !== undefined && i.battery !== undefined);
+            BatteryState.device = battery(0.64, 2);
+            t.wait(() => Math.abs(ring.sweep - 0.64 * 360) < 1, "as far round as the charge");
+            t.ok(Qt.colorEqual(ring.tone, rest.fg), "plain on battery");
+            BatteryState.device = battery(0.1, 2);
+            t.wait(() => Qt.colorEqual(ring.tone, rest.urgent), "red when low");
+            BatteryState.device = battery(0.5, 1);
+            t.wait(() => Qt.colorEqual(ring.tone, rest.accent), "the accent on the charger");
+            const arc = ring.data.find(d => d.breath !== undefined);
+            const pace = Motion.speedFactor;
+            Motion.setSpeed(1.4);
+            let least = 1;
+            t.wait(() => { least = Math.min(least, arc.breath); return least < 0.8; }, "breathing while it charges");
+            BatteryState.device = battery(1, 4);
+            t.wait(() => arc.breath === 1 && Qt.colorEqual(ring.tone, rest.accent), "full on the charger: the accent, still");
+            Motion.setSpeed(pace);
+            BatteryState.device = null;
+            t.wait(() => Math.abs(ring.sweep - new Date().getMinutes() / 60 * 360) <= 6 && Qt.colorEqual(ring.tone, rest.accent),
+                   "without a battery, the hour's minutes again");
+
+            // Hovered: the battery above the clock, small
+            const card = root.everything(win.contentItem).find(i => t.isType(i, "HoverCard"));
+            const row = root.everything(card).find(i => i.objectName === "hoverBattery");
+            t.ok(!BatteryState.present && row.visible === false, "nothing above the clock without a battery");
+            BatteryState.device = battery(0.64, 2);
+            island.hovered = true;
+            t.wait(() => island.view === "hover" && row.visible, "on a laptop, the battery above the clock");
+            t.eq([row.children[0].text, row.children[1].text], ["󰁿", "64%"]);
+            t.ok(row.children[1].font.pixelSize < 12, "small");
+            BatteryState.device = battery(0.64, 1);
+            t.wait(() => row.children[0].text === "󰂄" && Qt.colorEqual(row.children[0].color, card.accent), "a bolt on the charger");
+            island.hovered = false;
+            BatteryState.device = device;
+            rest.playing = Qt.binding(() => MediaState.isPlaying);
+            restore();
         }
     })
