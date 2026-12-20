@@ -41,7 +41,7 @@ ShellRoot {
             page.refresh();
             t.wait(() => UserSettings.ready);
             t.eq(t.find(page, i => i.text === "Gaps").length, 0, "the gaps are fixed: no setting");
-            t.eq(section("New window width").current, "half");
+            t.eq(section("New window width").current, "wide");
             t.eq(section("Center the focused window").current, "never");
             t.eq(section("Center a window that is alone").on, true);
             t.eq([section("Focus follows the pointer").on, section("Pointer follows the focus").on], [false, false]);
@@ -49,7 +49,7 @@ ShellRoot {
             t.textItem(page, "Everything is at its default");
         },
         "every control saves its own setting": function () {
-            for (const [label, key, value] of [["Third", "column_width", "third"], ["Two thirds", "column_width", "two-thirds"], ["Wide", "column_width", "wide"], ["Full", "column_width", "full"],
+            for (const [label, key, value] of [["Third", "column_width", "third"], ["Two thirds", "column_width", "two-thirds"], ["Half", "column_width", "half"], ["Full", "column_width", "full"],
                                                ["When it doesn't fit", "center", "on-overflow"], ["Always", "center", "always"]]) {
                 t.clickText(page, label);
                 idle();

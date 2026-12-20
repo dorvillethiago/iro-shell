@@ -121,7 +121,7 @@ KEYS = {
     "repeat_delay": (600, number(150, 1000)),
     "repeat_rate": (25, number(5, 80)),
     "numlock": (True, switch),
-    "column_width": ("half", one_of(*COLUMN_WIDTHS)),
+    "column_width": ("wide", one_of(*COLUMN_WIDTHS)),
     "center": ("never", one_of("never", "on-overflow", "always")),
     "center_single": (True, switch),
     "focus_follows": (False, switch),

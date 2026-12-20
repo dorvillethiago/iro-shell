@@ -38,7 +38,7 @@ Item {
             LayoutPreview {
                 theme: page.themeData
                 gaps: Defaults.windowGaps
-                columnWidth: UserSettings.values.column_width ?? "half"
+                columnWidth: UserSettings.values.column_width ?? "wide"
                 center: UserSettings.values.center ?? "never"
             }
             ChoiceSection {
