@@ -5,7 +5,7 @@
 choose_optional() {
     choose_browser
     local -a items=(
-        "opt_webapps|Web apps (WhatsApp, Notion… as app windows; installs Chromium)|off"
+        "opt_webapps|Web apps (websites as app windows; installs Chromium)|off"
     )
     local entry key
     if [ "$DOTS_ASSUME_DEFAULTS" = 1 ]; then

@@ -74,7 +74,7 @@ Managed with **GNU Stow**:
 │   ├── colors.json            # Central design tokens / Single Source of Truth
 │   └── apply.py               # Generates ~/.cache/theme/ runtime colors
 ├── webapps/
-│   ├── .config/webapps/defaults.json  # Default web apps (WhatsApp, Notion), read-only
+│   ├── .config/webapps/defaults.json  # Default web apps (none by default), read-only
 │   └── .local/bin/webapp          # Web app manager CLI
 ├── zsh/
 │   └── .zshrc                 # Minimal Zsh config with Starship & plugins
@@ -110,7 +110,6 @@ python3 theme/apply.py                         # generate theme files niri/alacr
 stow --no-folding --target="$HOME" apps        # default apps
 stow --no-folding --target="$HOME" nvim        # Neovim color scheme; pick it with :colorscheme iro
 stow --no-folding --target="$HOME" webapps     # optional, see docs/webapps.md
-webapp sync                                    # generate launchers for the default web apps
 ```
 
 If stow reports a conflict for `.zshrc`, a plain (non-symlinked) `~/.zshrc` already exists. See [Zsh Shell](docs/zsh.md) for how to resolve it.
