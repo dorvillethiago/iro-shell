@@ -70,13 +70,13 @@
                 t.ok(right(pill) <= right(page.parent.parent), tab + ": marker is clipped");
             }
         },
-        "the header shows the tab's icon and title": function () {
+        "the header shows the tab's title without duplicating its icon": function () {
             for (const tab of settingsDialog.tabs) {
                 settingsDialog.open(Quickshell.screens[0], tab.id);
                 t.wait(150);
                 const header = t.find(settingsDialog.contentItem, i => t.isType(i, "SettingsHeader"))[0];
-                const icon = t.textItem(header, tab.icon), title = t.textItem(header, tab.name);
-                t.ok(icon.mapToItem(header, icon.width, 0).x <= title.mapToItem(header, 0, 0).x, "the icon is left of the title");
+                t.textItem(header, tab.name);
+                t.eq(t.find(header, i => i.text === tab.icon).length, 0, "no redundant icon in the header");
             }
         },
         "Escape closes an open layout list before it closes Settings": function () {

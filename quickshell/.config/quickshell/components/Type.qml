@@ -22,5 +22,4 @@ Singleton {
     readonly property int caption: 11    // descriptions and hints, muted
     readonly property int badge: 10      // pills, bold
     readonly property int icon: 15       // standalone icons
-    readonly property int pageIcon: 24   // beside a page title, as tall as its two lines
 }

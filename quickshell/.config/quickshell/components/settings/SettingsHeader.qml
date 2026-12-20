@@ -11,24 +11,9 @@ Item {
 
     readonly property var tab: page.tabs.find(t => t.id === page.currentTab) ?? null
 
-    // Left: the tab's icon, its title and a line under it
-    Text {
-        id: tabIcon
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        width: 26
-        horizontalAlignment: Text.AlignHCenter
-        text: contentHeader.tab?.icon ?? ""
-        font.family: Type.glyphs
-        font.pixelSize: Type.pageIcon
-        color: contentHeader.page.themeData.accent ?? Defaults.accent
-        opacity: activeTabTitle.opacity   // fades with the title when the tab changes
-        Behavior on color { ColorAnimation { duration: Motion.durFast } }
-    }
-
+    // Left: the tab's title and a line under it
     Column {
-        anchors.left: tabIcon.right
-        anchors.leftMargin: 12
+        anchors.left: parent.left
         anchors.verticalCenter: parent.verticalCenter
         spacing: 2
 
