@@ -93,7 +93,7 @@
             t.input.keyClick(Qt.Key_Escape);
             t.wait(() => !settingsDialog.visible);
         },
-        "the pages sit in the frame's right side, beside the hub's bar, and only they take clicks": function () {
+        "the pages sit in the frame's right side, and only they take clicks": function () {
             settingsDialog.open(Quickshell.screens[0], "appearance");
             t.wait(400);
             const all = settingsDialog.contentItem, card = settingsDialog.pagesItem;

@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Services.SystemTray
 import "."
 import "pages"
 
@@ -34,6 +35,8 @@ PanelWindow {
 
     readonly property bool isAnimating: calendarCard.animating || notificationsCard.animating || audioCard.animating || bluetoothCard.animating || brightnessCard.animating || networkCard.animating || mediaCard.animating
     visible: activePopup !== "" || isAnimating
+    // The apps in the tray; tests give stand-ins
+    property var trayItems: SystemTray.items.values
 
     // Theme Tokens
     readonly property real chassisOpacity: Glass.opacity(themeData.chassis_opacity ?? 0.92, colBg, false)
@@ -285,6 +288,8 @@ PanelWindow {
         cornerRadius: overlayRoot.cornerRadius
         internalPadding: overlayRoot.internalPad
         onRequestClose: overlayRoot.close()
+        // The tray's apps under the notifications, as in the island's inbox (passive ones have nothing to show)
+        host.trayApps: overlayRoot.trayItems.filter(i => i && i.status !== Status.Passive)
         InboxPage { host: notificationsCard.host }
     }
 

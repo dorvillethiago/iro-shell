@@ -279,7 +279,7 @@ Item {
     WallpaperGlass { target: card; source: popoverCard.glassSource; originX: popoverCard.x; originY: popoverCard.y }
     Rectangle {
         id: card
-        x: -8 * (1 - opacity)   // out of the sidebar as it fades in, back as it fades out (as the hub's card)
+        x: -8 * (1 - opacity)   // out of the sidebar as it fades in, back as it fades out (as the other popovers)
         width: 290
         height: cardCol.implicitHeight + (popoverCard.internalPadding * 2)
         radius: popoverCard.cornerRadius

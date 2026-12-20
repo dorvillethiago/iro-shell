@@ -6,7 +6,6 @@ import Quickshell.Services.SystemTray
 import "../../components"
 import "../../components/pages"
 import "../../components/settings" as S
-import "../../components/hub" as H
 
 // The island opened: the time and date, the apps' tray, Settings and Power; Wi-Fi and Bluetooth
 // in one card, Do Not Disturb and Night Light beside it; the screen's brightness and the sound;
@@ -29,7 +28,7 @@ Item {
     signal pageRequested(string page)
     signal done()                   // something ran that ends it (a tray menu's entry)
     signal settingsRequested()
-    // The apps in the tray, as the hub shows them (not the passive ones)
+    // The apps in the tray, as the tray shows them (not the passive ones)
     readonly property var trayApps: SystemTray.items.values.filter(i => i && i.status !== Status.Passive)
     // The app whose tray menu is open (page "tray")
     property var trayItem: null
@@ -56,6 +55,7 @@ Item {
             Qt.callLater(() => panel.forceActiveFocus());
             clockArrive.restart();
         } else {
+            keyStop = "";
             switcher.stop();
             scrubOut.stop();
             scrubBack.stop();
@@ -65,7 +65,92 @@ Item {
             tabDrop.y = 0;
         }
     }
-    Keys.onEscapePressed: page !== "" ? pageRequested("") : done()
+    // ---- The keys. Ctrl+Tab and Ctrl+Shift+Tab go through the tabs, and Left and Right too
+    // while no ring shows (the wallpapers keep theirs for the pictures; the inbox and the music
+    // have rings of their own: InboxPage.key, MediaCenter.key). On the control center
+    // Up and Down bring a ring to a tile and the arrows move it; Space switches (plays, mutes),
+    // Enter opens (the details, the music); on a level Left and Right change it, on the music
+    // they skip. Escape takes the ring away, then goes back from a detail, then closes.
+    property string keyStop: ""
+    readonly property var stopRows: [["settings", "power"], ["network", "dnd"], ["bluetooth", "night"], ["brightness"], ["audio"]]
+        .concat(MediaState.hasMedia ? [["media"]] : [])
+    onPageChanged: {
+        keyStop = "";
+        if (page === "" && active) forceActiveFocus();
+    }
+    onShownTabChanged: {
+        keyStop = "";
+        if (active && shownTab !== "wallpaper") forceActiveFocus();
+    }
+    onStopRowsChanged: if (keyStop !== "" && !stopRows.some(r => r.includes(keyStop))) keyStop = "audio"
+    function stepTab(dir: int): void {
+        const i = tabs.indexOf(tab) + dir;
+        if (i >= 0 && i < tabs.length) tabRequested(tabs[i]);
+    }
+    function levelValue(id: string): real {
+        return id === "audio" ? AudioState.volume : (BrightnessState.screenOf(output)?.value ?? 100) / 100;
+    }
+    function moveStop(dx: int, dy: int): bool {
+        const rows = stopRows;
+        if (keyStop === "") {
+            if (dy === 0) return false;
+            keyStop = dy > 0 ? "network" : rows[rows.length - 1][0];
+            return true;
+        }
+        const r = rows.findIndex(row => row.includes(keyStop));
+        const c = rows[r].indexOf(keyStop);
+        if (dy !== 0) {
+            const next = rows[Math.max(0, Math.min(rows.length - 1, r + dy))];
+            keyStop = next[Math.min(c, next.length - 1)];
+        } else if (keyStop === "brightness" || keyStop === "audio") {
+            const to = keyStop === "audio" ? UserSettings.volumeLimit : 1;
+            setLevel(keyStop, Math.max(0, Math.min(to, levelValue(keyStop) + dx * 0.05 * to)));
+        } else if (keyStop === "media") {
+            if (dx < 0) MediaState.previous();
+            else MediaState.next();
+        } else {
+            keyStop = rows[r][Math.max(0, Math.min(rows[r].length - 1, c + dx))];
+        }
+        return true;
+    }
+    function actStop(open: bool): void {
+        const id = keyStop;
+        if (id === "settings") settingsRequested();
+        else if (id === "power") powerRequested();
+        else if (id === "media") open ? tabRequested("media") : MediaState.togglePlaying();
+        else if (id === "audio" || id === "brightness") {
+            if (open) pageRequested(id);
+            else if (id === "audio") AudioState.toggleMute();
+        } else open ? openTile(id) : switchTile(id);
+    }
+    Keys.onPressed: event => {
+        const ctrl = (event.modifiers & Qt.ControlModifier) !== 0;
+        const tabKey = ctrl && (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab);
+        // The inbox and the music have their own (a ring of their own); what they leave comes here
+        if (!tabKey && page === "" && ((shownTab === "inbox" && inbox.key(event)) || (shownTab === "media" && media.key(event)))) {
+            event.accepted = true;
+            return;
+        }
+        if (event.key === Qt.Key_Escape) {
+            if (keyStop !== "") keyStop = "";
+            else if (page !== "") pageRequested("");
+            else done();
+        } else if (tabKey) {
+            stepTab(event.key === Qt.Key_Backtab || (event.modifiers & Qt.ShiftModifier) ? -1 : 1);
+        } else if (page !== "") {
+            return;     // a detail's own keys
+        } else if (event.key === Qt.Key_Left || event.key === Qt.Key_Right) {
+            const dx = event.key === Qt.Key_Left ? -1 : 1;
+            if (shownTab !== "panel" || !moveStop(dx, 0)) stepTab(dx);
+        } else if (shownTab === "panel" && (event.key === Qt.Key_Up || event.key === Qt.Key_Down)) {
+            moveStop(0, event.key === Qt.Key_Up ? -1 : 1);
+        } else if (shownTab === "panel" && keyStop !== "" && (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) {
+            actStop(event.key !== Qt.Key_Space);
+        } else {
+            return;
+        }
+        event.accepted = true;
+    }
     // Arriving, it waits for what showed before (the hover card's clock) to be gone
     Behavior on opacity {
         SequentialAnimation {
@@ -125,39 +210,49 @@ Item {
     implicitHeight: tabDots.y + tabDots.height
 
     // The wheel, where nothing under the pointer takes it (a level, a list, the wallpapers):
-    // sliding through the tabs, down to the right; on the panel's own page only, not in a detail
+    // sliding through the tabs, down to the right; a sideways slide too, left to the right, also
+    // over the wallpapers and the inbox (they keep only the up and down); on the panel's own
+    // page only, not in a detail
     property real wheelSum: 0
+    // A WheelHandler takes one direction: one for up and down, one for sideways
     WheelHandler {
         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
         enabled: panel.active && panel.page === ""
-        onWheel: event => {
-            // A list that scrolls keeps its wheel, also at its end
-            if (panel.overScroller(event.x, event.y)) {
-                panel.wheelSum = 0;
-                return;
-            }
-            // Sliding through the tabs: the first bit of a slide picks the next tab and the page
-            // leaves; sliding on goes on choosing (the dots follow); once the slide rests, the
-            // tab chosen shows
-            wheelRest.restart();
-            panel.wheelSum += event.angleDelta.y;
-            const dir = panel.wheelSum < 0 ? 1 : -1;
-            if (!panel.scrubbing) {
-                if (Math.abs(panel.wheelSum) < 30) return;
-                const next = panel.tabs.indexOf(panel.tab) + dir;
-                panel.wheelSum = 0;
-                if (next < 0 || next >= panel.tabs.length) return;
-                panel.scrubIndex = next;
-                panel.scrubbing = true;
-                switcher.stop();
-                scrubBack.stop();
-                scrubOut.restart();
-                return;
-            }
-            if (Math.abs(panel.wheelSum) < 120) return;
-            panel.wheelSum = 0;
-            panel.scrubIndex = Math.max(0, Math.min(panel.tabs.length - 1, panel.scrubIndex + dir));
+        onWheel: event => panel.slide(event, false)
+    }
+    WheelHandler {
+        orientation: Qt.Horizontal
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+        enabled: panel.active && panel.page === ""
+        onWheel: event => panel.slide(event, true)
+    }
+    function slide(event, sideways: bool): void {
+        // A list that scrolls keeps its up and down, also at its end
+        if (!sideways && overScroller(event.x, event.y)) {
+            wheelSum = 0;
+            return;
         }
+        // Sliding through the tabs: the first bit of a slide picks the next tab and the page
+        // leaves; sliding on goes on choosing (the dots follow); once the slide rests, the
+        // tab chosen shows
+        wheelRest.restart();
+        wheelSum += sideways ? event.angleDelta.x : event.angleDelta.y;
+        const dir = wheelSum < 0 ? 1 : -1;
+        if (!scrubbing) {
+            if (Math.abs(wheelSum) < 30) return;
+            const next = tabs.indexOf(tab) + dir;
+            wheelSum = 0;
+            if (next < 0 || next >= tabs.length) return;
+            scrubIndex = next;
+            scrubbing = true;
+            switcher.stop();
+            scrubBack.stop();
+            scrubOut.restart();
+            return;
+        }
+        if (Math.abs(wheelSum) < 120) return;
+        wheelSum = 0;
+        scrubIndex = Math.max(0, Math.min(tabs.length - 1, scrubIndex + dir));
     }
     property bool scrubbing: false
     property int scrubIndex: 0
@@ -253,7 +348,7 @@ Item {
             spacing: 4
             Repeater {
                 model: [["󰒓", "settings"], ["󰐥", "power"]]
-                H.HubButton {
+                GlyphButton {
                     id: action
                     required property var modelData
                     width: 28
@@ -266,6 +361,7 @@ Item {
                     accentColor: panel.accent
                     hoverColor: panel.surface
                     onClicked: action.modelData[1] === "settings" ? panel.settingsRequested() : panel.powerRequested()
+                    KeyRing { ringColor: panel.accent; shown: panel.keyStop === action.modelData[1]; radius: panel.rr(width / 2 + 3) }
                 }
             }
         }
@@ -347,9 +443,10 @@ Item {
                         width: panel.halfWidth
                         height: panel.rowHeight
                         radius: panel.tileRadius
-                        color: cardRow.hovered ? panel.cardHover : panel.surface
+                        color: cardRow.hovered || cardRow.keyed ? panel.cardHover : panel.surface
                         border.color: panel.border
                         Behavior on color { ColorAnimation { duration: Motion.durFast } }
+                        KeyRing { ringColor: panel.accent; shown: cardRow.keyed; radius: panel.rr(parent.radius + 3) }
                         ToggleRow {
                             id: cardRow
                             modelData: card.modelData
@@ -392,6 +489,7 @@ Item {
                             height: parent.height
                             radius: panel.rr(height / 2)
                             color: Qt.darker(panel.surface, 1.25)
+                            KeyRing { ringColor: panel.accent; shown: panel.keyStop === level.modelData; radius: panel.rr(parent.radius + 3) }
                             Rectangle {
                                 id: fill
                                 // Never shorter than round: the icon sits in it
@@ -469,9 +567,10 @@ Item {
             width: panel.contentWidth
             height: 60
             radius: panel.tileRadius
-            color: mediaCardArea.containsMouse ? panel.cardHover : panel.surface
+            color: mediaCardArea.containsMouse || panel.keyStop === "media" ? panel.cardHover : panel.surface
             border.color: panel.border
             Behavior on color { ColorAnimation { duration: Motion.durFast } }
+            KeyRing { ringColor: panel.accent; shown: panel.keyStop === "media"; radius: panel.rr(parent.radius + 3) }
             // Anywhere but its buttons: the media center
             MouseArea {
                 id: mediaCardArea
@@ -568,6 +667,7 @@ Item {
         readonly property var info: panel.tileInfo(modelData)
         readonly property bool on: info.on
         readonly property bool hovered: rowArea.containsMouse
+        readonly property bool keyed: panel.keyStop === modelData
         property bool hoverable: false
         signal opened()
         Rectangle {
@@ -577,8 +677,9 @@ Item {
             anchors.rightMargin: 5
             radius: panel.rr(Math.max(6, panel.tileRadius - 5))
             color: panel.cardHover
-            opacity: trow.hovered ? 1 : 0
+            opacity: trow.hovered || trow.keyed ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
+            KeyRing { ringColor: panel.accent; shown: trow.keyed; around: 0; radius: panel.rr(parent.radius) }
         }
         MouseArea {
             id: rowArea
@@ -744,10 +845,10 @@ Item {
         }
     }
 
-    // An app's tray menu: the hub's, drawn here (a platform menu can't be shown by this shell)
+    // An app's tray menu: drawn here (a platform menu can't be shown by this shell)
     Component {
         id: trayPage
-        H.TrayMenu {
+        TrayMenu {
             width: panel.contentWidth
             item: panel.trayItem
             maxHeight: 420

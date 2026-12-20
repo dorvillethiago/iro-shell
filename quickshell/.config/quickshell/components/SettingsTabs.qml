@@ -6,7 +6,7 @@ import Quickshell
 // The pages of Settings: its sidebar, and the launcher's search in the shell, which no
 // longer holds Settings itself (settings.qml runs it as its own process).
 Singleton {
-    // How wide Settings is: the shell grows the hub's frame by this much, and Settings draws there.
+    // How wide Settings is: the shell grows the right frame by this much, and Settings draws there.
     readonly property int panelWidth: 780
     readonly property var list: [
         { id: "colors", words: "theme accent color colour dark light tint folder icons", about: "Accent, darkness and how much color", name: "Colors", icon: "󰏘" },

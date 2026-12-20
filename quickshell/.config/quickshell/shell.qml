@@ -276,7 +276,8 @@ ShellRoot {
         settingsDialog.open(Quickshell.screens.find(s => s.name === name) ?? null, "wallpaper");
     }
 
-    // The hub (Mod+S), where the layout has one (Frame): on the screen with the focused workspace.
+    // Mod+S: what a layout opens with it (the island, its control center); on the screen with the
+    // focused workspace. The frame and the tab layout have nothing for it.
     IpcHandler {
         target: "hub"
 
@@ -510,18 +511,8 @@ ShellRoot {
         glassSource: root.glassSource
     }
 
-    // The hub: each screen's right frame widens into a bar with Iro's actions and the apps' tray
-    // icons (HubBar, in the chassis window below). One thing open at a time: the hub and the
-    // other shell windows close each other (the layout's own panels through Frame.closePanels).
-    Connections {
-        target: HubState
-        function onOpened() {
-            sidebarPopovers.close();
-            appLauncher.close();
-            settingsDialog.close();
-            if (powerDialog.isOpen) powerDialog.close();
-        }
-    }
+    // One thing open at a time: the shell's windows put away the layout's own panels
+    // (Frame.closePanels)
     Connections {
         target: sidebarPopovers
         function onActivePopupChanged() {

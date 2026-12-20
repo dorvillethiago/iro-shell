@@ -361,7 +361,7 @@ PanelWindow {
             WallpaperGlass { target: card; source: dialogRoot.glassSource }
         }
 
-        // The pages, in the frame's right side beside the hub's bar. The frame (shell.qml) is their
+        // The pages, in the frame's right side, which widens for them. The frame (shell.qml) is their
         // background: no card of their own, unless the layout has none (ownCard). They come in
         // from the right as the frame grows.
         Rectangle {

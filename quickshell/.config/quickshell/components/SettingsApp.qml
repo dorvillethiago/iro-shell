@@ -18,7 +18,7 @@ Scope {
     property bool shown: false     // asked to show, and not gone since
     readonly property bool visible: shown
     property var screen: null
-    // Settings' pages are out on `screen`: that screen's frame grows to hold them (HubBar).
+    // Settings' pages are out on `screen`: that screen's frame grows to hold them (SettingsSlot).
     // Set at once when asked, so the frame doesn't wait; Settings says "opening" and "closing" on
     // the socket, which also covers a toggle that only changed page and a close from Settings
     // itself, and its exit folds it for good.

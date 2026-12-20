@@ -4,7 +4,6 @@ import QtQuick
 import Quickshell
 import Quickshell.Services.SystemTray
 import ".."
-import "../hub" as H
 import "../settings"
 
 // The island's inbox tab: the notifications (Clear All, Do Not Disturb; each one a card with its
@@ -49,6 +48,109 @@ Item {
         }
     }
     transform: Translate { id: drop }
+
+    // ---- The keys (the island's inbox). Up and Down bring a ring and move it through the header,
+    // the notifications and the tray's apps; Left and Right along a row (a notification's
+    // actions, the apps). Enter does it (a notification's own action, an app opens), Space too,
+    // or shows an app's menu; Delete dismisses a notification. In a menu: its own keys, and Escape
+    // or Left back out. False for a key it leaves to what shows it.
+    property string keyId: ""
+    function noteActions(n): var {
+        return (n?.actions ?? []).filter(a => a && (a.text ?? "") !== "" && a.identifier !== "default").slice(0, 3);
+    }
+    readonly property var keyRows: {
+        const rows = [(notes.length > 0 ? ["clear"] : []).concat(["dnd"])];
+        for (let i = 0; i < notes.length; i++)
+            rows.push(["note:" + i].concat(noteActions(notes[i]).map((a, n) => "note:" + i + ":" + n)));
+        if (host.trayApps.length > 0) rows.push(host.trayApps.map((a, j) => "app:" + j));
+        return rows;
+    }
+    property int keyRow: -1     // the row the ring was on, to stay near it when that row goes
+    onKeyRowsChanged: {
+        if (keyId === "" || keyRows.some(r => r.includes(keyId))) return;
+        const r = Math.max(0, Math.min(keyRows.length - 1, keyRow));
+        keyId = keyRows[r][0];
+    }
+    onKeyIdChanged: {
+        keyRow = keyRows.findIndex(r => r.includes(keyId));
+        const m = /^note:(\d+)/.exec(keyId);
+        if (m) list.positionViewAtIndex(Number(m[1]), ListView.Contain);
+    }
+    onVisibleChanged: if (!visible) keyId = ""
+    property string keyBeforeMenu: ""
+    function key(event): bool {
+        const k = event.key;
+        if (menuShown) {
+            const menu = menuLoader.item as TrayMenu;
+            if (k === Qt.Key_Escape || ((k === Qt.Key_Left || k === Qt.Key_Backspace) && !(menu?.key(k) ?? false))) {
+                host.trayMenu = false;
+                keyId = keyBeforeMenu;
+                return true;
+            }
+            if (k !== Qt.Key_Left && k !== Qt.Key_Backspace) menu?.key(k);
+            return true;
+        }
+        if (k === Qt.Key_Escape) {
+            if (keyId === "") return false;
+            keyId = "";
+            return true;
+        }
+        if (k === Qt.Key_Up || k === Qt.Key_Down) {
+            moveKey(0, k === Qt.Key_Up ? -1 : 1);
+            return true;
+        }
+        if (keyId === "") return false;
+        if (k === Qt.Key_Left || k === Qt.Key_Right) {
+            moveKey(k === Qt.Key_Left ? -1 : 1, 0);
+            return true;
+        }
+        const note = /^note:(\d+)/.exec(keyId);
+        if ((k === Qt.Key_Delete || k === Qt.Key_Backspace) && note) {
+            Notifications.dismiss(notes[Number(note[1])]);
+            return true;
+        }
+        if (k === Qt.Key_Return || k === Qt.Key_Enter || k === Qt.Key_Space) {
+            actKey(k === Qt.Key_Space);
+            return true;
+        }
+        return false;
+    }
+    function moveKey(dx: int, dy: int): void {
+        const rows = keyRows;
+        if (keyId === "") {
+            const first = rows.length > 1 ? 1 : 0;
+            keyId = dy > 0 ? rows[first][0] : rows[rows.length - 1][0];
+            return;
+        }
+        const r = rows.findIndex(row => row.includes(keyId));
+        const c = rows[r].indexOf(keyId);
+        if (dy !== 0) {
+            const next = rows[Math.max(0, Math.min(rows.length - 1, r + dy))];
+            keyId = next[Math.min(c, next.length - 1)];
+        } else {
+            keyId = rows[r][Math.max(0, Math.min(rows[r].length - 1, c + dx))];
+        }
+    }
+    function actKey(space: bool): void {
+        const parts = keyId.split(":");
+        if (keyId === "clear") Notifications.dismissAll();
+        else if (keyId === "dnd") Notifications.toggleDnd();
+        else if (parts[0] === "note") {
+            const n = notes[Number(parts[1])];
+            const action = parts.length > 2 ? noteActions(n)[Number(parts[2])] : (n?.actions ?? []).find(a => a?.identifier === "default");
+            if (action) Notifications.invokeAction(n, action);
+        } else if (parts[0] === "app") {
+            const item = host.trayApps[Number(parts[1])];
+            if (!item) return;
+            if ((space || item.onlyMenu) && item.hasMenu) {
+                keyBeforeMenu = keyId;
+                host.trayItem = item;
+                host.trayMenu = true;
+            } else if (!space) {
+                item.activate();
+            }
+        }
+    }
     readonly property color urgent: host.theme.urgent ?? Defaults.urgent
     readonly property color faint: Qt.rgba(host.fg.r, host.fg.g, host.fg.b, 0.1)
 
@@ -99,6 +201,7 @@ Item {
                 font.family: Type.sans
                 font.pixelSize: Type.caption
                 Behavior on color { ColorAnimation { duration: Motion.durFast } }
+                KeyRing { shown: page.keyId === "clear"; around: 6; radius: page.host.rr(8); ringColor: page.host.accent }
                 MouseArea {
                     id: clearArea
                     anchors.fill: parent
@@ -122,6 +225,7 @@ Item {
                     font.pixelSize: 14
                     Behavior on color { ColorAnimation { duration: Motion.durFast } }
                 }
+                KeyRing { shown: page.keyId === "dnd"; radius: page.host.rr(17); ringColor: page.host.accent }
                 MouseArea {
                     id: dndArea
                     anchors.fill: parent
@@ -170,6 +274,8 @@ Item {
         delegate: Rectangle {
             id: note
             required property var modelData
+            required property int index
+            readonly property bool keyed: page.keyId === "note:" + index
             readonly property string image: modelData?.image ?? ""
             readonly property string appIcon: modelData?.appIcon ?? ""
             // A picture it brings goes beside the text; without an app icon it is the icon
@@ -178,9 +284,10 @@ Item {
             width: list.width
             height: body.height + 24
             radius: page.host.tileRadius
-            color: noteArea.containsMouse ? page.host.cardHover : page.host.surface
+            color: noteArea.containsMouse || keyed ? page.host.cardHover : page.host.surface
             border.color: modelData?.urgency === 2 ? page.urgent : page.host.border
             Behavior on color { ColorAnimation { duration: Motion.durFast } }
+            KeyRing { shown: note.keyed; around: 0; radius: parent.radius; ringColor: page.host.accent }
 
             MouseArea {
                 id: noteArea
@@ -290,6 +397,7 @@ Item {
                         Rectangle {
                             id: pill
                             required property var modelData
+                            required property int index
                             width: label.implicitWidth + 24
                             height: 28
                             radius: page.host.rr(14)
@@ -305,6 +413,7 @@ Item {
                                 font.pixelSize: Type.caption
                                 font.weight: Type.strong
                             }
+                            KeyRing { shown: page.keyId === "note:" + note.index + ":" + pill.index; radius: page.host.rr(17); ringColor: page.host.accent }
                             MouseArea {
                                 id: pillArea
                                 anchors.fill: parent
@@ -356,6 +465,7 @@ Item {
                 Rectangle {
                     id: app
                     required property var modelData
+                    required property int index
                     readonly property string name: modelData.tooltipTitle || modelData.title || modelData.id || ""
                     width: tray.single ? appName.x + appName.implicitWidth + 12 : 30
                     height: 30
@@ -367,7 +477,7 @@ Item {
                         anchors.fill: parent
                         radius: parent.radius
                         color: page.host.surface
-                        opacity: appArea.containsMouse ? 0 : 1
+                        opacity: appArea.containsMouse || page.keyId === "app:" + app.index ? 0 : 1
                         Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
                     }
                     Image {
@@ -401,6 +511,7 @@ Item {
                         font.family: Type.sans
                         font.pixelSize: Type.caption
                     }
+                    KeyRing { shown: page.keyId === "app:" + app.index; radius: page.host.rr(18); ringColor: page.host.accent }
                     MouseArea {
                         id: appArea
                         anchors.fill: parent
@@ -475,7 +586,7 @@ Item {
             x: 6
             y: 6
             active: (page.host.trayMenu || page.menuShown) && page.host.trayItem !== null && page.visible
-            sourceComponent: H.TrayMenu {
+            sourceComponent: TrayMenu {
                 width: menuView.width - 12
                 item: page.host.trayItem
                 maxHeight: 400

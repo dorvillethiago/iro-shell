@@ -8,14 +8,14 @@ import Quickshell
 // A report is any object with:
 //   screenName                               the screen it is on
 //   insets   { left, top, right, bottom }    what windows keep clear of (niri's zones)
-//   opening  { x, y, width, height, radius } where windows show now; it moves as the hub opens
+//   opening  { x, y, width, height, radius } where windows show now; it moves as Settings widens the frame
 //   settingsArea [x, y, width, height]       where Settings' pages go, or null for nowhere
 //   popoverAnchor(name) { x, y, align }      where a side popover opens: beside the edge at x, with
 //                                            its top ("top") or bottom ("bottom") at y; null: not here
 //   settingsCard: bool                       whether Settings draws its own card there (the layout has no glass behind it)
 //   closePanels()                            puts away its own panels
 //   handle(target, action): bool             IPC meant for the layout; false if it has no such part.
-//                                            Asked first for hub, calendar, launcher, wallpapers, audio,
+//                                            Asked first for hub (Mod+S), calendar, launcher, wallpapers, audio,
 //                                            network, bluetooth, brightness and notifications; what it
 //                                            doesn't take, the shell's own surface does.
 // And, optionally (left out: the shell's):

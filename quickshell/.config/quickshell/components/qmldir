@@ -54,8 +54,6 @@ SettingsSlot 1.0 SettingsSlot.qml
 singleton Frame 1.0 Frame.qml
 singleton Passwords 1.0 Passwords.qml
 SettingsApp 1.0 SettingsApp.qml
-singleton HubState 1.0 HubState.qml
-HubBar 1.0 HubBar.qml
 singleton Glass 1.0 Glass.qml
 singleton Presets 1.0 Presets.qml
 singleton LauncherModel 1.0 LauncherModel.qml

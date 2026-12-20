@@ -591,10 +591,10 @@
             const cutout = () => [chassis.cutoutX, chassis.cutoutY, chassis.cutoutW, chassis.cutoutH];
             t.eq(opening(), cutout(), "the opening is the chassis's");
             const rest = chassis.cutoutW;
-            HubState.toggle(chassis.screen.name);
+            settingsDialog.open(chassis.screen, "general");
             t.wait(() => chassis.cutoutW < rest - 20);
-            t.eq(opening(), cutout(), "and follows the hub's bar");
-            HubState.toggle(chassis.screen.name);
+            t.eq(opening(), cutout(), "and follows the frame as Settings widens it");
+            settingsDialog.close();
             t.wait(() => chassis.cutoutW === rest);
             shadow("sideways");
             t.wait(() => !win.visible && painted() === 0);
@@ -716,37 +716,7 @@
             t.wait(() => !sidebarPopovers.visible);
             Motion.setSpeed(speed);
         },
-        "the hub's card has the glass where it is on the screen, fading and sliding with it": function () {
-            const chassis = layoutWindows[0];
-            const speed = Motion.speedFactor;
-            Motion.setSpeed(1.4);
-            const rest = chassis.cutoutW;
-            HubState.open(chassis.screen.name, "key");
-            HubState.show("color");
-            const glass = () => t.find(chassis.contentItem, i => i.objectName === "wallpaperGlass");
-            t.wait(() => glass().length === 1, "seen as the card fades in");
-            const g = glass()[0], menu = g.target;
-            t.eq(menu.objectName, "hubMenu");
-            const check = what => {
-                const at = menu.mapToItem(chassis.contentItem, 0, 0);
-                const picture = t.find(g, i => i.objectName === "glassImage")[0];
-                const corner = picture.mapToItem(chassis.contentItem, 0, 0);
-                t.eq([Math.round(corner.x), Math.round(corner.y)], [0, 0], what + ": the picture where it is on the screen");
-                const area = t.find(g, i => i.objectName === "glassArea")[0].mapToItem(chassis.contentItem, 0, 0);
-                t.eq([Math.round(area.x - at.x), Math.round(area.y - at.y)], [menu.border.width, menu.border.width], what + ": inside the border");
-                t.eq([g.x, g.y, g.width, g.height], [menu.x, menu.y, menu.width, menu.height], what + ": on the card");
-                t.eq(g.opacity, menu.opacity, what + ": as see-through as the card");
-            };
-            check("fading in");
-            t.wait(() => menu.opacity === 1);
-            check("open");
-            t.eq(g.source, root.glassSource);
-            HubState.close();
-            t.wait(() => glass().length === 0, "gone with the card");
-            t.wait(() => chassis.cutoutW === rest, "the bar back to the frame");
-            Motion.setSpeed(speed);
-        },
-        "the frame's glass is the blurred wallpaper, cut to the frame as the hub's bar widens it": function () {
+        "the frame's glass is the blurred wallpaper, cut to the frame as Settings widens it": function () {
             const chassis = layoutWindows[0];
             const glass = t.find(chassis.contentItem, i => i.objectName === "frameGlass");
             t.eq(glass.length, 1, "drawn");
@@ -758,10 +728,10 @@
             const cutout = () => [chassis.cutoutX - 1, chassis.cutoutY - 1, chassis.cutoutW + 2, chassis.cutoutH + 2, chassis.cornerR + 1];
             t.eq(opening(), cutout(), "cut where the opening is");
             const rest = chassis.cutoutW;
-            HubState.toggle(chassis.screen.name);
+            settingsDialog.open(chassis.screen, "general");
             t.wait(() => chassis.cutoutW < rest - 20);
-            t.eq(opening(), cutout(), "and follows the hub's bar");
-            HubState.toggle(chassis.screen.name);
+            t.eq(opening(), cutout(), "and follows the frame as Settings widens it");
+            settingsDialog.close();
             t.wait(() => chassis.cutoutW === rest);
         },
         "the glass is its own picture, also with the blur off: never the windows under the cards": function () {
@@ -781,9 +751,8 @@
         },
         "a dark glass gets see-through cards, so it shows as much as a light one": function () {
             const chassis = layoutWindows[0];
-            const hub = t.find(chassis.contentItem, i => i.menuWidth !== undefined && i.chassisOpacity !== undefined)[0];
             // The frame and the cards at its edges go by the glass's middle value, the launcher by what is behind the windows
-            const edges = () => [chassis.chassisOpacity, sidebarPopovers.chassisOpacity, hub.chassisOpacity];
+            const edges = () => [chassis.chassisOpacity, sidebarPopovers.chassisOpacity];
             const near = (want, launcher, why) => t.wait(() => edges().every(v => Math.abs(v - want) < 0.002)
                 && Math.abs(appLauncher.chassisOpacity - launcher) < 0.002, why + ": " + edges() + " " + appLauncher.chassisOpacity);
             const glass = (level, behind) => t.run("sh", "-c", "printf '{\"level\": " + level + ", \"behind\": " + behind
@@ -919,41 +888,38 @@
             Niri.workspaces = saved[0];
             Niri.windows = saved[1];
         },
-        "Settings grows the hub's frame on its screen, and opening the hub puts it away": function () {
+        "Settings grows the right frame on its screen, and folds it again": function () {
             const chassis = layoutWindows[0];
-            const hub = t.find(chassis.contentItem, i => t.isType(i, "HubBar"))[0];
-            HubState.close();
+            const slot = t.find(chassis.contentItem, i => t.isType(i, "SettingsSlot"))[0];
             settingsDialog.open(chassis.screen, "general");
-            t.eq(hub.settingsOpen, true);
-            HubState.open(chassis.screen.name, "key");
-            t.eq([settingsDialog.panelScreen, hub.settingsOpen], ["", false]);
-            t.wait(() => !settingsDialog.visible);
-            HubState.close();
+            t.eq(slot.open, true);
+            settingsDialog.close();
+            t.eq(slot.open, false);
+            t.wait(() => !settingsDialog.visible && slot.folded);
         },
         "the shell tells Settings where its frame makes room for the pages: at start, and when it changes": function () {
             const chassis = layoutWindows[0], name = chassis.screen.name;
             const slot = t.find(chassis.contentItem, i => t.isType(i, "SettingsSlot"))[0];
             const w = chassis.width, h = chassis.height, panel = SettingsTabs.panelWidth;
-            t.eq(slot.area, [w - 14 - 50 - panel, 14, panel, h - 28], "beside the open bar, inside the frame");
+            t.eq(slot.area, [w - 14 - panel, 14, panel, h - 28], "at the right, inside the frame");
             t.eq(settingsDialog.areas[name], JSON.stringify(slot.area));
             t.wait(() => settingsDialog.running);
             const started = t.calls("settings-areas ");
             t.ok(started.length > 0 && JSON.parse(started[started.length - 1].slice("settings-areas ".length))[name] === JSON.stringify(slot.area),
                  "a Settings starting gets them all: " + started[started.length - 1]);
             const before = root.themeData, calls = root.settingsCalls().length;
-            root.themeData = Object.assign({}, before, { sidebar_width: 60 });
-            const moved = [w - 14 - 60 - panel, 14, panel, h - 28];
+            root.themeData = Object.assign({}, before, { outer_padding: 20 });
+            const moved = [w - 20 - panel, 20, panel, h - 40];
             t.wait(() => root.settingsCalls().slice(calls).includes("area " + name + " " + JSON.stringify(moved)), "one running gets the change");
             const sent = root.settingsCalls().length;
-            root.themeData = Object.assign({}, before, { sidebar_width: 60, accent: "#123456" });
+            root.themeData = Object.assign({}, before, { outer_padding: 20, accent: "#123456" });
             t.wait(200);
             t.eq(root.settingsCalls().length, sent, "and nothing when the room stays the same");
             root.themeData = before;
-            t.wait(() => settingsDialog.areas[name] === JSON.stringify(slot.area) && slot.area[0] === w - 14 - 50 - panel);
+            t.wait(() => settingsDialog.areas[name] === JSON.stringify(slot.area) && slot.area[0] === w - 14 - panel);
         },
         "the chassis tells the rest of the shell where things are (Frame), and a binding follows it": function () {
             const chassis = layoutWindows[0], name = chassis.screen.name, w = chassis.width, h = chassis.height;
-            HubState.close();
             t.ok(Frame.reportFor(name) !== null, "it reports");
             t.eq(Frame.insets(name), { left: 64, top: 14, right: 14, bottom: 14 });
             const watcher = { get width() { return frameWatch.openingWidth; } };
@@ -961,11 +927,10 @@
             t.wait(() => Frame.opening(name).width === w - 64 - 14);
             t.eq(Frame.opening(name), { x: 64, y: 14, width: w - 78, height: h - 28, radius: chassis.cornerR });
             t.eq(watcher.width, w - 78);
-            t.eq(Frame.handle("hub", "toggle"), true);
-            t.eq([HubState.isOpen, HubState.screen], [true, name], "the hub on the focused screen");
-            t.wait(() => watcher.width === w - 64 - 14 - 50, "a binding follows the opening as the hub widens the frame");
-            Frame.closePanels();
-            t.eq(HubState.isOpen, false, "its panels put away");
+            t.eq(Frame.handle("hub", "toggle"), false, "no hub");
+            settingsDialog.open(chassis.screen, "general");
+            t.wait(() => watcher.width === w - 78 - SettingsTabs.panelWidth, "a binding follows the opening as Settings widens the frame");
+            settingsDialog.close();
             t.wait(() => watcher.width === w - 78);
             frameWatch.screenName = "-";
             const slot = t.find(chassis.contentItem, i => t.isType(i, "SettingsSlot"))[0];
@@ -1921,5 +1886,235 @@ FloatingWindow {
             t.eq(t.read("http.log").split("\n").filter(l => l.includes("isle-")), [], "nothing fetched");
             Notifications.dismissAll();
             restore();
+        },
+        "the island's panel: a sideways slide goes through the tabs too, also over the wallpapers, which keep the up and down": function () {
+            const { win, island, restore } = root.islandFor();
+            let step = "opening";
+            try {
+                island.open("panel", "");
+                const panel = t.find(win.contentItem, i => t.isType(i, "ControlPanel"))[0];
+                t.wait(() => panel.shownTab === "panel");
+                step = "first slide";
+                // Qt's test events can't slide only sideways: the panel's sideways handler is handed it
+                const sideways = (x, y, dx) => panel.slide({ x: x, y: y, angleDelta: Qt.point(dx, 0) }, true);
+                t.eq(Array.from(panel.data).filter(i => t.isType(i, "QQuickWheelHandler") && i.orientation === Qt.Horizontal && i.enabled).length, 1, "a handler for sideways slides");
+                sideways(40, 12, -120);
+                t.eq([panel.scrubbing, panel.scrubIndex], [true, 3], "a slide to the left picks the next tab");
+                t.wait(() => island.tab === "inbox" && panel.shownTab === "inbox");
+                step = "back";
+                sideways(40, 12, 120);
+                sideways(40, 12, 120);
+                sideways(40, 12, 120);
+                t.wait(() => island.tab === "wallpaper", "to the right, back to the wallpapers");
+                t.wait(() => panel.shownTab === "wallpaper");
+                step = "finding the row";
+                t.wait(400);
+                const row = t.find(panel, i => t.isType(i, "QQuickListView") && i.orientation === ListView.Horizontal)[0];
+                if (!row) throw new Error("no wallpaper row");
+                const middle = row.mapToItem(panel, row.width / 2, row.height / 2);
+                const x = row.contentX;
+                step = "up and down over the row at " + Math.round(middle.x) + "," + Math.round(middle.y) + " in " + panel.width + "x" + panel.height;
+                t.input.mouseWheel(panel, middle.x, middle.y, 0, -120);
+                t.wait(500);
+                t.eq([panel.scrubbing, island.tab], [false, "wallpaper"], "up and down over the pictures stay theirs");
+                t.ok(row.contentX !== x || row.contentWidth <= row.width, "and scroll them");
+                step = "sideways over the row";
+                sideways(middle.x, middle.y, -120);
+                t.ok(panel.scrubbing, "a sideways slide over them goes through the tabs");
+                t.wait(() => island.tab === "media", "on to the music");
+                island.close();
+            } catch (e) {
+                throw new Error(step + ": " + (e.message ?? e));
+            } finally {
+                restore();
+            }
+        },
+        "beside the side bar, the inbox shows the tray's apps under the notifications, and an app's menu": function () {
+            const was = sidebarPopovers.trayItems;
+            let ran = false;
+            // SystemTray's Status by number (shell.qml doesn't import it): 0 passive, 1 active
+            const app = { id: "an-app", title: "An app", status: 1, icon: "", hasMenu: true, onlyMenu: false,
+                          menu: { children: [{ text: "Quit", enabled: true, triggered: () => ran = true }] } };
+            const quiet = { id: "quiet", title: "Quiet", status: 0, icon: "" };
+            sidebarPopovers.trayItems = [app, quiet];
+            sidebarPopovers.toggleNotifications(Quickshell.screens[0]);
+            const card = sidebarPopovers.cards.notifications;
+            t.wait(() => card.visible);
+            t.eq(card.host.trayApps.map(a => a.id), ["an-app"], "passive apps left out");
+            t.wait(() => t.find(card, i => i.text === "An app").length === 1, "one app shows with its name");
+            card.host.trayItem = app;
+            card.host.trayMenu = true;
+            t.wait(() => t.find(card, i => t.isType(i, "TrayMenu")).length === 1, "its menu opens in the card");
+            t.wait(() => t.find(card, i => i.text === "Quit").length > 0);
+            card.host.done();
+            t.wait(() => sidebarPopovers.activePopup === "", "an entry that ran closes the popover");
+            sidebarPopovers.toggleNotifications(Quickshell.screens[0]);
+            t.wait(() => card.visible);
+            t.eq(card.host.trayMenu, false, "opened again, it starts on the notifications");
+            sidebarPopovers.close();
+            t.wait(() => !card.visible);
+            sidebarPopovers.trayItems = was;
+        },
+        "the island's keys: Ctrl+Tab and Left and Right go through the tabs; on the control center the arrows bring a ring and move it, Space and Enter act, Escape steps back": function () {
+            const { win, island, restore } = root.islandFor();
+            const dndWas = Notifications.dnd;
+            let step = "opening";
+            try {
+                island.open("panel", "");
+                const panel = t.find(win.contentItem, i => t.isType(i, "ControlPanel"))[0];
+                t.wait(() => panel.shownTab === "panel");
+                t.wait(() => panel.Window.window !== null, "the panel in its window");
+                panel.Window.window.requestActivate();     // what the compositor does for an exclusive surface
+                t.wait(() => panel.Window.window.active, "the island has the keys");
+                t.wait(() => panel.activeFocus, "the panel has them");
+                const key = (k, mods) => t.input.keyClick(k, mods ?? Qt.NoModifier);
+                step = "tabs";
+                key(Qt.Key_Tab, Qt.ControlModifier);
+                t.wait(() => island.tab === "inbox", "Ctrl+Tab: the next tab");
+                key(Qt.Key_Left);
+                t.wait(() => island.tab === "panel" && panel.shownTab === "panel", "Left: back");
+                key(Qt.Key_Backtab, Qt.ControlModifier | Qt.ShiftModifier);
+                t.wait(() => island.tab === "media", "Ctrl+Shift+Tab: the one before");
+                key(Qt.Key_Right);
+                t.wait(() => island.tab === "panel" && panel.shownTab === "panel", "Right: on");
+                step = "the ring";
+                t.eq(panel.keyStop, "", "no ring until asked");
+                key(Qt.Key_Down);
+                t.eq(panel.keyStop, "network", "Down brings it to the first tile");
+                key(Qt.Key_Right);
+                t.eq(panel.keyStop, "dnd", "the arrows move it");
+                key(Qt.Key_Space);
+                t.eq(Notifications.dnd, !dndWas, "Space switches");
+                key(Qt.Key_Space);
+                t.eq(Notifications.dnd, dndWas);
+                key(Qt.Key_Down);
+                key(Qt.Key_Down);
+                t.eq(panel.keyStop, "brightness", "from a pair down to a level");
+                key(Qt.Key_Down);
+                t.eq(panel.keyStop, "audio");
+                const calls = t.calls("wpctl").length;
+                key(Qt.Key_Right);
+                t.eq(panel.keyStop, "audio", "on a level Left and Right change it, the ring stays");
+                key(Qt.Key_Up);
+                key(Qt.Key_Up);
+                key(Qt.Key_Up);
+                key(Qt.Key_Up);
+                t.eq(panel.keyStop, "settings", "up to Settings and Power");
+                key(Qt.Key_Down);
+                key(Qt.Key_Return);
+                t.eq(island.page, "network", "Enter opens a tile's details");
+                t.eq(panel.keyStop, "", "a detail has no ring");
+                key(Qt.Key_Escape);
+                t.eq([island.opened, island.page], ["panel", ""], "Escape goes back");
+                key(Qt.Key_Down);
+                t.eq(panel.keyStop, "network", "the keys still reach the panel");
+                key(Qt.Key_Escape);
+                t.eq([panel.keyStop, island.opened], ["", "panel"], "Escape takes the ring away first");
+                key(Qt.Key_Escape);
+                t.eq(island.opened, "", "then closes");
+            } catch (e) {
+                throw new Error(step + ": " + (e.message ?? e));
+            } finally {
+                Notifications.setDnd(dndWas);
+                island.close();
+                restore();
+            }
+        },
+        "the island's keys in the inbox and the music: a ring of their own, actions and dismissing, an app's menu, play and seek": function () {
+            const { win, island, restore } = root.islandFor();
+            let step = "opening";
+            let inbox = null;
+            try {
+                island.open("panel", "notifications");
+                const panel = t.find(win.contentItem, i => t.isType(i, "ControlPanel"))[0];
+                t.wait(() => panel.shownTab === "inbox");
+                inbox = t.find(win.contentItem, i => t.isType(i, "InboxPage"))[0];
+                const did = [];
+                const note = (summary, actions) => {
+                    const n = { id: summary, summary: summary, body: "", appName: "Test", appIcon: "", image: "", urgency: 1, resident: true,
+                                actions: (actions ?? []).map(a => ({ identifier: a, text: a === "default" ? "Open" : a, invoke: () => did.push(summary + " " + a) })),
+                                dismiss: () => { did.push(summary + " dismissed"); inbox.notes = inbox.notes.filter(x => x !== n); } };
+                    return n;
+                };
+                inbox.notes = [note("First", ["default"]), note("Second", ["Reply", "Later"])];
+                t.wait(() => inbox.noteList.count === 2);
+                t.wait(() => panel.Window.window !== null);
+                panel.Window.window.requestActivate();
+                t.wait(() => panel.Window.window.active && panel.activeFocus, "the island has the keys");
+                const key = (k, mods) => t.input.keyClick(k, mods ?? Qt.NoModifier);
+                step = "the inbox";
+                key(Qt.Key_Down);
+                t.eq(inbox.keyId, "note:0", "Down brings the ring to the first notification");
+                key(Qt.Key_Return);
+                t.eq(did, ["First default"], "Enter runs its own action");
+                key(Qt.Key_Down);
+                key(Qt.Key_Right);
+                t.eq(inbox.keyId, "note:1:0", "Right goes to its actions");
+                key(Qt.Key_Right);
+                key(Qt.Key_Space);
+                t.eq(did.slice(-1), ["Second Later"]);
+                t.eq(island.tab, "inbox", "with a ring, Left and Right stay in the tab");
+                key(Qt.Key_Up);
+                key(Qt.Key_Delete);
+                t.eq(did.slice(-1), ["First dismissed"], "Delete dismisses");
+                t.wait(() => inbox.keyId === "note:0", "the ring stays where it was: " + inbox.keyId);
+                key(Qt.Key_Up);
+                t.eq(inbox.keyId, "clear", "up to the header");
+                key(Qt.Key_Escape);
+                t.eq([inbox.keyId, island.opened], ["", "panel"], "Escape takes the ring away first");
+                key(Qt.Key_Left);
+                t.wait(() => island.tab === "panel", "without one, Left goes to the tab before");
+                step = "the tray's menu";
+                island.tab = "inbox";
+                t.wait(() => panel.shownTab === "inbox");
+                let ran = 0;
+                const app = { id: "an-app", title: "An app", icon: "", hasMenu: true,
+                              menu: { children: [{ text: "Hide", enabled: false }, { text: "Quit", enabled: true, triggered: () => ran++ }] } };
+                panel.trayItem = app;
+                panel.trayMenu = true;
+                t.wait(800);
+                const menus = root.everything(inbox).filter(i => t.isType(i, "TrayMenu"));
+                t.eq([panel.trayMenu, inbox.menuShown, inbox.visible, panel.shownTab, menus.length, menus.map(m => m.held.length + "/" + m.visible)],
+                     [true, true, true, "inbox", 1, ["2/true"]], "an app's menu, in the inbox");
+                const menu = t.find(inbox, i => t.isType(i, "TrayMenu"))[0];
+                key(Qt.Key_Down);
+                t.eq(menu.keyIndex, 1, "Down: the first entry that can be chosen");
+                key(Qt.Key_Escape);
+                t.wait(300);
+                t.eq([panel.trayMenu, inbox.menuShown, island.opened, panel.page, panel.shownTab], [false, false, "panel", "", "inbox"], "Escape: back to the notifications");
+                t.eq(island.opened, "panel", "not closed");
+                panel.trayMenu = true;
+                t.wait(800);
+                const again = root.everything(inbox).filter(i => t.isType(i, "TrayMenu"));
+                t.eq([panel.trayMenu, inbox.menuShown, again.length, again.map(m => m.held.length + "/" + m.keyIndex)], [true, true, 1, ["2/-1"]], "the menu again");
+                key(Qt.Key_Down);
+                key(Qt.Key_Return);
+                t.eq(ran, 1, "Enter chooses it");
+                t.wait(500);
+                t.eq(island.opened, "", "and the island closes, as after a click");
+                step = "music";
+                island.open("panel", "media");
+                t.wait(() => panel.shownTab === "media" && panel.opacity === 1);
+                panel.Window.window.requestActivate();
+                t.wait(() => panel.activeFocus, "the keys back");
+                const media = t.find(win.contentItem, i => t.isType(i, "MediaCenter"))[0];
+                key(Qt.Key_Down);
+                t.eq(media.keyId, "toggle", "Down: the ring on play");
+                key(Qt.Key_Right);
+                t.eq(media.keyId, "next");
+                key(Qt.Key_Left);
+                key(Qt.Key_Left);
+                t.eq(media.keyId, "previous");
+                key(Qt.Key_Escape);
+                t.eq(media.keyId, "");
+                key(Qt.Key_Escape);
+                t.eq(island.opened, "", "then closes");
+            } catch (e) {
+                throw new Error(step + ": " + (e.message ?? e));
+            } finally {
+                if (inbox) inbox.notes = Qt.binding(() => Notifications.notificationList);
+                island.close();
+                restore();
+            }
         }
     })

@@ -107,13 +107,15 @@ Item {
         Keys.onEnterPressed: strip.pick(currentIndex)
         Keys.onEscapePressed: strip.done()
 
-        // The wheel scrolls it sideways, eased; the pointer resting on a picture doesn't move it
+        // The wheel scrolls it sideways, eased; the pointer resting on a picture doesn't move it.
+        // It takes only up and down (a WheelHandler's own direction): a sideways slide goes on to
+        // the panel, through the tabs
         property int hoveredIndex: -1
         property real wheelTo: 0
         WheelHandler {
             acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
             onWheel: event => {
-                const d = Math.abs(event.angleDelta.x) > Math.abs(event.angleDelta.y) ? event.angleDelta.x : event.angleDelta.y;
+                const d = event.angleDelta.y;
                 const from = wheelEase.running ? row.wheelTo : row.contentX;
                 row.wheelTo = Math.max(row.originX, Math.min(row.originX + row.contentWidth - row.width, from - d));
                 wheelEase.restart();

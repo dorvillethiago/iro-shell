@@ -1,7 +1,7 @@
 import QtQuick
 import ".."
 
-// A row in a view of the hub: a mark on the left (a glyph, a check, a radio dot or an app's
+// A row in a menu (an app's tray menu): a mark on the left (a glyph, a check, a radio dot or an app's
 // picture), the words, and on the right a key or an arrow into a submenu.
 Item {
     id: row
@@ -22,6 +22,7 @@ Item {
     property color accentColor: Defaults.accent
     property color hoverColor: Defaults.surfaceVariant
     readonly property bool hovered: mouse.containsMouse
+    property bool keyed: false       // the keys are on it
 
     signal activated()
 
@@ -32,8 +33,9 @@ Item {
         anchors.fill: parent
         radius: 10
         color: row.hoverColor
-        opacity: row.hovered && row.usable ? 1 : 0
+        opacity: (row.hovered || row.keyed) && row.usable ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
+        KeyRing { shown: row.keyed; around: 0; radius: parent.radius; ringColor: row.accentColor }
     }
 
     // The mark: a check or radio dot when the row has one, else its glyph or picture.

@@ -7,8 +7,8 @@ import Quickshell.Io
 import Quickshell.Wayland
 import "../../components"
 
-// The "frame" layout: the desktop framed on every side, the side bar on the left and the hub on
-// the right. One per screen; it tells the rest of the shell where things are through Frame.
+// The "frame" layout: the desktop framed on every side, the side bar on the left; Settings
+// widens the right frame to hold its pages. One per screen; it tells the rest of the shell where things are through Frame.
 PanelWindow {
     id: win
 
@@ -31,7 +31,7 @@ PanelWindow {
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.namespace: "shell-chassis"
-    WlrLayershell.keyboardFocus: hubBar.open && HubState.by === "key" ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
     anchors {
         top: true
@@ -45,7 +45,7 @@ PanelWindow {
     readonly property int sideWidth: win.themeData.sidebar_width ?? 50
     readonly property int cutoutX: sideWidth + pad
     readonly property int cutoutY: pad
-    readonly property int cutoutW: Math.max(100, width - cutoutX - Math.round(hubBar.rightWidth + settingsSlot.width))
+    readonly property int cutoutW: Math.max(100, width - cutoutX - pad - Math.round(settingsSlot.width))
     readonly property int cutoutH: Math.max(100, height - pad * 2)
     readonly property int cornerR: win.themeData.container_radius ?? 16
     readonly property real chassisOpacity: Glass.opacity(win.themeData.chassis_opacity ?? 0.92, win.themeData.background ?? Defaults.background, false)
@@ -69,14 +69,9 @@ PanelWindow {
                  : name === "media" ? { x: win.cutoutX, y: mediaCapsule.y, align: "top" }
                  : { x: win.cutoutX, y: win.height - win.pad, align: "bottom" };
         }
-        function closePanels(): void {
-            HubState.close();
-        }
+        function closePanels(): void {}   // it has none of its own
         function handle(target: string, action: string): bool {
-            if (target === "hub" && action === "toggle") HubState.toggle(screenName);
-            else if (target === "hub" && action === "open") HubState.open(screenName, "key");
-            else if (target === "hub" && action === "close") HubState.close();
-            else if (target === "calendar" && action === "toggle") win.popovers.toggleCalendar();
+            if (target === "calendar" && action === "toggle") win.popovers.toggleCalendar();
             else if (target === "calendar" && action === "open") win.popovers.openCalendar();
             else if (target === "calendar" && action === "close") win.popovers.close();
             else return false;
@@ -108,10 +103,6 @@ PanelWindow {
         Region {
             item: maskCutout
             intersection: Intersection.Subtract
-        }
-        Region {
-            item: hubBar.menuCard.visible ? hubBar.menuCard : null
-            intersection: Intersection.Combine
         }
     }
 
@@ -155,7 +146,7 @@ PanelWindow {
         }
 
         // The frame's soft shadow (Appearance > Shadows), under the frame, following the
-        // opening as the hub's bar widens it.
+        // opening as Settings widens it.
         FrameShadow {
             id: frameShadowItem
             anchors.fill: parent
@@ -248,30 +239,14 @@ PanelWindow {
             borderColor: win.themeData.border ?? Defaults.border
         }
 
-        // The room for Settings' pages, beside the hub's bar
+        // The room for Settings' pages: the right frame widens to hold them
         SettingsSlot {
             id: settingsSlot
-            x: win.width - hubBar.rightWidth - width
+            x: win.width - win.pad - width
             y: win.pad
             height: win.height - win.pad * 2
             open: win.settings.panelOut && win.settings.panelScreen === (win.screen?.name ?? "")
-            snap: hubBar.snap
-            openRight: win.width - hubBar.openWidth
-        }
-
-        // The hub: the right frame, widening into a bar (HubBar.qml)
-        HubBar {
-            id: hubBar
-            anchors.fill: parent
-            screenName: win.screen?.name ?? ""
-            themeData: win.themeData
-            glassSource: win.glassSource
-            settingsOpen: settingsSlot.open
-            besideGrow: settingsSlot.grow
-            onSettingsRequested: {
-                win.popovers.close();
-                win.settings.toggle(win.screen);
-            }
+            openRight: win.width - win.pad
         }
 
         // The Left Sidebar

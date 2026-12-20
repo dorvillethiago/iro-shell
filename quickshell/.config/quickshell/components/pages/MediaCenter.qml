@@ -59,6 +59,64 @@ Item {
 
     implicitWidth: 340
     // A tab has no top row: there is nothing to go back to
+    // ---- The keys (the island's music tab). Space plays or pauses; Down brings a ring to the
+    // buttons and Left and Right move it, Up to the line where Left and Right seek 5 s; Enter or
+    // Space presses. Escape takes the ring away. False for a key it leaves to what shows it.
+    property string keyId: ""
+    onVisibleChanged: if (!visible) keyId = ""
+    readonly property var keyButtons: ["shuffle", "previous", "toggle", "next", "loop"]
+    readonly property bool seekable: length > 0 && (player?.canSeek ?? false)
+    function key(event): bool {
+        const k = event.key;
+        if (k === Qt.Key_Escape) {
+            if (keyId === "") return false;
+            keyId = "";
+            return true;
+        }
+        if (k === Qt.Key_Down) {
+            if (keyId === "" || keyId === "seek") keyId = "toggle";
+            return true;
+        }
+        if (k === Qt.Key_Up) {
+            keyId = keyId === "" ? "toggle" : seekable ? "seek" : keyId;
+            return true;
+        }
+        if (k === Qt.Key_Space && keyId === "" || keyId === "toggle" && (k === Qt.Key_Space || k === Qt.Key_Return || k === Qt.Key_Enter)) {
+            player?.togglePlaying();
+            return true;
+        }
+        if (keyId === "") return false;
+        if (k === Qt.Key_Left || k === Qt.Key_Right) {
+            const dx = k === Qt.Key_Left ? -1 : 1;
+            if (keyId === "seek") seekBy(5 * dx);
+            else keyId = keyButtons[Math.max(0, Math.min(keyButtons.length - 1, keyButtons.indexOf(keyId) + dx))];
+            return true;
+        }
+        if (k === Qt.Key_Space || k === Qt.Key_Return || k === Qt.Key_Enter) {
+            press(keyId);
+            return true;
+        }
+        return false;
+    }
+    function seekBy(seconds: real): void {
+        if (!seekable) return;
+        position = Math.max(0, Math.min(length, position + seconds));
+        sought = position;
+        soughtAt = Date.now();
+        send.restart();
+    }
+    function press(id: string): void {
+        const p = player;
+        if (!p) return;
+        if (id === "shuffle" && p.shuffleSupported) p.shuffle = !p.shuffle;
+        else if (id === "previous" && p.canGoPrevious) p.previous();
+        else if (id === "next" && p.canGoNext) p.next();
+        else if (id === "loop" && p.loopSupported) {
+            const loop = p.loopState;
+            p.loopState = loop === MprisLoopState.None ? MprisLoopState.Playlist
+                : loop === MprisLoopState.Playlist ? MprisLoopState.Track : MprisLoopState.None;
+        }
+    }
     readonly property real topRoom: tabbed ? 0 : header.height + 14
     implicitHeight: topRoom + body.height
 
@@ -149,6 +207,7 @@ Item {
                     height: 4
                     radius: center.rr(2)
                     color: Qt.rgba(center.muted.r, center.muted.g, center.muted.b, 0.3)
+                    KeyRing { shown: center.keyId === "seek"; around: 6; radius: center.rr(8); ringColor: center.accent }
                     Rectangle {
                         width: parent.width * seek.at
                         height: parent.height
@@ -213,6 +272,7 @@ Item {
                 height: 36
                 readonly property var p: center.player
                 Control {
+                    keyName: "shuffle"
                     anchors.left: parent.left
                     glyph: "󰒝"
                     lit: center.player?.shuffle ?? false
@@ -220,6 +280,7 @@ Item {
                     onClicked: center.player.shuffle = !center.player.shuffle
                 }
                 Control {
+                    keyName: "previous"
                     x: parent.width * 0.3 - width / 2
                     glyph: "󰒮"
                     size: 19
@@ -244,6 +305,7 @@ Item {
                         font.family: Type.glyphs
                         font.pixelSize: 19
                     }
+                    KeyRing { shown: center.keyId === "toggle"; radius: center.rr(21); ringColor: center.accent }
                     MouseArea {
                         id: playArea
                         anchors.fill: parent
@@ -252,6 +314,7 @@ Item {
                     }
                 }
                 Control {
+                    keyName: "next"
                     x: parent.width * 0.7 - width / 2
                     glyph: "󰒭"
                     size: 19
@@ -259,6 +322,7 @@ Item {
                     onClicked: center.player.next()
                 }
                 Control {
+                    keyName: "loop"
                     anchors.right: parent.right
                     readonly property int loop: center.player?.loopState ?? MprisLoopState.None
                     glyph: loop === MprisLoopState.Track ? "󰑘" : "󰑖"
@@ -277,6 +341,7 @@ Item {
         property string glyph
         property bool lit: false
         property int size: 16
+        property string keyName: ""
         signal clicked()
         anchors.verticalCenter: parent.verticalCenter
         width: 30
@@ -291,6 +356,7 @@ Item {
             font.pixelSize: control.size
             Behavior on color { ColorAnimation { duration: Motion.durFast } }
         }
+        KeyRing { shown: center.keyId !== "" && center.keyId === control.keyName; radius: center.rr(18); ringColor: center.accent }
         MouseArea {
             id: controlArea
             anchors.fill: parent

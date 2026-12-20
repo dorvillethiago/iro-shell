@@ -5,7 +5,7 @@ import Quickshell
 import ".."
 import "../settings"
 
-// An app's tray menu, drawn in the hub. A submenu takes the place of the list, with a row that
+// An app's tray menu, drawn by the shell (the island's control center, the inbox). A submenu takes the place of the list, with a row that
 // leads back, instead of opening another window beside it.
 Item {
     id: trayMenu
@@ -22,7 +22,7 @@ Item {
     property color hoverColor: Defaults.surfaceVariant
     property color borderColor: Defaults.border
 
-    signal done()                     // an entry ran: the hub closes
+    signal done()                     // an entry ran: what shows it can close
 
     // Menus entered, deepest last; the app's own menu is first.
     property var path: []
@@ -34,6 +34,45 @@ Item {
                                    : (trayMenu.item?.tooltipTitle || trayMenu.item?.title || trayMenu.item?.id || "")
 
     onItemChanged: path = []
+
+    // The keys: Up and Down through the entries, Enter, Space or Right to choose (into a submenu),
+    // Left or Backspace back out of one. False for a key it leaves to what shows it.
+    property int keyIndex: -1
+    onHeldChanged: keyIndex = -1
+    function canChoose(i: int): bool {
+        const e = held[i];
+        return !!e && !e.isSeparator && e.enabled;
+    }
+    function key(k: int): bool {
+        if (k === Qt.Key_Down || k === Qt.Key_Up) {
+            const dir = k === Qt.Key_Down ? 1 : -1;
+            let i = keyIndex < 0 ? (dir > 0 ? -1 : held.length) : keyIndex;
+            for (let n = 0; n < held.length; n++) {
+                i += dir;
+                if (i < 0 || i >= held.length) break;
+                if (canChoose(i)) {
+                    keyIndex = i;
+                    const slot = entryRows.itemAt(i);
+                    if (slot) {
+                        const y = slot.mapToItem(column, 0, 0).y;
+                        list.contentY = Math.max(0, Math.min(list.contentHeight - list.height,
+                            Math.min(y, Math.max(list.contentY, y + slot.height - list.height))));
+                    }
+                    break;
+                }
+            }
+            return true;
+        }
+        if (k === Qt.Key_Return || k === Qt.Key_Enter || k === Qt.Key_Space || k === Qt.Key_Right) {
+            if (keyIndex >= 0 && (k !== Qt.Key_Right || held[keyIndex]?.hasChildren)) choose(held[keyIndex]);
+            return true;
+        }
+        if ((k === Qt.Key_Left || k === Qt.Key_Backspace) && path.length > 0) {
+            path = path.slice(0, -1);
+            return true;
+        }
+        return false;
+    }
 
     // An app's menu arrives a moment after it is asked for (over D-Bus). Until it does, the menu
     // drawn before stays, so switching apps doesn't flash an empty card; after `patience` with
@@ -126,7 +165,7 @@ Item {
                 color: trayMenu.mutedColor
             }
 
-            HubRow {
+            MenuRow {
                 visible: trayMenu.path.length > 0
                 back: true
                 text: "Back"
@@ -137,10 +176,12 @@ Item {
             }
 
             Repeater {
+                id: entryRows
                 model: trayMenu.held
                 delegate: Item {
                     id: slot
                     required property var modelData
+                    required property int index
                     readonly property var entry: modelData
                     width: column.width
                     height: entry?.isSeparator ? 13 : 34
@@ -153,7 +194,7 @@ Item {
                         height: 1
                         color: trayMenu.borderColor
                     }
-                    HubRow {
+                    MenuRow {
                         visible: !(slot.entry?.isSeparator ?? false)
                         text: trayMenu.clean(slot.entry?.text)
                         image: slot.entry?.icon ?? ""
@@ -166,6 +207,7 @@ Item {
                         mutedColor: trayMenu.mutedColor
                         accentColor: trayMenu.accentColor
                         hoverColor: trayMenu.hoverColor
+                        keyed: trayMenu.keyIndex === slot.index
                         onActivated: trayMenu.choose(slot.entry)
                     }
                 }

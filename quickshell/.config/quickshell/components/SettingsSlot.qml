@@ -8,7 +8,7 @@ Item {
 
     // Settings' pages are out on this screen
     property bool open: false
-    // Fold at once (the hub folds for a screenshot)
+    // Fold at once
     property bool snap: false
     readonly property int openWidth: SettingsTabs.panelWidth
     // Where its right side is once out (beside the open bar), and so where the pages go, as

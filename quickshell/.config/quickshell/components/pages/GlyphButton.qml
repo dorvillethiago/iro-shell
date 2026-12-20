@@ -2,8 +2,7 @@ import QtQuick
 import QtQuick.Effects
 import ".."
 
-// One icon in the hub's column: a glyph for Iro's own actions, or an app's picture for the
-// tray. App pictures are shown in grey until hovered or chosen, so the column stays quiet.
+// A round icon button: a glyph for Iro's own actions, or an app's picture for the tray. App pictures are shown in grey until hovered or chosen, so the column stays quiet.
 Item {
     id: button
 

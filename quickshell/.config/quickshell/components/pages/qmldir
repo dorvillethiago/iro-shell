@@ -12,3 +12,7 @@ PageHost 1.0 PageHost.qml
 PagePopover 1.0 PagePopover.qml
 LevelPill 1.0 LevelPill.qml
 BrightnessPage 1.0 BrightnessPage.qml
+TrayMenu 1.0 TrayMenu.qml
+GlyphButton 1.0 GlyphButton.qml
+MenuRow 1.0 MenuRow.qml
+KeyRing 1.0 KeyRing.qml

@@ -15,6 +15,7 @@ Item {
     property alias cardItem: card
     readonly property PageHost host: PageHost {
         theme: popover.theme
+        onDone: popover.requestClose()     // an app's menu entry ran
         cardColor: popover.bare ? Qt.alpha(popover.bgColor, popover.bgOpacity) : surface
         cardBorder: popover.bare ? popover.borderColor : border
     }
@@ -39,6 +40,7 @@ Item {
         closeAnim.stop();
         visible = true;
         host.active = true;
+        host.trayMenu = false;      // each opening starts on the page, not an app's menu
         host.opened();
         card.opacity = 0;
         card.forceActiveFocus();

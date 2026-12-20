@@ -30,7 +30,7 @@ PanelWindow {
     readonly property int chassisMargin: Defaults.windowGaps
 
     // At the top middle of the desktop, on the launcher's line: between the frame's edges as the
-    // layout reports them (Frame.insets, which the hub's bar doesn't move), not the screen's.
+    // layout reports them (Frame.insets), not the screen's.
     // Over a fullscreen window, which covers the frame, the middle of the screen. Decided when the
     // first toast of a stack comes, so a stack never moves while it shows.
     property bool overFullscreen: false

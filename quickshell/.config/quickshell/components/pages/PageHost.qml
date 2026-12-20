@@ -27,8 +27,8 @@ QtObject {
     property color cardBorder: border
     readonly property real contentWidth: 340
     readonly property real gap: 10
-    // The tray lives on the side bar here, so the inbox shows none
-    readonly property var trayApps: []
+    // The apps in the tray, for the inbox to show under its notifications; none unless given
+    property var trayApps: []
     property var trayItem: null
     property bool trayMenu: false
 }

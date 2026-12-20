@@ -38,7 +38,7 @@ Item {
         : moment !== null ? "moment"
         : hoverShown ? "hover" : "rest"
 
-    readonly property var durations: ({ volume: 1500, brightness: 1500, capslock: 1500, track: 3000, notification: 4000 })
+    readonly property var durations: ({ volume: 1500, brightness: 1500, capslock: 1500, track: 2400, notification: 4000 })
 
     function show(kind: string, data: var): void {
         if (shows[kind] === false)
