@@ -3,8 +3,8 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Networking
-import "../../components"
-import "../../components/settings"
+import ".."
+import "../settings"
 
 // The island's Wi-Fi page: Wi-Fi with its switch and its networks (the connected one lit; a click
 // connects, a new one asks its password here; under the pointer: Disconnect, or Forget for a known
@@ -33,6 +33,8 @@ Item {
     width: implicitWidth
     height: implicitHeight
 
+    // Its cards, for a place that gives each its own glass (the side bar's popovers)
+    readonly property Item cardColumn: cards
     Column {
         id: cards
         width: parent.width
@@ -140,6 +142,7 @@ Item {
 
     // A line of text in a card
     component Line: Text {
+        textFormat: Text.PlainText
         width: parent?.width ?? 0
         color: page.host.muted
         font.family: Type.sans
@@ -167,6 +170,9 @@ Item {
             input.text = "";
             revealed = false;
             if (asking) input.forceActiveFocus();
+            // the field folds away: the keys go back to the page, so the next Escape reaches
+            // what shows it (the island goes back, a popover closes)
+            else if (input.activeFocus) page.forceActiveFocus();
         }
         width: parent?.width ?? 0
         spacing: 6
@@ -191,6 +197,8 @@ Item {
                 else NetworkState.join(net.modelData);
             }
             onHoveredChanged: if (!hovered) net.forgetting = false
+            // a question about forgetting goes with the page
+            Connections { target: page; function onLookingChanged() { if (!page.looking) net.forgetting = false; } }
 
             PagePill {
                 visible: net.linked && !net.forgetting
@@ -257,6 +265,7 @@ Item {
                     Keys.onEnterPressed: NetworkState.submit(text)
                     Keys.onEscapePressed: NetworkState.stopAsking()
                     Text {
+                        textFormat: Text.PlainText
                         visible: input.text === ""
                         anchors.verticalCenter: parent.verticalCenter
                         text: "Password"
@@ -265,6 +274,7 @@ Item {
                     }
                 }
                 Text {
+                    textFormat: Text.PlainText
                     anchors.right: parent.right
                     anchors.rightMargin: 10
                     anchors.verticalCenter: parent.verticalCenter

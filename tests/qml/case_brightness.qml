@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import "components"
+import "components/pages"
 import "components/settings"
 
 // The shell is reloaded once before the cases run: what it keeps has to come through that.
@@ -50,7 +51,11 @@ ShellRoot {
         id: win
         implicitWidth: 600
         implicitHeight: 700
-        BrightnessPopover { id: pop; visible: false }
+        PagePopover {
+            id: pop
+            visible: false
+            BrightnessPage { host: pop.host }
+        }
         ActionCluster { id: bar; x: 400; output: "DP-2" }
     }
     DimOverlay { id: overlay; screenTarget: Quickshell.screens[0] }
@@ -73,16 +78,17 @@ ShellRoot {
             pop.open();
             root.idle();
             t.wait(50);
-            const sliders = t.find(win.contentItem, i => t.isType(i, "Slider"));
+            const sliders = t.find(win.contentItem, i => i.objectName === "levelPill");
             t.eq(sliders.length, 3);
-            const drag = (s, x) => {
+            const drag = (level, x) => {
+                const s = t.find(level, i => t.isType(i, "QQuickMouseArea"))[0];
                 t.input.mousePress(s, s.width / 2, s.height / 2);
                 for (const f of [0.4, 0.6, 0.8]) t.input.mouseMove(s, s.width * f, s.height / 2);
                 t.input.mouseMove(s, x, s.height / 2);
                 t.input.mouseRelease(s, x, s.height / 2);
             };
             drag(sliders[1], -200);
-            t.eq([root.row("DP-2").value, sliders[1].shown], [20, 20]);
+            t.eq([root.row("DP-2").value, sliders[1].value], [20, 20]);
             drag(sliders[1], 2000);
             t.eq(root.row("DP-2").value, 100);
             drag(sliders[0], -200);
@@ -90,7 +96,7 @@ ShellRoot {
             root.idle();
             t.eq(root.sent().pop(), "ddc:4:100 5", "the last value arrives");
             t.eq([BrightnessState.error, root.row("HDMI-A-1").value], ["", 5], "it was accepted");
-            t.ok(sliders[0] === t.find(win.contentItem, i => t.isType(i, "Slider"))[0], "the slider wasn't rebuilt");
+            t.ok(sliders[0] === t.find(win.contentItem, i => i.objectName === "levelPill")[0], "the level wasn't rebuilt");
         },
         "no caller can go past the limits": function () {
             BrightnessState.set("DP-2", -50);

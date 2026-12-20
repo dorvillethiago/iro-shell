@@ -221,15 +221,11 @@ quickshell/.config/quickshell/
 │   ├── Workspaces.qml      # Dynamic Niri workspace pills with morph animation
 │   ├── CreateWebAppDialog.qml # "New web app" dialog: form state, validation, `webapp add`
 │   ├── webappdialog/       # Its error strip
-│   ├── AudioPopover.qml    # Audio popover: Pipewire state and wpctl calls
-│   ├── audio/              # Its panels: volume, output devices, microphone
-│   ├── BluetoothPopover.qml # Bluetooth popover
-│   ├── bluetooth/          # Its device rows, lists and pairing prompt
+│   ├── pages/              # The pages the island and the side bar share: Sound, Wi-Fi, Bluetooth,
+│   │                       #   Brightness, the inbox, the music; their cards, rows, pills and level
+│   │                       #   (LevelPill); PagePopover and PageHost show one beside the side bar
 │   ├── BluetoothState.qml  # Singleton: the adapter, its devices and the pairing helper
-│   ├── NetworkPopover.qml  # Internet popover: a card for Wi-Fi, one for the cable
-│   ├── network/            # Its network rows and card parts
 │   ├── NetworkState.qml    # Singleton: wired devices, Wi-Fi and its networks
-│   ├── BrightnessPopover.qml # Brightness popover: a slider per screen
 │   ├── BrightnessState.qml # Singleton: every screen's brightness
 │   ├── DimOverlay.qml      # Darkens a screen that has no brightness to set
 │   ├── UserSettings.qml    # Singleton: choices kept by settings/settings.py
@@ -246,7 +242,7 @@ quickshell/.config/quickshell/
 │   ├── Niri.qml            # Singleton: shared niri window/workspace state (one event stream)
 │   ├── AudioSpectrum.qml   # The one analyzer, run only while sound plays
 │   ├── VerticalClock.qml   # HH over MM stacked vertical clock
-│   ├── MediaPlayer.qml     # Media capsule: previous, cover, the sound's four bars, next
+│   ├── MediaPlayer.qml     # Media capsule: previous, cover (opens the music), the sound's four bars, next
 │   ├── MediaState.qml      # What plays (MPRIS): the player that counts, its track, trackChanged
 │   ├── AudioState.qml      # The default output's volume and mute, levelChanged, the actions
 │   ├── Moments.qml         # What is worth a glance as it happens, for layouts that show it
@@ -273,7 +269,6 @@ quickshell/.config/quickshell/
 │   ├── Passwords.qml       # Every password asked, one at a time: polkit's and sudo's (askpass.py)
 │   ├── power/              # Its tiles
 │   ├── SidebarPopovers.qml # Popover manager with mutual exclusion and blur
-│   ├── NotificationPopover.qml # Notification Center popover panel
 │   ├── NotificationToasts.qml  # Floating heads-up toast notifications overlay
 │   ├── Notifications.qml   # Singleton: D-Bus NotificationServer daemon & state
 │   ├── Scrim.qml           # Dims what's behind a modal surface and catches clicks outside it
@@ -301,7 +296,7 @@ The swatches in `appearance/AccentSection.qml` are the exception: they are the c
 Text in Settings uses the roles in the `Type` singleton (`title`, `heading`, `body`, `caption`, `badge`) through `settings/Label.qml`. Build pages from `SettingsSection` (title, optional description, value or action on the right), `OptionButton` (a choice: outlined, selected has an accent outline), `SettingsButton` (an action: filled, no border; `kind: "primary"` for a page's one main action, `"danger"` for a confirmed destructive one; a new label cross-fades and its width eases to it, a width set from outside stays as set, disabled it fades back, and `pop()` springs its contents for a change worth noticing), `ChoiceSection` (a section with one row of options), `Toggle`, `Field` (a labeled input), `Slider`, `Unfold` (an item that unfolds under what opens it), `ResetFooter` and `Badge`. `tests/test_hygiene.sh` rejects raw font sizes in settings files. Only things such as a monitor or an app get a card; sections are separated by space. Pages leave a 12px gutter on the right; `ScrollPill` goes there, never over content. A destructive action asks first, in place, with Cancel where the pointer already is. Each tab's `about` text is the line under the title, replaced by the page's status or error.
 
 ### Scroll markers
-Every list that scrolls shows `settings/ScrollPill.qml` beside it, a sibling of the list: in the Settings pages' right gutter, in the popover card's padding (Wi-Fi, Bluetooth, notifications), in the launcher list's margin. It shows only while the list can scroll. It can be grabbed and dragged: it widens from 3 to `wideWidth` px under the pointer, and an invisible grip `grabWidth` wide, centered on it, takes the drag. A drag reaches the same ends as the wheel, `topMargin` and `bottomMargin` included (Input, Windows and General keep 20 px under their last row for the footer's line). Keep both clear of content; the launcher's 5 px margin is the one place where the grip reaches 3 px into the rows. A list inside an `Unfold` needs `clipOpen: false`, or the marker beside it is cut off; `Unfold` then clips only while it moves.
+Every list that scrolls shows `settings/ScrollPill.qml` beside it, a sibling of the list: in the Settings pages' right gutter, in the launcher list's margin. (The pages in `components/pages`, the island's and the side bar's, only fade their edges.) It shows only while the list can scroll. It can be grabbed and dragged: it widens from 3 to `wideWidth` px under the pointer, and an invisible grip `grabWidth` wide, centered on it, takes the drag. A drag reaches the same ends as the wheel, `topMargin` and `bottomMargin` included (Input, Windows and General keep 20 px under their last row for the footer's line). Keep both clear of content; the launcher's 5 px margin is the one place where the grip reaches 3 px into the rows. A list inside an `Unfold` needs `clipOpen: false`, or the marker beside it is cut off; `Unfold` then clips only while it moves.
 The same lists fade their edges with `settings/ScrollFade.qml`, the list's layer effect: the list's own pixels go clear over 24 px, so the card or the glass behind shows through, and an edge fades only while content is hidden past it, easing in and out through `Motion`. The layer is on only while the list can scroll (`layer.enabled: visibleArea.heightRatio < 1.0`). `MultiEffect` gives a soft mask only with `maskThresholdMin: 0.5` and `maskSpreadAtMin: 1.0`; its defaults cut hard. Every file with a `ScrollPill` needs a `ScrollFade` too (`tests/test_hygiene.sh`).
 ### Input, Windows and General settings
 `InputPage.qml`, `WindowsPage.qml`, `LayoutPage.qml` and `GeneralPage.qml` apply every change at once through `UserSettings`, which runs `settings/settings.py`. The script keeps the choices that differ from the defaults in `~/.config/dotfiles/settings.json` and generates `~/.config/dotfiles/niri.kdl` from them, which `config.kdl` includes just before `local.kdl`, so anything written by hand in `local.kdl` wins. Nothing is saved unless `niri validate` accepts it. Three things to know before changing it:
@@ -363,7 +358,7 @@ Repeater {
 A missing declaration passes lint and fails at run time with a `ReferenceError`. `tests/test_hygiene.sh` checks the pragma is there.
 
 ### Splitting a page into sections
-`DisplayPage.qml`, `WallpaperPage.qml`, `AudioPopover.qml`, `CreateWebAppDialog.qml` and `SettingsDialog.qml` keep the state and actions; each file in `components/display/`, `components/wallpaper/`, `components/audio/`, `components/webappdialog/` and `components/settings/` is the layout of one section and gets its owner as a typed property. Where the owner needs something inside a section, such as moving focus to an input, the section offers a function (`focusInput()`). Refer to it as `section.page.…`: `qmllint` only checks member names on the qualified form.
+`DisplayPage.qml`, `WallpaperPage.qml`, `CreateWebAppDialog.qml` and `SettingsDialog.qml` keep the state and actions; each file in `components/display/`, `components/wallpaper/`, `components/webappdialog/` and `components/settings/` is the layout of one section and gets its owner as a typed property. Where the owner needs something inside a section, such as moving focus to an input, the section offers a function (`focusInput()`). Refer to it as `section.page.…`: `qmllint` only checks member names on the qualified form.
 ```qml
 Column {
     id: section
@@ -455,7 +450,7 @@ A preset gets what it needs from the shell as properties (`modelData`, its scree
   - `RestView`, at rest, one thing only: the time (Geist strong, a breathing colon, a ring of the hour's minutes and the short date; on a laptop the ring is the battery instead: plain on battery, the urgent colour at 15% and under, the accent on the charger, breathing slowly while it charges) or, while music plays, its cover, title and artist and a line that pulses with the beat: a short history of one smooth signal, now at its right end and 0.7 s ago at its left, so each beat comes in on the right, runs left and leaves, bright where it is now and fading into the past (a small `Canvas` stroked with a gradient: a filled band through Shape's curve renderer cost three times as much). The signal is how far the bass and some mids rise above what they have been doing for the last 1.5 s, so a held bass (a drop's long sub) becomes the normal and hits show on top; smoothed twice, softly limited, plus a snare's crack (a rise in the 1.8-5 kHz band) like a smaller second beat, times a steady 3.5-a-second wiggle. While sound plays the line keeps a ripple at least (a smaller one in a song's silent first second), and it dims when beats stop. The bass alone sets its pace, the whole picture at once like a tape: it winds down to about half without bass (a build-up) and picks up at once when it comes back, with a push past its pace as big as the absence was long (the drop; the gaps between kicks earn none). Paused, it settles flat and stops once nothing it shows moves. Its numbers are named at the top of the line's code. `presets/island/LineDebug.qml` shows what it hears and decides, live, and logs it; it is off, and its header says how to turn it on.
   - `MomentView`, from `Moments`: a level, a notification, a track (its cover tinted with the music's colour, `RoundedPicture.tint`) or Caps Lock (a key that lights, `a` turning into `A`).
   - `HoverCard`: on a laptop the battery small above it (`BatteryState.glyph` and the percentage, in the ring's colours), the time large, the date, what plays with a bar to seek (clicks are gathered and sent once, and what was sent is shown until the player catches up; only for a player that says how long and where, `MediaState.timed`), the workspaces. A click on the track opens the Music tab; leaving for the panel, its time drifts right as the panel's comes in.
-  - `ControlPanel`, in tabs a slide of the wheel goes through (`tabs`: the wallpapers, the music, the control center, the inbox; the first bit of a slide picks the next and the page leaves, sliding on chooses on, and the tab chosen shows once the slide rests). The control center: Wi-Fi (Ethernet when a cable is in), Bluetooth, Do Not Disturb, Night Light, the screen's brightness and the sound, Settings and Power. Its details open in the panel: its own pages for the sound, Wi-Fi and Bluetooth (`SoundPage`, `NetworkPage`, `BluetoothPage`, built of `PageCard`, `PageRow` and `PagePill`; the last two look for networks and devices only while the island shows them), the side bar's popover for the brightness. The music is `MediaCenter`; the inbox is `InboxPage` (a card per notification, Clear All, Do Not Disturb, and the tray, whose menus open there; its empty message fades in and out, and it and the bell change their words with `SwapText`, the panel's fade and drop); the wallpapers are `WallpaperStrip` (over `WallpaperLibrary`).
+  - `ControlPanel`, in tabs a slide of the wheel goes through (`tabs`: the wallpapers, the music, the control center, the inbox; the first bit of a slide picks the next and the page leaves, sliding on chooses on, and the tab chosen shows once the slide rests). The control center: Wi-Fi (Ethernet when a cable is in), Bluetooth, Do Not Disturb, Night Light, the screen's brightness and the sound, Settings and Power. Its details open in the panel: the pages for the sound, the brightness, Wi-Fi and Bluetooth (`SoundPage`, `BrightnessPage`, `NetworkPage`, `BluetoothPage` in `components/pages`, built of `PageCard`, `PageRow`, `PagePill` and `LevelPill`; Wi-Fi and Bluetooth look for networks and devices only while they show). The frame and the tab layout show the same pages beside the side bar (`PagePopover`, with a `PageHost` for the panel's colours): a page built of cards floats its cards, each on the frame's glass; the inbox and the music get one glass card each. The music is `MediaCenter`; the inbox is `InboxPage` (a card per notification, Clear All, Do Not Disturb, and the tray, whose menus open there; its empty message fades in and out, and it and the bell change their words with `SwapText`, the panel's fade and drop); the wallpapers are `WallpaperStrip` (over `WallpaperLibrary`).
   - `LauncherView`: List or Grid (a button beside the search switches the layout's Launcher option) or Bar, over `LauncherModel`; the search waits for a pause in the typing (Enter, the arrows and Tab search at once), and says when nothing matches.
   - `PowerView`: the power key (`qs ipc call power`, through `Frame.handle`) and the panel's power button open it, not the dialog: the dialog's choices, keys and commands (`PowerDialog.run`), and the same rule that what can lose work asks first and a double click isn't an answer. It opens under the pointer, so hovering chooses only once the pointer has moved.
   - `PasswordView`: a password (polkit's or sudo's) opens the island on the screen it is asked on, and nothing else opens over it until it is answered or cancelled (`passwords: "own"`). After a sudo answer, notifications wait three seconds (`IslandState.hold`), since sudo asks again if it was wrong.
@@ -491,7 +486,7 @@ Rather than requiring heavyweight C++ plugins or unmaintained external packages,
    - **Same space always:** the bars' row is 18px tall whether or not anything plays, so the capsule never changes size.
    - **While sound plays:** the bars turn the accent colour and grow up from the row's bottom, to 18px at full level, with 65ms `Easing.OutQuad` steps.
    - **Otherwise:** they rest as 3px dots in the muted colour. Only the colour animates between the two.
-   - **Click:** does what a click on the cover does: play or pause. (It used to toggle mute.)
+   - **Click:** play or pause. (A click on the cover opens the music beside the side bar.)
 
 ### 6.2 Motion Design System & Animation Framework (`Motion.qml`)
 To prevent duplicated animation magic numbers and ensure consistent physics across all QuickShell widgets and modals, animations are standardized through the `Motion` singleton:
@@ -626,11 +621,10 @@ The desktop incorporates an integrated, zero-dependency notification daemon buil
    - Shows active unread indicator badge (dot or pill count) when unread notifications are queued.
    - Switches icon to `"󰂛"` and mutes badges when Do Not Disturb is enabled.
    - Turns `accentColor` while the Notification Center is open.
-3. **Notification Center Popover (`components/NotificationPopover.qml`)**:
-   - Glassmorphic card managed by `SidebarPopovers.qml` with background blur and mutual exclusion.
-   - Reverse-chronological notification list with urgency color strips (Critical, Normal, Low).
-   - Dynamic actions row for actionable notifications (`invoke()`).
-   - Quick DND toggle and "Clear All" dismiss actions in the header.
+3. **The inbox (`components/pages/InboxPage.qml`)**, the island's inbox tab and, beside the side bar, the bell's popover:
+   - A card per notification, newest first; its actions as pills (the default one is a click on the card).
+   - Do Not Disturb and Clear All in its header. In the island, the tray under it; beside the side bar the tray is on the bar.
+   - A sender's text is plain everywhere (summary, actions, app names), and the body keeps only `Notifications.safeMarkup`'s tags: nothing a notification names is fetched from the web.
 4. **Heads-Up Toasts (`components/NotificationToasts.qml`)**:
    - Transient overlay window at the top middle of the desktop for incoming alerts, on the blurred-wallpaper glass (see Glass above).
    - Centred as the launcher is: in the middle of the desktop inside the frame (the left bar is wider than the right frame), or of the screen while a fullscreen window shows there (`Niri.fullscreenOn(screen)`: the active window of the screen's active workspace fills the screen; niri has no fullscreen flag, and a maximized window fills only the desktop). The toasts decide when the first of a stack comes, so a stack that shows never moves; the launcher follows at once.

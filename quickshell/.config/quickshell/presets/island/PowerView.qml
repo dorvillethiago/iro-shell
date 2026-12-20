@@ -147,6 +147,7 @@ Item {
                     Behavior on border.color { ColorAnimation { duration: Motion.durFast } }
                 }
                 Text {
+                    textFormat: Text.PlainText
                     id: icon
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: 17
@@ -157,6 +158,7 @@ Item {
                     Behavior on color { ColorAnimation { duration: Motion.durFast } }
                 }
                 Text {
+                    textFormat: Text.PlainText
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.top: icon.bottom
                     anchors.topMargin: 8
@@ -187,6 +189,7 @@ Item {
         width: parent.width
         height: hintText.implicitHeight
         Text {
+            textFormat: Text.PlainText
             id: hintText
             width: parent.width
             horizontalAlignment: Text.AlignHCenter

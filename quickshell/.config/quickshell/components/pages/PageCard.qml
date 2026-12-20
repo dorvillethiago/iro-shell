@@ -1,6 +1,6 @@
 import QtQuick
-import "../../components"
-import "../../components/settings"
+import ".."
+import "../settings"
 
 // A card of an island page (Wi-Fi, Bluetooth): its title, at the right a switch or a chip, then
 // what it holds
@@ -27,8 +27,9 @@ Rectangle {
     visible: height > 0.5
     clip: true
     radius: host.tileRadius
-    color: host.surface
-    border.color: host.border
+    // the island's card colour, or the frame's glass where the page floats beside the side bar
+    color: host.cardColor ?? host.surface
+    border.color: host.cardBorder ?? host.border
 
     Column {
         id: inner
@@ -40,6 +41,7 @@ Rectangle {
             width: parent.width
             height: 26
             Text {
+                textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
                 text: card.title
                 color: card.host.fg

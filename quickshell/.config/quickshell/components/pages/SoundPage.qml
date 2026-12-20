@@ -3,7 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Services.Pipewire
-import "../../components"
+import ".."
 
 // The island's Sound page: where the sound goes and how loud, with Boost (past 100%); where it
 // comes from and how loud, with Listen (hear the microphone) and, while it is on, how loud that
@@ -62,6 +62,8 @@ Item {
         if (UserSettings.ready && !UserSettings.volumeBoost && (sink?.audio?.volume ?? 0) > 1) setVolume(sink, 1, 1);
     }
 
+    // Its cards, for a place that gives each its own glass (the side bar's popovers)
+    readonly property Item cardColumn: cards
     Column {
         id: cards
         width: parent.width
@@ -125,6 +127,7 @@ Item {
                 }
             }
             Text {
+                textFormat: Text.PlainText
                 width: parent.width
                 visible: text !== ""
                 text: MicMonitor.error
@@ -147,8 +150,8 @@ Item {
         width: page.width
         height: inner.implicitHeight + 24
         radius: page.host.tileRadius
-        color: page.host.surface
-        border.color: page.host.border
+        color: page.host.cardColor ?? page.host.surface
+        border.color: page.host.cardBorder ?? page.host.border
         Column {
             id: inner
             x: 12
@@ -159,6 +162,7 @@ Item {
                 width: parent.width
                 height: 26
                 Text {
+                    textFormat: Text.PlainText
                     anchors.verticalCenter: parent.verticalCenter
                     text: card.title
                     color: page.host.fg
@@ -176,6 +180,7 @@ Item {
                          : Qt.rgba(page.host.fg.r, page.host.fg.g, page.host.fg.b, chipArea.containsMouse ? 0.14 : 0.08)
                     Behavior on color { ColorAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
                     Text {
+                        textFormat: Text.PlainText
                         id: chipText
                         anchors.centerIn: parent
                         text: card.chip
@@ -197,73 +202,19 @@ Item {
     }
 
     // How loud: drag, click or scroll; the icon mutes; the number beside it
-    component Level: Item {
+    // A device's level: the shared pill; a click on its icon mutes it
+    component Level: LevelPill {
         id: level
         property var node
         property real limit: 1
-        property string glyph
-        readonly property real value: node?.audio?.volume ?? 0
-        readonly property bool muted: node?.audio?.muted ?? false
-        width: parent.width
-        height: 26
-        Rectangle {
-            id: track
-            width: parent.width - 48
-            height: parent.height
-            radius: page.host.rr(height / 2)
-            color: Qt.darker(page.host.surface, 1.25)
-            Rectangle {
-                id: fill
-                width: Math.max(parent.height, parent.width * Math.max(0, Math.min(1, level.value / level.limit)))
-                height: parent.height
-                radius: parent.radius
-                color: level.muted ? page.host.idle : page.host.fg
-                Behavior on width { enabled: !area.pressed; NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
-                Behavior on color { ColorAnimation { duration: Motion.durNormal } }
-            }
-            // Full volume, where it can go past it
-            Rectangle {
-                visible: level.limit > 1
-                anchors.verticalCenter: parent.verticalCenter
-                x: parent.width / level.limit
-                width: 2
-                height: 10
-                radius: page.host.rr(1)
-                color: fill.width > x ? page.host.surface : page.host.muted
-                opacity: 0.6
-            }
-            MouseArea {
-                id: area
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                function valueAt(x: real): real { return Math.max(0, Math.min(1, x / width)) * level.limit; }
-                property bool onIcon: false
-                onPressed: mouse => {
-                    onIcon = mouse.x < parent.height;
-                    if (!onIcon) page.setVolume(level.node, valueAt(mouse.x), level.limit);
-                }
-                onPositionChanged: mouse => { if (!onIcon) page.setVolume(level.node, valueAt(mouse.x), level.limit); }
-                onClicked: if (onIcon && level.node?.audio) level.node.audio.muted = !level.node.audio.muted
-                onWheel: wheel => page.setVolume(level.node, level.value + (wheel.angleDelta.y > 0 ? 0.05 : -0.05) * level.limit, level.limit)
-            }
-            Text {
-                x: 7
-                anchors.verticalCenter: parent.verticalCenter
-                text: level.glyph
-                color: level.muted ? page.host.fg : page.host.surface
-                font.family: Type.glyphs
-                font.pixelSize: 14
-            }
-        }
-        Text {
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            text: Math.round(level.value * 100) + "%"
-            color: page.host.muted
-            font.family: Type.sans
-            font.pixelSize: Type.caption
-            font.features: { "tnum": 1 }
-        }
+        host: page.host
+        value: node?.audio?.volume ?? 0
+        to: limit
+        muted: node?.audio?.muted ?? false
+        // a step as the side bar's: up never pulls a louder volume down to the limit
+        step: (v, direction) => direction > 0 && v >= level.limit ? v : Math.min(level.limit, UserSettings.stepVolume(v, direction * 0.05))
+        onMoved: v => page.setVolume(level.node, v, Math.max(level.limit, level.value))
+        onIconClicked: if (level.node?.audio) level.node.audio.muted = !level.node.audio.muted
     }
 
     // A device: its icon (lit when it is the one in use), name and how it is plugged in
@@ -294,6 +245,7 @@ Item {
             color: row.chosen ? page.host.accent : page.host.idle
             Behavior on color { ColorAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
             Text {
+                textFormat: Text.PlainText
                 anchors.centerIn: parent
                 text: page.iconOf(row.modelData, row.output)
                 color: row.chosen ? page.host.accentInk : page.host.fg
@@ -303,6 +255,7 @@ Item {
             }
         }
         Text {
+            textFormat: Text.PlainText
             anchors.left: knob.right
             anchors.leftMargin: 10
             anchors.right: bus.left
@@ -315,6 +268,7 @@ Item {
             elide: Text.ElideRight
         }
         Text {
+            textFormat: Text.PlainText
             id: bus
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter

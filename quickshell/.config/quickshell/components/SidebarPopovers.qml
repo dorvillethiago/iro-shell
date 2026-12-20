@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import "."
+import "pages"
 
 // Unified Sidebar Popover Manager (Calendar, Notifications, Audio, Bluetooth, Brightness & Internet)
 // Guarantees single-popup mutual exclusion, bounds checking, and graceful exit animations
@@ -31,7 +32,7 @@ PanelWindow {
     readonly property int screenHeight: screen ? screen.height : (overlayRoot.height > 0 ? overlayRoot.height : 1080)
     readonly property int screenWidth: screen ? screen.width : (overlayRoot.width > 0 ? overlayRoot.width : 1920)
 
-    readonly property bool isAnimating: calendarCard.animating || notificationsCard.animating || audioCard.animating || bluetoothCard.animating || brightnessCard.animating || networkCard.animating
+    readonly property bool isAnimating: calendarCard.animating || notificationsCard.animating || audioCard.animating || bluetoothCard.animating || brightnessCard.animating || networkCard.animating || mediaCard.animating
     visible: activePopup !== "" || isAnimating
 
     // Theme Tokens
@@ -109,7 +110,8 @@ PanelWindow {
     }
 
     readonly property var cards: ({ calendar: calendarCard, notifications: notificationsCard, audio: audioCard,
-                                    bluetooth: bluetoothCard, brightness: brightnessCard, network: networkCard })
+                                    bluetooth: bluetoothCard, brightness: brightnessCard, network: networkCard,
+                                    media: mediaCard })
 
     function closeOthers(name: string): void {
         if (activePopup !== name) cards[activePopup]?.closeInstant();
@@ -217,6 +219,19 @@ PanelWindow {
         networkCard.open();
     }
 
+    function toggleMedia(screen): void {
+        if (activePopup === "media") close();
+        else openMedia(screen);
+    }
+    function openMedia(screen): void {
+        targetScreen = screen ?? targetScreen ?? (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null);
+        if (!anchorOf("media"))
+            return;
+        closeOthers("media");
+        activePopup = "media";
+        mediaCard.open();
+    }
+
     function close(): void {
         cards[activePopup]?.close();
         activePopup = "";
@@ -255,112 +270,124 @@ PanelWindow {
     }
 
     // Notification Center Popover Card
-    NotificationPopover {
+    PagePopover {
         id: notificationsCard
         z: 1
         visible: false
         x: overlayRoot.popoverX("notifications")
         y: overlayRoot.popoverY("notifications", height)
-
+        maxHeight: overlayRoot.popoverMaxHeight("notifications")
+        theme: overlayRoot.themeData
         bgColor: overlayRoot.colBg
         bgOpacity: overlayRoot.chassisOpacity
         glassSource: overlayRoot.glassSource
         borderColor: overlayRoot.colBorder
-        fgColor: overlayRoot.colFg
-        mutedColor: overlayRoot.colMuted
-        accentColor: overlayRoot.colAccent
-        supportColor: overlayRoot.colSupport
-        urgentColor: overlayRoot.colUrgent
         cornerRadius: overlayRoot.cornerRadius
         internalPadding: overlayRoot.internalPad
         onRequestClose: overlayRoot.close()
+        InboxPage { host: notificationsCard.host }
     }
 
     // Audio Popover Card
-    AudioPopover {
+    PagePopover {
         id: audioCard
         z: 1
         visible: false
         x: overlayRoot.popoverX("audio")
         y: overlayRoot.popoverY("audio", height)
-
+        maxHeight: overlayRoot.popoverMaxHeight("audio")
+        theme: overlayRoot.themeData
         bgColor: overlayRoot.colBg
         bgOpacity: overlayRoot.chassisOpacity
         glassSource: overlayRoot.glassSource
         borderColor: overlayRoot.colBorder
-        fgColor: overlayRoot.colFg
-        mutedColor: overlayRoot.colMuted
-        accentColor: overlayRoot.colAccent
-        supportColor: overlayRoot.colSupport
-        urgentColor: overlayRoot.colUrgent
         cornerRadius: overlayRoot.cornerRadius
         internalPadding: overlayRoot.internalPad
         onRequestClose: overlayRoot.close()
+        bare: true
+        cardColumn: audioCardPage.cardColumn
+        SoundPage { id: audioCardPage; host: audioCard.host }
     }
 
     // Bluetooth Popover Card
-    BluetoothPopover {
+    PagePopover {
         id: bluetoothCard
         z: 1
         visible: false
         x: overlayRoot.popoverX("bluetooth")
         y: overlayRoot.popoverY("bluetooth", height)
         maxHeight: overlayRoot.popoverMaxHeight("bluetooth")
-
+        theme: overlayRoot.themeData
         bgColor: overlayRoot.colBg
         bgOpacity: overlayRoot.chassisOpacity
         glassSource: overlayRoot.glassSource
         borderColor: overlayRoot.colBorder
-        fgColor: overlayRoot.colFg
-        mutedColor: overlayRoot.colMuted
-        accentColor: overlayRoot.colAccent
-        urgentColor: overlayRoot.colUrgent
         cornerRadius: overlayRoot.cornerRadius
         internalPadding: overlayRoot.internalPad
         onRequestClose: overlayRoot.close()
+        bare: true
+        cardColumn: bluetoothCardPage.cardColumn
+        BluetoothPage { id: bluetoothCardPage; host: bluetoothCard.host }
     }
 
     // Brightness Popover Card
-    BrightnessPopover {
+    PagePopover {
         id: brightnessCard
         z: 1
         visible: false
         x: overlayRoot.popoverX("brightness")
         y: overlayRoot.popoverY("brightness", height)
-
+        maxHeight: overlayRoot.popoverMaxHeight("brightness")
+        theme: overlayRoot.themeData
         bgColor: overlayRoot.colBg
         bgOpacity: overlayRoot.chassisOpacity
         glassSource: overlayRoot.glassSource
         borderColor: overlayRoot.colBorder
-        fgColor: overlayRoot.colFg
-        mutedColor: overlayRoot.colMuted
-        accentColor: overlayRoot.colAccent
-        supportColor: overlayRoot.colSupport
-        urgentColor: overlayRoot.colUrgent
         cornerRadius: overlayRoot.cornerRadius
         internalPadding: overlayRoot.internalPad
         onRequestClose: overlayRoot.close()
+        bare: true
+        cardColumn: brightnessCardPage.cardColumn
+        BrightnessPage { id: brightnessCardPage; host: brightnessCard.host }
     }
 
     // Internet Popover Card
-    NetworkPopover {
+    PagePopover {
         id: networkCard
         z: 1
         visible: false
         x: overlayRoot.popoverX("network")
         y: overlayRoot.popoverY("network", height)
         maxHeight: overlayRoot.popoverMaxHeight("network")
-
+        theme: overlayRoot.themeData
         bgColor: overlayRoot.colBg
         bgOpacity: overlayRoot.chassisOpacity
         glassSource: overlayRoot.glassSource
         borderColor: overlayRoot.colBorder
-        fgColor: overlayRoot.colFg
-        mutedColor: overlayRoot.colMuted
-        accentColor: overlayRoot.colAccent
-        urgentColor: overlayRoot.colUrgent
         cornerRadius: overlayRoot.cornerRadius
         internalPadding: overlayRoot.internalPad
         onRequestClose: overlayRoot.close()
+        bare: true
+        cardColumn: networkCardPage.cardColumn
+        NetworkPage { id: networkCardPage; host: networkCard.host }
+    }
+
+    // The music: the cover on the side bar opens it
+    PagePopover {
+        id: mediaCard
+        z: 1
+        visible: false
+        x: overlayRoot.popoverX("media")
+        y: overlayRoot.popoverY("media", height)
+        maxHeight: overlayRoot.popoverMaxHeight("media")
+        theme: overlayRoot.themeData
+        bgColor: overlayRoot.colBg
+        bgOpacity: overlayRoot.chassisOpacity
+        glassSource: overlayRoot.glassSource
+        borderColor: overlayRoot.colBorder
+        cornerRadius: overlayRoot.cornerRadius
+        internalPadding: overlayRoot.internalPad
+        onRequestClose: overlayRoot.close()
+        MediaCenter { theme: overlayRoot.themeData; active: mediaCard.host.active; tabbed: true }
     }
 }

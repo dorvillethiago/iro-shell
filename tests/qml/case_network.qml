@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Networking
 import "components"
+import "components/pages"
 
 ShellRoot {
     id: root
@@ -68,12 +69,27 @@ ShellRoot {
         Item {
             id: stage
             anchors.fill: parent
-            NetworkPopover { id: pop; visible: false; onRequestClose: close() }
+            PagePopover {
+                id: pop
+                visible: false
+                onRequestClose: close()
+                NetworkPage { id: page; host: pop.host }
+            }
             ActionCluster { id: cluster; x: 400 }
             Harness { id: t; cases: root.cases }
         }
     }
+    Component { id: netMaker; FakeNetwork {} }
     readonly property var net: NetworkState
+    // Where a card's title is, down the page
+    function top(title): real { return t.textItem(pop, title).mapToItem(pop, 0, 0).y; }
+    // A row's actions show while the pointer is on it
+    function hover(name): void {
+        const row = t.textItem(pop, name);
+        t.input.mouseMove(row, 4, 4);
+        t.input.mouseMove(row, 6, 4);
+        t.wait(100);
+    }
     function reset(devices): void {
         pop.closeInstant();
         for (const n of [home, garden, cafe, office, corp, lan]) { n.state = ConnectionState.Disconnected; n.known = [home, office, lan].includes(n); }
@@ -88,7 +104,7 @@ ShellRoot {
         net.devices = devices ?? [radio];
         net.settled = true;
         pop.open();
-        t.wait(150);
+        t.wait(400);
         for (const n of [home, garden, cafe, office, corp, lan]) n.did = [];
     }
     function shows(text): bool { return t.find(pop, i => i.text === text).length > 0; }
@@ -100,11 +116,11 @@ ShellRoot {
 
     property var cases: ({
         "each kind of hardware gets its card, and only then": function () {
-            const cards = devices => { root.reset(devices); return [pop.wifiCard.visible, pop.wiredCard.visible, pop.noteCard.visible]; };
+            const cards = devices => { root.reset(devices); return [root.shows("Networks"), root.shows("Ethernet"), root.shows("Internet")]; };
             t.eq(cards([radio]), [true, false, false]);
             t.eq(cards([cable]), [false, true, false]);
             t.eq(cards([radio, cable]), [true, true, false]);
-            t.ok(pop.wiredCard.y > pop.wifiCard.y, "the cable stays at the bottom");
+            t.ok(root.top("Ethernet") > root.top("Networks"), "the cable stays at the bottom");
             t.eq(cards([foreign]), [false, false, true], "devices that aren't managed");
             t.ok(root.shows("This computer has no network adapter."));
         },
@@ -224,18 +240,17 @@ ShellRoot {
             t.eq([corp.did, net.asking], [[], null]);
             t.ok(net.error.startsWith("Corp needs a kind of login"));
         },
-        "Disconnect and Forget": function () {
+        "Disconnect and Forget, which asks first": function () {
             root.reset();
-            t.clickText(pop, "Disconnect");
+            root.hover("Home");
+            t.clickText(pop, "󰌸");
             t.eq(home.did, ["disconnect"]);
             root.reset();
-            const name = t.textItem(pop, "Home");
-            t.input.mouseMove(name, 4, 4);
-            t.input.mouseMove(name, 6, 4);
-            t.wait(100);
-            t.click(t.find(pop, i => i.text === String.fromCodePoint(0xF01B4))[0]);
+            root.hover("Home");
+            t.clickText(pop, "󰆴");
             t.wait(50);
             t.eq(home.did, [], "it asks first");
+            t.ok(root.shows("Forget Home?"));
             t.clickText(pop, "Forget");
             t.eq(home.did, ["forget"]);
         },
@@ -252,9 +267,10 @@ ShellRoot {
         },
         "the cable's switch and its line": function () {
             root.reset([cable]);
-            t.ok(root.shows("Connected, 2.5 Gb/s"));
+            t.ok(root.shows("Connected") && root.shows("2.5 Gb/s"));
             net.toggleWired(cable);
             t.eq(cable.did, ["disconnect"]);
+            t.wait(50);
             t.ok(root.shows("Disconnected"));
             net.toggleWired(cable);
             t.eq(lan.did, ["connect"]);
@@ -262,12 +278,14 @@ ShellRoot {
             t.wait(50);
             t.ok(root.shows("The cable connection couldn't be started."));
             cable.hasLink = false;
+            t.wait(50);
             t.ok(root.shows("No cable plugged in"));
         },
         "trouble is told once, where the connection in use is": function () {
             root.reset([radio, cable]);
             fakeService.connectivity = NetworkConnectivity.None;
-            const said = () => t.find(pop, i => i.text === "No internet").map(i => i.mapToItem(pop, 0, 0).y > pop.wiredCard.y);
+            t.wait(50);
+            const said = () => t.find(pop, i => i.text === "No internet").map(i => i.mapToItem(pop, 0, 0).y > root.top("Ethernet"));
             t.eq(said(), [true]);
             cable.state = ConnectionState.Disconnected;
             t.wait(50);
@@ -301,24 +319,35 @@ ShellRoot {
             const tall = pop.height;
             pop.close();
             t.wait(100);
-            t.eq([pop.height, pop.wiredCard.y], [tall, 0]);
+            t.eq([pop.height, page.cardColumn.children[0].height], [tall, 0], "no Wi-Fi card, open or closed");
         },
-        "a list too long for the popover gets a scroll marker in the card's padding, a short one none": function () {
+        "a long list of networks scrolls with its edge fading, a short one doesn't": function () {
             root.reset([radio]);
-            const list = t.find(pop, i => t.isType(i, "QQuickFlickable"))[0];
-            const pill = Array.from(list.parent.children).find(c => t.isType(c, "ScrollPill"));
-            t.ok(!pill.scrollable && !pill.visible, "everything fits: no marker");
-            pop.maxHeight = 380;
-            t.wait(() => pill.scrollable && pill.visible);
-            const x = (i, at) => i.mapToItem(pop, at, 0).x;
-            t.ok(x(pill, 0) - x(list, list.width) >= 4, "beside the list: " + (x(pill, 0) - x(list, list.width)));
-            t.ok(x(pill, pill.width) <= pop.width - 4, "inside the card");
-            const grab = Array.from(pill.children)[0];
-            t.ok(x(grab, 0) >= x(list, list.width), "its grip covers no network");
-            t.wait(600);   // the list has unfolded
-            for (let c = pill.parent; c && c !== pop; c = c.parent)
-                if (c.clip) t.ok(x(pill, pill.width) <= x(c, c.width), "cut off by " + c);
-            pop.maxHeight = 700;
+            const flick = t.find(page, i => t.isType(i, "QQuickFlickable"))[0];
+            t.ok(!flick.interactive && !flick.layer.enabled, "everything fits: no scrolling, no fade");
+            const more = [];
+            for (let n = 0; n < 12; n++) more.push(netMaker.createObject(root, { name: "Street " + n, signalStrength: 0.2 }));
+            radio.networks = { values: radio.networks.values.concat(more) };
+            t.wait(() => flick.interactive && flick.layer.enabled, "a long list scrolls, its edge fading");
+            t.eq(flick.height, 300, "as tall as it may be");
+            radio.networks = { values: [corp, garden, hidden, cafe, office, home] };
+            for (const m of more) m.destroy();
+        },
+        "closing takes the question about forgetting back": function () {
+            root.reset();
+            root.hover("Home");
+            t.clickText(pop, "󰆴");
+            t.wait(50);
+            t.ok(root.shows("Forget"));
+            Motion.setSpeed(1.4);   // hiding the row does it too, so reopen during the fade
+            pop.close();
+            t.wait(30);
+            const fading = pop.visible;
+            pop.open();
+            t.wait(50);
+            const left = root.shows("Forget");
+            Motion.setSpeed(0);
+            t.eq([fading, left], [true, false]);
         }
     })
 }

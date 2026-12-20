@@ -1,0 +1,14 @@
+SoundPage 1.0 SoundPage.qml
+NetworkPage 1.0 NetworkPage.qml
+BluetoothPage 1.0 BluetoothPage.qml
+InboxPage 1.0 InboxPage.qml
+MediaCenter 1.0 MediaCenter.qml
+PageCard 1.0 PageCard.qml
+PageRow 1.0 PageRow.qml
+PagePill 1.0 PagePill.qml
+SwapText 1.0 SwapText.qml
+RoundedPicture 1.0 RoundedPicture.qml
+PageHost 1.0 PageHost.qml
+PagePopover 1.0 PagePopover.qml
+LevelPill 1.0 LevelPill.qml
+BrightnessPage 1.0 BrightnessPage.qml

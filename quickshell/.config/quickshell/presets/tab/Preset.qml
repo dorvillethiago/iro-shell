@@ -74,6 +74,8 @@ PanelWindow {
         function popoverAnchor(name: string): var {
             if (name === "calendar")
                 return { x: win.edge, y: Math.round(tabCard.targetY + calendarSection.y), align: "top" };
+            if (name === "media")
+                return { x: win.edge, y: Math.round(tabCard.targetY + mediaCapsule.y), align: "top" };
             const button = actionCluster.buttonFor(name);
             if (!button)
                 return { x: win.edge, y: tabCard.targetY + tabCard.targetH, align: "bottom" };
@@ -203,6 +205,7 @@ PanelWindow {
                     accentColor: win.themeData.support_color ?? win.themeData.accent ?? Defaults.accent
                     fgColor: win.themeData.foreground ?? Defaults.foreground
                     mutedColor: win.themeData.foreground_muted ?? Defaults.foregroundMuted
+                    onOpenRequested: win.popovers.toggleMedia(win.screen)
                 }
 
                 // The workspaces in the middle of the tab, kept 12 px clear of what is above and below

@@ -8,16 +8,6 @@ ControlPanel 1.0 ControlPanel.qml
 LauncherView 1.0 LauncherView.qml
 WallpaperStrip 1.0 WallpaperStrip.qml
 Stagger 1.0 Stagger.qml
-RoundedPicture 1.0 RoundedPicture.qml
-MediaCenter 1.0 MediaCenter.qml
-SoundPage 1.0 SoundPage.qml
-InboxPage 1.0 InboxPage.qml
-PageCard 1.0 PageCard.qml
-PagePill 1.0 PagePill.qml
-PageRow 1.0 PageRow.qml
-NetworkPage 1.0 NetworkPage.qml
-BluetoothPage 1.0 BluetoothPage.qml
 PasswordView 1.0 PasswordView.qml
 PowerView 1.0 PowerView.qml
-SwapText 1.0 SwapText.qml
 LineDebug 1.0 LineDebug.qml

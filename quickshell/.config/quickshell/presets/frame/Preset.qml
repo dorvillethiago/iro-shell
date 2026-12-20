@@ -66,7 +66,8 @@ PanelWindow {
         readonly property bool settingsCard: false   // the frame's glass is behind the pages
         function popoverAnchor(name: string): var {
             return name === "calendar" ? { x: win.cutoutX, y: calendarSection.y, align: "top" }
-                                       : { x: win.cutoutX, y: win.height - win.pad, align: "bottom" };
+                 : name === "media" ? { x: win.cutoutX, y: mediaCapsule.y, align: "top" }
+                 : { x: win.cutoutX, y: win.height - win.pad, align: "bottom" };
         }
         function closePanels(): void {
             HubState.close();
@@ -329,6 +330,7 @@ PanelWindow {
             accentColor: win.themeData.support_color ?? win.themeData.accent ?? Defaults.accent   // the support color
             fgColor: win.themeData.foreground ?? Defaults.foreground
             mutedColor: win.themeData.foreground_muted ?? Defaults.foregroundMuted
+            onOpenRequested: win.popovers.toggleMedia(win.screen)
         }
 
         // Middle: the workspaces, centred on the whole sidebar so they stay put when

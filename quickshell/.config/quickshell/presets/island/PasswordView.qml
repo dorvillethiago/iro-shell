@@ -74,6 +74,7 @@ Item {
                     fillMode: Image.PreserveAspectFit
                 }
                 Text {
+                    textFormat: Text.PlainText
                     anchors.centerIn: parent
                     visible: icon.source === ""
                     text: "󰒃"
@@ -119,6 +120,7 @@ Item {
         }
 
         Text {
+            textFormat: Text.PlainText
             anchors.horizontalCenter: parent.horizontalCenter
             text: "Enter to allow, Escape to cancel"
             color: view.muted

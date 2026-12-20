@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import QtQuick.Shapes
 import "../../components"
+import "../../components/pages"
 
 // The island at rest: one thing only. The time (the hour filling a ring, the day beside it);
 // while music plays, what plays instead (its cover, its title, the sound as bars). One leaves at
@@ -257,6 +258,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             baselineOffset: hours.baselineOffset
             Text {
+                textFormat: Text.PlainText
                 id: hours
                 text: Qt.formatTime(clock.date, "hh")
                 color: rest.fg
@@ -266,6 +268,7 @@ Item {
                 font.features: { "tnum": 1 }
             }
             Text {
+                textFormat: Text.PlainText
                 id: colon
                 text: ":"
                 color: rest.fg
@@ -280,6 +283,7 @@ Item {
                 }
             }
             Text {
+                textFormat: Text.PlainText
                 text: Qt.formatTime(clock.date, "mm")
                 color: rest.fg
                 font: hours.font
@@ -287,6 +291,7 @@ Item {
         }
 
         Text {
+            textFormat: Text.PlainText
             anchors.baseline: hm.baseline
             text: Qt.formatDate(clock.date, "ddd d")
             color: rest.muted
@@ -314,6 +319,7 @@ Item {
             tint: rest.accent
         }
         Text {
+            textFormat: Text.PlainText
             anchors.verticalCenter: parent.verticalCenter
             width: Math.min(implicitWidth, 180)
             elide: Text.ElideRight
@@ -323,6 +329,7 @@ Item {
             font.pixelSize: Type.body
         }
         Text {
+            textFormat: Text.PlainText
             anchors.verticalCenter: parent.verticalCenter
             visible: text !== ""
             width: Math.min(implicitWidth, 120)

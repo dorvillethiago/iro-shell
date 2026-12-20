@@ -3,7 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Services.Mpris
-import "../../components"
+import ".."
 
 // What plays, large: a page of the open island. Its cover, title and artist; how far along, to
 // seek in; shuffle, back, play or pause, on, repeat.
@@ -69,6 +69,7 @@ Item {
         width: parent.width
         height: 28
         Text {
+            textFormat: Text.PlainText
             visible: !center.tabbed
             anchors.verticalCenter: parent.verticalCenter
             text: "󰅁"
@@ -115,6 +116,7 @@ Item {
                 width: parent.width
                 spacing: 2
                 Text {
+                    textFormat: Text.PlainText
                     width: parent.width
                     elide: Text.ElideRight
                     text: center.player?.trackTitle ?? ""
@@ -124,6 +126,7 @@ Item {
                     font.weight: Type.strong
                 }
                 Text {
+                    textFormat: Text.PlainText
                     width: parent.width
                     elide: Text.ElideRight
                     text: center.player?.trackArtist ?? ""
@@ -155,6 +158,7 @@ Item {
                     }
                 }
                 Text {
+                    textFormat: Text.PlainText
                     y: 10
                     text: center.clock(center.position)
                     color: center.muted
@@ -163,6 +167,7 @@ Item {
                     font.features: { "tnum": 1 }
                 }
                 Text {
+                    textFormat: Text.PlainText
                     anchors.right: parent.right
                     y: 10
                     text: "-" + center.clock(center.length - center.position)
@@ -232,6 +237,7 @@ Item {
                     scale: playArea.pressed ? Motion.scalePress : 1
                     Behavior on scale { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
                     Text {
+                        textFormat: Text.PlainText
                         anchors.centerIn: parent
                         text: center.player?.isPlaying ? "󰏤" : "󰐊"
                         color: center.ink
@@ -277,6 +283,7 @@ Item {
         height: 30
         opacity: enabled ? 1 : 0.35
         Text {
+            textFormat: Text.PlainText
             anchors.centerIn: parent
             text: control.glyph
             color: control.lit ? center.accent : controlArea.containsMouse ? center.fg : Qt.tint(center.muted, Qt.rgba(center.fg.r, center.fg.g, center.fg.b, 0.5))

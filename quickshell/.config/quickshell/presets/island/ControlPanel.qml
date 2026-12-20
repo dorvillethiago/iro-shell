@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Services.SystemTray
 import "../../components"
+import "../../components/pages"
 import "../../components/settings" as S
 import "../../components/hub" as H
 
@@ -217,6 +218,7 @@ Item {
             spacing: 12
             transform: Translate { id: clockShift }
             Text {
+                textFormat: Text.PlainText
                 id: bigClock
                 anchors.verticalCenter: parent.verticalCenter
                 text: Qt.formatTime(clock.date, "hh:mm")
@@ -230,12 +232,14 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 1
                 Text {
+                    textFormat: Text.PlainText
                     text: Qt.formatDate(clock.date, "dddd")
                     color: panel.muted
                     font.family: Type.sans
                     font.pixelSize: Type.body
                 }
                 Text {
+                    textFormat: Text.PlainText
                     text: Qt.formatDate(clock.date, "d MMMM")
                     color: panel.muted
                     font.family: Type.sans
@@ -410,6 +414,7 @@ Item {
                                 opacity: 0.6
                             }
                             Text {
+                                textFormat: Text.PlainText
                                 x: 7
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: level.sound ? (level.muted ? "󰝟" : "󰕾") : BrightnessState.glyph(panel.output)
@@ -434,6 +439,7 @@ Item {
                         }
                         // The device it is for: opens its details
                         Text {
+                            textFormat: Text.PlainText
                             id: device
                             anchors.right: parent.right
                             anchors.rightMargin: 4
@@ -494,6 +500,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 1
                 Text {
+                    textFormat: Text.PlainText
                     width: parent.width
                     elide: Text.ElideRight
                     text: MediaState.title
@@ -503,6 +510,7 @@ Item {
                     font.weight: Type.strong
                 }
                 Text {
+                    textFormat: Text.PlainText
                     width: parent.width
                     visible: text !== ""
                     elide: Text.ElideRight
@@ -525,6 +533,7 @@ Item {
                         width: 32
                         height: 32
                         Text {
+                            textFormat: Text.PlainText
                             anchors.centerIn: parent
                             text: mediaButton.modelData[1] === "toggle" ? (MediaState.isPlaying ? "󰏤" : "󰐊") : mediaButton.modelData[0]
                             color: mediaArea.containsMouse ? panel.accent : panel.fg
@@ -612,6 +621,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 1
             Text {
+                textFormat: Text.PlainText
                 width: parent.width
                 elide: Text.ElideRight
                 text: trow.info.name
@@ -659,6 +669,7 @@ Item {
             spacing: 8
             anchors.verticalCenter: parent.verticalCenter
             Text {
+                textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
                 text: "󰅁"
                 color: backArea.containsMouse ? panel.fg : panel.muted
@@ -666,6 +677,7 @@ Item {
                 font.pixelSize: 13
             }
             Text {
+                textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
                 text: panel.page === "tray" ? (panel.trayItem?.tooltipTitle || panel.trayItem?.title || panel.trayItem?.id || "")
                     : ({ audio: "Sound", brightness: "Display", network: "Wi-Fi", bluetooth: "Bluetooth", notifications: "Notifications" })[panel.page] ?? ""
@@ -756,20 +768,9 @@ Item {
     }
     Component {
         id: brightnessPage
-        BrightnessPopover {
+        BrightnessPage {
+            host: panel
             lookAfter: Motion.durSlow + 150   // once the island has grown into it
-            // Does what it does on opening (looks for devices, starts the pairing helper), and
-            // stops it as it goes, here as in the side bar
-            Component.onCompleted: open()
-            Component.onDestruction: closeInstant()
-            bgOpacity: 0
-            borderColor: "transparent"
-            internalPadding: 0   // the island's padding is its
-            fgColor: panel.fg
-            mutedColor: panel.muted
-            accentColor: panel.accent
-            cornerRadius: panel.tileRadius
-            onRequestClose: panel.pageRequested("")
         }
     }
     Component {

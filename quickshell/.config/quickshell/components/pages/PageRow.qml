@@ -1,5 +1,5 @@
 import QtQuick
-import "../../components"
+import ".."
 
 // A row of an island page: a round icon (lit when it is the one in use), the name, and at the right
 // what it says about itself, or, under the pointer, what can be done (`actions`, in its place)
@@ -49,6 +49,7 @@ Item {
         color: row.lit ? row.host.accent : row.host.idle
         Behavior on color { ColorAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
         Text {
+            textFormat: Text.PlainText
             anchors.centerIn: parent
             text: row.glyph
             color: row.lit ? row.host.accentInk : row.host.fg
@@ -58,6 +59,7 @@ Item {
         }
     }
     Text {
+        textFormat: Text.PlainText
         anchors.left: knob.right
         anchors.leftMargin: 10
         anchors.right: side.left
@@ -78,6 +80,7 @@ Item {
         width: Math.max(says.visible ? says.implicitWidth : 0, row.showActions ? actionRow.implicitWidth : 0)
         height: parent.height
         Text {
+            textFormat: Text.PlainText
             id: says
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter

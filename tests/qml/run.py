@@ -204,16 +204,17 @@ def replace_once(path, pattern, new):
 
 def settable_audio(root):
     """Lets a test hand in fake audio devices instead of Pipewire's. Test copies only."""
-    for name in ("AudioPopover", "ActionCluster"):
+    for name in ("pages/SoundPage", "ActionCluster"):
         p = root / f"components/{name}.qml"
         replace_once(p, r"^    readonly property PwNode sink: [^\n]*$", "    property var sink: null")
         replace_once(p, r"^    PwObjectTracker \{.*?^    \}\n", "")
     p = root / "components/MicMonitor.qml"
     replace_once(p, r"^    readonly property PwNode node: [^\n]*$", "    property var node: null")
     replace_once(p, r"^    PwObjectTracker \{.*?^    \}\n", "")
-    p = root / "components/AudioPopover.qml"
+    p = root / "components/pages/SoundPage.qml"
     replace_once(p, r"^    readonly property PwNode source: [^\n]*$", "    property var source: null")
-    replace_once(p, r"^    readonly property var availableSinks: \{.*?^    \}\n", "    property var availableSinks: []\n")
+    replace_once(p, r"^    readonly property var sinks: [^\n]*$", "    property var sinks: []")
+    replace_once(p, r"^    readonly property var sources: [^\n]*$", "    property var sources: []")
 
 
 def fake_pam(root):

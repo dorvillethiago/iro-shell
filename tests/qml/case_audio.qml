@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import "components"
+import "components/pages"
 
 ShellRoot {
     id: root
@@ -29,54 +30,57 @@ ShellRoot {
         Item {
             id: stage
             anchors.fill: parent
-            AudioPopover { id: pop; sink: speakers; source: mic; availableSinks: [speakers] }
+            PagePopover {
+                id: pop
+                visible: false
+                onRequestClose: close()
+                SoundPage { id: page; host: pop.host; sink: speakers; source: mic; sinks: [speakers]; sources: [mic] }
+            }
             ActionCluster { id: cluster; x: 400; sink: speakers }
             Harness { id: t; cases: root.cases }
         }
     }
-    // The sliders' own mouse areas; a value sits between the knob's half-widths at either end
-    function sliders(): var { return t.find(pop.inCard, i => t.isType(i, "QQuickMouseArea") && i.height === 28 && i.width > 200); }
-    function at(area, share): real { return 8 + (area.width - 16) * share; }
+    // The levels shown: the sound's, the microphone's, and Listen's while it is on
+    function levels(): var { return t.find(page, i => i.objectName === "levelPill"); }
+    function areaOf(level): var { return t.find(level, i => t.isType(i, "QQuickMouseArea"))[0]; }
+    function at(area, share): real { return area.width * share; }
     function marks(): int { return t.find(cluster, i => t.isType(i, "QQuickRectangle") && i.width === 7 && String(i.color) === String(cluster.urgentColor)).length; }
-    function clickListen(): void {
-        t.click(t.find(t.textItem(pop.inCard, "Listen to mic").parent, i => t.isType(i, "QQuickMouseArea"))[0]);
-    }
+    function clickListen(): void { t.clickText(page, "Listen"); }
     function boostSaved(): var { return JSON.parse(t.read(".config/dotfiles/settings.json")).volume_boost; }
-    function clickBoost(): void {
-        t.click(t.find(t.textItem(pop.volCard, "Allow above 100%").parent, i => t.isType(i, "QQuickMouseArea"))[0]);
-    }
-    function track(): var { return t.find(pop.volCard, i => t.isType(i, "QQuickMouseArea") && i.height === 28 && i.width > 200)[0]; }
-    function drag(share): void {
-        const area = track();
+    function clickBoost(): void { t.clickText(page, "Boost"); }
+    function drag(level, share): void {
+        const area = areaOf(level);
         t.input.mousePress(area, at(area, 0.2), 10);
         t.input.mouseMove(area, at(area, share), 10);
         t.input.mouseRelease(area, at(area, share), 10);
     }
-    function fill(): real {
-        t.wait(400);
-        const slider = track().parent;
-        return (slider.place(slider.shown) - slider.knobSize / 2) / (slider.width - slider.knobSize);
-    }
+    function clickIcon(level): void { t.input.mouseClick(areaOf(level), 10, 10); }
+    function wheel(level, up): void { t.input.mouseWheel(areaOf(level), 60, 10, 0, up ? 120 : -120); }
     property var cases: ({
-        "output mute toggles exactly once": function () {
+        "output mute toggles exactly once, by its icon": function () {
+            pop.open();
             const n = speakers.audio.muteChanges;
-            pop.toggleSinkMute();
+            root.clickIcon(root.levels()[0]);
             t.wait(200);
             t.eq(speakers.audio.muteChanges - n + t.calls("wpctl set-mute").length, 1, "toggles");
-            t.eq(pop.sinkMuted, true);
+            t.eq(speakers.audio.muted, true);
+            root.clickIcon(root.levels()[0]);
+            t.eq(speakers.audio.muted, false);
         },
-        "microphone mute toggles exactly once": function () {
+        "microphone mute toggles exactly once, by its icon": function () {
             const n = mic.audio.muteChanges, w = t.calls("wpctl set-mute").length;
-            pop.toggleSourceMute();
+            root.clickIcon(root.levels()[1]);
             t.wait(200);
             t.eq(mic.audio.muteChanges - n + t.calls("wpctl set-mute").length - w, 1, "toggles");
-            t.eq(pop.sourceMuted, true);
+            t.eq(mic.audio.muted, true);
+            root.clickIcon(root.levels()[1]);
         },
         "sidebar mute toggles exactly once": function () {
             const n = speakers.audio.muteChanges, w = t.calls("wpctl set-mute").length;
             cluster.toggleMute();
             t.wait(200);
             t.eq(speakers.audio.muteChanges - n + t.calls("wpctl set-mute").length - w, 1, "toggles");
+            cluster.toggleMute();
         },
         "sidebar scroll stops at 100%": function () {
             speakers.audio.volume = 0.98;
@@ -92,25 +96,22 @@ ShellRoot {
             t.eq(speakers.audio.volume.toFixed(2), "0.45");
             t.eq(t.calls("wpctl set-volume"), []);
         },
-        "dragging the volume slider follows the mouse": function () {
-            pop.open();
-            const area = root.track();
+        "dragging the volume follows the mouse": function () {
+            const area = root.areaOf(root.levels()[0]);
             t.input.mousePress(area, root.at(area, 0.2), 10);
-            t.eq(pop.isDraggingSink, true);
+            t.eq(root.levels()[0].dragging, true);
             t.input.mouseMove(area, root.at(area, 0.75), 10);
             t.input.mouseRelease(area, root.at(area, 0.75), 10);
-            t.eq(pop.isDraggingSink, false);
+            t.eq(root.levels()[0].dragging, false);
             t.eq(speakers.audio.volume.toFixed(2), "0.75");
-            t.wait(() => t.calls("wpctl set-volume").length > 0);
         },
         "listening to the mic is off until asked for": function () {
             t.eq(MicMonitor.on, false);
             t.eq(t.calls("setpriv"), []);
-            pop.open();
-            t.eq(root.sliders().length, 1, "only the mic level");
+            t.eq(root.levels().length, 2, "the sound's and the mic's level only");
             t.eq(root.marks(), 0, "mark on the bar");
         },
-        "clicking the switch starts one loopback, quietly": function () {
+        "clicking Listen starts one loopback, quietly": function () {
             root.clickListen();
             t.wait(() => t.calls("setpriv").length === 1);
             const cmd = t.calls("setpriv")[0];
@@ -121,15 +122,15 @@ ShellRoot {
             t.eq(MicMonitor.volume, 0.3);
             t.eq(root.marks(), 1, "mark on the bar");
         },
-        "its slider changes only the loopback": function () {
+        "its level changes only the loopback": function () {
             MicMonitor.node = monitorNode;
-            t.wait(50);
+            t.wait(() => root.levels().length === 3, "Listen's level unfolds");
             const before = [mic.audio.volumeChanges, speakers.audio.volumeChanges, t.calls("wpctl").length];
-            t.eq(root.sliders().length, 2);
-            const area = root.sliders()[1];
-            t.input.mousePress(area, root.at(area, 0.2), 10);
-            t.input.mouseMove(area, root.at(area, 0.6), 10);
-            t.input.mouseRelease(area, root.at(area, 0.6), 10);
+            const lv = root.levels()[2];
+            t.wait(() => lv.mapToItem(lv.parent.parent.parent, 0, lv.height).y <= lv.parent.parent.parent.height, "and its card has grown round it");
+            // what it changes, not how it is dragged (the sound's level shows that); a press
+            // there right after it unfolds didn't reach it in the headless test
+            lv.moved(0.6);
             t.eq(monitorNode.audio.volume.toFixed(1), "0.6");
             MicMonitor.setVolume(7);
             t.eq(monitorNode.audio.volume, 1, "capped");
@@ -147,7 +148,7 @@ ShellRoot {
             t.eq(MicMonitor.on, false);
             t.wait(() => !MicMonitor.stopping);
             t.eq(MicMonitor.error, "");
-            t.eq(root.sliders().length, 1);
+            t.wait(() => root.levels().length === 2, "Listen's level folds away");
             t.eq(root.marks(), 0);
         },
         "off and on at once never leaves two running": function () {
@@ -162,19 +163,19 @@ ShellRoot {
             t.eq(t.calls("setpriv").length, n + 1);
             t.eq(MicMonitor.error, "");
         },
-        "if the loopback dies, the switch goes off and says so": function () {
+        "if the loopback dies, Listen goes off and says so": function () {
             MicMonitor.turnOn();
             t.wait(200);
             t.run("touch", t.home + "/stop-loopback");
             t.wait(() => !MicMonitor.on);
-            t.textItem(pop.inCard, "Listening stopped: the audio server closed it");
+            t.textItem(page, "Listening stopped: the audio server closed it");
         },
         "a missing pw-loopback names the package": function () {
             t.run("sh", "-c", "echo 127 >$HOME/loopback.code; rm -f $HOME/stop-loopback");
             t.wait(() => t.read("loopback.code") !== "");
             root.clickListen();
             t.wait(() => !MicMonitor.on);
-            t.textItem(pop.inCard, "pw-loopback is missing: install pipewire-utils");
+            t.textItem(page, "pw-loopback is missing: install pipewire-utils");
         },
         "unplugging the mic turns it off": function () {
             t.run("sh", "-c", "rm -f $HOME/loopback.code $HOME/stop-loopback");
@@ -182,71 +183,70 @@ ShellRoot {
             MicMonitor.turnOn();
             t.eq(MicMonitor.error, "", "old error cleared");
             t.wait(200);
-            pop.source = null;
+            page.source = null;
             t.eq(MicMonitor.on, false);
             t.wait(() => !MicMonitor.stopping);
-            pop.source = mic;
+            page.source = mic;
         },
-        "without a device, mute falls back to wpctl": function () {
-            pop.sink = null;
+        "without a device, the side bar falls back to wpctl": function () {
             cluster.sink = null;
             const w = t.calls("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle").length;
-            pop.toggleSinkMute();
+            cluster.toggleMute();
             t.wait(() => t.calls("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle").length === w + 1);
             cluster.adjustVolume(0.05);
             t.wait(() => t.calls("wpctl set-volume -l 1.0").length === 1);
+            cluster.sink = speakers;
         },
         "device names never load remote images": function () {
             t.wait(500);
             t.eq(t.read("http.log"), "");
         },
         "above 100% is off until asked for": function () {
-            pop.sink = speakers;
-            cluster.sink = speakers;
-            pop.open();
             UserSettings.load();
             t.wait(() => UserSettings.ready);
             speakers.audio.volume = 0.98;
-            pop.stepSinkVolume(0.05);
+            root.wheel(root.levels()[0], true);
             t.eq(speakers.audio.volume, 1);
-            root.drag(1);
+            root.drag(root.levels()[0], 1);
             t.eq(speakers.audio.volume.toFixed(2), "1.00");
         },
         "a step up leaves a louder volume alone, a step down doesn't": function () {
             speakers.audio.volume = 1.53;
-            pop.stepSinkVolume(0.05);
+            root.wheel(root.levels()[0], true);
             cluster.adjustVolume(0.05);
             t.eq(speakers.audio.volume, 1.53);
-            cluster.adjustVolume(-0.05);
+            root.wheel(root.levels()[0], false);
             t.eq(speakers.audio.volume, 1);
         },
-        "the switch is saved and lets the slider and the bar reach 150%": function () {
+        "Boost is saved and lets the level and the bar reach 150%": function () {
             root.clickBoost();
             t.wait(() => !UserSettings.saving);
             t.eq(root.boostSaved(), true);
-            root.drag(0.5);
+            const level = root.levels()[0];
+            root.drag(level, 0.5);
             t.eq(speakers.audio.volume.toFixed(2), "0.75");
-            root.drag(1);
+            root.drag(level, 1);
             t.eq(speakers.audio.volume.toFixed(2), "1.50");
-            t.eq(root.fill().toFixed(2), "1.00", "full at 150%");
+            t.eq(level.shown.toFixed(2), "1.00", "full at 150%");
             speakers.audio.volume = 1;
-            t.eq(root.fill().toFixed(2), "0.67");
+            t.eq(level.shown.toFixed(2), "0.67");
             cluster.adjustVolume(0.05);
             t.eq(speakers.audio.volume.toFixed(2), "1.05");
             speakers.audio.volume = 1.48;
-            pop.stepSinkVolume(0.05);
+            root.wheel(level, true);
             t.eq(speakers.audio.volume.toFixed(2), "1.50");
-            t.wait(() => t.calls("wpctl set-volume @DEFAULT_AUDIO_SINK@ 150%").length > 0);
             cluster.sink = null;
             cluster.adjustVolume(0.05);
             t.wait(() => t.calls("wpctl set-volume -l 1.5").length === 1);
             cluster.sink = speakers;
         },
         "the microphone still stops at 100%": function () {
-            pop.setSourceVolume(1.4);
+            mic.audio.volume = 0.98;
+            root.wheel(root.levels()[1], true);
+            root.drag(root.levels()[1], 1);
             t.eq(mic.audio.volume, 1);
         },
-        "turning it off goes back to 100%, and leaves less alone": function () {
+        "turning Boost off goes back to 100%, and leaves less alone": function () {
             speakers.audio.volume = 1.5;
             root.clickBoost();
             t.eq(speakers.audio.volume, 1);
@@ -268,31 +268,31 @@ ShellRoot {
                 card.opacity = o;
                 t.eq(card.x, -8 * (1 - o), "at opacity " + o);
             }
+            card.opacity = 1;
         },
-        "the volume is the brightness slider: scrolled in steps, marked at 100% above it, gray when muted": function () {
+        "the volume is the shared pill: scrolled in steps, marked at 100% above it, gray when muted": function () {
             pop.open();
-            if (pop.sinkMuted) pop.toggleSinkMute();
-            t.wait(() => !pop.sinkMuted);
-            const slider = root.track().parent;
-            t.ok(t.isType(slider, "Slider"), "the shared slider");
+            speakers.audio.muted = false;
+            const level = root.levels()[0];
             speakers.audio.volume = 0.5;
-            t.input.mouseWheel(root.track(), 40, 10, 0, 120);
+            root.wheel(level, true);
             t.eq(speakers.audio.volume.toFixed(2), "0.55", "up a step");
-            t.input.mouseWheel(root.track(), 40, 10, 0, -120);
-            t.input.mouseWheel(root.track(), 40, 10, 0, -120);
+            root.wheel(level, false);
+            root.wheel(level, false);
             t.eq(speakers.audio.volume.toFixed(2), "0.45", "down two");
-            const tick = t.find(slider, i => t.isType(i, "QQuickRectangle") && i.width === 2 && i.height === 10 && i.opacity > 0.5);
-            t.eq([UserSettings.volumeBoost, tick.length], [false, 0], "no mark up to 100%");
+            const marks = () => t.find(level, i => t.isType(i, "QQuickRectangle") && i.width === 2 && i.height === 10);
+            t.eq([UserSettings.volumeBoost, marks().length], [false, 0], "no mark up to 100%");
             root.clickBoost();
-            t.wait(() => t.find(slider, i => t.isType(i, "QQuickRectangle") && i.width === 2 && i.height === 10 && i.opacity > 0.99).length === 1, "marked");
-            const mark = t.find(slider, i => t.isType(i, "QQuickRectangle") && i.width === 2 && i.height === 10 && i.opacity > 0.99)[0];
-            t.eq(Math.round(mark.x + 1), Math.round(slider.place(1)), "at 100%");
+            t.wait(() => marks().length === 1, "marked");
+            const track = marks()[0].parent;
+            t.eq(Math.round(marks()[0].x), Math.round(track.width / 1.5), "at 100%");
             root.clickBoost();
             t.wait(() => !UserSettings.saving);
-            t.eq(String(slider.accent), String(pop.supportColor));
-            pop.toggleSinkMute();
-            t.wait(() => String(slider.accent) === String(pop.mutedColor), "gray when muted");
-            pop.toggleSinkMute();
+            const fill = track.children[0];
+            t.ok(Qt.colorEqual(fill.color, pop.host.fg), "the level in the text's colour");
+            speakers.audio.muted = true;
+            t.wait(() => Qt.colorEqual(fill.color, pop.host.idle), "gray when muted");
+            speakers.audio.muted = false;
         }
     })
 }

@@ -1,8 +1,8 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import "../../components"
-import "../../components/settings"
+import ".."
+import "../settings"
 
 // The island's Bluetooth page: Bluetooth with its switch and the paired devices (the connected ones
 // lit, with their battery; a click connects; under the pointer: Disconnect, or Forget), a pairing
@@ -31,6 +31,8 @@ Item {
     width: implicitWidth
     height: implicitHeight
 
+    // Its cards, for a place that gives each its own glass (the side bar's popovers)
+    readonly property Item cardColumn: cards
     Column {
         id: cards
         width: parent.width
@@ -48,7 +50,7 @@ Item {
                 text: BluetoothState.message
             }
             Line {
-                visible: BluetoothState.on && BluetoothState.paired.length === 0
+                visible: BluetoothState.on && BluetoothState.paired.length === 0 && !BluetoothState.adding
                 text: "No devices yet"
             }
             Devices {
@@ -83,6 +85,7 @@ Item {
                 font.pixelSize: Type.body
             }
             Text {
+                textFormat: Text.PlainText
                 visible: text !== ""
                 text: ask.question?.code ?? ""
                 color: page.host.fg
@@ -132,6 +135,7 @@ Item {
 
     // A line of text in a card
     component Line: Text {
+        textFormat: Text.PlainText
         width: parent?.width ?? 0
         color: page.host.muted
         font.family: Type.sans
@@ -198,6 +202,8 @@ Item {
             else BluetoothState.pair(modelData);
         }
         onHoveredChanged: if (!hovered) forgetting = false
+        // a question about forgetting goes with the page
+        Connections { target: page; function onLookingChanged() { if (!page.looking) dev.forgetting = false; } }
 
         PagePill {
             visible: dev.linked && !dev.forgetting

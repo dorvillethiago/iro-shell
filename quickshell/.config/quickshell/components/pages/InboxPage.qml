@@ -3,9 +3,9 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Services.SystemTray
-import "../../components"
-import "../../components/hub" as H
-import "../../components/settings"
+import ".."
+import "../hub" as H
+import "../settings"
 
 // The island's inbox tab: the notifications (Clear All, Do Not Disturb; each one a card with its
 // app's picture, its time, its text, a picture it brings and its actions, dismissed by the × on
@@ -78,6 +78,7 @@ Item {
         width: parent.width
         height: 28
         Text {
+            textFormat: Text.PlainText
             anchors.verticalCenter: parent.verticalCenter
             text: "Notifications"
             color: page.host.fg
@@ -90,6 +91,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 10
             Text {
+                textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
                 visible: page.notes.length > 0
                 text: "Clear All"
@@ -198,6 +200,7 @@ Item {
                 inset: note.thumb || note.image === "" ? 5 : 0
                 source: Notifications.resolveIcon(note.appIcon, note.thumb ? "" : note.image)
                 Text {
+                    textFormat: Text.PlainText
                     visible: icon.status !== Image.Ready
                     anchors.centerIn: parent
                     text: "󰂚"
@@ -220,6 +223,7 @@ Item {
                         id: title
                         width: parent.width - when.width - 8
                         text: note.modelData?.summary || note.modelData?.appName || ""
+                        textFormat: Text.PlainText   // a sender's markup could fetch pictures from the web
                         color: page.host.fg
                         font.family: Type.sans
                         font.pixelSize: Type.body
@@ -233,6 +237,7 @@ Item {
                         width: Math.max(stamp.implicitWidth, 16)
                         height: title.height
                         Text {
+                            textFormat: Text.PlainText
                             id: stamp
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
@@ -244,6 +249,7 @@ Item {
                             Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
                         }
                         Text {
+                            textFormat: Text.PlainText
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
                             text: "󰅖"
@@ -293,6 +299,7 @@ Item {
                                 id: label
                                 anchors.centerIn: parent
                                 text: pill.modelData.text
+                                textFormat: Text.PlainText   // a sender's markup could fetch pictures from the web
                                 color: page.host.fg
                                 font.family: Type.sans
                                 font.pixelSize: Type.caption
@@ -389,6 +396,7 @@ Item {
                         x: appIcon.x + appIcon.width + 8
                         anchors.verticalCenter: parent.verticalCenter
                         text: app.name
+                        textFormat: Text.PlainText   // a sender's markup could fetch pictures from the web
                         color: page.host.fg
                         font.family: Type.sans
                         font.pixelSize: Type.caption
@@ -428,6 +436,7 @@ Item {
             spacing: 10
             anchors.verticalCenter: parent.verticalCenter
             Text {
+                textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
                 text: "󰅁"
                 color: backArea.containsMouse ? page.host.fg : page.host.muted
@@ -437,6 +446,7 @@ Item {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: page.host.trayItem?.tooltipTitle || page.host.trayItem?.title || page.host.trayItem?.id || ""
+                textFormat: Text.PlainText   // a sender's markup could fetch pictures from the web
                 color: page.host.fg
                 font.family: Type.sans
                 font.pixelSize: Type.body

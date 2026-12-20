@@ -1,9 +1,10 @@
 import QtQuick
-import "../../components"
+import ".."
 
 // Text that changes with a little motion: the old fades out, the new drops in (the panel's
 // states, the inbox's)
 Text {
+    textFormat: Text.PlainText
     id: swapText
     font.family: Type.sans
     property string value

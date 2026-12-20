@@ -58,6 +58,7 @@ Item {
         width: strip.width
         height: 20
         Text {
+            textFormat: Text.PlainText
             anchors.verticalCenter: parent.verticalCenter
             text: "Wallpaper"
             color: strip.fg
@@ -66,6 +67,7 @@ Item {
             font.weight: Type.strong
         }
         Text {
+            textFormat: Text.PlainText
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             text: strip.list.length === 0 ? "Nothing downloaded yet" : strip.list.length + " downloaded"
@@ -216,6 +218,7 @@ Item {
     }
 
     Text {
+        textFormat: Text.PlainText
         y: row.y + row.height + 12
         width: strip.width
         horizontalAlignment: Text.AlignHCenter

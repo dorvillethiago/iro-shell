@@ -523,25 +523,24 @@
             t.ok(right(pill) <= list.width, "inside the launcher");
             appLauncher.close();
         },
-        "a long notification list gets a scroll marker in the card's padding, a short one none": function () {
+        "a long notification list scrolls inside its card, with its edge fading; a short one doesn't": function () {
             Notifications.dismissAll();
             const send = n => t.run("gdbus", "call", "--session", "--dest", "org.freedesktop.Notifications", "--object-path", "/org/freedesktop/Notifications",
                 "--method", "org.freedesktop.Notifications.Notify", "app", "0", "", "summary " + n, "body", "[]", "{}", "0");
             send(1);
             t.wait(() => Notifications.count === 1);
             sidebarPopovers.openNotifications(Quickshell.screens[0]);
-            const pop = t.find(sidebarPopovers.contentItem, i => t.isType(i, "NotificationPopover"))[0];
-            const list = t.find(pop, i => t.isType(i, "QQuickListView"))[0];
-            const pill = Array.from(list.parent.children).find(c => t.isType(c, "ScrollPill"));
+            const pop = sidebarPopovers.cards.notifications;
+            const inbox = t.find(pop, i => t.isType(i, "InboxPage"))[0];
+            const list = inbox.noteList;
             t.wait(300);
-            t.ok(!pill.scrollable && !pill.visible, "one fits: no marker");
+            t.ok(!list.interactive && !list.layer.enabled, "one fits: no scrolling, no fade");
             for (let n = 2; n <= 10; n++) send(n);
             t.wait(() => Notifications.count === 10);
-            t.wait(() => pill.scrollable && pill.visible);
-            const x = (i, at) => i.mapToItem(pop, at, 0).x;
-            t.ok(x(pill, 0) - x(list, list.width) >= 4, "beside the list: " + (x(pill, 0) - x(list, list.width)));
-            t.ok(x(Array.from(pill.children)[0], 0) >= x(list, list.width), "its grip covers no notification");
-            t.ok(x(pill, pill.width) <= x(pop.cardItem ?? pop, (pop.cardItem ?? pop).width) - 4, "inside the card");
+            t.wait(() => list.interactive && list.contentHeight > list.height, "ten scroll");
+            t.ok(list.layer.enabled, "with the edge fading");
+            const card = pop.cardItem, bottom = list.mapToItem(card, 0, list.height).y;
+            t.ok(bottom <= card.height, "inside the card: " + bottom + " of " + card.height);
             sidebarPopovers.close();
             Notifications.dismissAll();
         },
@@ -642,28 +641,17 @@
             t.wait(() => String(media.accentColor) === "#61c7db");
             root.themeData = before;
         },
-        "levels and counts take the support color, and the accent without one": function () {
+        "the side bar's pages take the theme the side bar has": function () {
             const cluster = t.find(layoutWindows[0].contentItem, i => t.isType(i, "ActionCluster"))[0];
-            const card = (open, type) => {
-                open(Quickshell.screens[0]);
-                t.wait(() => t.find(sidebarPopovers.contentItem, i => t.isType(i, type)).length > 0, type + " opens");
-                const found = t.find(sidebarPopovers.contentItem, i => t.isType(i, type))[0];
-                sidebarPopovers.close();
-                return found;
-            };
-            const cards = [card(sidebarPopovers.openNotifications, "NotificationPopover"), card(sidebarPopovers.openAudio, "AudioPopover"),
-                           card(sidebarPopovers.openBrightness, "BrightnessPopover")];
             const before = root.themeData;
             root.themeData = Object.assign({}, before, { accent: "#61c7db", support_color: "#88bdf9" });
-            t.wait(() => String(cluster.supportColor) === "#88bdf9");
-            t.eq(cards.map(c => String(c.supportColor)), ["#88bdf9", "#88bdf9", "#88bdf9"]);
-            t.eq(cards.map(c => String(c.accentColor)), ["#61c7db", "#61c7db", "#61c7db"], "the accent stays for the rest");
-            t.eq(String(cards[2].levelTheme.accent), "#88bdf9", "the brightness sliders");
+            t.wait(() => String(cluster.supportColor) === "#88bdf9", "the side bar's levels take the support color");
+            for (const name of ["notifications", "audio", "brightness", "network", "bluetooth", "media"])
+                t.eq(String(sidebarPopovers.cards[name].host.accent), "#61c7db", name + ": the accent");
             const rest = Object.assign({}, before, { accent: "#61c7db" });
             delete rest.support_color;
             root.themeData = rest;
-            t.wait(() => String(cluster.supportColor) === "#61c7db");
-            t.eq(cards.map(c => String(c.supportColor)), ["#61c7db", "#61c7db", "#61c7db"]);
+            t.wait(() => String(cluster.supportColor) === "#61c7db", "and the accent without one");
             root.themeData = before;
         },
         "the launcher's glass is the blurred wallpaper where the card is, and fades and moves with it": function () {
@@ -699,7 +687,9 @@
             const check = (open, name, panels) => {
                 open(Quickshell.screens[0]);
                 const glasses = () => t.find(sidebarPopovers.cards[name], i => i.objectName === "wallpaperGlass");
-                t.wait(() => glasses().length === panels, name + ": one glass per panel, mid fade-in");
+                // a page built of cards: one per card it shows (Sound's Input only with a microphone)
+                const want = panels >= 0 ? panels : sidebarPopovers.cards[name].cardColumn.children.filter(c => c.visible && c.radius !== undefined).length;
+                t.wait(() => glasses().length === want, name + ": one glass per panel, mid fade-in");
                 const card = sidebarPopovers.cards[name].cardItem;
                 const midFade = card.opacity < 0.95;
                 for (const g of glasses()) {
@@ -719,8 +709,9 @@
                 t.wait(() => glasses().length === 0, name + ": gone with the card");
                 return midFade;
             };
-            const fading = [check(sidebarPopovers.openCalendar, "calendar", 1), check(sidebarPopovers.openAudio, "audio", 2),
-                            check(sidebarPopovers.openBrightness, "brightness", 1)];
+            // a page built of cards: each of its cards has its own glass, and the popover none
+            const fading = [check(sidebarPopovers.openCalendar, "calendar", 1), check(sidebarPopovers.openAudio, "audio", -1),
+                            check(sidebarPopovers.openBrightness, "brightness", 1), check(sidebarPopovers.openNotifications, "notifications", 1)];
             t.ok(fading.some(f => f), "seen at least once mid fade-in");
             t.wait(() => !sidebarPopovers.visible);
             Motion.setSpeed(speed);
@@ -1452,7 +1443,7 @@ FloatingWindow {
         "a cover whose file comes after its name still shows": function () {
             const file = Quickshell.env("HOME") + "/late-cover.png";
             t.run("rm", "-f", file);
-            const pic = Qt.createQmlObject('import QtQuick; import "file://' + Quickshell.shellDir + '/presets/island"; RoundedPicture { width: 20; height: 20 }', root);
+            const pic = Qt.createQmlObject('import QtQuick; import "file://' + Quickshell.shellDir + '/components/pages"; RoundedPicture { width: 20; height: 20 }', root);
             pic.source = "file://" + file;
             t.wait(() => pic.status === Image.Error, "not there yet");
             t.run("sh", "-c", 'printf %s iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg== | base64 -d >"$1"', "sh", file);
@@ -1676,7 +1667,7 @@ FloatingWindow {
             t.wait(() => NetworkState.open, "open, it looks");
             island.close();
             t.wait(() => !NetworkState.open, "closed, it stops, though the page stays for the next opening");
-            const pic = Qt.createQmlObject('import QtQuick; import "file://' + Quickshell.shellDir + '/presets/island"; RoundedPicture { width: 20; height: 20 }', root);
+            const pic = Qt.createQmlObject('import QtQuick; import "file://' + Quickshell.shellDir + '/components/pages"; RoundedPicture { width: 20; height: 20 }', root);
             t.eq(pic.tintAmount, 0, "no tint, none");
             pic.tint = "#ff0000";
             t.ok(pic.tintAmount > 0, "a tint colours it a little");
@@ -1912,6 +1903,23 @@ FloatingWindow {
             island.hovered = false;
             BatteryState.device = device;
             rest.playing = Qt.binding(() => MediaState.isPlaying);
+            restore();
+        },
+        "the island never loads remote images a notification names: not as a moment, not in the inbox": function () {
+            const { win, island, restore } = root.islandFor();
+            t.wait(() => island.view === "rest");
+            const u = Quickshell.env("HTTP");
+            const img = n => "x <img src='" + u + "/" + n + ".png'>";
+            t.run("gdbus", "call", "--session", "--dest", "org.freedesktop.Notifications", "--object-path", "/org/freedesktop/Notifications",
+                  "--method", "org.freedesktop.Notifications.Notify", img("isle-app"), "0", u + "/isle-icon.png", img("isle-summary"),
+                  "<b>bold</b> " + img("isle-body"), "['a', \"" + img("isle-action") + "\"]", "{'image-path': <'" + u + "/isle-hint.png'>}", "0");
+            t.wait(() => island.moment !== null, "it comes as a moment");
+            t.wait(700);
+            island.open("panel", "notifications");
+            t.wait(() => t.find(win.contentItem, i => t.isType(i, "InboxPage")).length === 1);
+            t.wait(700);
+            t.eq(t.read("http.log").split("\n").filter(l => l.includes("isle-")), [], "nothing fetched");
+            Notifications.dismissAll();
             restore();
         }
     })

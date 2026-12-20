@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import "../../components"
+import "../../components/pages"
 
 // What just happened, for a moment (IslandState.moment): a level, a notification, a new track,
 // Caps Lock. Its size is the island's while it shows.
@@ -83,6 +84,7 @@ Item {
             readonly property real value: view.kind === "volume" ? (view.info.value ?? 0) : (view.info.value ?? 0) / 100
             readonly property bool muted: view.kind === "volume" && (view.info.muted ?? false)
             Text {
+                textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
                 text: view.kind === "brightness" ? "󰃠" : level.muted ? "󰝟" : "󰕾"
                 color: view.fg
@@ -104,6 +106,7 @@ Item {
                 }
             }
             Text {
+                textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
                 width: 26
                 horizontalAlignment: Text.AlignRight
@@ -133,6 +136,7 @@ Item {
                 inset: (note.notif?.image ?? "") !== "" ? 0 : 5   // an app icon sits inside, a picture fills it
                 source: Notifications.resolveIcon(note.notif?.appIcon ?? "", note.notif?.image ?? "")
                 Text {
+                    textFormat: Text.PlainText
                     visible: noteIcon.status !== Image.Ready
                     anchors.centerIn: parent
                     text: "󰂚"
@@ -160,6 +164,7 @@ Item {
                         id: head
                         spacing: 6
                         Text {
+                            textFormat: Text.PlainText
                             id: noteSummary
                             text: note.notif?.summary ?? ""
                             color: view.fg
@@ -170,6 +175,7 @@ Item {
                             width: Math.min(implicitWidth, 180 + 20 * noteText.reveal)
                         }
                         Text {
+                            textFormat: Text.PlainText
                             id: noteApp
                             text: note.notif?.appName ?? ""
                             color: view.muted
@@ -180,6 +186,7 @@ Item {
                     }
                     // Dismiss it
                     Text {
+                        textFormat: Text.PlainText
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
                         text: "󰅖"
@@ -210,6 +217,7 @@ Item {
                     height: noteLine.height + Math.max(0, noteFull.height - noteLine.height) * noteText.reveal
                     clip: true
                     Text {
+                        textFormat: Text.PlainText
                         id: noteLine
                         width: Math.min(implicitWidth, noteText.w)
                         text: note.text.split("\n")[0]
@@ -220,6 +228,7 @@ Item {
                         opacity: 1 - noteText.reveal
                     }
                     Text {
+                        textFormat: Text.PlainText
                         id: noteFull
                         width: noteText.openWidth
                         text: note.text
@@ -255,6 +264,7 @@ Item {
                                 color: actionArea.containsMouse ? Qt.lighter(view.surface, 1.25) : view.surface
                                 Behavior on color { ColorAnimation { duration: Motion.durFast } }
                                 Text {
+                                    textFormat: Text.PlainText
                                     id: actionText
                                     anchors.centerIn: parent
                                     text: actionButton.modelData.text
@@ -298,6 +308,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 4
                 Text {
+                    textFormat: Text.PlainText
                     text: view.info.title ?? ""
                     color: view.fg
                     font.family: Type.sans
@@ -306,6 +317,7 @@ Item {
                     width: Math.min(implicitWidth, 220)
                 }
                 Text {
+                    textFormat: Text.PlainText
                     text: view.info.artist ?? ""
                     visible: text !== ""
                     color: view.muted
@@ -357,6 +369,7 @@ Item {
                 }
                 // a fades into A as the key fills (and back)
                 Text {
+                    textFormat: Text.PlainText
                     anchors.centerIn: parent
                     text: "a"
                     opacity: 1 - caps.lit
@@ -366,6 +379,7 @@ Item {
                     font.pixelSize: 13
                 }
                 Text {
+                    textFormat: Text.PlainText
                     anchors.centerIn: parent
                     text: "A"
                     opacity: caps.lit
@@ -376,6 +390,7 @@ Item {
                 }
             }
             Text {
+                textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
                 text: "Caps Lock"
                 color: view.fg
@@ -388,6 +403,7 @@ Item {
                 width: Math.max(onWord.implicitWidth, offWord.implicitWidth)
                 height: onWord.implicitHeight
                 Text {
+                    textFormat: Text.PlainText
                     id: onWord
                     y: -4 * (1 - caps.lit)
                     opacity: caps.lit
@@ -397,6 +413,7 @@ Item {
                     font.pixelSize: Type.body
                 }
                 Text {
+                    textFormat: Text.PlainText
                     id: offWord
                     y: -4 * caps.lit
                     opacity: 1 - caps.lit

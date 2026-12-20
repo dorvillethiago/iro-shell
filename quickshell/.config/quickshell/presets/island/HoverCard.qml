@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import "../../components"
+import "../../components/pages"
 
 // The pointer rests on the island: the time large, the date, and on the other side what plays
 // (with how far along) and the workspaces.
@@ -50,6 +51,7 @@ Item {
             opacity: clockIn.k
             transform: Translate { x: card.active ? 0 : (1 - clockIn.k) * 14; y: clockIn.rise }
             Text {
+                textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
                 text: BatteryState.glyph
                 color: BatteryState.plugged ? card.accent : BatteryState.low ? card.urgent : card.muted
@@ -57,6 +59,7 @@ Item {
                 font.pixelSize: Type.caption
             }
             Text {
+                textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
                 text: BatteryState.percent + "%"
                 color: BatteryState.low ? card.urgent : card.muted
@@ -66,6 +69,7 @@ Item {
             }
         }
         Text {
+            textFormat: Text.PlainText
             opacity: clockIn.k
             // leaving, it drifts right, toward where the control center's time comes in
             transform: Translate { x: card.active ? 0 : (1 - clockIn.k) * 14; y: clockIn.rise }
@@ -76,6 +80,7 @@ Item {
             font.pixelSize: 30
         }
         Text {
+            textFormat: Text.PlainText
             opacity: dateIn.k
             transform: Translate { x: card.active ? 0 : (1 - dateIn.k) * 14; y: dateIn.rise }
             text: Qt.formatDate(clock.date, "dddd, d MMMM")
@@ -113,6 +118,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 2
                 Text {
+                    textFormat: Text.PlainText
                     anchors.right: parent.right
                     text: MediaState.title
                     color: card.fg
@@ -123,6 +129,7 @@ Item {
                     horizontalAlignment: Text.AlignRight
                 }
                 Text {
+                    textFormat: Text.PlainText
                     anchors.right: parent.right
                     visible: text !== ""
                     text: MediaState.artist
@@ -182,6 +189,7 @@ Item {
                 }
             }
             Text {
+                textFormat: Text.PlainText
                 anchors.right: parent.left
                 anchors.rightMargin: 8
                 anchors.verticalCenter: parent.verticalCenter

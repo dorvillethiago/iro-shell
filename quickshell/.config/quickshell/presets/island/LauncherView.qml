@@ -80,6 +80,7 @@ Item {
         color: view.style === "bar" ? view.surface : "transparent"
         border.color: view.style === "bar" ? view.border : "transparent"
         Text {
+            textFormat: Text.PlainText
             x: 14
             anchors.verticalCenter: parent.verticalCenter
             text: "󰍉"
@@ -135,6 +136,7 @@ Item {
             Keys.onEscapePressed: view.done()
         }
         Text {
+            textFormat: Text.PlainText
             x: 40
             anchors.verticalCenter: parent.verticalCenter
             visible: input.text === ""
@@ -157,6 +159,7 @@ Item {
             Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
         }
         Text {
+            textFormat: Text.PlainText
             visible: styleButton.visible
             anchors.centerIn: styleButton
             text: view.style === "grid" ? "󰕲" : "󰀻"
@@ -176,6 +179,7 @@ Item {
     }
 
     Text {
+        textFormat: Text.PlainText
         id: empty
         // Fades in with a small drop, and out
         readonly property bool shown: view.results.length === 0 && view.style !== "bar"
@@ -274,6 +278,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 1
                 Text {
+                    textFormat: Text.PlainText
                     width: parent.width
                     elide: Text.ElideRight
                     text: row.modelData.name ?? ""
@@ -283,6 +288,7 @@ Item {
                     font.weight: row.chosen ? Type.strong : Font.Normal
                 }
                 Text {
+                    textFormat: Text.PlainText
                     width: parent.width
                     visible: row.chosen && row.about !== ""
                     elide: Text.ElideRight
@@ -293,6 +299,7 @@ Item {
                 }
             }
             Text {
+                textFormat: Text.PlainText
                 id: enterGlyph
                 visible: row.chosen
                 anchors.right: parent.right
@@ -361,6 +368,7 @@ Item {
                     fgColor: view.fg
                 }
                 Text {
+                    textFormat: Text.PlainText
                     visible: view.style === "grid"
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: 60
@@ -385,6 +393,7 @@ Item {
     }
     // Bar: the selected one's name, after the icons
     Text {
+        textFormat: Text.PlainText
         id: barName
         visible: view.style === "bar"
         x: grid.x + grid.width + 12

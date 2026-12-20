@@ -1,5 +1,5 @@
 import QtQuick
-import "../../components"
+import ".."
 
 // A small round button of an island page: Disconnect, Connect, a card's chip. Lit: in the accent
 // (what is on, or the one to press); warn: solid in the urgent colour (what can't be undone); plain:
@@ -32,6 +32,7 @@ Rectangle {
     Behavior on color { ColorAnimation { duration: Motion.durFast } }
 
     Text {
+        textFormat: Text.PlainText
         id: label
         anchors.centerIn: parent
         text: pill.round ? pill.glyph : pill.text

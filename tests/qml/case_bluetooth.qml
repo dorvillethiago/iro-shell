@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Bluetooth
 import "components"
+import "components/pages"
 
 ShellRoot {
     id: root
@@ -43,11 +44,17 @@ ShellRoot {
         Item {
             id: stage
             anchors.fill: parent
-            BluetoothPopover { id: pop; visible: false; onRequestClose: close() }
+            PagePopover {
+                id: pop
+                visible: false
+                onRequestClose: close()
+                BluetoothPage { id: page; host: pop.host }
+            }
             ActionCluster { id: cluster; x: 400 }
             Harness { id: t; cases: root.cases }
         }
     }
+    Component { id: deviceMaker; FakeDevice {} }
     readonly property var bt: BluetoothState
     function reset(): void {
         pop.closeInstant();
@@ -63,6 +70,8 @@ ShellRoot {
         fakeAdapter.enabled = true;
         bt.hardware = "yes";
         bt.adapter = fakeAdapter;
+        bt.devices = [];   // rows built anew: none still saying what an earlier case asked
+        t.wait(50);
         bt.devices = [mouse, stranger, nameless, phones];
         bt.error = "";
         pop.open();
@@ -75,12 +84,17 @@ ShellRoot {
         t.clickText(pop, stranger.name);
     }
     // Beside "Phones", where the icon appears once the pointer is over the row.
-    function clickBin(): void {
-        const name = t.textItem(pop, "Phones");
-        t.input.mouseMove(name, 4, 4);
-        t.input.mouseMove(name, 6, 4);
+    function hover(name): void {
+        const item = t.textItem(pop, name);
+        t.input.mouseMove(item, 4, 4);
+        t.input.mouseMove(item, 6, 4);
         t.wait(100);
-        t.click(t.find(pop, i => i.text === "󰆴")[0]);
+    }
+    function clickBin(): void {
+        root.hover("Phones");
+        const bin = t.find(pop, i => i.text === "󰆴")[0];
+        if (!bin) throw new Error("no bin beside Phones; shown: " + t.find(pop, i => typeof i.text === "string" && i.text !== "").map(i => i.text).join(" | "));
+        t.clickText(pop, "󰆴");
     }
     function shows(text): bool { return t.find(pop, i => i.text === text).length > 0; }
 
@@ -90,7 +104,8 @@ ShellRoot {
             t.eq(bt.paired.map(d => d.name), ["Phones", "A mouse"]);
             t.ok(root.shows("80%"));
             t.ok(t.textItem(pop, "Phones").mapToItem(pop, 0, 0).y < t.textItem(pop, "A mouse").mapToItem(pop, 0, 0).y);
-            t.eq(t.find(pop, i => i.text === "Disconnect" && t.isType(i, "SettingsButton")).length, 1);
+            root.hover("Phones");
+            t.eq(t.find(pop, i => i.text === "󰌸").length, 1, "under the pointer, a way to disconnect");
         },
         "the bar's icon follows the state": function () {
             root.reset();
@@ -118,7 +133,8 @@ ShellRoot {
         },
         "Disconnect disconnects, and a click beside it does nothing": function () {
             root.reset();
-            t.clickText(pop, "Disconnect");
+            root.hover("Phones");
+            t.clickText(pop, "󰌸");
             t.eq(phones.did, ["disconnect"]);
             t.eq(bt.error, "");
             root.reset();
@@ -313,25 +329,16 @@ ShellRoot {
             t.wait(() => !pop.visible);
             t.eq(bt.open, false);
         },
-        "a list too long for the popover gets a scroll marker in the card's padding, a short one none": function () {
+        "a long list of devices scrolls with its edge fading, a short one doesn't": function () {
             root.reset();
-            const list = t.find(pop, i => t.isType(i, "QQuickFlickable"))[0];
-            const pill = Array.from(list.parent.children).find(c => t.isType(c, "ScrollPill"));
-            t.ok(!pill.scrollable && !pill.visible, "everything fits: no marker");
-            stranger.paired = true;
-            nameless.paired = true;
-            pop.maxHeight = 440;   // room for three devices
-            t.wait(() => pill.scrollable && pill.visible);
-            const x = (i, at) => i.mapToItem(pop, at, 0).x;
-            t.ok(x(pill, 0) - x(list, list.width) >= 4, "beside the list: " + (x(pill, 0) - x(list, list.width)));
-            t.ok(x(pill, pill.width) <= pop.width - 4, "inside the card");
-            t.ok(x(Array.from(pill.children)[0], 0) >= x(list, list.width), "its grip covers no device");
-            t.wait(600);   // the list has unfolded
-            for (let c = pill.parent; c && c !== pop; c = c.parent)
-                if (c.clip) t.ok(x(pill, pill.width) <= x(c, c.width), "cut off by " + c);
-            stranger.paired = false;
-            nameless.paired = false;
-            pop.maxHeight = 700;
+            const flick = t.find(page, i => t.isType(i, "QQuickFlickable"))[0];
+            t.ok(!flick.interactive && !flick.layer.enabled, "everything fits: no scrolling, no fade");
+            const more = [];
+            for (let n = 0; n < 12; n++) more.push(deviceMaker.createObject(root, { dbusPath: "/m" + n, name: "Gadget " + n, paired: true }));
+            bt.devices = bt.devices.concat(more);
+            t.wait(() => flick.interactive && flick.layer.enabled, "a long list scrolls, its edge fading");
+            bt.devices = [mouse, stranger, nameless, phones];
+            for (const m of more) m.destroy();
         }
     })
 }

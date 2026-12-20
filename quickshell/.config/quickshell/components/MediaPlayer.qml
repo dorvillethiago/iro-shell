@@ -18,6 +18,7 @@ Item {
     property int verticalPad: 8
 
     // What plays is MediaState's; this only shows it
+    signal openRequested()          // the cover: the music, in a popover beside the side bar
     readonly property var activePlayer: MediaState.player
     readonly property bool isPlaying: MediaState.isPlaying
     readonly property bool hasMedia: MediaState.hasMedia
@@ -198,132 +199,19 @@ Item {
                         width: 14
                         height: 14
 
-                        // Music note (idle / not hovered)
+                        // A note, without a cover
                         Text {
                             anchors.centerIn: parent
                             text: "󰝚"
                             color: mediaRoot.accentColor
                             font.family: Type.glyphs
                             font.pixelSize: 14
-                            opacity: (artMouse.containsMouse && mediaRoot.hasMedia) ? 0.0 : 1.0
-                            scale: (artMouse.containsMouse && mediaRoot.hasMedia) ? 0.4 : 1.0
-
-                            Behavior on opacity {
-                                NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard }
-                            }
-                            Behavior on scale {
-                                NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeSpring }
-                            }
                             Behavior on color {
                                 ColorAnimation { duration: Motion.durFast }
                             }
                         }
 
-                        // Play icon (hovered + paused)
-                        Text {
-                            anchors.centerIn: parent
-                            text: "󰐊"
-                            color: mediaRoot.accentColor
-                            font.family: Type.glyphs
-                            font.pixelSize: 13
-                            opacity: (artMouse.containsMouse && mediaRoot.hasMedia && !mediaRoot.isPlaying) ? 1.0 : 0.0
-                            scale: (artMouse.containsMouse && mediaRoot.hasMedia && !mediaRoot.isPlaying) ? 1.0 : 0.4
 
-                            Behavior on opacity {
-                                NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard }
-                            }
-                            Behavior on scale {
-                                NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeSpring }
-                            }
-                        }
-
-                        // Pause icon (hovered + playing)
-                        Text {
-                            anchors.centerIn: parent
-                            text: "󰏤"
-                            color: mediaRoot.accentColor
-                            font.family: Type.glyphs
-                            font.pixelSize: 13
-                            opacity: (artMouse.containsMouse && mediaRoot.hasMedia && mediaRoot.isPlaying) ? 1.0 : 0.0
-                            scale: (artMouse.containsMouse && mediaRoot.hasMedia && mediaRoot.isPlaying) ? 1.0 : 0.4
-
-                            Behavior on opacity {
-                                NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard }
-                            }
-                            Behavior on scale {
-                                NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeSpring }
-                            }
-                        }
-                    }
-                }
-
-                // Centered play/pause indicator badge over art with tactile spring pop & cross-fade
-                Rectangle {
-                    id: hoverBadge
-                    width: 22
-                    height: 22
-                    anchors.centerIn: parent
-                    radius: mediaRoot.cornerRadius === 0 ? 0 : 11
-                    color: Qt.rgba(0, 0, 0, 0.65)
-                    border.width: 1
-                    border.color: Qt.rgba(mediaRoot.accentColor.r, mediaRoot.accentColor.g, mediaRoot.accentColor.b, 0.6)
-
-                    opacity: (artMouse.containsMouse && mediaRoot.hasMedia && artImage.status === Image.Ready) ? 1.0 : 0.0
-                    scale: (artMouse.containsMouse && mediaRoot.hasMedia && artImage.status === Image.Ready)
-                           ? (artMouse.pressed ? Motion.scalePress : 1.0)
-                           : 0.5
-                    visible: opacity > 0.01
-
-                    Behavior on opacity {
-                        NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard }
-                    }
-                    Behavior on scale {
-                        NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeSpring }
-                    }
-                    Behavior on radius {
-                        NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
-                    }
-
-                    Item {
-                        anchors.centerIn: parent
-                        width: 12
-                        height: 12
-
-                        // Play icon (shown when paused)
-                        Text {
-                            anchors.centerIn: parent
-                            text: "󰐊"
-                            color: mediaRoot.accentColor
-                            font.family: Type.glyphs
-                            font.pixelSize: 11
-                            opacity: mediaRoot.isPlaying ? 0.0 : 1.0
-                            scale: mediaRoot.isPlaying ? 0.4 : 1.0
-
-                            Behavior on opacity {
-                                NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard }
-                            }
-                            Behavior on scale {
-                                NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeSpring }
-                            }
-                        }
-
-                        // Pause icon (shown when playing)
-                        Text {
-                            anchors.centerIn: parent
-                            text: "󰏤"
-                            color: mediaRoot.accentColor
-                            font.family: Type.glyphs
-                            font.pixelSize: 11
-                            opacity: mediaRoot.isPlaying ? 1.0 : 0.0
-                            scale: mediaRoot.isPlaying ? 1.0 : 0.4
-
-                            Behavior on opacity {
-                                NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard }
-                            }
-                            Behavior on scale {
-                                NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeSpring }
-                            }
-                        }
                     }
                 }
 
@@ -332,12 +220,12 @@ Item {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: mediaRoot.togglePlay()
+                    onClicked: mediaRoot.openRequested()
                 }
             }
 
             // 3. The sound, as four bars. Same space whether or not anything plays;
-            // a click does what a click on the cover does.
+            // a click plays or pauses.
             Item {
                 id: barsItem
                 width: mediaRoot.capsuleWidth - 8
