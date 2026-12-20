@@ -18,6 +18,7 @@ It downloads this repo to `~/dotfiles`, shows exactly what it will change, and o
 - **Preview first:** `... | bash -s -- --dry-run`
 - **What it changes:** installs packages with dnf, enables community COPR repos for QuickShell, and for Zen Browser if you pick it (asked first), asks which web browser you want (keep yours, Firefox, Zen Browser or none), installs JetBrainsMono Nerd Font and starship for your user, links the configs into `$HOME` (anything in the way is backed up to `~/.dotfiles-backup/`), and optionally makes zsh your login shell (asked). Your display manager and login screen are left alone.
 - **Afterwards:** `iros update` to get the latest version, `iros doctor` to check the setup, `iros uninstall` to remove it and restore your backups.
+- **AppImages:** `appimage install FILE` (or `appi FILE`) moves one to `~/Applications` and adds it to the launcher; `appimage list` and `appimage remove NAME` manage them.
 - **Monitors:** none are hard-coded. Niri arranges your screens automatically; adjust them in Settings → Display. Those settings are saved in `~/.config/niri/local.kdl`, which stays on your machine.
 
 Details: [docs/installer.md](docs/installer.md).
@@ -47,7 +48,7 @@ Managed with **GNU Stow**:
 ├── install.sh                 # guided installer (see docs/installer.md)
 ├── lib/                       # installer UI, steps, and fileio.py (safe writes for the Python scripts)
 ├── packages/fedora.txt        # dnf packages the installer installs
-├── iros/                      # the `iros` command (update / doctor / uninstall)
+├── iros/                      # the `iros` command (update / doctor / uninstall) and `appimage`
 ├── tests/                     # installer test suite (tests/run.sh) + Fedora container test
 ├── docs/                      # Comprehensive technical docs & agent guidelines
 │   ├── README.md              # Documentation index

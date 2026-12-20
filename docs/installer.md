@@ -9,6 +9,7 @@ How `bootstrap.sh`, `install.sh` and `iros` work, for maintainers. The user-faci
 | `bootstrap.sh` | `curl … \| bash` target. Ensures git, clones `main` to `~/dotfiles` (or `git pull --ff-only` if it's already this repo; refuses a foreign `~/dotfiles`), then `exec`s `install.sh` with stdin from `/dev/tty` so prompts read the keyboard, not the piped script. All code runs from `main()` on the last line, so a truncated download can't run half a script. |
 | `install.sh` | Guided installer. Plans every step, shows a summary, asks once, applies. |
 | `iros/.local/bin/iros` | Installed command (stow package `iros`): `update`, `doctor [--no-session]`, `uninstall [--yes]`. |
+| `iros/.local/bin/appimage` | Installed command (stow package `iros`): `install FILE [--name NAME]` moves an AppImage to `~/Applications`, makes it runnable and writes a launcher entry from the app's own one (icon to `~/.local/share/icons/appimage`); `list`; `remove NAME [--yes]`. zsh has `appi` for `appimage install`. Tests: `tests/test_appimage.sh`, with fake AppImages. |
 
 The repo **must** live at `~/dotfiles`: QuickShell and the theme scripts reference that path. `install.sh` refuses to run from anywhere else.
 

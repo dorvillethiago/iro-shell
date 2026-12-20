@@ -37,6 +37,7 @@ alias ls='ls --color=auto'
 alias ll='ls -la'
 alias grep='grep --color=auto'
 alias neofetch='fastfetch'
+alias appi='appimage install'    # appi ~/Downloads/Some.AppImage
 
 # sudo asks for the password in the desktop's own prompt (scripts/askpass.py), and in the
 # terminal when the desktop isn't there. Not when told to read it from stdin (-S).

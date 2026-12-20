@@ -16,7 +16,7 @@ jobs:
       - name: shellcheck
         run: |
           docker run --rm -v "$PWD:/mnt" -w /mnt koalaman/shellcheck:stable -x -S warning \
-            bootstrap.sh install.sh lib/*.sh lib/steps/*.sh iros/.local/bin/iros tests/*.sh
+            bootstrap.sh install.sh lib/*.sh lib/steps/*.sh iros/.local/bin/iros iros/.local/bin/appimage tests/*.sh
       - name: ruff
         run: pipx run ruff==0.17.4 check
 

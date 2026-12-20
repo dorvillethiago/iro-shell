@@ -29,7 +29,7 @@ step "fonts" python3 -B tests/qml_fonts.py quickshell/.config/quickshell
 if [ "$image" = 0 ]; then step "qmllint" timeout 120 docker run --rm -v "$work/src:/src:ro,z" iro-qmllint bash /src/tests/lint_qml.sh
 else step "qmllint" sh -c 'cat "$1"; echo "the lint image did not build"; exit 1' _ "$work/image.log"; fi
 step "shellcheck" timeout 120 docker run --rm -v "$work/src:/src:ro,z" -w /src --entrypoint sh koalaman/shellcheck-alpine:stable -c \
-    'shellcheck -x -S warning bootstrap.sh install.sh lib/*.sh lib/steps/*.sh iros/.local/bin/iros tests/*.sh && echo clean'
+    'shellcheck -x -S warning bootstrap.sh install.sh lib/*.sh lib/steps/*.sh iros/.local/bin/iros iros/.local/bin/appimage tests/*.sh && echo clean'
 step "ruff" timeout 120 docker run --rm -v "$work/src:/src:ro,z" -w /src ghcr.io/astral-sh/ruff:0.17.4 check --no-cache
 wait
 failed=()

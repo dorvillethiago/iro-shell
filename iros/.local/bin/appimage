@@ -1,0 +1,209 @@
+#!/usr/bin/env bash
+# appimage: install, list and remove AppImages.
+#   appimage install FILE [--name "Display Name"]   move to ~/Applications, make it
+#                                                   runnable, add it to the launcher
+#   appimage list                                   AppImages and their launcher entries
+#   appimage remove NAME [--yes]                    delete one, with its entry and icon
+set -euo pipefail
+
+APP_DIR="$HOME/Applications"
+DESKTOP_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
+ICON_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/icons/appimage"
+WORK=""
+
+die() { printf 'appimage: %s\n' "$*" >&2; exit 1; }
+info() { printf '  %s\n' "$*"; }
+usage() { sed -n '2,7p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+
+is_elf() { [[ $(head -c 4 -- "$1" | od -An -c | tr -d ' ') == '177ELF' ]]; }
+
+# Run the AppImage's own extractor in WORK; files land in WORK/squashfs-root.
+extract() { (cd "$WORK" && "$1" --appimage-extract "$2" >/dev/null 2>&1) || true; }
+
+# slug FILE: "curseforge-latest-linux.AppImage" -> "curseforge",
+# "Go-Live-1.1.10-x86_64.AppImage" -> "go-live". Only whole words are dropped.
+slug() {
+    local base word out=()
+    base=$(basename -- "$1"); base=${base%.[Aa]pp[Ii]mage}; base=${base,,}
+    base=${base//x86_64/x86-64}
+    IFS='-_ ' read -ra words <<<"$base"
+    for word in "${words[@]}"; do
+        [[ $word =~ ^(latest|linux|x86|64|amd64|x64|arm64|aarch64|v?[0-9][0-9.]*)$ ]] && continue
+        out+=("$word")
+    done
+    base=$(IFS=-; printf '%s' "${out[*]}" | sed -E 's/[^a-z0-9]+/-/g; s/^-+|-+$//g')
+    printf '%s' "${base:-app}"
+}
+
+# entries_for APP: launcher entries that start APP.
+entries_for() { grep -lF -- "$1" "$DESKTOP_DIR"/*.desktop 2>/dev/null || true; }
+
+# find_icon APP ICON_NAME: path of the app's icon inside WORK, or nothing.
+# Tries ICON_NAME.png/.svg at the top, then .DirIcon, following symlinks inside.
+find_icon() {
+    local app=$1 name=$2 root="$WORK/squashfs-root" cand rel target hops
+    for cand in ${name:+"$name.png" "$name.svg"} .DirIcon; do
+        rel=$cand; hops=0
+        extract "$app" "$rel"
+        while [[ -L $root/$rel && $hops -lt 5 ]]; do
+            target=$(readlink -- "$root/$rel")
+            if [[ $target == /* ]]; then rel=${target#/}
+            else rel=$(realpath -m --relative-to="$root" -- "$root/$(dirname -- "$rel")/$target"); fi
+            extract "$app" "$rel"
+            hops=$((hops + 1))
+        done
+        if [[ -f $root/$rel && ! -L $root/$rel ]]; then printf '%s' "$root/$rel"; return; fi
+    done
+}
+
+cmd_install() {
+    local src="" name=""
+    while (($#)); do
+        case $1 in
+            --name) [[ $# -ge 2 ]] || die "--name needs a value"; name=$2; shift 2 ;;
+            -h|--help) usage; return ;;
+            -*) die "unknown option $1" ;;
+            *) [[ -z $src ]] || die "one file at a time"; src=$1; shift ;;
+        esac
+    done
+    [[ -n $src ]] || { usage >&2; exit 2; }
+    [[ -f $src ]] || die "no such file: $src"
+    is_elf "$src" || die "$src is not a Linux program (an unfinished or failed download?)"
+
+    if [[ $(ldconfig -p 2>/dev/null || /usr/sbin/ldconfig -p 2>/dev/null) != *libfuse.so.2* ]]; then
+        printf 'warning: AppImages need FUSE 2 (libfuse.so.2): sudo dnf install fuse fuse-libs\n' >&2
+    fi
+
+    # 1. Move it into ~/Applications and make it runnable.
+    mkdir -p "$APP_DIR" "$DESKTOP_DIR" "$ICON_DIR"
+    local app; app="$APP_DIR/$(basename -- "$src")"
+    if [[ $(realpath -- "$src") != "$(realpath -m -- "$app")" ]]; then
+        [[ ! -e $app ]] || die "$app already exists: remove it first, or rename the new file"
+        mv -- "$src" "$app"
+        info "moved to $app"
+    fi
+    chmod +x "$app"
+    info "made runnable"
+
+    # 2. Take the app's own launcher entry and icon out of it.
+    WORK=$(mktemp -d)
+    extract "$app" '*.desktop'
+    local own="" icon_name="" id icon
+    own=$(find "$WORK/squashfs-root" -maxdepth 1 -name '*.desktop' -print -quit 2>/dev/null || true)
+    if [[ -n $own ]]; then
+        icon_name=$(sed -n 's/^Icon=//p' "$own" | head -n 1)
+        [[ -n $name ]] || name=$(sed -n 's/^Name=//p' "$own" | head -n 1)
+    fi
+    id=$(slug "$app")
+    [[ -n $name ]] || name=$id
+
+    icon=$(find_icon "$app" "$icon_name")
+    local icon_line=application-x-executable
+    if [[ -n $icon ]]; then
+        local ext=png
+        [[ $(file -b -- "$icon") == *[Ss][Vv][Gg]* ]] && ext=svg
+        rm -f -- "$ICON_DIR/$id.png" "$ICON_DIR/$id.svg"
+        cp -- "$icon" "$ICON_DIR/$id.$ext"
+        icon_line="$ICON_DIR/$id.$ext"
+        info "icon: $icon_line"
+    else
+        info "no icon inside, using a generic one"
+    fi
+
+    # 3. Write the launcher entry.
+    local entry="$DESKTOP_DIR/$id.desktop"
+    if [[ -n $own ]]; then
+        # Keep the app's entry (categories, window class, link types, actions),
+        # but start this file everywhere and use the copied icon.
+        awk -v app="$app" -v icon="$icon_line" -v name="$name" '
+            /^\[/ { main = ($0 == "[Desktop Entry]") }
+            /^Exec=/ { sub(/^Exec=("[^"]*"|[^ ]+)/, ""); print "Exec=\"" app "\"" $0; next }
+            /^Icon=/ { print "Icon=" icon; next }
+            main && /^Name=/ { print "Name=" name; next }
+            /^TryExec=/ || /^X-AppImage-/ { next }
+            { print }
+        ' "$own" > "$entry"
+    else
+        cat > "$entry" <<EOF
+[Desktop Entry]
+Type=Application
+Name=$name
+Exec="$app" %U
+Icon=$icon_line
+Terminal=false
+Categories=Utility;
+EOF
+    fi
+    chmod 644 "$entry"
+    update-desktop-database "$DESKTOP_DIR" >/dev/null 2>&1 || true
+    info "launcher entry: $entry"
+    echo "Installed $name. Open it from the launcher, or run: $app"
+}
+
+cmd_list() {
+    shopt -s nullglob nocaseglob
+    local f entries found=0
+    for f in "$APP_DIR"/*.appimage; do
+        found=1
+        entries=$(entries_for "$f" | xargs -r -d '\n' -n 1 basename | paste -sd, -)
+        printf '%-45s %s\n' "$(basename -- "$f")" "${entries:-(not in the launcher)}"
+    done
+    ((found)) || echo "No AppImages in $APP_DIR"
+}
+
+cmd_remove() {
+    local want="" yes=0
+    while (($#)); do
+        case $1 in
+            -y|--yes) yes=1; shift ;;
+            -*) die "unknown option $1" ;;
+            *) [[ -z $want ]] || die "one at a time"; want=$1; shift ;;
+        esac
+    done
+    [[ -n $want ]] || { usage >&2; exit 2; }
+    shopt -s nullglob nocaseglob
+    local matches=() f
+    if [[ -f $want ]]; then
+        matches=("$(realpath -- "$want")")
+    else
+        for f in "$APP_DIR"/*.appimage; do
+            f=${f##*/}
+            [[ ${f,,} == *"${want,,}"* ]] && matches+=("$APP_DIR/$f")
+        done
+    fi
+    ((${#matches[@]})) || die "no AppImage in $APP_DIR matches '$want'"
+    ((${#matches[@]} == 1)) || die "'$want' matches more than one: ${matches[*]##*/}"
+
+    local app=${matches[0]} entries=() icons=() ic
+    mapfile -t entries < <(entries_for "$app")
+    for f in "${entries[@]}"; do
+        ic=$(sed -n 's/^Icon=//p' "$f" | head -n 1)
+        [[ $ic == "$ICON_DIR"/* && -f $ic ]] && icons+=("$ic")
+    done
+
+    echo "This deletes:"
+    printf '  %s\n' "$app" "${entries[@]}" "${icons[@]}"
+    if ((!yes)); then
+        local ans=""
+        read -rp "Continue? [y/N] " ans || true
+        [[ $ans == [yY]* ]] || { echo "Nothing deleted."; return; }
+    fi
+    rm -f -- "$app" "${entries[@]}" "${icons[@]}"
+    update-desktop-database "$DESKTOP_DIR" >/dev/null 2>&1 || true
+    echo "Removed. The app's own settings (often in ~/.config) are still there."
+}
+
+main() {
+    trap '[[ -n $WORK ]] && rm -rf -- "$WORK"' EXIT
+    case ${1:-} in
+        install) shift; cmd_install "$@" ;;
+        list) shift; cmd_list ;;
+        remove|uninstall) shift; cmd_remove "$@" ;;
+        -h|--help|help) usage ;;
+        "") usage >&2; exit 2 ;;
+        *) die "unknown command '$1' (install, list or remove)" ;;
+    esac
+}
+
+# Sourcing defines the functions without running anything (the tests do this).
+if [[ ${BASH_SOURCE[0]} == "$0" ]]; then main "$@"; fi
