@@ -6,6 +6,7 @@ Text {
     id: ft
     property string shown: ""
     textFormat: Text.PlainText
+    font.family: Type.sans
     Component.onCompleted: text = shown
     onShownChanged: swap.restart()
     SequentialAnimation {
