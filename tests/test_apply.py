@@ -13,8 +13,8 @@ import unittest
 REPO = pathlib.Path(__file__).resolve().parent.parent
 APPLY = REPO / "theme/apply.py"
 EXPECTED_THEMES = {
-    "catppuccin", "cyberpunk", "dracula", "everforest", "github-light", "gruvbox",
-    "night-owl", "nord", "oceanic-next", "onedark", "shades-of-purple", "solarized",
+    "catppuccin", "cyberpunk", "dracula", "everforest", "github-light", "gruvbox", "iro",
+    "night-owl", "noir", "nord", "oceanic-next", "onedark", "shades-of-purple", "solarized",
     "sunset-aurant", "synthwave-84", "tokyo-dark",
 }
 
@@ -120,7 +120,7 @@ esac"""
         self.apply("--theme", "github-light")
         self.assertEqual(self.theme_json()["background"], catalog["github-light"]["background"], "light themes are left alone")
 
-    def test_catalog_has_the_15_curated_themes_and_tokyo_dark_default(self):
+    def test_catalog_has_the_17_curated_themes_and_tokyo_dark_default(self):
         catalog = json.loads((REPO / "theme/colors.json").read_text())
         self.assertEqual(set(catalog["themes"].keys()), EXPECTED_THEMES)
         self.assertEqual(catalog["default"]["theme"], "tokyo-dark")

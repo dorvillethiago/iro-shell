@@ -91,7 +91,7 @@ quickshell/.config/quickshell/
 │   ├── SettingsDialog.qml  # Floating 600x500 glass card Settings dialog
 │   ├── SettingsTabs.qml    # Singleton: Settings pages metadata for sidebar and launcher
 │   ├── settings/           # SettingsSidebar, SettingsHeader, Label, Slider, Toggle, ScrollPill, ScrollFade, ...
-│   ├── ThemesPage.qml      # Settings > Themes (15 curated palettes, lutgen wallpaper toggle, folder icons)
+│   ├── ThemesPage.qml      # Settings > Themes (17 curated palettes, lutgen wallpaper toggle, folder icons)
 │   ├── AppearancePage.qml  # Settings > Appearance
 │   ├── IslandPage.qml      # Settings > Island (edge, shape, moments)
 │   ├── WallpaperPage.qml   # Settings > Wallpaper (+ components/wallpaper/)
@@ -120,7 +120,7 @@ Don't write hex colors in components. Live theme colors come from `themeData` (`
 color: themeData.accent ?? Defaults.accent   // themed
 color: themeData.accent_text ?? Defaults.accentText   // readable ink on accent fill
 ```
-`ThemesPage.qml` reads the 15 curated themes directly from `theme/colors.json` (single source of truth; no duplicated palette table in QML). `appearance/FolderPreview.qml` repeats the folder icon blend recipe from `theme/folder_icons.py` for live previews.
+`ThemesPage.qml` reads the 17 curated themes directly from `theme/colors.json` (single source of truth; no duplicated palette table in QML). `appearance/FolderPreview.qml` repeats the folder icon blend recipe from `theme/folder_icons.py` for live previews.
 
 ### Fonts
 `Type` names three families: `sans` for words (titles, labels, names, messages), `mono` for values, keys, counts, the clock and technical text, and `glyphs` for icons, which has to be a Nerd Font. `sans` is Geist (from the variable-font package; the static one renders too heavy), the others JetBrainsMono Nerd Font; changing one there changes it everywhere. Emphasis in `sans` text is `font.weight: Type.strong`, not `font.bold`, which is too heavy in Geist. A running `qs` doesn't see a newly installed font, so restart it after installing one. Text uses `font.family: Type.sans` and so on; Settings parts take `face: "mono"` instead. Never mix an icon and words in one `Text`. `tests/qml_fonts.py`, run by `tests/test_hygiene.sh`, rejects any other family, a text without one, and full bold in `sans` text.
