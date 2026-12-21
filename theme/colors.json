@@ -21,86 +21,16 @@
     "gaps": 16
   },
   "themes": {
-    "arcdark": {
-      "name": "Arc Dark",
-      "light": false,
-      "background": "#090b0f",
-      "surface": "#11141c",
-      "surface_variant": "#191e29",
-      "foreground": "#e3e8ef",
-      "foreground_muted": "#8b95a6",
-      "border": "#2c3345",
-      "selection_bg": "#222e42",
-      "accent": "#5294e2",
-      "support": "#8abeb7",
-      "ansi": {
-        "normal": {
-          "black": "#11141c",
-          "red": "#e06c75",
-          "green": "#8bc34a",
-          "yellow": "#f0c674",
-          "blue": "#5294e2",
-          "magenta": "#b294bb",
-          "cyan": "#8abeb7",
-          "white": "#d3dae3"
-        },
-        "bright": {
-          "black": "#7c818c",
-          "red": "#eb858e",
-          "green": "#a4d468",
-          "yellow": "#f5d796",
-          "blue": "#74acec",
-          "magenta": "#c9afd1",
-          "cyan": "#a5d4ce",
-          "white": "#edf1f5"
-        }
-      }
-    },
-    "atomdark": {
-      "name": "Atom Dark",
-      "light": false,
-      "background": "#08090b",
-      "surface": "#101215",
-      "surface_variant": "#191c21",
-      "foreground": "#d0d4d2",
-      "foreground_muted": "#888e94",
-      "border": "#2c3138",
-      "selection_bg": "#232a33",
-      "accent": "#81a2be",
-      "support": "#b294bb",
-      "ansi": {
-        "normal": {
-          "black": "#101215",
-          "red": "#cc6666",
-          "green": "#b5bd68",
-          "yellow": "#f0c674",
-          "blue": "#81a2be",
-          "magenta": "#b294bb",
-          "cyan": "#8abeb7",
-          "white": "#c5c8c6"
-        },
-        "bright": {
-          "black": "#666b70",
-          "red": "#de8181",
-          "green": "#cad182",
-          "yellow": "#f5d796",
-          "blue": "#9ab8d1",
-          "magenta": "#c7aed0",
-          "cyan": "#a3d1cb",
-          "white": "#e6e8e6"
-        }
-      }
-    },
     "catppuccin": {
       "name": "Catppuccin",
       "light": false,
-      "background": "#08080e",
-      "surface": "#10101b",
-      "surface_variant": "#191a29",
+      "background": "#11111d",
+      "surface": "#1a1a2a",
+      "surface_variant": "#252534",
       "foreground": "#cdd6f4",
       "foreground_muted": "#8c92ad",
-      "border": "#2d2f45",
-      "selection_bg": "#272842",
+      "border": "#3a3c4d",
+      "selection_bg": "#343645",
       "accent": "#cba6f7",
       "support": "#89b4fa",
       "ansi": {
@@ -129,13 +59,13 @@
     "cyberpunk": {
       "name": "Cyberpunk",
       "light": false,
-      "background": "#05070d",
-      "surface": "#0c0f1c",
-      "surface_variant": "#14182b",
+      "background": "#06070e",
+      "surface": "#0d0f1c",
+      "surface_variant": "#15182a",
       "foreground": "#e5e9f0",
       "foreground_muted": "#848cb3",
-      "border": "#262c4a",
-      "selection_bg": "#2b1c42",
+      "border": "#272c4c",
+      "selection_bg": "#291e40",
       "accent": "#ff2a6d",
       "support": "#05d9e8",
       "ansi": {
@@ -164,13 +94,13 @@
     "dracula": {
       "name": "Dracula",
       "light": false,
-      "background": "#09090f",
-      "surface": "#11121c",
-      "surface_variant": "#1b1c29",
+      "background": "#191a23",
+      "surface": "#22242f",
+      "surface_variant": "#2d2f3e",
       "foreground": "#f8f8f2",
       "foreground_muted": "#8f99bd",
-      "border": "#2f3247",
-      "selection_bg": "#2a2c42",
+      "border": "#44475a",
+      "selection_bg": "#3e4153",
       "accent": "#bd93f9",
       "support": "#ff79c6",
       "ansi": {
@@ -199,13 +129,13 @@
     "everforest": {
       "name": "Everforest",
       "light": false,
-      "background": "#090c0e",
-      "surface": "#11171a",
-      "surface_variant": "#1a2226",
+      "background": "#1d2227",
+      "surface": "#262f33",
+      "surface_variant": "#313a3f",
       "foreground": "#e5dbc4",
       "foreground_muted": "#8e9c92",
-      "border": "#2c383d",
-      "selection_bg": "#233030",
+      "border": "#475157",
+      "selection_bg": "#40474d",
       "accent": "#a7c080",
       "support": "#7fbbb3",
       "ansi": {
@@ -269,13 +199,13 @@
     "gruvbox": {
       "name": "Gruvbox",
       "light": false,
-      "background": "#090908",
-      "surface": "#121110",
-      "surface_variant": "#1c1a18",
+      "background": "#191919",
+      "surface": "#232221",
+      "surface_variant": "#2e2b29",
       "foreground": "#ebdbb2",
       "foreground_muted": "#a1937f",
-      "border": "#322d29",
-      "selection_bg": "#302821",
+      "border": "#463f3c",
+      "selection_bg": "#413b37",
       "accent": "#fe8019",
       "support": "#83a598",
       "ansi": {
@@ -301,51 +231,16 @@
         }
       }
     },
-    "material": {
-      "name": "Material",
-      "light": false,
-      "background": "#080808",
-      "surface": "#101010",
-      "surface_variant": "#191919",
-      "foreground": "#eeffff",
-      "foreground_muted": "#919191",
-      "border": "#2e2e2e",
-      "selection_bg": "#232936",
-      "accent": "#82aaff",
-      "support": "#c792ea",
-      "ansi": {
-        "normal": {
-          "black": "#101010",
-          "red": "#f07178",
-          "green": "#c3e88d",
-          "yellow": "#ffcb6b",
-          "blue": "#82aaff",
-          "magenta": "#c792ea",
-          "cyan": "#89ddff",
-          "white": "#eeffff"
-        },
-        "bright": {
-          "black": "#616161",
-          "red": "#ff8b92",
-          "green": "#ddffa7",
-          "yellow": "#ffe585",
-          "blue": "#9cc4ff",
-          "magenta": "#e1acff",
-          "cyan": "#a3f7ff",
-          "white": "#ffffff"
-        }
-      }
-    },
     "night-owl": {
       "name": "Night Owl",
       "light": false,
-      "background": "#030a12",
-      "surface": "#081421",
-      "surface_variant": "#102033",
+      "background": "#000b18",
+      "surface": "#051625",
+      "surface_variant": "#0c2334",
       "foreground": "#d6deeb",
       "foreground_muted": "#7e97ac",
-      "border": "#1e3652",
-      "selection_bg": "#162d47",
+      "border": "#1c3950",
+      "selection_bg": "#163044",
       "accent": "#82aaff",
       "support": "#7fdbca",
       "ansi": {
@@ -374,13 +269,13 @@
     "nord": {
       "name": "Nord",
       "light": false,
-      "background": "#090b10",
-      "surface": "#10141c",
-      "surface_variant": "#191e29",
+      "background": "#1d222a",
+      "surface": "#262c36",
+      "surface_variant": "#313744",
       "foreground": "#eceff4",
       "foreground_muted": "#909cb3",
-      "border": "#2c3445",
-      "selection_bg": "#212c3d",
+      "border": "#454e61",
+      "selection_bg": "#3d4556",
       "accent": "#88c0d0",
       "support": "#81a1c1",
       "ansi": {
@@ -409,13 +304,13 @@
     "oceanic-next": {
       "name": "Oceanic Next",
       "light": false,
-      "background": "#070d11",
-      "surface": "#0e171e",
-      "surface_variant": "#16242d",
+      "background": "#0f1b21",
+      "surface": "#18262d",
+      "surface_variant": "#23333d",
       "foreground": "#d8dee9",
       "foreground_muted": "#889aa6",
-      "border": "#273a47",
-      "selection_bg": "#1c3240",
+      "border": "#374a55",
+      "selection_bg": "#2f414d",
       "accent": "#6699cc",
       "support": "#5fb3b3",
       "ansi": {
@@ -444,13 +339,13 @@
     "onedark": {
       "name": "One Dark",
       "light": false,
-      "background": "#080a0e",
-      "surface": "#10131a",
-      "surface_variant": "#191d26",
+      "background": "#191c21",
+      "surface": "#22262e",
+      "surface_variant": "#2c313b",
       "foreground": "#d0d6e0",
       "foreground_muted": "#868f9e",
-      "border": "#2c3242",
-      "selection_bg": "#212a3b",
+      "border": "#414854",
+      "selection_bg": "#393e4a",
       "accent": "#61afef",
       "support": "#c678dd",
       "ansi": {
@@ -479,13 +374,13 @@
     "shades-of-purple": {
       "name": "Shades of Purple",
       "light": false,
-      "background": "#080712",
-      "surface": "#100e21",
-      "surface_variant": "#191633",
+      "background": "#111129",
+      "surface": "#1a1a38",
+      "surface_variant": "#252347",
       "foreground": "#ffffff",
       "foreground_muted": "#9f94db",
-      "border": "#2e2957",
-      "selection_bg": "#2c235c",
+      "border": "#3d376a",
+      "selection_bg": "#3c3072",
       "accent": "#fad000",
       "support": "#ff628c",
       "ansi": {
@@ -514,13 +409,13 @@
     "solarized": {
       "name": "Solarized",
       "light": false,
-      "background": "#020d12",
-      "surface": "#05161d",
-      "surface_variant": "#0b222c",
+      "background": "#001b23",
+      "surface": "#03252e",
+      "surface_variant": "#09323c",
       "foreground": "#eee8d5",
       "foreground_muted": "#82969c",
-      "border": "#193b4a",
-      "selection_bg": "#0f303d",
+      "border": "#1f4c57",
+      "selection_bg": "#11404d",
       "accent": "#268bd2",
       "support": "#2aa198",
       "ansi": {
@@ -549,13 +444,13 @@
     "sunset-aurant": {
       "name": "Sunset Aurant",
       "light": false,
-      "background": "#0b0708",
-      "surface": "#140e10",
-      "surface_variant": "#1f1518",
+      "background": "#100a0c",
+      "surface": "#1a1114",
+      "surface_variant": "#24191c",
       "foreground": "#f5e6d8",
       "foreground_muted": "#a88d80",
-      "border": "#36252a",
-      "selection_bg": "#362124",
+      "border": "#3b2a2e",
+      "selection_bg": "#3b2628",
       "accent": "#ff7b47",
       "support": "#f2b866",
       "ansi": {
@@ -581,86 +476,16 @@
         }
       }
     },
-    "sunset-saffron": {
-      "name": "Sunset Saffron",
-      "light": false,
-      "background": "#09070d",
-      "surface": "#120e1a",
-      "surface_variant": "#1c1729",
-      "foreground": "#f4ebd9",
-      "foreground_muted": "#9d92a8",
-      "border": "#312845",
-      "selection_bg": "#2f2445",
-      "accent": "#f4c430",
-      "support": "#e87a90",
-      "ansi": {
-        "normal": {
-          "black": "#120e1a",
-          "red": "#e86a7c",
-          "green": "#96c982",
-          "yellow": "#f4c430",
-          "blue": "#84a4e0",
-          "magenta": "#d685c4",
-          "cyan": "#74c2c2",
-          "white": "#f4ebd9"
-        },
-        "bright": {
-          "black": "#736885",
-          "red": "#f28897",
-          "green": "#aed99c",
-          "yellow": "#f9d666",
-          "blue": "#a3bdf0",
-          "magenta": "#e6a3d7",
-          "cyan": "#94d6d6",
-          "white": "#fff8ec"
-        }
-      }
-    },
-    "sunset-tangerine": {
-      "name": "Sunset Tangerine",
-      "light": false,
-      "background": "#0a080f",
-      "surface": "#13101c",
-      "surface_variant": "#1d192b",
-      "foreground": "#f2e8df",
-      "foreground_muted": "#9990a6",
-      "border": "#322c47",
-      "selection_bg": "#322845",
-      "accent": "#ff944d",
-      "support": "#e07596",
-      "ansi": {
-        "normal": {
-          "black": "#13101c",
-          "red": "#e8646e",
-          "green": "#93c987",
-          "yellow": "#f2c166",
-          "blue": "#7ea8e0",
-          "magenta": "#e07596",
-          "cyan": "#73c2ba",
-          "white": "#f2e8df"
-        },
-        "bright": {
-          "black": "#736b82",
-          "red": "#f2858d",
-          "green": "#add9a3",
-          "yellow": "#f7d38d",
-          "blue": "#9ec0ed",
-          "magenta": "#ed95b0",
-          "cyan": "#93d6cf",
-          "white": "#fff6ee"
-        }
-      }
-    },
     "synthwave-84": {
       "name": "Synthwave 84",
       "light": false,
-      "background": "#090810",
-      "surface": "#120f1e",
-      "surface_variant": "#1c182e",
+      "background": "#171522",
+      "surface": "#211e2f",
+      "surface_variant": "#2c283e",
       "foreground": "#f0eff7",
       "foreground_muted": "#9690ad",
-      "border": "#312b4d",
-      "selection_bg": "#30244f",
+      "border": "#423d58",
+      "selection_bg": "#3e385b",
       "accent": "#ff7edb",
       "support": "#36f9f6",
       "ansi": {
@@ -689,88 +514,18 @@
     "tokyo-dark": {
       "name": "Tokyo Dark",
       "light": false,
-      "background": "#07080d",
-      "surface": "#0e101a",
-      "surface_variant": "#161926",
+      "background": "#0e0f17",
+      "surface": "#161824",
+      "surface_variant": "#1e2231",
       "foreground": "#c5cff5",
       "foreground_muted": "#7c87b0",
-      "border": "#282d45",
-      "selection_bg": "#1f2b4d",
+      "border": "#303651",
+      "selection_bg": "#25345e",
       "accent": "#7aa2f7",
       "support": "#bb9af7",
       "ansi": {
         "normal": {
           "black": "#0e101a",
-          "red": "#f7768e",
-          "green": "#9ece6a",
-          "yellow": "#e0af68",
-          "blue": "#7aa2f7",
-          "magenta": "#bb9af7",
-          "cyan": "#7dcfff",
-          "white": "#a9b1d6"
-        },
-        "bright": {
-          "black": "#565f89",
-          "red": "#ff899d",
-          "green": "#afd87f",
-          "yellow": "#ecc07e",
-          "blue": "#94b6fa",
-          "magenta": "#ccb2fa",
-          "cyan": "#99dcff",
-          "white": "#c0caf5"
-        }
-      }
-    },
-    "tokyo-moon": {
-      "name": "Tokyo Moon",
-      "light": false,
-      "background": "#090b13",
-      "surface": "#111421",
-      "surface_variant": "#1a1e30",
-      "foreground": "#c8d3f5",
-      "foreground_muted": "#828bb8",
-      "border": "#2d3452",
-      "selection_bg": "#242f52",
-      "accent": "#82aaff",
-      "support": "#c099ff",
-      "ansi": {
-        "normal": {
-          "black": "#111421",
-          "red": "#ff757f",
-          "green": "#c3e88d",
-          "yellow": "#ffc777",
-          "blue": "#82aaff",
-          "magenta": "#c099ff",
-          "cyan": "#86e1fc",
-          "white": "#c8d3f5"
-        },
-        "bright": {
-          "black": "#636da6",
-          "red": "#ff8d96",
-          "green": "#d1f0a3",
-          "yellow": "#ffd494",
-          "blue": "#9cbcff",
-          "magenta": "#d0b3ff",
-          "cyan": "#a3e9fd",
-          "white": "#e0e7ff"
-        }
-      }
-    },
-    "tokyo-storm": {
-      "name": "Tokyo Storm",
-      "light": false,
-      "background": "#0b0d16",
-      "surface": "#131726",
-      "surface_variant": "#1d2236",
-      "foreground": "#c8d3f5",
-      "foreground_muted": "#8490b8",
-      "border": "#313957",
-      "selection_bg": "#243157",
-      "accent": "#7aa2f7",
-      "support": "#7dcfff",
-      "ansi": {
-        "normal": {
-          "black": "#131726",
           "red": "#f7768e",
           "green": "#9ece6a",
           "yellow": "#e0af68",

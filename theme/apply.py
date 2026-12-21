@@ -64,6 +64,45 @@ def mix(a: str, b: str, t: float) -> str:
     )
 
 
+def _oklab(hex_code: str) -> tuple[float, float, float]:
+    h = normalize_hex(hex_code)
+    r, g, b = ((c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4)
+               for c in (int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)))
+    lc, mc, sc = (x ** (1 / 3) for x in (0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b,
+                                     0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b,
+                                     0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b))
+    return (0.2104542553 * lc + 0.7936177850 * mc - 0.0040720468 * sc,
+            1.9779984951 * lc - 2.4285922050 * mc + 0.4505937099 * sc,
+            0.0259040371 * lc + 0.7827717662 * mc - 0.8086757660 * sc)
+
+
+def _from_oklab(L: float, a: float, b: float) -> str:
+    lc, mc, sc = ((L + 0.3963377774 * a + 0.2158037573 * b) ** 3, (L - 0.1055613458 * a - 0.0638541728 * b) ** 3,
+               (L - 0.0894841775 * a - 1.2914855480 * b) ** 3)
+    rgb = (4.0767416621 * lc - 3.3077115913 * mc + 0.2309699292 * sc,
+           -1.2684380046 * lc + 2.6097574011 * mc - 0.3413193965 * sc,
+           -0.0041960771 * lc - 0.7034186147 * mc + 1.7076152996 * sc)
+    out = (12.92 * c if c <= 0.0031308 else 1.055 * c ** (1 / 2.4) - 0.055 for c in (max(0.0, min(1.0, c)) for c in rgb))
+    return "#" + "".join(f"{round(c * 255):02x}" for c in out)
+
+
+# How light the shell's own surfaces may be on a dark theme (OKLab). The shell draws its cards on a
+# black frame: a theme's own, lighter depth there reads as a glare. The theme keeps its tint. The
+# border is the card's limit plus the usual step to its rim; niri's window borders take it too,
+# as windows sit on the wallpaper, not on the theme's background.
+SHELL_SURFACE_MAX = {"background": 0.15, "surface": 0.19, "surface_variant": 0.23, "border": 0.32}
+
+
+def shell_surface(hex_code: str, key: str) -> str:
+    """The color no lighter than SHELL_SURFACE_MAX[key], its tint (hue, strength) scaled with it."""
+    L, a, b = _oklab(hex_code)
+    most = SHELL_SURFACE_MAX[key]
+    if L <= most:
+        return normalize_hex(hex_code)
+    f = most / L
+    return _from_oklab(most, a * f, b * f)
+
+
 def gradient(a: str, b: str, steps: int) -> list[str]:
     """`steps` colors blended smoothly from `a` to `b`."""
     return [mix(a, b, i / (steps - 1) if steps > 1 else 0.0) for i in range(steps)]
@@ -88,7 +127,7 @@ def border_block(style: str, width: int, accent: str, theme: dict, urgent: str) 
     """niri's layout border section for a focus style and a width."""
     if width == 0:
         return "border {\n        off\n    }"
-    rest = theme["border"]
+    rest = theme["border"] if theme.get("light") else shell_surface(theme["border"], "border")
     if style == "accent":
         color, grad = accent, None
     elif style == "soft":
@@ -239,10 +278,23 @@ def _window_opacity(val) -> float:
     return round(float(val), 2)
 
 
+# Themes taken out of the catalog as near-copies of another, and the one that took their place:
+# a saved choice of one moves there instead of to the default.
+RETIRED_THEMES = {
+    "material": "tokyo-dark",
+    "tokyo-moon": "tokyo-dark",
+    "tokyo-storm": "tokyo-dark",
+    "arcdark": "oceanic-next",
+    "atomdark": "onedark",
+    "sunset-saffron": "sunset-aurant",
+    "sunset-tangerine": "sunset-aurant",
+}
+
+
 def valid_state(saved: dict, themes: dict) -> dict:
     """Drops any bad or obsolete value in state.json so a damaged or older file can't break the theme."""
     checks = {
-        "theme": lambda v: _one_of(v, themes),
+        "theme": lambda v: _one_of(RETIRED_THEMES.get(v, v) if isinstance(v, str) else v, themes),
         "theme_wallpaper": lambda v: _one_of(v, (True, False)) if isinstance(v, bool) else _one_of(v, ()),
         "theme_wallpaper_strength": _wallpaper_strength,
         "folder_icons": lambda v: _one_of(v, folder_icons.STYLES),
@@ -774,12 +826,13 @@ format = "[$all_status$ahead_behind]($style)"
         "light": is_light,
         "theme_wallpaper": theme_wp,
         "theme_wallpaper_strength": theme_wp_strength,
-        "background": theme["background"],
-        "surface": theme["surface"],
-        "surface_variant": theme["surface_variant"],
+        # The shell's cards stay at one depth on its black frame; apps keep the theme's own
+        "background": theme["background"] if is_light else shell_surface(theme["background"], "background"),
+        "surface": theme["surface"] if is_light else shell_surface(theme["surface"], "surface"),
+        "surface_variant": theme["surface_variant"] if is_light else shell_surface(theme["surface_variant"], "surface_variant"),
         "foreground": theme["foreground"],
         "foreground_muted": theme["foreground_muted"],
-        "border": theme["border"],
+        "border": theme["border"] if is_light else shell_surface(theme["border"], "border"),
         "selection_bg": theme["selection_bg"],
         "accent": accent,
         "accent_text": cursor_text,

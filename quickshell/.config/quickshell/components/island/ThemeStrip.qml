@@ -43,6 +43,8 @@ Item {
         id: catalogFile
         path: Quickshell.env("IRO_COLORS_JSON") || (Quickshell.env("HOME") + "/dotfiles/theme/colors.json")
         blockLoading: true
+        watchChanges: true                 // themes added or taken out reach the row
+        onFileChanged: reload()
         printErrors: false
         onLoaded: strip.parseCatalog()
     }
@@ -112,12 +114,14 @@ Item {
     property string asked: ""
     readonly property string inUse: asked !== "" ? asked : (theme.theme ?? "")
     property string queued: ""
+    property string runningId: ""      // the one apply.py is busy with
     property string error: ""
     Process {
         id: applyProc
         stderr: StdioCollector { id: applyErr }
         onExited: code => {
-            strip.error = code === 0 ? "" : (applyErr.text.trim().split("\n").pop() || "The theme couldn't be applied");
+            if (code !== 0) console.warn("ThemeStrip: apply.py --theme " + strip.runningId + " failed: " + applyErr.text.trim());
+            strip.error = code === 0 ? "" : "Couldn't apply " + (strip.all.find(t => t.id === strip.runningId)?.name ?? "the theme");
             if (strip.queued !== "") {
                 const next = strip.queued;
                 strip.queued = "";
@@ -142,6 +146,7 @@ Item {
         start(id);
     }
     function start(id: string): void {
+        runningId = id;
         applying = true;
         error = "";
         applyProc.command = ["python3", Quickshell.env("HOME") + "/dotfiles/theme/apply.py", "--theme", id];
@@ -151,6 +156,7 @@ Item {
     // Each opening: no search, the one in use in the middle, with the keys here
     onActiveChanged: {
         if (active) {
+            catalogFile.reload();   // read again on each opening, as Settings does
             parseCatalog();
             query = "";
             shownQuery = "";

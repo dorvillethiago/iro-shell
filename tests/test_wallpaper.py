@@ -143,7 +143,7 @@ exit {exit_code}
             self.assertIn("-P", self.calls()[0], "preserves original image luminance")
             self.assertIn("000000", self.calls()[0], "neutral black anchor passed to lutgen")
             self.assertIn("ffffff", self.calls()[0], "neutral white anchor passed to lutgen")
-            self.assertIn("090b10", self.calls()[0], "nord background passed to lutgen")
+            self.assertIn("1d222a", self.calls()[0], "nord background passed to lutgen")
             self.assertIn("88c0d0", self.calls()[0], "nord accent passed to lutgen")
             # Second call hits cache without running lutgen again
             second = self.mod.themed_image(pic, theme_id="nord", enabled=True)

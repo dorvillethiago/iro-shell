@@ -1390,9 +1390,9 @@
                 t.eq(panel.tabs[0], "theme", "the first, left of the wallpapers");
                 strip = root.everything(win.contentItem).find(i => t.isType(i, "ThemeStrip"));
                 const row = root.everything(strip).find(i => t.isType(i, "QQuickListView"));
-                t.wait(() => strip.all.length === 22 && row.count === 22 && row.width > 0, "all 22 curated themes");
+                t.wait(() => strip.all.length === 15 && row.count === 15 && row.width > 0, "all 15 curated themes");
                 const count = () => root.everything(strip).find(i => t.isType(i, "FadeText"));
-                t.wait(() => count().text === "22 themes" && count().opacity === 1);
+                t.wait(() => count().text === "15 themes" && count().opacity === 1);
                 const cardMiddle = i => row.originX + i * (strip.cardWidth + row.spacing) + strip.cardWidth / 2 - row.contentX;
                 t.ok(Math.abs(cardMiddle(row.currentIndex) - row.width / 2) < 1, "the one in use in the middle");
                 const card = idx => root.everything(row.contentItem).find(i => i.index === idx && typeof i.size === "number");
@@ -1413,15 +1413,15 @@
 
                 step = "searching";
                 const want = strip.all.filter(x => x.name.toLowerCase().includes("no")).map(x => x.id);
-                t.ok(want.length > 0 && want.length < 22, "the test's search matches some: " + want);
+                t.ok(want.length > 0 && want.length < 15, "the test's search matches some: " + want);
                 key(Qt.Key_N, "n");
                 key(Qt.Key_O, "o");
-                t.eq([strip.query, row.count], ["no", 22], "what is typed shows at once; the row waits");
+                t.eq([strip.query, row.count], ["no", 15], "what is typed shows at once; the row waits");
                 t.wait(150);
-                t.eq(row.count, 22, "still waiting while typing could go on");
+                t.eq(row.count, 15, "still waiting while typing could go on");
                 t.wait(() => row.count === want.length, "after a pause, only the matches");
                 t.eq(strip.list.map(x => x.id), want);
-                t.wait(() => count().text === want.length + " of 22" && count().opacity === 1, "and how many");
+                t.wait(() => count().text === want.length + " of 15" && count().opacity === 1, "and how many");
                 t.ok(Math.abs(cardMiddle(row.currentIndex) - row.width / 2) < 1, "one of them in the middle");
                 key(Qt.Key_Z, "z");
                 key(Qt.Key_Z, "z");
@@ -1432,7 +1432,7 @@
                 t.wait(() => row.count === want.length, "Backspace takes letters away");
                 key(Qt.Key_Escape);
                 t.eq(strip.query, "", "Escape clears the search first");
-                t.wait(() => row.count === 22);
+                t.wait(() => row.count === 15);
                 t.ok(island.opened !== "", "and keeps the island open");
 
                 step = "applying";
@@ -1452,6 +1452,13 @@
                 t.wait(() => !strip.applying);
                 t.eq(t.calls().filter(c => /^(applied|killed) /.test(c)).map(c => c.split(" ").pop()), ["slow-a", "slow-c"],
                     "one at a time, nothing cut short, only the newest waiting");
+
+                step = "a failed apply";
+                strip.apply("x--fail");
+                t.wait(() => !strip.applying && strip.error !== "");
+                t.eq(strip.error, "Couldn't apply the theme", "said in plain words, not apply.py's message");
+                t.wait(() => count().text === "Couldn't apply the theme" && count().opacity === 1, "where the count was");
+                t.eq(strip.inUse, strip.theme.theme ?? "", "and the ring goes back to the theme in use");
 
                 step = "tabs";
                 key(Qt.Key_Right);

@@ -1,6 +1,7 @@
 """Tests for theme/apply.py curated themes, lutgen wallpaper theming, light mode, and state handling."""
 import importlib.util
 import json
+import math
 import os
 import pathlib
 import re
@@ -12,10 +13,9 @@ import unittest
 REPO = pathlib.Path(__file__).resolve().parent.parent
 APPLY = REPO / "theme/apply.py"
 EXPECTED_THEMES = {
-    "arcdark", "atomdark", "catppuccin", "cyberpunk", "dracula", "everforest",
-    "github-light", "gruvbox", "material", "night-owl", "nord", "oceanic-next",
-    "onedark", "shades-of-purple", "solarized", "sunset-aurant", "sunset-saffron",
-    "sunset-tangerine", "synthwave-84", "tokyo-dark", "tokyo-moon", "tokyo-storm",
+    "catppuccin", "cyberpunk", "dracula", "everforest", "github-light", "gruvbox",
+    "night-owl", "nord", "oceanic-next", "onedark", "shades-of-purple", "solarized",
+    "sunset-aurant", "synthwave-84", "tokyo-dark",
 }
 
 
@@ -89,7 +89,38 @@ esac"""
     def btop_colors(self):
         return dict(re.findall(r'^theme\[([^\]]+)\]="([^"]*)"$', (self.cache / "btop.theme").read_text(), re.M))
 
-    def test_catalog_has_all_22_curated_themes_and_tokyo_dark_default(self):
+    def test_a_saved_theme_taken_out_of_the_catalog_moves_to_the_one_that_replaced_it(self):
+        for gone, kept in (("sunset-saffron", "sunset-aurant"), ("tokyo-storm", "tokyo-dark"), ("arcdark", "oceanic-next"), ("atomdark", "onedark")):
+            self.write_state(json.dumps({"theme": gone}))
+            self.apply()
+            self.assertEqual((self.saved()["theme"], self.theme_json()["theme"]), (kept, kept), gone)
+        self.write_state(json.dumps({"theme": "no-such-theme"}))
+        self.apply()
+        self.assertEqual(self.saved()["theme"], "tokyo-dark", "anything else still goes to the default")
+
+    def test_the_shell_keeps_one_card_depth_while_apps_get_the_themes_own(self):
+        sys.path.insert(0, str(REPO / "theme"))
+        import apply as engine
+        catalog = json.loads((REPO / "theme/colors.json").read_text())["themes"]
+        self.apply("--theme", "nord")
+        t = self.theme_json()
+        for key, most in engine.SHELL_SURFACE_MAX.items():
+            L, a, b = engine._oklab(t[key])
+            L0, a0, b0 = engine._oklab(catalog["nord"][key])
+            self.assertLessEqual(L, most + 0.005, f"nord {key} in the shell: {t[key]}")
+            self.assertLess(L, L0 - 0.02, f"nord {key} is lighter than the shell's depth, so it is lowered")
+            self.assertAlmostEqual(math.degrees(math.atan2(b, a)), math.degrees(math.atan2(b0, a0)), delta=6, msg=f"nord {key} keeps its tint (8-bit rounding moves a dark hue a few degrees)")
+        niri = (self.cache / "niri.kdl").read_text()
+        self.assertIn(f'inactive-color "{t["border"]}"', niri, "niri's window borders: the shell's border, not the theme's own")
+        self.assertNotEqual(t["border"], catalog["nord"]["border"])
+        css = (self.cache / "gtk-4.css").read_text()
+        self.assertIn(f"--window-bg-color: {catalog['nord']['background']};", css, "apps keep the theme's own depth")
+        self.apply("--theme", "cyberpunk")
+        self.assertEqual(self.theme_json()["surface_variant"], catalog["cyberpunk"]["surface_variant"], "a theme already that deep is left alone")
+        self.apply("--theme", "github-light")
+        self.assertEqual(self.theme_json()["background"], catalog["github-light"]["background"], "light themes are left alone")
+
+    def test_catalog_has_the_15_curated_themes_and_tokyo_dark_default(self):
         catalog = json.loads((REPO / "theme/colors.json").read_text())
         self.assertEqual(set(catalog["themes"].keys()), EXPECTED_THEMES)
         self.assertEqual(catalog["default"]["theme"], "tokyo-dark")
@@ -110,6 +141,8 @@ esac"""
             la, lb = lum(a), lum(b)
             return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
 
+        sys.path.insert(0, str(REPO / "theme"))
+        import apply as engine
         catalog = json.loads((REPO / "theme/colors.json").read_text())["themes"]
         for name, entry in catalog.items():
             self.assertGreaterEqual(cr(entry["foreground"], entry["background"]), 5.0, f"{name}: fg on bg")
@@ -120,7 +153,8 @@ esac"""
             self.apply("--theme", sample)
             t = self.theme_json()
             self.assertEqual(t["theme"], sample)
-            self.assertEqual(t["background"], catalog[sample]["background"])
+            want_bg = catalog[sample]["background"] if catalog[sample].get("light") else engine.shell_surface(catalog[sample]["background"], "background")
+            self.assertEqual(t["background"], want_bg, "the shell's background: the theme's, no lighter than its card depth")
             self.assertEqual(t["accent"], catalog[sample]["accent"])
             self.assertEqual(t["support_color"], catalog[sample]["support"])
             self.assertEqual(t["ansi"], catalog[sample]["ansi"])
@@ -141,11 +175,11 @@ esac"""
         wp = self.picture("wall.png")
         self.apply("--wallpaper", wp, "--theme", "nord", "--theme-wallpaper", "on")
         self.assertTrue(log.exists(), "lutgen ran")
-        self.assertIn("090b10", log.read_text())
+        self.assertIn("1d222a", log.read_text())
         before = len(log.read_text().splitlines())
         self.apply("--theme", "dracula")
         self.assertGreater(len(log.read_text().splitlines()), before, "switching theme runs lutgen for the new palette")
-        self.assertIn("09090f", log.read_text().splitlines()[-1])
+        self.assertIn("191a23", log.read_text().splitlines()[-1])
         before_s = len(log.read_text().splitlines())
         self.apply("--theme-wallpaper-strength", "70")
         self.assertGreater(len(log.read_text().splitlines()), before_s, "changing tint strength regenerates the graded wallpaper")
@@ -203,7 +237,7 @@ esac"""
         css = (self.cache / "gtk-4.css").read_text()
         blocks = {b.split("{")[0].split("*/")[-1].strip(): b.split("{")[1] for b in css.split("}") if "{" in b}
         root = blocks.pop(":root")
-        for line in ("--window-bg-color: #08080e;", "--sidebar-bg-color: #10101b;", "--accent-bg-color: #cba6f7;",
+        for line in ("--window-bg-color: #11111d;", "--sidebar-bg-color: #1a1a2a;", "--accent-bg-color: #cba6f7;",
                      "--accent-fg-color: #111111;"):
             self.assertIn(line, root)
         self.assertEqual([name for name, body in blocks.items() if "alpha(" in body], ["window.view"])
@@ -318,7 +352,10 @@ esac"""
         self.apply("--theme", "tokyo-dark")
         self.assertEqual([self.theme_json()["focus_border"], self.theme_json()["border_width"]], ["plain", 1])
         self.assertIn("width 1\n", border())
-        self.assertIn('active-color "#282d45"', border())
+        sys.path.insert(0, str(REPO / "theme"))
+        import apply as engine
+        rim = engine.shell_surface(json.loads((REPO / "theme/colors.json").read_text())["themes"]["tokyo-dark"]["border"], "border")
+        self.assertIn(f'active-color "{rim}"', border())
         self.apply("--focus-border", "spread", "--border-width", "3")
         self.assertIn("width 3\n", border())
         self.assertIn('active-gradient from="#7aa2f7"', border())
