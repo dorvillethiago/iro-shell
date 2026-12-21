@@ -240,8 +240,11 @@ def make_still_thumb(path: str) -> bool:
     return _ffmpeg_to_file(args, still_thumb_name(path), timeout=20)
 
 
+LUT_STRENGTH_DEFAULT = 50
+
+
 def theme_palette(theme_id: str = None) -> tuple:
-    """Returns (theme_id, palette_hexes_without_hash, theme_wallpaper_enabled)."""
+    """Returns (theme_id, palette_hexes_without_hash, theme_wallpaper_enabled, strength_pct)."""
     catalog = _load_json(COLORS_JSON)
     themes = catalog.get("themes", {})
     default_cfg = catalog.get("default", {})
@@ -254,10 +257,17 @@ def theme_palette(theme_id: str = None) -> tuple:
 
     enabled = state.get("theme_wallpaper", default_cfg.get("theme_wallpaper", False))
     if not isinstance(enabled, bool):
-        enabled = True
+        enabled = False
+
+    raw_strength = state.get("theme_wallpaper_strength", default_cfg.get("theme_wallpaper_strength", LUT_STRENGTH_DEFAULT))
+    if isinstance(raw_strength, (int, float)) and not isinstance(raw_strength, bool):
+        strength = min(100, max(10, int(raw_strength)))
+    else:
+        strength = LUT_STRENGTH_DEFAULT
 
     entry = themes.get(chosen, {})
-    seen = []
+    # Keep pure black and white anchors so deep shadows and highlights don't pick up a heavy cast.
+    seen = ["000000", "ffffff"]
     for key in ("background", "surface", "surface_variant", "foreground", "foreground_muted",
                 "border", "selection_bg", "accent", "support"):
         val = entry.get(key)
@@ -271,7 +281,7 @@ def theme_palette(theme_id: str = None) -> tuple:
             h = val.lstrip("#").lower()
             if len(h) == 6 and h not in seen:
                 seen.append(h)
-    return chosen, seen, enabled
+    return chosen, seen, enabled, strength
 
 
 def lutgen_bin():
@@ -283,13 +293,25 @@ def lutgen_bin():
     return local if os.path.isfile(local) and os.access(local, os.X_OK) else None
 
 
-def themed_copy_name(picture: str, theme_id: str) -> str:
+def themed_copy_name(picture: str, theme_id: str, strength: int = LUT_STRENGTH_DEFAULT) -> str:
     digest = hashlib.sha256(os.path.realpath(picture).encode("utf-8", errors="replace")).hexdigest()[:8]
-    return os.path.join(WALLPAPER_CACHE, f"{os.path.basename(picture)}.{digest}.{theme_id}.lut-p.jpg")
+    return os.path.join(WALLPAPER_CACHE, f"{os.path.basename(picture)}.{digest}.{theme_id}.lut-{strength}.jpg")
 
 
-def themed_image(path: str, theme_id: str = None, enabled: bool = None, make: bool = True, screens: list = None) -> str:
-    """Returns the displayable wallpaper recolored with lutgen for the active theme (cached).
+def _blend_graded(original: str, graded: str, dest: str, strength: float = LUT_STRENGTH_DEFAULT / 100.0) -> bool:
+    """Blends `graded` over `original` at `strength` so LUT tinting acts as a subtle color grade."""
+    keep = round(1.0 - strength, 4)
+    mix = round(strength, 4)
+    graph = f"[0:v]format=rgb24[a];[1:v]format=rgb24[b];[a][b]blend=all_expr='A*{keep}+B*{mix}'"
+    return _ffmpeg_to_file(
+        ["-i", original, "-i", graded, "-filter_complex", graph, "-vframes", "1", "-update", "1", "-q:v", "2"],
+        dest, timeout=20,
+    )
+
+
+def themed_image(path: str, theme_id: str = None, enabled: bool = None, make: bool = True,
+                 screens: list = None, strength: int = None) -> str:
+    """Returns the displayable wallpaper color-graded with lutgen for the active theme (cached).
 
     Falls back to the un-themed displayable image when theme_wallpaper is off, when lutgen isn't
     installed, or when `make=False` and no fresh cached copy exists yet.
@@ -298,13 +320,15 @@ def themed_image(path: str, theme_id: str = None, enabled: bool = None, make: bo
     if not displayable or not os.path.isfile(displayable) or os.path.splitext(displayable)[1].lower() not in STILL_EXTS:
         return displayable
 
-    tid, hexes, state_enabled = theme_palette(theme_id)
+    tid, hexes, state_enabled, state_strength = theme_palette(theme_id)
     use_lut = state_enabled if enabled is None else bool(enabled)
     if not use_lut or not hexes:
         return displayable
 
+    pct = state_strength if strength is None else min(100, max(10, int(strength)))
+
     ensure_dirs()
-    dest = themed_copy_name(displayable, tid)
+    dest = themed_copy_name(displayable, tid, pct)
     if _is_fresh(dest, displayable):
         return dest
     if not make:
@@ -315,12 +339,13 @@ def themed_image(path: str, theme_id: str = None, enabled: bool = None, make: bo
         return displayable
 
     folder, name = os.path.split(dest)
-    tmp = os.path.join(folder, f".{name}.{os.getpid()}.tmp.jpg")
+    tmp = os.path.join(folder, f".{name}.{os.getpid()}.lut.tmp.jpg")
     try:
-        res = subprocess.run([lut, "apply", "-c", "-P", "-L", "1.15", "-o", tmp, displayable, "--", *hexes],
+        res = subprocess.run([lut, "apply", "-c", "-P", "-L", "1.25", "-r", "12", "-o", tmp, displayable, "--", *hexes],
                              stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, check=False, timeout=30)
         if res.returncode == 0 and os.path.isfile(tmp) and os.path.getsize(tmp) > 0:
-            os.replace(tmp, dest)
+            if pct >= 100 or not _blend_graded(displayable, tmp, dest, pct / 100.0):
+                os.replace(tmp, dest)
             return dest
         if res.stderr:
             print(f"Warning: lutgen failed: {res.stderr.strip().splitlines()[-1]}", file=sys.stderr)
@@ -341,7 +366,7 @@ def list_wallpapers_data() -> dict:
     missing = False
     sizes = _load_sizes()
     known = dict(sizes)
-    tid, _, use_lut = theme_palette()
+    tid, _, use_lut, lut_strength = theme_palette()
 
     for path in files:
         filename = os.path.basename(path)
@@ -369,7 +394,7 @@ def list_wallpapers_data() -> dict:
         display = base_display
         themed = False
         if use_lut and os.path.splitext(base_display)[1].lower() in STILL_EXTS:
-            lut_copy = themed_copy_name(base_display, tid)
+            lut_copy = themed_copy_name(base_display, tid, lut_strength)
             if _is_fresh(lut_copy, base_display):
                 display = lut_copy
                 themed = True
@@ -688,14 +713,15 @@ def _stop_awww() -> None:
             pass
 
 
-def reapply_for_theme(path: str = None, theme_id: str = None, enabled: bool = None, fade: bool = True) -> str:
+def reapply_for_theme(path: str = None, theme_id: str = None, enabled: bool = None,
+                      strength: int = None, fade: bool = True) -> str:
     """Recolors the active wallpaper for the chosen theme (when enabled), refreshes the overview
     backdrop, and fades the desktop when requested. Returns the resolved image path."""
     ensure_dirs()
     target = path or get_active_wallpaper()
     if not target or not os.path.isfile(target):
         return ""
-    shown_pic = themed_image(target, theme_id=theme_id, enabled=enabled)
+    shown_pic = themed_image(target, theme_id=theme_id, enabled=enabled, strength=strength)
     generate_blurred_backdrop(shown_pic, pre_resolved=True)
     if fade and shown_pic and os.path.isfile(shown_pic):
         if not _fade_to(shown_pic) and _swaybg_pid():
@@ -833,9 +859,9 @@ def main():
             if os.path.splitext(path)[1].lower() in STILL_EXTS and not _is_fresh(still_thumb_name(path), path):
                 make_still_thumb(path)
         screens = _screens()
-        tid, _, use_lut = theme_palette()
+        tid, _, use_lut, lut_strength = theme_palette()
         for path in files:
-            themed_image(path, theme_id=tid, enabled=use_lut, screens=screens)
+            themed_image(path, theme_id=tid, enabled=use_lut, screens=screens, strength=lut_strength)
         list_wallpapers_data()
         return
 

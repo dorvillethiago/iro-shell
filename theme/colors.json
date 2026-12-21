@@ -2,6 +2,7 @@
   "default": {
     "theme": "tokyo-dark",
     "theme_wallpaper": false,
+    "theme_wallpaper_strength": 50,
     "folder_icons": "muted",
     "frame_shadow": "off",
     "window_shadow": "off",

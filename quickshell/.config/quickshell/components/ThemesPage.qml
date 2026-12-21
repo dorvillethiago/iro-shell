@@ -55,9 +55,13 @@ Item {
     function savedThemeWallpaper(): bool {
         return themeData.theme_wallpaper !== undefined ? Boolean(themeData.theme_wallpaper) : false;
     }
+    function savedThemeWallpaperStrength(): int {
+        return typeof themeData.theme_wallpaper_strength === "number" ? Math.round(themeData.theme_wallpaper_strength) : 50;
+    }
 
     property string draftTheme: savedTheme()
     property bool draftThemeWallpaper: savedThemeWallpaper()
+    property int draftThemeWallpaperStrength: savedThemeWallpaperStrength()
     property string draftFolderIcons: themeData.folder_icons ?? "muted"
 
     readonly property var draftedTheme: themesById[draftTheme] ?? ({
@@ -72,11 +76,13 @@ Item {
 
     readonly property bool hasChanges: draftTheme !== savedTheme()
         || draftThemeWallpaper !== savedThemeWallpaper()
+        || draftThemeWallpaperStrength !== savedThemeWallpaperStrength()
         || draftFolderIcons !== (themeData.folder_icons ?? "muted")
 
     function resetDraft(): void {
         draftTheme = savedTheme();
         draftThemeWallpaper = savedThemeWallpaper();
+        draftThemeWallpaperStrength = savedThemeWallpaperStrength();
         draftFolderIcons = themeData.folder_icons ?? "muted";
     }
 
@@ -87,6 +93,7 @@ Item {
         themesRoot.applyRequested([
             "--theme", draftTheme,
             "--theme-wallpaper", draftThemeWallpaper ? "on" : "off",
+            "--theme-wallpaper-strength", String(draftThemeWallpaperStrength),
             "--folder-icons", draftFolderIcons
         ]);
     }
@@ -211,11 +218,28 @@ Item {
             SettingsSection {
                 theme: themesRoot.themeData
                 title: "Wallpaper"
-                description: "Recolor the active wallpaper with lutgen to match the theme"
+                description: "Tint the active wallpaper with lutgen to match the theme"
                 action: Toggle {
                     theme: themesRoot.themeData
                     on: themesRoot.draftThemeWallpaper
                     onClicked: themesRoot.draftThemeWallpaper = !themesRoot.draftThemeWallpaper
+                }
+            }
+
+            // Tint strength only applies while wallpaper tinting is enabled.
+            Unfold {
+                open: themesRoot.draftThemeWallpaper
+                gap: 0
+                SliderSection {
+                    theme: themesRoot.themeData
+                    title: "Tint strength"
+                    description: "How strongly the wallpaper shifts toward the theme"
+                    value: Math.round(shown) + "%"
+                    from: 10
+                    to: 100
+                    step: 10
+                    current: themesRoot.draftThemeWallpaperStrength
+                    onChosen: v => themesRoot.draftThemeWallpaperStrength = Math.round(v)
                 }
             }
 

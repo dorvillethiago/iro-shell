@@ -210,6 +210,7 @@ def blur_params(strength: int) -> tuple[int, float] | None:
 
 GRAIN_DEFAULT = 50
 WINDOW_OPACITY_DEFAULT = 0.95
+WALLPAPER_STRENGTH_DEFAULT = 50
 
 
 def blur_block(strength: int, grain: int = GRAIN_DEFAULT) -> str:
@@ -226,6 +227,12 @@ def _blur(val) -> int:
     return int(val)
 
 
+def _wallpaper_strength(val) -> int:
+    if isinstance(val, bool) or not isinstance(val, (int, float)) or not 10 <= val <= 100 or val != int(val):
+        raise ValueError(val)
+    return int(val)
+
+
 def _window_opacity(val) -> float:
     if isinstance(val, bool) or not isinstance(val, (int, float)) or not 0.5 <= val <= 1.0:
         raise ValueError(val)
@@ -237,6 +244,7 @@ def valid_state(saved: dict, themes: dict) -> dict:
     checks = {
         "theme": lambda v: _one_of(v, themes),
         "theme_wallpaper": lambda v: _one_of(v, (True, False)) if isinstance(v, bool) else _one_of(v, ()),
+        "theme_wallpaper_strength": _wallpaper_strength,
         "folder_icons": lambda v: _one_of(v, folder_icons.STYLES),
         "frame_shadow": lambda v: _one_of(v, SHADOWS),
         "window_shadow": lambda v: _one_of(v, SHADOWS),
@@ -282,6 +290,11 @@ def main():
         "--theme-wallpaper",
         choices=["on", "off"],
         help="Recolor the active wallpaper with lutgen to match the active theme (default: off)",
+    )
+    parser.add_argument(
+        "--theme-wallpaper-strength",
+        type=int,
+        help="How strongly lutgen tints the wallpaper, 10 to 100 percent (default: 50)",
     )
     parser.add_argument(
         "--radius",
@@ -423,9 +436,9 @@ def apply_locked(args, data, themes):
         print("Reset runtime theme overrides to colors.json defaults.")
     elif os.path.exists(STATE_JSON):
         saved = valid_state(load_json_object(STATE_JSON), themes)
-        for key in ("theme", "theme_wallpaper", "anim_speed", "anim_style", "folder_icons",
-                    "frame_shadow", "window_shadow", "focus_border", "border_width", "blur", "grain",
-                    "window_opacity"):
+        for key in ("theme", "theme_wallpaper", "theme_wallpaper_strength", "anim_speed", "anim_style",
+                    "folder_icons", "frame_shadow", "window_shadow", "focus_border", "border_width",
+                    "blur", "grain", "window_opacity"):
             if key in saved:
                 active[key] = saved[key]
         for key in ("border_radius", "radius_mode"):
@@ -452,12 +465,19 @@ def apply_locked(args, data, themes):
     # 2. Update active settings if flags provided
     prev_theme = active.get("theme", default_theme)
     prev_theme_wp = bool(active.get("theme_wallpaper", False))
+    prev_theme_wp_strength = int(active.get("theme_wallpaper_strength", WALLPAPER_STRENGTH_DEFAULT))
 
     if args.theme:
         active["theme"] = args.theme
 
     if args.theme_wallpaper:
         active["theme_wallpaper"] = args.theme_wallpaper == "on"
+
+    if args.theme_wallpaper_strength is not None:
+        if not 10 <= args.theme_wallpaper_strength <= 100:
+            print("Error: Wallpaper tint strength must be between 10 and 100.", file=sys.stderr)
+            sys.exit(1)
+        active["theme_wallpaper_strength"] = args.theme_wallpaper_strength
 
     if args.folder_icons:
         active["folder_icons"] = args.folder_icons
@@ -515,6 +535,7 @@ def apply_locked(args, data, themes):
         current_theme_key = default_theme if default_theme in themes else next(iter(themes))
     active["theme"] = current_theme_key
     theme_wp = bool(active.get("theme_wallpaper", False))
+    theme_wp_strength = int(active.get("theme_wallpaper_strength", WALLPAPER_STRENGTH_DEFAULT))
 
     wallpaper_changed = False
     if args.wallpaper:
@@ -534,6 +555,7 @@ def apply_locked(args, data, themes):
     state.update({
         "theme": current_theme_key,
         "theme_wallpaper": theme_wp,
+        "theme_wallpaper_strength": theme_wp_strength,
         "border_radius": geometry.get("border_radius", 16),
         "radius_mode": geometry.get("radius_mode", "shared"),
         "anim_speed": active.get("anim_speed", 1.0),
@@ -558,8 +580,10 @@ def apply_locked(args, data, themes):
         or wallpaper_changed
         or args.theme is not None
         or args.theme_wallpaper is not None
+        or args.theme_wallpaper_strength is not None
         or current_theme_key != prev_theme
         or theme_wp != prev_theme_wp
+        or theme_wp_strength != prev_theme_wp_strength
     )
     if wallpaper_changed:
         import wallpaper as wp_engine
@@ -570,7 +594,8 @@ def apply_locked(args, data, themes):
         wp_path = active.get("wallpaper") or wp_engine.get_active_wallpaper()
         if wp_path and os.path.isfile(wp_path):
             fade_picture = wp_engine.reapply_for_theme(
-                wp_path, theme_id=current_theme_key, enabled=theme_wp, fade=False,
+                wp_path, theme_id=current_theme_key, enabled=theme_wp,
+                strength=theme_wp_strength, fade=False,
             )
 
     # 5. Extract curated theme palette
@@ -748,6 +773,7 @@ format = "[$all_status$ahead_behind]($style)"
         "theme_name": theme.get("name"),
         "light": is_light,
         "theme_wallpaper": theme_wp,
+        "theme_wallpaper_strength": theme_wp_strength,
         "background": theme["background"],
         "surface": theme["surface"],
         "surface_variant": theme["surface_variant"],

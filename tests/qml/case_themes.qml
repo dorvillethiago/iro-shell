@@ -7,6 +7,7 @@ ShellRoot {
     readonly property var saved: ({
         theme: "tokyo-dark",
         theme_wallpaper: true,
+        theme_wallpaper_strength: 50,
         folder_icons: "muted",
         border_radius: 16,
         background: "#1a1b26",
@@ -46,22 +47,30 @@ ShellRoot {
             t.eq(root.chosen(), ["catppuccin"]);
             t.eq(root.applied, []);
             t.clickText(page, "Save Changes");
-            t.eq(root.applied, ["--theme catppuccin --theme-wallpaper on --folder-icons muted"]);
+            t.eq(root.applied, ["--theme catppuccin --theme-wallpaper on --theme-wallpaper-strength 50 --folder-icons muted"]);
             page.resetDraft();
             t.eq([page.draftTheme, page.hasChanges], ["tokyo-dark", false]);
         },
-        "the wallpaper theming toggle drafts and saves": function () {
+        "the wallpaper theming toggle and tint strength slider draft and save": function () {
             root.applied = [];
             const flick = t.find(page, i => t.isType(i, "QQuickFlickable"))[0];
             flick.contentY = flick.contentHeight - flick.height;
             t.wait(60);
+            const slider = t.find(page, i => t.isType(i, "SliderSection") && i.title === "Tint strength")[0];
+            const fold = t.find(page, i => t.isType(i, "Unfold") && t.find(i, j => j === slider).length > 0)[0];
+            t.eq([slider.value, fold.open], ["50%", true]);
+            slider.chosen(70);
+            t.eq([page.draftThemeWallpaperStrength, slider.value, page.hasChanges], [70, "70%", true]);
+            t.clickText(page, "Save Changes");
+            t.eq(root.applied, ["--theme tokyo-dark --theme-wallpaper on --theme-wallpaper-strength 70 --folder-icons muted"]);
+            root.applied = [];
             const toggle = t.find(page, i => t.isType(i, "Toggle"))[0];
             t.click(toggle);
-            t.eq([page.draftThemeWallpaper, page.hasChanges], [false, true]);
+            t.eq([page.draftThemeWallpaper, fold.open, page.hasChanges], [false, false, true]);
             t.clickText(page, "Save Changes");
-            t.eq(root.applied, ["--theme tokyo-dark --theme-wallpaper off --folder-icons muted"]);
+            t.eq(root.applied, ["--theme tokyo-dark --theme-wallpaper off --theme-wallpaper-strength 70 --folder-icons muted"]);
             page.resetDraft();
-            t.eq(page.draftThemeWallpaper, true);
+            t.eq([page.draftThemeWallpaper, page.draftThemeWallpaperStrength], [true, 50]);
         },
         "folder previews follow the drafted theme": function () {
             page.resetDraft();
@@ -84,7 +93,7 @@ ShellRoot {
             t.clickText(page, "Accent");
             t.eq([page.draftFolderIcons, page.hasChanges], ["accent", true]);
             t.clickText(page, "Save Changes");
-            t.eq(root.applied, ["--theme tokyo-dark --theme-wallpaper on --folder-icons accent"]);
+            t.eq(root.applied, ["--theme tokyo-dark --theme-wallpaper on --theme-wallpaper-strength 50 --folder-icons accent"]);
             page.resetDraft();
         }
     })

@@ -82,11 +82,12 @@ python3 ~/dotfiles/theme/apply.py --reset
 When `theme_wallpaper` is enabled (opt-in; off by default), `theme/wallpaper.py` pipes the active displayable wallpaper through **`lutgen`** (installed to `~/.local/bin/lutgen` by `lib/steps/30-binaries.sh`) using the active theme's curated hex colors:
 
 ```bash
-lutgen apply -c -P -L 1.15 -o <cached.lut-p.jpg> <input> -- <theme palette hexes...>
+lutgen apply -c -P -L 1.25 -r 12 -o <tmp.jpg> <input> -- 000000 ffffff <theme palette hexes...>
 ```
 
+- The LUT output is blended over the original image with `ffmpeg` at `theme_wallpaper_strength` (10–100%, default `50%`, set via Settings → Themes → **Tint strength** or `--theme-wallpaper-strength`); at `100%`, the direct `lutgen` image is used.
 - The user's original file in `~/Wallpapers` is never modified; `state.json` always stores the raw source path.
-- Recolored images are cached in `~/.cache/theme/wallpapers/<basename>.<hash>.<theme>.lut-p.jpg` and reused automatically while fresh.
+- Graded images are cached in `~/.cache/theme/wallpapers/<basename>.<hash>.<theme>.lut-<strength>.jpg` and reused automatically while fresh.
 - `wallpaper_blur.jpg` (overview backdrop) is generated from the active themed wallpaper (or raw wallpaper when `theme_wallpaper` is off).
 - If `lutgen` is missing or fails, `wallpaper.py` falls back cleanly to the raw wallpaper.
 

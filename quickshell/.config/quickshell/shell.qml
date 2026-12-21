@@ -260,6 +260,7 @@ ShellRoot {
         "theme": "tokyo-dark",
         "light": false,
         "theme_wallpaper": false,
+        "theme_wallpaper_strength": 50,
         "container_radius": 16,
         "window_radius": 16,
         "outer_padding": 14,

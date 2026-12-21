@@ -95,9 +95,10 @@ esac"""
         self.assertEqual(set(catalog["themes"].keys()), EXPECTED_THEMES)
         self.assertEqual(catalog["default"]["theme"], "tokyo-dark")
         self.assertFalse(catalog["default"]["theme_wallpaper"])
+        self.assertEqual(catalog["default"]["theme_wallpaper_strength"], 50)
         self.apply()
         t = self.theme_json()
-        self.assertEqual((t["theme"], t["light"], t["theme_wallpaper"]), ("tokyo-dark", False, False))
+        self.assertEqual((t["theme"], t["light"], t["theme_wallpaper"], t["theme_wallpaper_strength"]), ("tokyo-dark", False, False, 50))
         self.assertEqual(os.path.realpath(t["wallpaper"]), str(REPO / "theme/default-wallpaper.png"))
 
     def test_every_curated_theme_applies_cleanly_and_keeps_readable_contrast(self):
@@ -146,6 +147,11 @@ esac"""
         self.apply("--theme", "dracula")
         self.assertGreater(len(log.read_text().splitlines()), before, "switching theme runs lutgen for the new palette")
         self.assertIn("09090f", log.read_text().splitlines()[-1])
+        before_s = len(log.read_text().splitlines())
+        self.apply("--theme-wallpaper-strength", "70")
+        self.assertGreater(len(log.read_text().splitlines()), before_s, "changing tint strength regenerates the graded wallpaper")
+        self.assertEqual(self.theme_json()["theme_wallpaper_strength"], 70)
+        self.assertNotEqual(self.apply("--theme-wallpaper-strength", "5", ok=False).returncode, 0)
         before2 = len(log.read_text().splitlines())
         self.apply("--theme-wallpaper", "off")
         self.assertEqual(len(log.read_text().splitlines()), before2, "off skips lutgen")

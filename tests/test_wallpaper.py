@@ -137,20 +137,26 @@ exit {exit_code}
         with mock.patch.object(self.mod, "lutgen_bin", return_value=lut), \
              mock.patch.object(self.mod, "_screens", return_value=[]):
             first = self.mod.themed_image(pic, theme_id="nord", enabled=True)
-            self.assertTrue(first.endswith(".nord.lut-p.jpg"), first)
+            self.assertTrue(first.endswith(".nord.lut-50.jpg"), first)
             self.assertTrue(os.path.isfile(first))
             self.assertEqual(len(self.calls()), 1)
             self.assertIn("-P", self.calls()[0], "preserves original image luminance")
+            self.assertIn("000000", self.calls()[0], "neutral black anchor passed to lutgen")
+            self.assertIn("ffffff", self.calls()[0], "neutral white anchor passed to lutgen")
             self.assertIn("090b10", self.calls()[0], "nord background passed to lutgen")
             self.assertIn("88c0d0", self.calls()[0], "nord accent passed to lutgen")
             # Second call hits cache without running lutgen again
             second = self.mod.themed_image(pic, theme_id="nord", enabled=True)
             self.assertEqual(second, first)
             self.assertEqual(len(self.calls()), 1)
+            # Different strength creates a separate cached copy
+            stronger = self.mod.themed_image(pic, theme_id="nord", enabled=True, strength=80)
+            self.assertTrue(stronger.endswith(".nord.lut-80.jpg"), stronger)
+            self.assertEqual(len(self.calls()), 2)
             # Different theme creates a separate cached copy
             other = self.mod.themed_image(pic, theme_id="gruvbox", enabled=True)
-            self.assertTrue(other.endswith(".gruvbox.lut-p.jpg"))
-            self.assertEqual(len(self.calls()), 2)
+            self.assertTrue(other.endswith(".gruvbox.lut-50.jpg"))
+            self.assertEqual(len(self.calls()), 3)
 
     def test_disabled_or_missing_lutgen_returns_original(self):
         pic = self.put("scene.png")
