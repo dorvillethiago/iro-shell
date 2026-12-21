@@ -96,7 +96,7 @@ esac"""
             self.assertEqual((self.saved()["theme"], self.theme_json()["theme"]), (kept, kept), gone)
         self.write_state(json.dumps({"theme": "no-such-theme"}))
         self.apply()
-        self.assertEqual(self.saved()["theme"], "tokyo-dark", "anything else still goes to the default")
+        self.assertEqual(self.saved()["theme"], "iro", "anything else still goes to the default")
 
     def test_the_shell_keeps_one_card_depth_while_apps_get_the_themes_own(self):
         sys.path.insert(0, str(REPO / "theme"))
@@ -120,15 +120,15 @@ esac"""
         self.apply("--theme", "github-light")
         self.assertEqual(self.theme_json()["background"], catalog["github-light"]["background"], "light themes are left alone")
 
-    def test_catalog_has_the_17_curated_themes_and_tokyo_dark_default(self):
+    def test_catalog_has_the_17_curated_themes_and_iro_default(self):
         catalog = json.loads((REPO / "theme/colors.json").read_text())
         self.assertEqual(set(catalog["themes"].keys()), EXPECTED_THEMES)
-        self.assertEqual(catalog["default"]["theme"], "tokyo-dark")
+        self.assertEqual(catalog["default"]["theme"], "iro")
         self.assertFalse(catalog["default"]["theme_wallpaper"])
         self.assertEqual(catalog["default"]["theme_wallpaper_strength"], 50)
         self.apply()
         t = self.theme_json()
-        self.assertEqual((t["theme"], t["light"], t["theme_wallpaper"], t["theme_wallpaper_strength"]), ("tokyo-dark", False, False, 50))
+        self.assertEqual((t["theme"], t["light"], t["theme_wallpaper"], t["theme_wallpaper_strength"]), ("iro", False, False, 50))
         self.assertEqual(os.path.realpath(t["wallpaper"]), str(REPO / "theme/default-wallpaper.png"))
 
     def test_every_curated_theme_applies_cleanly_and_keeps_readable_contrast(self):
@@ -216,7 +216,7 @@ esac"""
     def test_reset_drops_saved_overrides(self):
         self.write_state(json.dumps({"theme": "dracula", "theme_wallpaper": True, "wallpaper_transition": "wave"}))
         self.apply("--reset")
-        self.assertEqual((self.saved()["theme"], self.saved()["theme_wallpaper"]), ("tokyo-dark", False))
+        self.assertEqual((self.saved()["theme"], self.saved()["theme_wallpaper"]), ("iro", False))
         self.assertNotIn("wallpaper_transition", self.saved())
 
     def test_non_finite_speed_is_rejected(self):

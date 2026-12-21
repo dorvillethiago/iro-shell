@@ -40,7 +40,7 @@ flowchart TD
 ### The Three Tiers:
 1. **Catalog Template (`~/dotfiles/theme/colors.json`)**:
    - Git-tracked single source of truth read by `theme/apply.py`, `theme/wallpaper.py`, and `ThemesPage.qml`.
-   - Defines **17 curated themes** (`catppuccin`, `cyberpunk`, `dracula`, `everforest`, `github-light`, `gruvbox`, `iro`, `night-owl`, `noir`, `nord`, `oceanic-next`, `onedark`, `shades-of-purple`, `solarized`, `sunset-aurant`, `synthwave-84`, `tokyo-dark` [default]), each with surfaces, foregrounds, `accent`, `support`, `light` flag, and full 16-color `ansi` palette. Each dark theme keeps its own depth and tint: its background sits between 0.13 and 0.25 OKLab lightness, in the order of its original palette (`noir`, neutral and the darkest, and `iro`, neutral with one vivid accent for any wallpaper, were made here), so they don't all read as the same near-black on the shell's black frame. The shell itself (`theme.json`) and niri's window borders don't take that depth: `apply.py` keeps their background, surfaces and border no lighter than `SHELL_SURFACE_MAX` (OKLab 0.15 / 0.19 / 0.23 / 0.32), with the theme's tint, so cards and rims look alike on the black frame whatever the theme. Apps (terminal, GTK, Neovim, btop) keep the theme's own depth.
+   - Defines **17 curated themes** (`catppuccin`, `cyberpunk`, `dracula`, `everforest`, `github-light`, `gruvbox`, `iro`, `night-owl`, `noir`, `nord`, `oceanic-next`, `onedark`, `shades-of-purple`, `solarized`, `sunset-aurant`, `synthwave-84`, `tokyo-dark`; `iro` is the default), each with surfaces, foregrounds, `accent`, `support`, `light` flag, and full 16-color `ansi` palette. Each dark theme keeps its own depth and tint: its background sits between 0.13 and 0.25 OKLab lightness, in the order of its original palette (`noir`, neutral and the darkest, and `iro`, neutral with one vivid accent for any wallpaper, were made here), so they don't all read as the same near-black on the shell's black frame. The shell itself (`theme.json`) and niri's window borders don't take that depth: `apply.py` keeps their background, surfaces and border no lighter than `SHELL_SURFACE_MAX` (OKLab 0.15 / 0.19 / 0.23 / 0.32), with the theme's tint, so cards and rims look alike on the black frame whatever the theme. Apps (terminal, GTK, Neovim, btop) keep the theme's own depth.
    - Themes taken out as near-copies of another (`material`, `tokyo-moon`, `tokyo-storm`, `arcdark`, `atomdark`, `sunset-saffron`, `sunset-tangerine`) are listed in `RETIRED_THEMES` in `theme/apply.py`: a saved choice of one moves to the theme that replaced it.
    - **Never mutated at runtime.**
 2. **Runtime State (`~/.cache/theme/state.json`)**:
@@ -57,7 +57,7 @@ flowchart TD
 # View active settings and all 17 curated themes
 python3 ~/dotfiles/theme/apply.py --list
 
-# Switch curated theme (default: tokyo-dark; includes github-light)
+# Switch curated theme (default: iro; includes github-light)
 python3 ~/dotfiles/theme/apply.py --theme catppuccin
 
 # Toggle lutgen wallpaper recoloring (default: on)

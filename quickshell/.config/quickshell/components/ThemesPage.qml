@@ -27,7 +27,7 @@ Item {
 
     property var themeList: []
     property var themesById: ({})
-    property string defaultTheme: "tokyo-dark"
+    property string defaultTheme: "iro"
 
     function parseCatalog(): void {
         try {

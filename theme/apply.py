@@ -477,7 +477,7 @@ def reload_gtk(is_light: bool = False):
 
 
 def apply_locked(args, data, themes):
-    default_theme = data.get("default", {}).get("theme", "tokyo-dark")
+    default_theme = data.get("default", {}).get("theme", "iro")
     active = data.get("default", {}).copy()
     geometry = data.get("geometry", {}).copy()
 

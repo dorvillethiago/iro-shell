@@ -257,7 +257,7 @@ ShellRoot {
     }
 
     property var themeData: ({
-        "theme": "tokyo-dark",
+        "theme": "iro",
         "light": false,
         "theme_wallpaper": false,
         "theme_wallpaper_strength": 50,
