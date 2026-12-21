@@ -231,10 +231,11 @@ esac"""
         res = self.apply()
         state = self.saved()
         self.assertEqual((state["theme"], state["wallpaper"]), ("nord", str(wp)))
-        self.assertEqual((state["anim_speed"], state["border_radius"]), (1.0, 16))
+        self.assertEqual(state["border_radius"], 16)
+        self.assertNotIn("anim_speed", state, "a speed saved before it stopped being a setting is dropped")
         self.assertNotIn("base", state)
         self.assertNotIn("auto_accent", state)
-        self.assertIn("anim_speed", res.stderr)
+        self.assertIn("border_radius", res.stderr)
 
     def test_reset_drops_saved_overrides(self):
         self.write_state(json.dumps({"theme": "dracula", "theme_wallpaper": True, "wallpaper_transition": "wave"}))
@@ -242,11 +243,14 @@ esac"""
         self.assertEqual((self.saved()["theme"], self.saved()["theme_wallpaper"]), ("iro", False))
         self.assertNotIn("wallpaper_transition", self.saved())
 
-    def test_non_finite_speed_is_rejected(self):
-        for value in ("nan", "inf"):
-            res = self.apply("--anim-speed", value, ok=False)
-            self.assertEqual(res.returncode, 1, value)
+    def test_animation_speed_is_not_a_setting(self):
+        res = self.apply("--anim-speed", "0.6", ok=False)
+        self.assertNotEqual(res.returncode, 0, "the option is gone")
         self.assertFalse(self.state.exists())
+        self.write_state(json.dumps({"theme": "nord", "anim_speed": 1.4}))
+        self.apply()
+        self.assertNotIn("anim_speed", self.saved())
+        self.assertNotIn("anim_speed", self.theme_json(), "the shell keeps its one pace")
 
     def test_outputs_are_replaced_not_rewritten(self):
         self.apply()

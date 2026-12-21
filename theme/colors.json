@@ -9,7 +9,6 @@
     "blur": 50,
     "grain": 50,
     "window_opacity": 0.95,
-    "anim_speed": 1.0,
     "anim_style": "grow"
   },
   "geometry": {

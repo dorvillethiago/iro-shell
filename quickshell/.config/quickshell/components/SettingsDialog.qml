@@ -33,12 +33,6 @@ PanelWindow {
     property var wallpaperBack: null   // what the Wallpaper page's resume() gave when it was built
     readonly property int internalPad: 16
 
-    onThemeDataChanged: {
-        if (themeData && themeData.anim_speed !== undefined) {
-            Motion.setSpeed(themeData.anim_speed);
-        }
-    }
-
     screen: targetScreen ?? (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null)
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore

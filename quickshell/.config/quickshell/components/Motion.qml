@@ -1,45 +1,17 @@
 pragma Singleton
 import QtQuick
 import Quickshell
-import Quickshell.Io
 
 // Unified Motion Design System & Animation Tokens for QuickShell
 // Provides harmonious timing, physics-based easing curves, and interaction scales
 Singleton {
     id: motion
 
-    // Active speed multiplier (0.0 = instant/off, 0.6 = fast, 1.0 = normal, 1.4 = smooth)
-    property real speedFactor: 1.0
-
-    // Reactive Theme Connection for live animation speed changes
-    FileView {
-        id: themeFile
-        path: Quickshell.env("HOME") + "/.cache/theme/theme.json"
-        watchChanges: true
-        blockLoading: true
-        onFileChanged: themeFile.reload()
-        onLoaded: motion.applyTheme()
-    }
-
-    function reloadFromTheme(): void {
-        themeFile.reload();
-    }
-
-    function applyTheme(): void {
-        try {
-            const raw = themeFile.text();
-            if (!raw) return;
-            const data = JSON.parse(raw);
-            const val = data.anim_speed ?? data.animation_speed;
-            if (val !== undefined && val !== null) {
-                const num = Number(val);
-                if (!isNaN(num)) {
-                    speedFactor = Math.max(0.0, num);
-                }
-            }
-        } catch (e) {
-            // retain current speedFactor
-        }
+    // The pace of every animation: 1, the shell's one speed (no setting). 0 means none at all:
+    // the tests start with it (IRO_MOTION_SPEED=0, tests/qml/run.py), and some change it with setSpeed.
+    property real speedFactor: {
+        const env = Number(Quickshell.env("IRO_MOTION_SPEED") ?? "");
+        return Quickshell.env("IRO_MOTION_SPEED") && !isNaN(env) ? Math.max(0.0, env) : 1.0;
     }
 
     function setSpeed(val): void {
@@ -47,10 +19,6 @@ Singleton {
         if (!isNaN(num)) {
             speedFactor = Math.max(0.0, num);
         }
-    }
-
-    Component.onCompleted: {
-        applyTheme();
     }
 
     // -------------------------------------------------------------

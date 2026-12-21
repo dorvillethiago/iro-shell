@@ -254,7 +254,7 @@ def make_home(home, url):
     lock.parent.mkdir(parents=True)
     lock.write_text('#!/bin/sh\necho "lock $*" >>"$HOME/calls.log"\n')
     lock.chmod(0o755)
-    (home / ".cache/theme/theme.json").write_text('{"accent":"#000001","anim_speed":0}')
+    (home / ".cache/theme/theme.json").write_text('{"accent":"#000001"}')
     (home / ".cache/theme/state.json").write_text("{}")
     walls = [{"name": n, "filename": f"{n}.png", "path": f"{home}/Wallpapers/{n}.png", "type": "image", "format": "PNG",
               "thumb": "", "active": n == "red"} for n in ("red", "blue", "fail", "slow")]
@@ -285,7 +285,7 @@ def make_home(home, url):
         (home / f".local/share/applications/{name}.desktop").write_text(f"[Desktop Entry]\nType=Application\nName={name}\nExec=true\n{icon}")
     for f in ("calls.log", "http.log"):
         (home / f).touch()
-    return {"HOME": str(home), "PATH": f"{home}/bin:/usr/bin:/bin", "HTTP": url, "SETTINGS_PY": str(HERE.parent.parent / "settings/settings.py"), "IRO_COLORS_JSON": str(HERE.parent.parent / "theme/colors.json"), "XDG_RUNTIME_DIR": f"{home}/run",
+    return {"HOME": str(home), "PATH": f"{home}/bin:/usr/bin:/bin", "HTTP": url, "SETTINGS_PY": str(HERE.parent.parent / "settings/settings.py"), "IRO_COLORS_JSON": str(HERE.parent.parent / "theme/colors.json"), "IRO_MOTION_SPEED": "0", "XDG_RUNTIME_DIR": f"{home}/run",
             "XDG_DATA_HOME": f"{home}/.local/share", "XDG_DATA_DIRS": f"{home}/.local/share", "LANG": "C.UTF-8",
             "QT_QPA_PLATFORM": "offscreen", "QT_QUICK_BACKEND": "software", "QML_XHR_ALLOW_FILE_READ": "1",
             "DBUS_SYSTEM_BUS_ADDRESS": "disabled:",  # the real Bluetooth adapter is on it

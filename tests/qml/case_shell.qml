@@ -66,10 +66,12 @@
             t.eq([UserSettings.values.lock_minutes, UserSettings.values.night_mode], [0, "off"]);
             t.eq(t.calls("setpriv").filter(c => !c.includes(" qs -p ")), [], "nothing runs by default, but Settings waiting");
         },
-        "every theme change reaches the shell, including the last": function () {
-            for (const [accent, speed] of [["#000002", 1.4], ["#000003", 0.6], ["#000004", 0]]) {
-                root.setTheme('{"accent":"' + accent + '","anim_speed":' + speed + '}');
-                t.wait(() => root.themeData.accent === accent && Motion.speedFactor === speed);
+        "every theme change reaches the shell, including the last; a speed in it changes nothing": function () {
+            const pace = Motion.speedFactor;
+            for (const accent of ["#000002", "#000003", "#000004"]) {
+                root.setTheme('{"accent":"' + accent + '","anim_speed":1.4}');
+                t.wait(() => root.themeData.accent === accent);
+                t.eq(Motion.speedFactor, pace, "the shell's pace isn't a theme's");
             }
         },
         "a damaged theme file keeps the current theme": function () {

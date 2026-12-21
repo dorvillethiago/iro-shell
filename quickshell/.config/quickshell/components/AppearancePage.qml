@@ -11,7 +11,6 @@ Item {
 
     // Pure in-memory draft state: zero background subprocesses while clicking!
     property int draftRadius: themeData.border_radius ?? 16
-    property real draftSpeed: typeof themeData.anim_speed === "number" ? themeData.anim_speed : 1.0
     property string draftStyle: themeData.anim_style ?? "grow"
     property string draftFrameShadow: themeData.frame_shadow ?? "off"
     property string draftWindowShadow: themeData.window_shadow ?? "off"
@@ -24,7 +23,6 @@ Item {
 
     readonly property bool hasChanges: {
         if (draftRadius !== (themeData.border_radius ?? 16)) return true;
-        if (Math.abs(draftSpeed - (themeData.anim_speed ?? 1.0)) > 0.05) return true;
         if (draftStyle !== (themeData.anim_style ?? "grow")) return true;
         if (draftFrameShadow !== (themeData.frame_shadow ?? "off")) return true;
         if (draftWindowShadow !== (themeData.window_shadow ?? "off")) return true;
@@ -37,7 +35,6 @@ Item {
 
     function resetDraft(): void {
         draftRadius = themeData.border_radius ?? 16;
-        draftSpeed = typeof themeData.anim_speed === "number" ? themeData.anim_speed : 1.0;
         draftStyle = themeData.anim_style ?? "grow";
         draftFrameShadow = themeData.frame_shadow ?? "off";
         draftWindowShadow = themeData.window_shadow ?? "off";
@@ -51,9 +48,6 @@ Item {
         if (!isApplying) {
             resetDraft();
         }
-        if (themeData && themeData.anim_speed !== undefined) {
-            Motion.setSpeed(themeData.anim_speed);
-        }
     }
 
     onIsApplyingChanged: {
@@ -65,7 +59,6 @@ Item {
     function saveChanges(): void {
         let args = [
             "--radius", String(draftRadius),
-            "--anim-speed", String(draftSpeed),
             "--anim-style", draftStyle,
             "--frame-shadow", draftFrameShadow,
             "--window-shadow", draftWindowShadow,
@@ -74,7 +67,6 @@ Item {
             "--blur", String(draftBlur),
             "--grain", String(draftGrain)
         ];
-        Motion.setSpeed(draftSpeed);
         appearanceRoot.applyRequested(args);
     }
 
@@ -191,22 +183,10 @@ Item {
                 onChosen: v => appearanceRoot.draftRadius = v
             }
 
-            // niri doesn't animate at all when the speed is Off, so the style folds away.
-            Unfold {
-                open: appearanceRoot.draftSpeed > 0
-                gap: 0
-                StyleSection {
-                    theme: appearanceRoot.themeData
-                    speed: appearanceRoot.draftSpeed
-                    current: appearanceRoot.draftStyle
-                    onChosen: v => appearanceRoot.draftStyle = v
-                }
-            }
-
-            SpeedSection {
+            StyleSection {
                 theme: appearanceRoot.themeData
-                current: appearanceRoot.draftSpeed
-                onChosen: v => appearanceRoot.draftSpeed = v
+                current: appearanceRoot.draftStyle
+                onChosen: v => appearanceRoot.draftStyle = v
             }
         }
     }

@@ -108,7 +108,7 @@
             t.wait(150);
             const view = Array.from(root.dialog("AppearancePage").children).find(c => t.isType(c, "ScrollPill")).view;
             t.ok(view.interactive && view.contentHeight > view.height, view.contentHeight + " in " + view.height);
-            const last = t.find(view.contentItem, i => t.isType(i, "SpeedSection"))[0];
+            const last = t.find(view.contentItem, i => t.isType(i, "StyleSection"))[0];
             const bottom = () => last.mapToItem(view, 0, last.height).y;
             t.ok(bottom() > view.height, "it starts below the edge");
             view.contentY = view.contentHeight - view.height;

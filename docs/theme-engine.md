@@ -44,7 +44,7 @@ flowchart TD
    - Themes taken out as near-copies of another (`material`, `tokyo-moon`, `tokyo-storm`, `arcdark`, `atomdark`, `sunset-saffron`, `sunset-tangerine`) are listed in `RETIRED_THEMES` in `theme/apply.py`: a saved choice of one moves to the theme that replaced it.
    - **Never mutated at runtime.**
 2. **Runtime State (`~/.cache/theme/state.json`)**:
-   - Stores active overrides (`theme`, `theme_wallpaper`, `folder_icons`, `border_radius`, `frame_shadow`, `window_shadow`, `focus_border`, `border_width`, `blur`, `grain`, `window_opacity`, `anim_speed`, `anim_style`, `wallpaper`).
+   - Stores active overrides (`theme`, `theme_wallpaper`, `folder_icons`, `border_radius`, `frame_shadow`, `window_shadow`, `focus_border`, `border_width`, `blur`, `grain`, `window_opacity`, `anim_style`, `wallpaper`).
    - Serialized under a lock (`state.json.lock`, see `lib/fileio.py`).
 3. **Generated Config Cache (`~/.cache/theme/*`)**:
    - Ephemeral configuration snippets consumed by desktop apps via includes, imports, or file watchers.
@@ -67,7 +67,7 @@ python3 ~/dotfiles/theme/apply.py --theme-wallpaper off
 # Adjust corner radius, shadows, blur, grain, borders, folder icons, and animations
 python3 ~/dotfiles/theme/apply.py --radius 16 --radius-mode shared
 python3 ~/dotfiles/theme/apply.py --folder-icons muted
-python3 ~/dotfiles/theme/apply.py --anim-style slide --anim-speed 0.6
+python3 ~/dotfiles/theme/apply.py --anim-style slide
 python3 ~/dotfiles/theme/apply.py --frame-shadow soft --window-shadow faint
 python3 ~/dotfiles/theme/apply.py --blur 70 --grain 20 --window-opacity 0.85
 python3 ~/dotfiles/theme/apply.py --focus-border spread --border-width 2

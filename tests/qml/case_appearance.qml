@@ -4,7 +4,7 @@ import "components"
 
 ShellRoot {
     id: root
-    readonly property var saved: ({ base: "minimal", accent: "#90d5ff", border_radius: 16, anim_speed: 1, auto_accent: false })
+    readonly property var saved: ({ base: "minimal", accent: "#90d5ff", border_radius: 16, auto_accent: false })
     property var themeData: saved
     property var applied: []
     FloatingWindow {
@@ -19,8 +19,8 @@ ShellRoot {
     function selected() { return t.find(page, i => t.isType(i, "OptionButton") && i.selected).map(i => i.text); }
     property var cases: ({
         "shows the current theme": function () {
-            t.wait(() => root.selected().length === 7);
-            t.eq(root.selected(), ["Off", "Off", "1", "Plain", "16", "Grow", "Normal"]);
+            t.wait(() => root.selected().length === 6);
+            t.eq(root.selected(), ["Off", "Off", "1", "Plain", "16", "Grow"]);
             t.eq(page.hasChanges, false);
         },
         "Save does nothing without changes": function () {
@@ -28,84 +28,60 @@ ShellRoot {
             t.eq(root.applied, []);
         },
         "each choice makes a draft without applying it": function () {
-            for (const [label, prop, want] of [["20", "draftRadius", 20], ["Fast", "draftSpeed", 0.6]]) {
+            for (const [label, prop, want] of [["20", "draftRadius", 20]]) {
                 t.clickText(page, label);
                 t.eq(page[prop], want);
             }
-            t.eq(root.selected(), ["Off", "Off", "1", "Plain", "20", "Grow", "Fast"]);
+            t.eq(root.selected(), ["Off", "Off", "1", "Plain", "20", "Grow"]);
             t.eq(page.hasChanges, true);
             t.eq(root.applied, []);
-        },
-        "the speed preview moves at the speed just clicked": function () {
-            const block = t.find(page, i => i.movedRight !== undefined)[0];
-            const right = () => block.parent.width - block.width - 3;
-            const runs = {};
-            page.draftSpeed = 1;
-            t.wait(60);
-            for (const [label, ms] of [["Off", 0], ["Smooth", 336], ["Fast", 144], ["Normal", 240], ["Normal", 240]]) {
-                const toRight = !block.movedRight;
-                const start = Date.now();
-                t.find(page, i => t.isType(i, "OptionButton") && i.text === label).pop().clicked();
-                t.eq(block.x === (toRight ? right() : 3), ms === 0, label + " jumps only when off");
-                t.wait(() => block.x === (toRight ? right() : 3));
-                const took = Date.now() - start;
-                t.ok(took >= ms - 40, label + " took " + took + " ms, expected " + ms);   // no upper limit: CI can be slow
-                t.eq(Math.round(240 * block.speed), ms);
-            }
-            page.draftSpeed = 0.6;
         },
         "Reset goes back to the saved theme": function () {
             t.wait(60);
             t.clickText(page, "Reset");
-            t.eq(root.selected(), ["Off", "Off", "1", "Plain", "16", "Grow", "Normal"]);
+            t.eq(root.selected(), ["Off", "Off", "1", "Plain", "16", "Grow"]);
             t.eq(page.hasChanges, false);
         },
         "Save sends every setting": function () {
-            const speed = t.find(page, i => t.isType(i, "SpeedSection"))[0];
-            t.find(speed, i => t.isType(i, "OptionButton") && i.text === "Off")[0].clicked();
             t.clickText(t.find(page, i => t.isType(i, "ChoiceSection") && i.title === "Corner radius")[0], "0");
             t.wait(60);
             t.clickText(page, "Save Changes");
-            t.eq(root.applied, ["--radius 0 --anim-speed 0 --anim-style grow --frame-shadow off --window-shadow off --focus-border plain --border-width 1 --blur 50 --grain 50"]);
+            t.eq(root.applied, ["--radius 0 --anim-style grow --frame-shadow off --window-shadow off --focus-border plain --border-width 1 --blur 50 --grain 50"]);
         },
         "saved values the page doesn't list still show": function () {
-            root.themeData = Object.assign({}, root.saved, { border_radius: 13, anim_speed: 0.9 });
+            root.themeData = Object.assign({}, root.saved, { border_radius: 13 });
             t.wait(60);
             t.eq(root.selected(), ["Off", "Off", "1", "Plain", "Grow"]);
             t.textItem(page, "13 px");
-            t.textItem(page, "216 ms");
             root.themeData = root.saved;
         },
         "a style is drafted, described and played in the preview": function () {
-            t.wait(60);
-            const opening = t.find(page, i => i.shift !== undefined && i.restX !== undefined)[0];
-            const saves = root.applied.length;
-            t.clickText(page, "Slide");
-            t.eq(page.draftStyle, "slide");
-            t.eq(page.hasChanges, true);
-            t.textItem(page, "Windows slide in from the side they open on");
-            t.ok(opening.shift > 0, "the window starts to the side, at " + opening.shift);
-            t.wait(() => opening.shift === 0 && opening.opacity === 1);
-            t.clickText(page, "Bounce");
-            t.ok(opening.scale < 1, "the window starts small, at " + opening.scale);
-            t.wait(() => opening.scale === 1);
-            t.eq(root.applied.length, saves, "choosing a style doesn't save it");
-        },
-        "the style folds away while the speed is Off": function () {
-            const fold = t.find(page, i => t.isType(i, "StyleSection"))[0].parent.parent;
-            const speed = t.find(page, i => t.isType(i, "SpeedSection"))[0];
-            t.find(speed, i => t.isType(i, "OptionButton") && i.text === "Off")[0].clicked();
-            t.eq(fold.open, false);
-            t.wait(() => !fold.visible);
-            t.clickText(page, "Normal");
-            t.wait(() => fold.visible && fold.height === fold.fullHeight);
+            const pace = Motion.speedFactor;
+            Motion.setSpeed(1.4);     // the preview plays at the shell's pace; tests start with none
+            try {
+                t.wait(60);
+                const opening = t.find(page, i => i.shift !== undefined && i.restX !== undefined)[0];
+                const saves = root.applied.length;
+                t.clickText(page, "Slide");
+                t.eq(page.draftStyle, "slide");
+                t.eq(page.hasChanges, true);
+                t.textItem(page, "Windows slide in from the side they open on");
+                t.ok(opening.shift > 0, "the window starts to the side, at " + opening.shift);
+                t.wait(() => opening.shift === 0 && opening.opacity === 1);
+                t.clickText(page, "Bounce");
+                t.ok(opening.scale < 1, "the window starts small, at " + opening.scale);
+                t.wait(() => opening.scale === 1);
+                t.eq(root.applied.length, saves, "choosing a style doesn't save it");
+            } finally {
+                Motion.setSpeed(pace);
+            }
         },
         "Save sends the style": function () {
             page.resetDraft();
             t.clickText(page, "Ink");
             t.wait(60);
             t.clickText(page, "Save Changes");
-            t.eq(root.applied.pop(), "--radius 16 --anim-speed 1 --anim-style ink --frame-shadow off --window-shadow off --focus-border plain --border-width 1 --blur 50 --grain 50");
+            t.eq(root.applied.pop(), "--radius 16 --anim-style ink --frame-shadow off --window-shadow off --focus-border plain --border-width 1 --blur 50 --grain 50");
         },
         "each shadow has its own select, and Save sends both": function () {
             page.resetDraft();

@@ -6,7 +6,7 @@ import "../settings"
 // preview imitates niri's shaders in QML: Ink only hints at the real one.
 ChoiceSection {
     id: section
-    property real speed: 1   // the speed being drafted, so the preview matches it
+    property real speed: Motion.speedFactor   // the shell's own pace, so the preview matches it
     readonly property var styles: [
         { label: "Grow", value: "grow", about: "Windows grow slightly as they fade in" },
         { label: "Slide", value: "slide", about: "Windows slide in from the side they open on" },

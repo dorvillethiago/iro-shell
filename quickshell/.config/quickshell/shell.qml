@@ -89,18 +89,6 @@ ShellRoot {
         }
     }
 
-    // Direct IPC endpoint for Motion Animation Speed
-    IpcHandler {
-        target: "motion"
-
-        function setSpeed(val: string): void {
-            Motion.setSpeed(val);
-        }
-
-        function reload(): void {
-            Motion.reloadFromTheme();
-        }
-    }
 
     // The island on the screen with niri's focused workspace (else the first)
     function islandFor(name: string): var {
@@ -269,8 +257,7 @@ ShellRoot {
         "accent": Defaults.accent,
         "foreground": Defaults.foreground,
         "foreground_muted": Defaults.foregroundMuted,
-        "urgent": Defaults.urgent,
-        "anim_speed": 1.0
+        "urgent": Defaults.urgent
     })
 
     // Dynamic Overview Backdrop source state (refreshes on wallpaper change)
@@ -291,9 +278,6 @@ ShellRoot {
             const raw = themeFile.text();
             if (raw && raw.trim().length > 0) {
                 root.themeData = JSON.parse(raw);
-                if (root.themeData && root.themeData.anim_speed !== undefined) {
-                    Motion.setSpeed(root.themeData.anim_speed);
-                }
             }
         } catch (e) {
             // retain existing themeData
@@ -302,12 +286,6 @@ ShellRoot {
 
     // How strong floating shadows are (Appearance > Shadows).
     Binding { target: Shadow; property: "chosen"; value: root.themeData.frame_shadow ?? "off" }
-
-    onThemeDataChanged: {
-        if (root.themeData && root.themeData.anim_speed !== undefined) {
-            Motion.setSpeed(root.themeData.anim_speed);
-        }
-    }
 
     // Settings: its own process, started on demand (SettingsApp.qml, settings.qml)
     SettingsApp {
