@@ -13,6 +13,8 @@ Item {
     property string glyph: ""
     property string name: ""
     property color accentColor: Defaults.accent
+    // The selected tile's fill: the theme's selection color (until one is given, a faint accent)
+    property color selectionColor: Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.22)
     property color fgColor: Defaults.foreground
     property bool selected: false
     property int radius: 8
@@ -41,7 +43,7 @@ Item {
         radius: tile.radius
         opacity: tile.bare && !tile.selected ? 0 : 1
         Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
-        color: tile.selected ? Qt.rgba(tile.accentColor.r, tile.accentColor.g, tile.accentColor.b, 0.22)
+        color: tile.selected ? tile.selectionColor
                              : Qt.rgba(tile.fgColor.r, tile.fgColor.g, tile.fgColor.b, 0.07)
 
         Behavior on color {

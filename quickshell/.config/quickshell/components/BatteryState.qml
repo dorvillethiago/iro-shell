@@ -18,6 +18,8 @@ Singleton {
     readonly property int state: device?.state ?? UPowerDeviceState.Unknown
     readonly property bool charging: state === UPowerDeviceState.Charging
     readonly property bool low: !charging && percent <= 15
+    // A step before: worth a look, not yet urgent (the warning color)
+    readonly property bool runningLow: !charging && !low && percent <= 30
     // On the charger: charging, full, or held back from charging
     readonly property bool plugged: charging || state === UPowerDeviceState.FullyCharged || state === UPowerDeviceState.PendingCharge
     // Its glyph: a bolt on the charger, else filled as far as the charge

@@ -24,7 +24,8 @@ Item {
     signal stepped(real delta)
 
     readonly property bool square: (theme.border_radius ?? 16) === 0
-    readonly property color accent: muted ? (theme.foreground_muted ?? Defaults.foregroundMuted) : (theme.accent ?? Defaults.accent)
+    // An amount: the theme's support color (amounts and counts take it; chosen and active things the accent)
+    readonly property color accent: muted ? (theme.foreground_muted ?? Defaults.foregroundMuted) : (theme.support_color ?? theme.accent ?? Defaults.accent)
     readonly property color fg: theme.foreground ?? Defaults.foreground
     readonly property int knobSize: 16
 

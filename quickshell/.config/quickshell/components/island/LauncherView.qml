@@ -213,6 +213,7 @@ Item {
                 name: row.modelData.name ?? ""
                 selected: row.chosen
                 accentColor: view.accent
+                selectionColor: view.theme.selection_bg ?? Qt.rgba(view.accent.r, view.accent.g, view.accent.b, 0.22)
                 fgColor: view.fg
                 Behavior on x { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
                 Behavior on width { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }

@@ -23,6 +23,7 @@ Item {
     readonly property color accent: theme.support_color ?? theme.accent ?? Defaults.accent
     readonly property color surface: theme.surface_variant ?? Defaults.surfaceVariant
     readonly property color urgent: theme.urgent ?? Defaults.urgent
+    readonly property color warning: theme.warning ?? Defaults.warning
 
     // Its parts arrive one after another while the island grows into it, and leave together
     visible: active || dotsIn.k > 0
@@ -54,7 +55,7 @@ Item {
                 textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
                 text: BatteryState.glyph
-                color: BatteryState.plugged ? card.accent : BatteryState.low ? card.urgent : card.muted
+                color: BatteryState.plugged ? card.accent : BatteryState.low ? card.urgent : BatteryState.runningLow ? card.warning : card.muted
                 font.family: Type.glyphs
                 font.pixelSize: Type.caption
             }
@@ -62,7 +63,7 @@ Item {
                 textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
                 text: BatteryState.percent + "%"
-                color: BatteryState.low ? card.urgent : card.muted
+                color: BatteryState.low ? card.urgent : BatteryState.runningLow ? card.warning : card.muted
                 font.family: Type.sans
                 font.pixelSize: Type.badge
                 font.features: { "tnum": 1 }

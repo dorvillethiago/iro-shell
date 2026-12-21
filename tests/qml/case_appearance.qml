@@ -187,6 +187,16 @@ ShellRoot {
             t.clickText(section("Border width"), "2");
             t.wait(() => fold.visible && fold.height === fold.fullHeight);
             page.resetDraft();
+        },
+        "a slider is an amount: it takes the theme's support color, not the accent": function () {
+            root.themeData = Object.assign({}, root.saved, { support_color: "#ff00aa" });
+            try {
+                const slider = t.find(page, i => i.knobSize !== undefined && i.accent !== undefined)[0];
+                t.ok(slider, "a slider on the page");
+                t.eq(slider.accent.toString(), "#ff00aa", "its fill and knob");
+            } finally {
+                root.themeData = root.saved;
+            }
         }
     })
 }

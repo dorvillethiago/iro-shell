@@ -20,7 +20,7 @@ Item {
     readonly property color borderColor: themeData.border ?? Defaults.border
     readonly property color accentColor: themeData.accent ?? Defaults.accent
     readonly property color urgentColor: themeData.urgent ?? Defaults.urgent
-    readonly property color successColor: Defaults.success
+    readonly property color successColor: themeData.success ?? Defaults.success
 
     // -------------------------------------------------------------
     // Dynamic Theme Geometry & Radius Tokens

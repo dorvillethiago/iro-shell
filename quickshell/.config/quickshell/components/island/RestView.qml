@@ -25,6 +25,7 @@ Item {
     // Its support color, for amounts and counts (kept for what comes next here)
     readonly property color support: theme.support_color ?? theme.accent ?? Defaults.accent
     readonly property color urgent: theme.urgent ?? Defaults.urgent
+    readonly property color warning: theme.warning ?? Defaults.warning
     readonly property Item current: playing ? music : time
 
     // The line: a short, scrolling history of one smooth signal. The right end is now, the left
@@ -221,7 +222,7 @@ Item {
             // Elsewhere, how far through the hour; back to empty at its turn without running backwards
             readonly property bool battery: BatteryState.present
             readonly property color tone: !battery ? rest.accent
-                : BatteryState.plugged ? rest.accent : BatteryState.low ? rest.urgent : rest.fg
+                : BatteryState.plugged ? rest.accent : BatteryState.low ? rest.urgent : BatteryState.runningLow ? rest.warning : rest.fg
             readonly property color track: battery && BatteryState.low ? rest.urgent : rest.fg
             property real sweep: battery ? BatteryState.percent / 100 * 360 : clock.date.getMinutes() / 60 * 360
             Behavior on sweep {

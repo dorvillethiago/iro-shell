@@ -952,7 +952,7 @@
             Motion.setSpeed(pace);
             restore();
         },
-        "on a laptop the island's ring at rest is the battery: plain, red when low, the accent breathing on the charger": function () {
+        "on a laptop the island's ring at rest is the battery: plain, the warning color running low, red when low, the accent breathing on the charger": function () {
             const device = BatteryState.device;
             const battery = (fraction, state) => ({ ready: true, isLaptopBattery: true, isPresent: true, percentage: fraction,
                                                     state: state, timeToEmpty: 0, timeToFull: 0 });
@@ -964,6 +964,9 @@
             BatteryState.device = battery(0.64, 2);
             t.wait(() => Math.abs(ring.sweep - 0.64 * 360) < 1, "as far round as the charge");
             t.ok(Qt.colorEqual(ring.tone, rest.fg), "plain on battery");
+            BatteryState.device = battery(0.25, 2);
+            t.wait(() => Qt.colorEqual(ring.tone, rest.warning), "the warning color, running low");
+            t.ok(!Qt.colorEqual(rest.warning, rest.urgent), "not yet red");
             BatteryState.device = battery(0.1, 2);
             t.wait(() => Qt.colorEqual(ring.tone, rest.urgent), "red when low");
             BatteryState.device = battery(0.5, 1);
@@ -1501,14 +1504,35 @@
                 restore();
             }
         },
-        "the island at rest draws its music line, the cover's tint and the hour ring in the theme's accent, not its support color": function () {
-            const { win, restore } = root.islandTest();
+        "the island's colors by meaning: the accent for its music line, cover tint and hour ring; the support color for a level's fill; the selection color for the launcher's selected tile": function () {
+            const { win, island, restore } = root.islandTest();
             try {
                 const rest = root.everything(win.contentItem).find(i => t.isType(i, "RestView"));
                 t.ok(rest, "the rest view");
                 t.ok(Qt.colorEqual(rest.accent, rest.theme.accent ?? Defaults.accent), "the accent: " + rest.accent);
                 const art = root.everything(rest).find(i => t.isType(i, "RoundedPicture"));
                 t.ok(art && Qt.colorEqual(art.tint, rest.accent), "the cover's tint too");
+                Moments.happened("volume", { value: 0.4, muted: false });
+                t.wait(() => root.everything(win.contentItem).some(i => t.isType(i, "MomentView") && i.visible), "a level shows");
+                const view = root.everything(win.contentItem).find(i => t.isType(i, "MomentView"));
+                const themeWas = view.theme;
+                view.theme = Object.assign({}, themeWas, { support_color: "#ff00aa", accent: "#00aaff" });
+                try {
+                    const fill = root.everything(view).find(i => t.isType(i, "QQuickRectangle") && i.width > 0 && i.color.toString() === "#ff00aa");
+                    t.ok(fill, "a level's fill is an amount: the support color, not the accent");
+                } finally {
+                    view.theme = Qt.binding(() => win.themeData);   // as IslandWindow binds it
+                }
+                island.open("launcher", "");
+                const launcher = root.everything(win.contentItem).find(i => t.isType(i, "LauncherView"));
+                t.wait(() => root.everything(launcher).some(i => t.isType(i, "AppIconTile")), "the launcher's apps");
+                launcher.theme = Object.assign({}, win.themeData, { selection_bg: "#ff00aa" });
+                try {
+                    const tile = root.everything(launcher).find(i => t.isType(i, "AppIconTile"));
+                    t.eq(tile.selectionColor.toString(), "#ff00aa", "the launcher's selected tile: the theme's selection color");
+                } finally {
+                    launcher.theme = Qt.binding(() => win.themeData);   // as IslandWindow binds it
+                }
             } finally {
                 restore();
             }

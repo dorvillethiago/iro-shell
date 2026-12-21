@@ -49,6 +49,7 @@ Item {
     readonly property color fg: theme.foreground ?? Defaults.foreground
     readonly property color muted: theme.foreground_muted ?? Defaults.foregroundMuted
     readonly property color accent: theme.accent ?? Defaults.accent
+    readonly property color support: theme.support_color ?? theme.accent ?? Defaults.accent   // amounts: a level's fill
     readonly property color surface: theme.surface_variant ?? Defaults.surfaceVariant
 
     opacity: active ? 1 : 0
@@ -101,7 +102,7 @@ Item {
                     width: parent.width * Math.max(0, Math.min(1, level.value))
                     height: parent.height
                     radius: view.rr(2)
-                    color: level.muted ? view.muted : view.accent
+                    color: level.muted ? view.muted : view.support
                     Behavior on width { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
                 }
             }

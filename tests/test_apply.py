@@ -172,6 +172,10 @@ esac"""
             self.assertEqual(t["accent"], catalog[sample]["accent"])
             self.assertEqual(t["support_color"], catalog[sample]["support"])
             self.assertEqual(t["ansi"], catalog[sample]["ansi"])
+            for status, name in (("success", "green"), ("warning", "yellow"), ("info", "blue")):
+                self.assertIn(t[status], (catalog[sample]["ansi"]["normal"][name], catalog[sample]["ansi"]["bright"][name]),
+                              f"{sample}: {status} is the theme's own {name}")
+                self.assertGreaterEqual(cr(t[status], t["background"]), 3.0, f"{sample}: {status} stands out")
 
     def test_github_light_sets_light_mode_and_dark_text_or_light_accent_text(self):
         self.apply("--theme", "github-light")

@@ -16,6 +16,9 @@ Singleton {
     readonly property string foreground: "#e0e0e0"
     readonly property string foregroundMuted: "#888888"
     readonly property string urgent: "#e06c75"
+    // Status: theme.json has the theme's own (success, warning, info); these until it's read
+    readonly property string warning: "#e5c07b"
+    readonly property string info: "#61afef"
 
     // Fixed colors, the same under every theme.
     readonly property string accentText: "#111111"          // text and icons on an accent fill

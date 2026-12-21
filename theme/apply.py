@@ -29,6 +29,27 @@ DEFAULT_WALLPAPER = os.path.join(os.path.dirname(os.path.realpath(__file__)), "d
 BTOP_THEME_LINK = os.path.expanduser("~/.config/btop/themes/iro.theme")
 
 
+def contrast(a: str, b: str) -> float:
+    """WCAG contrast ratio between two colors."""
+    def lum(c: str) -> float:
+        h = normalize_hex(c)
+        r, g, b_ = ((x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4)
+                    for x in (int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)))
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b_
+    la, lb = lum(a), lum(b)
+    return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+
+
+def status_color(ansi: dict, name: str, background: str, fallback: str) -> str:
+    """The theme's own terminal color for a status (green, yellow, blue), the normal one if it
+    stands out from the shell's background (3:1), else the bright one."""
+    for part in ("normal", "bright"):
+        c = (ansi.get(part) or {}).get(name)
+        if isinstance(c, str) and contrast(c, background) >= 3.0:
+            return normalize_hex(c)
+    return normalize_hex((ansi.get("bright") or {}).get(name) or fallback)
+
+
 def get_contrast_text(hex_code: str) -> str:
     """Calculates whether text on the given background should be dark or light."""
     clean = hex_code.lstrip("#")
@@ -810,6 +831,7 @@ format = "[$all_status$ahead_behind]($style)"
     atomic_write_text(os.path.join(CACHE_DIR, "starship.toml"), starship_toml)
 
     # 5. QuickShell & Neovim Universal Theme (JSON)
+    shell_bg = theme["background"] if is_light else shell_surface(theme["background"], "background")
     theme_json_data = {
         "theme": current_theme_key,
         "theme_name": theme.get("name"),
@@ -828,6 +850,10 @@ format = "[$all_status$ahead_behind]($style)"
         "accent_text": cursor_text,
         "support_color": support_color,
         "urgent": ansi_norm.get("red", "#e06c75"),
+        # Status, in the theme's own terminal colors: done, needs a look, worth knowing
+        "success": status_color(ansi, "green", shell_bg, "#70c080"),
+        "warning": status_color(ansi, "yellow", shell_bg, "#e5c07b"),
+        "info": status_color(ansi, "blue", shell_bg, "#61afef"),
         "ansi": ansi,
         "folder_icons": active.get("folder_icons", "muted"),
         "frame_shadow": active.get("frame_shadow", "off"),
