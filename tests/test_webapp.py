@@ -248,6 +248,17 @@ esac""")):
         self.assertIn("invalid JSON", res.stderr)
         self.assertEqual((self.data / "apps.json").read_text(), "{broken")
 
+    def test_open_turns_off_leaky_video_features_and_keeps_fedoras(self):
+        self.webapp("open", "chat")
+        call = self.calls("browser ")
+        flags = [a for a in call.split() if a.startswith("--disable-features=")]
+        self.assertEqual(len(flags), 1, "Chromium keeps only the last --disable-features")
+        disabled = flags[0].split("=", 1)[1].split(",")
+        for feature in ("AcceleratedVideoEncoder", "AcceleratedVideoDecodeLinuxZeroCopyGL",
+                        "LensOverlay", "OptimizationGuideOnDeviceModel", "PromptAPIForGeminiNano",
+                        "Compose", "TabOrganization"):
+            self.assertIn(feature, disabled)
+
 
 class NameTests(unittest.TestCase):
     def test_a_name_comes_from_the_site(self):
