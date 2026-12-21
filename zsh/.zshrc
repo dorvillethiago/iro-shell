@@ -71,11 +71,6 @@ fastfetch() {
     fi
 }
 
-# Display modern system fetch on terminal launch
-if [[ -o interactive ]] && command -v fastfetch >/dev/null 2>&1; then
-    fastfetch
-fi
-
 # Dynamic Starship Prompt (synced with theme engine)
 export STARSHIP_CONFIG="${XDG_CACHE_HOME:-$HOME/.cache}/theme/starship.toml"
 if command -v starship >/dev/null 2>&1; then
