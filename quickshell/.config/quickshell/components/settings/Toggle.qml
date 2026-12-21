@@ -21,7 +21,7 @@ Rectangle {
         radius: toggle.square ? 0 : 7
         anchors.verticalCenter: parent.verticalCenter
         x: toggle.on ? toggle.width - width - 3 : 3
-        color: toggle.on ? Defaults.accentText : (toggle.theme.foreground_muted ?? Defaults.foregroundMuted)
+        color: toggle.on ? (toggle.theme.accent_text ?? Defaults.accentText) : (toggle.theme.foreground_muted ?? Defaults.foregroundMuted)
         Behavior on x { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeSpring; easing.overshoot: Motion.overshootBounce } }
     }
     MouseArea { id: mouse; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: toggle.clicked() }

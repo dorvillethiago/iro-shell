@@ -48,9 +48,14 @@ def _brightness(hex_color: str) -> float:
 
 def see_through(chosen: float, background: str, behind) -> float:
     """The opacity for a window of `background` whose theme opacity is `chosen`, over a glass
-    whose brightest tenth behind the windows is `behind` (None: not known, so `chosen`)."""
+    whose brightest tenth behind the windows is `behind` (None: not known, so `chosen`).
+
+    On dark themes, a brighter glass behind hurts text contrast; on light themes, a darker glass
+    behind hurts text contrast.
+    """
     if behind is None:
         return chosen
-    above = behind - _brightness(background)
-    allowed = 1 - CEILING / above if above > 0 else 0.0
+    bg = _brightness(background)
+    diff = (bg - behind) if bg >= 0.5 else (behind - bg)
+    allowed = 1 - CEILING / diff if diff > 0 else 0.0
     return round(min(chosen, max(chosen - MAX_DROP, allowed)), 2)

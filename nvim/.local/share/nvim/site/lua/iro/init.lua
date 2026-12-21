@@ -2,7 +2,6 @@
 -- Neovim is open. Installed by Iro; use it with `:colorscheme iro`.
 local M = {}
 local file = vim.fn.expand("~/.cache/theme/theme.json")
-local override
 
 function M.theme()
   local f = io.open(file)
@@ -19,12 +18,11 @@ function M.theme()
       return nil
     end
   end
-  return { accent = t.accent, background = t.background }
+  return t
 end
 
 function M.palette()
-  local t = M.theme() or { accent = "#98bbe1", background = "#111111" }
-  t.accent = override or t.accent
+  local t = M.theme() or { accent = "#7aa2f7", background = "#1a1b26" }
   return require("iro.palette").build(t)
 end
 
@@ -32,15 +30,14 @@ function M.load()
   local p = M.palette()
   vim.cmd("highlight clear")
   vim.o.termguicolors = true
-  vim.o.background = "dark"
+  vim.o.background = p.light and "light" or "dark"
   vim.g.colors_name = "iro"
   for name, spec in pairs(require("iro.groups")(p)) do
     vim.api.nvim_set_hl(0, name, type(spec) == "string" and { link = spec } or spec)
   end
-  local term = { p.bg, p.red, p.green, p.yellow, p.blue, p.type, p.accent, p.fg }
-  for i, color in ipairs(term) do
-    vim.g["terminal_color_" .. i - 1] = color
-    vim.g["terminal_color_" .. i + 7] = i == 1 and p.comment or color
+  for i = 1, 8 do
+    vim.g["terminal_color_" .. i - 1] = p.ansi_normal[i]
+    vim.g["terminal_color_" .. i + 7] = p.ansi_bright[i]
   end
   M.watch()
 end
@@ -67,13 +64,6 @@ function M.watch()
       end
     end))
   end)
-  vim.api.nvim_create_user_command("IroAccent", function(o)
-    if o.args ~= "" and not o.args:match("^#%x%x%x%x%x%x$") then
-      return vim.notify("Use a color like #98bbe1, or nothing to go back", vim.log.levels.WARN)
-    end
-    override = o.args ~= "" and o.args or nil
-    vim.cmd.colorscheme("iro")
-  end, { nargs = "?", desc = "Try an accent in this window only" })
 end
 
 return M

@@ -257,6 +257,9 @@ ShellRoot {
     }
 
     property var themeData: ({
+        "theme": "tokyo-dark",
+        "light": false,
+        "theme_wallpaper": true,
         "container_radius": 16,
         "window_radius": 16,
         "outer_padding": 14,
@@ -264,7 +267,6 @@ ShellRoot {
         "background": Defaults.background,
         "border": Defaults.border,
         "accent": Defaults.accent,
-        "auto_accent": false,
         "foreground": Defaults.foreground,
         "foreground_muted": Defaults.foregroundMuted,
         "urgent": Defaults.urgent,

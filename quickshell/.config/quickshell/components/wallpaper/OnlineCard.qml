@@ -107,8 +107,8 @@ Item {
         radius: card.page.themeRadius === 0 ? 0 : 11
         color: card.inUse ? card.accent : Qt.rgba(0, 0, 0, 0.65)
         Behavior on color { ColorAnimation { duration: Motion.durNormal } }
-        Label { theme: card.page.themeData; role: "badge"; face: "glyphs"; text: "✓"; x: 9; anchors.verticalCenter: parent.verticalCenter; color: card.inUse ? Defaults.accentText : Defaults.white }
-        Label { id: badge; theme: card.page.themeData; role: "badge"; text: card.inUse ? "In use" : "Installed"; x: 22; anchors.verticalCenter: parent.verticalCenter; color: card.inUse ? Defaults.accentText : Defaults.white }
+        Label { theme: card.page.themeData; role: "badge"; face: "glyphs"; text: "✓"; x: 9; anchors.verticalCenter: parent.verticalCenter; color: card.inUse ? (card.page.themeData.accent_text ?? Defaults.accentText) : Defaults.white }
+        Label { id: badge; theme: card.page.themeData; role: "badge"; text: card.inUse ? "In use" : "Installed"; x: 22; anchors.verticalCenter: parent.verticalCenter; color: card.inUse ? (card.page.themeData.accent_text ?? Defaults.accentText) : Defaults.white }
     }
 
     StarButton {

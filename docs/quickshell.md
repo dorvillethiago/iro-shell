@@ -93,7 +93,7 @@ quickshell/.config/quickshell/
 │   ├── SettingsDialog.qml  # Floating 600x500 glass card Settings dialog
 │   ├── SettingsTabs.qml    # Singleton: Settings pages metadata for sidebar and launcher
 │   ├── settings/           # SettingsSidebar, SettingsHeader, Label, Slider, Toggle, ScrollPill, ScrollFade, ...
-│   ├── ColorsPage.qml      # Settings > Colors
+│   ├── ThemesPage.qml      # Settings > Themes (22 curated palettes, lutgen wallpaper toggle, folder icons)
 │   ├── AppearancePage.qml  # Settings > Appearance
 │   ├── IslandPage.qml      # Settings > Island (edge, shape, moments)
 │   ├── WallpaperPage.qml   # Settings > Wallpaper (+ components/wallpaper/)
@@ -120,9 +120,9 @@ quickshell/.config/quickshell/
 Don't write hex colors in components. Live theme colors come from `themeData` (`~/.cache/theme/theme.json`), with fallbacks from the `Defaults` singleton; fixed colors are named there too:
 ```qml
 color: themeData.accent ?? Defaults.accent   // themed
-color: Defaults.accentText                   // fixed
+color: themeData.accent_text ?? Defaults.accentText   // readable ink on accent fill
 ```
-The swatches in `appearance/AccentSection.qml` are the exception: they are the choices offered to the user. So are the bases in `ThemePalette.qml`, a copy of `theme/colors.json`'s, and the recipes it and `appearance/FolderPreview.qml` repeat from `theme/palette.py` and `theme/folder_icons.py`, so Settings can preview a draft without running anything; tests keep each pair alike. (The singleton isn't called `Palette`: QtQuick has a type of that name, which would hide it.)
+`ThemesPage.qml` reads the 22 curated themes directly from `theme/colors.json` (single source of truth; no duplicated palette table in QML). `appearance/FolderPreview.qml` repeats the folder icon blend recipe from `theme/folder_icons.py` for live previews.
 
 ### Fonts
 `Type` names three families: `sans` for words (titles, labels, names, messages), `mono` for values, keys, counts, the clock and technical text, and `glyphs` for icons, which has to be a Nerd Font. `sans` is Geist (from the variable-font package; the static one renders too heavy), the others JetBrainsMono Nerd Font; changing one there changes it everywhere. Emphasis in `sans` text is `font.weight: Type.strong`, not `font.bold`, which is too heavy in Geist. A running `qs` doesn't see a newly installed font, so restart it after installing one. Text uses `font.family: Type.sans` and so on; Settings parts take `face: "mono"` instead. Never mix an icon and words in one `Text`. `tests/qml_fonts.py`, run by `tests/test_hygiene.sh`, rejects any other family, a text without one, and full bold in `sans` text.
@@ -230,10 +230,10 @@ Animations are standardized through the `Motion` singleton (`durInstant`, `durFa
 **Floating glass card.** `SettingsDialog.qml` is always a `600 × 500` floating glass card (`WallpaperGlass` + `CardShadow`) positioned at the active screen's `IslandWindow.settingsArea` (passed via `IRO_SETTINGS_AREAS` and updated live via `area` messages). Navigation uses a 72 px icon rail (`SettingsSidebar.qml`) with hover tooltips; the card drops in slightly and fades without dimming the desktop (`mask` restricts input to the card, expanding to `fullInput` only for the full-screen wallpaper preview or web-app dialog). It reports `["opening"]` and `["closing"]` on its socket so the island coordinates its fade-away and return.
 
 ### 4.4 Wallpaper Layer Architecture (`theme/wallpaper.py` & `WallpaperPage.qml`)
-- **Backend (`theme/wallpaper.py`)**: discovers images/videos in `~/Wallpapers`, extracts still frames and thumbnails into `~/.cache/theme/wallpapers/`, manages `swaybg` via `niri msg action spawn` (`$XDG_RUNTIME_DIR/iro-wallpaper.pid`), generates `wallpaper_blur.jpg` and `wallpaper_glass.jpg`, extracts dominant accent color, and writes runtime state to `~/.cache/theme/state.json`.
+- **Backend (`theme/wallpaper.py`)**: discovers images/videos in `~/Wallpapers`, extracts still frames and thumbnails into `~/.cache/theme/wallpapers/`, recolors displayable wallpapers to the active curated theme with `lutgen` when `theme_wallpaper` is enabled (cached per wallpaper + theme), manages `swaybg` via `niri msg action spawn` (`$XDG_RUNTIME_DIR/iro-wallpaper.pid`), generates `wallpaper_blur.jpg` and `wallpaper_glass.jpg`, and writes runtime state to `~/.cache/theme/state.json`.
 - **Fade (`WallpaperFade.qml`)**: opens a background-layer cover with the new picture, fades it in over `Motion.durWallpaper`, spawns `swaybg` with the same picture, then removes the cover.
 - **Backdrop (`Backdrop.qml`)**: double-buffered blurred overview backdrop (`place-within-backdrop`) so reloads never flash blank.
-- **Gallery (`WallpaperPage.qml` & `WallpaperLibrary.qml`)**: tabs for Downloaded, Find (Wallhaven via `theme/wallhaven.py`, Bing Picture of the Day via `theme/bing.py`), Seen, and Favorites; supports Try, Download, full-screen preview, `LookOverlay`, and persisting search/scroll state across closes (`~/.cache/theme/wallpaper-page.json`).
+- **Gallery (`WallpaperPage.qml` & `WallpaperLibrary.qml`)**: tabs for Downloaded, Find (Wallhaven via `theme/wallhaven.py`, Bing Picture of the Day via `theme/bing.py`), Seen, and Favorites; supports Try, Download, full-screen preview, and persisting search/scroll state across closes (`~/.cache/theme/wallpaper-page.json`).
 
 ---
 

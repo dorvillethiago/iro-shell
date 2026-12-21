@@ -101,7 +101,7 @@ test_unsupported_architecture_downloads_nothing() {
 test_pins_are_complete() {
     setup; source "$REPO_DIR/lib/steps/40-fonts.sh"
     local v
-    for v in STARSHIP_SHA256_x86_64 STARSHIP_SHA256_aarch64 YAZI_SHA256_x86_64 YAZI_SHA256_aarch64 NERD_FONT_SHA256; do
+    for v in STARSHIP_SHA256_x86_64 STARSHIP_SHA256_aarch64 YAZI_SHA256_x86_64 YAZI_SHA256_aarch64 LUTGEN_SHA256_x86_64 LUTGEN_SHA256_aarch64 NERD_FONT_SHA256; do
         [[ "${!v}" =~ ^[0-9a-f]{64}$ ]] || _fail "$v is not a SHA-256: ${!v}"
     done
     ! grep -rnE 'releases/latest|install\.sh \||starship\.rs/install' "$REPO_DIR/lib" || _fail "an unpinned download is back"

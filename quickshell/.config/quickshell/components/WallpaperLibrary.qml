@@ -156,13 +156,19 @@ Item {
         lib.optimisticPath = path;  // Instant optimistic UI update
         lib.failed("");
         lib.setting = true;
-        // The shell fades the desktop at once, from the picture the scan prepared; --set only saves it.
-        if (fade !== false) {
+        const item = lib.wallpapersList.find(w => w.path === path);
+        const needsLut = Boolean(lib.themeData?.theme_wallpaper) && !(item?.themed ?? false);
+        if (fade !== false && !needsLut) {
             settle.restart();
-            const item = lib.wallpapersList.find(w => w.path === path);
             Quickshell.execDetached(["qs", "ipc", "call", "wallpaper", "change", item?.display ?? path]);
+            setProc.command = ["python3", Quickshell.env("HOME") + "/dotfiles/theme/wallpaper.py", "--set", path, "--shown"];
+        } else if (fade === false) {
+            setProc.command = ["python3", Quickshell.env("HOME") + "/dotfiles/theme/wallpaper.py", "--set", path, "--shown"];
+        } else {
+            // Let wallpaper.py run lutgen first and trigger the shell fade to the recolored image.
+            settle.restart();
+            setProc.command = ["python3", Quickshell.env("HOME") + "/dotfiles/theme/wallpaper.py", "--set", path];
         }
-        setProc.command = ["python3", Quickshell.env("HOME") + "/dotfiles/theme/wallpaper.py", "--set", path, "--shown"];
         setProc.running = true;
     }
 

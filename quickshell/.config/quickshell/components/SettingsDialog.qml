@@ -19,7 +19,7 @@ PanelWindow {
     // Each page is built when it's first shown, so opening builds one page, not nine; the rest
     // are built in the background once the dialog is open (`warm`), so changing tabs stays quick.
     property bool warm: false
-    readonly property ColorsPage colorsPage: colorsLoader.item as ColorsPage
+    readonly property ThemesPage themesPage: themesLoader.item as ThemesPage
     readonly property AppearancePage appearancePage: appearanceLoader.item as AppearancePage
     readonly property WallpaperPage wallpaperPage: wallpaperLoader.item as WallpaperPage
     readonly property WebAppsPage webappsPage: webappsLoader.item as WebAppsPage
@@ -123,11 +123,16 @@ PanelWindow {
         createWebAppModal.open();
     }
 
+    function normalizeTab(tab): string {
+        return tab === "colors" ? "themes" : (tab ?? "");
+    }
+
     function toggle(scr, tab): void {
         if (typeof scr === "string") {
             tab = scr;
             scr = null;
         }
+        tab = normalizeTab(tab);
         if (dialogState.isOpen && !closeAnim.running) {
             if (tab && currentTab !== tab) {
                 currentTab = tab;
@@ -144,15 +149,16 @@ PanelWindow {
             tab = scr;
             scr = null;
         }
+        tab = normalizeTab(tab);
         if (scr) targetScreen = scr;
         // Closed from the Wallpaper page within the hour: back to it, unless asked for another.
         // Not built yet, the page is built for it, and says so as it's built (wallpaperBack).
         const built = wallpaperPage !== null;
         let back = built ? wallpaperPage.resume() : null;
         const next = tab || ((back?.onPage || (!built && !currentTab && cameBackToWallpaper())) ? "wallpaper"
-            : (currentTab || "colors"));
+            : (currentTab || "themes"));
         // Pages built before: back to what's saved. A page built now does this as it's built.
-        colorsPage?.resetDraft();
+        themesPage?.resetDraft();
         appearancePage?.resetDraft();
         inputPage?.refresh();
         windowsPage?.refresh();
@@ -248,7 +254,7 @@ PanelWindow {
 
     // Line under the tab title: the current page's status or error, else what the page is for.
     readonly property string tabStatus: ({
-        colors: dialogRoot.applyError,
+        themes: dialogRoot.applyError,
         appearance: dialogRoot.applyError,
         wallpaper: dialogRoot.wallpaperPage?.errorMessage,
         webapps: dialogRoot.webappsPage?.statusMessage,
@@ -415,19 +421,19 @@ PanelWindow {
                         // Colors Page Wrapper
                         // =========================================================
                         Item {
-                            id: colorsPageWrapper
+                            id: themesPageWrapper
                             anchors.fill: parent
-                            readonly property bool isCurrent: dialogRoot.currentTab === "colors"
+                            readonly property bool isCurrent: dialogRoot.currentTab === "themes"
                             visible: opacity > 0.001
                             enabled: isCurrent
                             opacity: isCurrent ? 1.0 : 0.0
 
                             property real yShift: isCurrent ? 0 : 8
-                            transform: Translate { y: colorsPageWrapper.yShift }
+                            transform: Translate { y: themesPageWrapper.yShift }
 
                             Behavior on opacity {
                                 NumberAnimation {
-                                    duration: colorsPageWrapper.isCurrent ? Motion.durNormal : Motion.durFast
+                                    duration: themesPageWrapper.isCurrent ? Motion.durNormal : Motion.durFast
                                     easing.type: Motion.easeStandard
                                 }
                             }
@@ -439,18 +445,18 @@ PanelWindow {
                             }
 
                             Loader {
-                                id: colorsLoader
+                                id: themesLoader
                                 anchors.fill: parent
                                 // Built when first shown, or in the background once the dialog is open.
                                 property bool built: false
-                                active: built || colorsPageWrapper.isCurrent || dialogRoot.warm
-                                asynchronous: !colorsPageWrapper.isCurrent
+                                active: built || themesPageWrapper.isCurrent || dialogRoot.warm
+                                asynchronous: !themesPageWrapper.isCurrent
                                 onLoaded: {
                                     built = true;
-                                    (item as ColorsPage).resetDraft();
+                                    (item as ThemesPage).resetDraft();
                                 }
                                 sourceComponent: Component {
-                                    ColorsPage {
+                                    ThemesPage {
                                         themeData: dialogRoot.themeData
                                         isApplying: applyProc.running
                                         onApplyRequested: (args) => dialogRoot.runApply(args)

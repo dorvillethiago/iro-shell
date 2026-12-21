@@ -3,7 +3,7 @@ import "."
 import "appearance"
 import "settings"
 
-// Appearance: shape, effects and motion (colors have their own page, ColorsPage.qml).
+// Appearance: shape, effects and motion (themes have their own page, ThemesPage.qml).
 Item {
     id: appearanceRoot
 

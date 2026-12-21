@@ -83,7 +83,7 @@ Item {
                     font.family: Type.glyphs
                     font.pixelSize: Type.body
                     font.bold: true
-                    color: saveBtn.canSave ? Defaults.accentText : (root.themeData.foreground_muted ?? Defaults.foregroundMuted)
+                    color: saveBtn.canSave ? (root.themeData.accent_text ?? Defaults.accentText) : (root.themeData.foreground_muted ?? Defaults.foregroundMuted)
                     anchors.verticalCenter: parent.verticalCenter
                 }
 
@@ -92,7 +92,7 @@ Item {
                     font.family: Type.sans
                     font.pixelSize: Type.caption
                     font.weight: Type.strong
-                    color: saveBtn.canSave ? Defaults.accentText : (root.themeData.foreground_muted ?? Defaults.foregroundMuted)
+                    color: saveBtn.canSave ? (root.themeData.accent_text ?? Defaults.accentText) : (root.themeData.foreground_muted ?? Defaults.foregroundMuted)
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }

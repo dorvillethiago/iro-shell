@@ -1,4 +1,4 @@
-"""Tests for theme/wallpaper.py default-wallpaper fallback."""
+"""Tests for theme/wallpaper.py (fallback, thumbnails, lutgen theming, swaybg, glass)."""
 import importlib.util
 import json
 import os
@@ -46,66 +46,13 @@ class WallpaperDefaultTests(unittest.TestCase):
         self.assertEqual(self.mod.get_active_wallpaper(), str(d / "mine.jpg"))
 
     def test_no_tree_mp4_reference(self):
-        self.assertNotIn('"Tree.mp4"', SCRIPT.read_text())  # no hard-coded fallback literal
+        self.assertNotIn('"Tree.mp4"', SCRIPT.read_text())
 
 
 class ThemeScriptSourceTests(unittest.TestCase):
     def test_no_tree_mp4_anywhere_in_theme_scripts(self):
         for f in ("apply.py", "wallpaper.py"):
             self.assertNotIn("Tree.mp4", (SCRIPT.parent / f).read_text().replace("Tree.mp4.jpg for Tree.webp", ""))
-
-
-class AccentFallbackTests(unittest.TestCase):
-    def test_unreadable_siblings_end_in_default_color(self):
-        home = tempfile.mkdtemp(prefix="user name ")
-        mod = load(home)
-        d = pathlib.Path(home, "Wallpapers")
-        d.mkdir()
-        for name in ("foo.png", "foo-2.png", "foo-3.png"):
-            (d / name).write_bytes(b"junk")
-        self.assertEqual(mod.extract_accent_color(str(d / "foo.png")), "#90d5ff")
-
-
-class AccentColorTests(unittest.TestCase):
-    PIXELS = 48 * 48
-
-    def accent(self, pixels):
-        home = tempfile.mkdtemp(prefix="user name ")
-        mod = load(home)
-        image = pathlib.Path(home, "image.png")
-        image.write_bytes(b"x")
-        with mock.patch.object(mod, "_sample_pixels", return_value=bytes(c for p in pixels for c in p)):
-            return mod.extract_accent_color(str(image))
-
-    def greys(self, count):
-        return [(v, v, v) for v in (40 + i % 180 for i in range(count))]
-
-    def test_grey_image_gets_the_neutral_accent(self):
-        self.assertEqual(self.accent(self.greys(self.PIXELS)), "#e0e0e0")
-
-    def test_faint_tint_gets_the_neutral_accent(self):
-        self.assertEqual(self.accent([(100, 108, 123)] * self.PIXELS), "#e0e0e0")  # strength 23
-
-    def test_tint_at_the_cutoff_keeps_its_color(self):
-        self.assertNotEqual(self.accent([(100, 108, 124)] * self.PIXELS), "#e0e0e0")  # strength 24
-
-    def test_small_colorful_detail_sets_the_accent(self):
-        detail = self.PIXELS * 2 // 100
-        accent = self.accent(self.greys(self.PIXELS - detail) + [(40, 80, 200)] * detail)
-        r, g, b = (int(accent[i:i + 2], 16) for i in (1, 3, 5))
-        self.assertGreater(b - max(r, g), 40, accent)
-
-    def test_stray_colored_pixels_do_not(self):
-        self.assertEqual(self.accent(self.greys(self.PIXELS - 10) + [(255, 0, 0)] * 10), "#e0e0e0")
-
-    def test_a_near_white_highlight_does_not_pick_a_hue(self):
-        # A black hole: blue-gray clouds, a blue glint, and a highlight one unit off white. To HLS,
-        # #fffeff is a fully saturated magenta, and it used to win the accent over the clouds.
-        clouds = [(79, 88, 104)] * (self.PIXELS - 60) + [(40, 80, 160)] * 50
-        for highlight in ((255, 254, 255), (253, 255, 255), (2, 0, 2)):
-            accent = self.accent(clouds + [highlight] * 10)
-            r, g, b = (int(accent[i:i + 2], 16) for i in (1, 3, 5))
-            self.assertGreater(b, max(r, g), f"blue, whatever the highlight: {highlight} gave {accent}")
 
 
 class FfmpegOutputTests(unittest.TestCase):
@@ -117,7 +64,6 @@ class FfmpegOutputTests(unittest.TestCase):
         self.cache = pathlib.Path(self.mod.WALLPAPER_CACHE)
 
     def run_with_ffmpeg(self, exit_code):
-        """Calls get_thumbnail with an ffmpeg that writes its output file, then exits."""
         bindir = pathlib.Path(self.home, "bin")
         bindir.mkdir(exist_ok=True)
         fake = bindir / "ffmpeg"
@@ -136,14 +82,13 @@ class FfmpegOutputTests(unittest.TestCase):
         self.assertEqual(list(self.cache.iterdir()), [thumb])
 
 
-
 def gif(frames, palette=True, extension=True):
     """A minimal GIF with that many frames."""
     out = b"GIF89a" + b"\x01\0\x01\0" + (b"\x80" if palette else b"\0") + b"\0\0" + (b"\0" * 6 if palette else b"")
     for _ in range(frames):
         out += (b"\x21\xf9\x04\0\x05\0\0\0" if extension else b"")
         out += b"\x2c" + b"\0\0\0\0\x01\0\x01\0" + (b"\0" if palette else b"\x80" + b"\0" * 6)
-        out += b"\x02" + b"\x02\x44\x2c" + b"\0"   # the data holds the byte that starts a frame
+        out += b"\x02" + b"\x02\x44\x2c" + b"\0"
     return out + b"\x3b"
 
 
@@ -161,6 +106,69 @@ class FolderCase(unittest.TestCase):
         path = pathlib.Path(self.mod.WALLPAPER_DIR, name)
         path.write_bytes(data)
         return str(path)
+
+
+class LutgenTests(FolderCase):
+    """Wallpaper recoloring via lutgen: cached per wallpaper + theme, toggleable, safe fallback."""
+
+    def make_lutgen(self, exit_code=0):
+        bindir = pathlib.Path(self.home, "bin")
+        bindir.mkdir(exist_ok=True)
+        lut = bindir / "lutgen"
+        lut.write_text(f'''#!/bin/sh
+echo "$*" >> "{self.home}/lutgen.log"
+out=""
+while [ $# -gt 0 ]; do
+  if [ "$1" = "-o" ]; then out="$2"; shift 2; else shift; fi
+done
+[ -n "$out" ] && printf lutdata > "$out"
+exit {exit_code}
+''')
+        lut.chmod(0o755)
+        return str(lut)
+
+    def calls(self):
+        log = pathlib.Path(self.home, "lutgen.log")
+        return log.read_text().splitlines() if log.exists() else []
+
+    def test_recolors_with_theme_palette_and_caches(self):
+        pic = self.put("scene.png")
+        lut = self.make_lutgen(0)
+        with mock.patch.object(self.mod, "lutgen_bin", return_value=lut), \
+             mock.patch.object(self.mod, "_screens", return_value=[]):
+            first = self.mod.themed_image(pic, theme_id="nord", enabled=True)
+            self.assertTrue(first.endswith(".nord.lut.jpg"), first)
+            self.assertTrue(os.path.isfile(first))
+            self.assertEqual(len(self.calls()), 1)
+            self.assertIn("2e3440", self.calls()[0], "nord background passed to lutgen")
+            self.assertIn("88c0d0", self.calls()[0], "nord accent passed to lutgen")
+            # Second call hits cache without running lutgen again
+            second = self.mod.themed_image(pic, theme_id="nord", enabled=True)
+            self.assertEqual(second, first)
+            self.assertEqual(len(self.calls()), 1)
+            # Different theme creates a separate cached copy
+            other = self.mod.themed_image(pic, theme_id="gruvbox", enabled=True)
+            self.assertTrue(other.endswith(".gruvbox.lut.jpg"))
+            self.assertEqual(len(self.calls()), 2)
+
+    def test_disabled_or_missing_lutgen_returns_original(self):
+        pic = self.put("scene.png")
+        lut = self.make_lutgen(0)
+        with mock.patch.object(self.mod, "lutgen_bin", return_value=lut), \
+             mock.patch.object(self.mod, "_screens", return_value=[]):
+            self.assertEqual(self.mod.themed_image(pic, theme_id="nord", enabled=False), pic)
+            self.assertEqual(self.calls(), [])
+        with mock.patch.object(self.mod, "lutgen_bin", return_value=None), \
+             mock.patch.object(self.mod, "_screens", return_value=[]):
+            self.assertEqual(self.mod.themed_image(pic, theme_id="nord", enabled=True), pic)
+
+    def test_failed_lutgen_falls_back_cleanly_without_leaving_temp_file(self):
+        pic = self.put("scene.png")
+        lut = self.make_lutgen(1)
+        with mock.patch.object(self.mod, "lutgen_bin", return_value=lut), \
+             mock.patch.object(self.mod, "_screens", return_value=[]):
+            self.assertEqual(self.mod.themed_image(pic, theme_id="nord", enabled=True), pic)
+        self.assertEqual(list(pathlib.Path(self.mod.WALLPAPER_CACHE).iterdir()), [])
 
 
 class AnimationTests(FolderCase):
@@ -204,7 +212,6 @@ class AnimationTests(FolderCase):
 
 class ThumbnailTests(FolderCase):
     def ffmpeg(self, works):
-        """Stands in for ffmpeg; `works(args)` decides whether it makes the file."""
         calls = []
 
         def fake(args, dest, timeout):
@@ -245,7 +252,6 @@ class ThumbnailTests(FolderCase):
 
 class SettleTests(FolderCase):
     def wait(self, changes, limit=60.0):
-        """Runs wait_until_settled with a fake clock; `changes` run one per pause."""
         now, pauses = [0.0], []
 
         def sleep(seconds):
@@ -277,7 +283,6 @@ class SettleTests(FolderCase):
         self.assertLessEqual(pauses, 11)
 
 
-# Stands in for swaybg: notes its arguments, ends on TERM, and by itself after 5 s.
 FAKE_SWAYBG = """#!/bin/sh
 echo "$*" >> "$HOME/swaybg.log"
 trap 'exit 0' TERM
@@ -286,6 +291,11 @@ i=0; while [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done
 
 
 class TriedTests(FolderCase):
+    def setUp(self):
+        super().setUp()
+        # Keep lutgen disabled for tried-cache pruning tests
+        pathlib.Path(self.mod.STATE_JSON).write_text(json.dumps({"theme_wallpaper": False}))
+
     def tried(self, n: int, age: int) -> pathlib.Path:
         p = pathlib.Path(self.mod.TRY_DIR, f"wallhaven-t{n:05}.jpg")
         p.parent.mkdir(parents=True, exist_ok=True)
@@ -301,8 +311,8 @@ class TriedTests(FolderCase):
 
     def test_beyond_the_last_few_the_oldest_tried_go_but_never_the_one_shown(self):
         kept = self.mod.TRIED_KEPT
-        pictures = [self.tried(n, n * 10) for n in range(kept + 2)]   # t00000 the newest
-        shown = pictures[-1]   # the oldest, shown again from the cache
+        pictures = [self.tried(n, n * 10) for n in range(kept + 2)]
+        shown = pictures[-1]
         self.assertTrue(self.mod.set_wallpaper(str(shown), retheme=False, shown=True))
         left = sorted(os.listdir(self.mod.TRY_DIR))
         self.assertEqual(len(left), kept)
@@ -314,6 +324,7 @@ class SwaybgCase(FolderCase):
     """A stand-in swaybg on PATH, and this test's own runtime folder."""
     def setUp(self):
         super().setUp()
+        pathlib.Path(self.mod.STATE_JSON).write_text(json.dumps({"theme_wallpaper": False}))
         self.bin = pathlib.Path(self.home, "bin")
         self.bin.mkdir()
         self.swaybg(FAKE_SWAYBG)
@@ -335,7 +346,6 @@ class SwaybgCase(FolderCase):
         self.addCleanup(lambda: os.kill(pid, 15) if self.mod._alive(pid) else None)
 
     def started(self, *marker):
-        """A swaybg we didn't start through show_wallpaper; `marker` makes it look like ours."""
         p = subprocess.Popen([*marker, str(self.bin / "swaybg")], env={**os.environ, **dict(m.split("=", 1) for m in marker[1:])})
         self.addCleanup(p.wait)
         self.addCleanup(lambda: p.poll() is None and p.terminate())
@@ -397,7 +407,7 @@ class SwaybgTests(SwaybgCase):
         for r in runs:
             r.wait(20)
         self.addCleanup(lambda: [os.kill(p, 15) for p in self.ours_running()])
-        for _ in range(40):   # the stopped one ends within its 0.1 s sleep
+        for _ in range(40):
             if len(self.ours_running()) == 1:
                 break
             time.sleep(0.05)
@@ -438,8 +448,6 @@ class ProcessTests(unittest.TestCase):
 
 
 class LoginTests(SwaybgCase):
-    """--start: the shell fades the saved wallpaper in from black; without one, swaybg shows it."""
-
     def setUp(self):
         super().setUp()
         self.picture = self.put("saved.png")
@@ -450,7 +458,6 @@ class LoginTests(SwaybgCase):
             self.addCleanup(patch.stop)
 
     def shell(self, answers_after):
-        """A `qs` that fails its first `answers_after` calls, as a shell still loading does."""
         f = self.bin / "qs"
         f.write_text(f'''#!/bin/sh
 echo "$*" >> "$HOME/qs.log"
@@ -499,6 +506,7 @@ class ScreenCopyTests(FolderCase):
         self.assertIsNone(plan((4000, 4000), []), "no screens known")
 
     def test_the_list_shows_a_copy_once_it_is_made(self):
+        pathlib.Path(self.mod.STATE_JSON).write_text(json.dumps({"theme_wallpaper": False}))
         big = self.put("big.png")
         self.put("small.png")
         sizes = {big: (4000, 4000)}
@@ -512,10 +520,8 @@ class ScreenCopyTests(FolderCase):
             self.assertTrue(any("--prepare" in c for c in spawned), "the missing copy is made afterwards")
             copy = self.mod._copy_name(big, (4000, 2250, 3840, 2160))
             pathlib.Path(copy).write_bytes(b"jpg")
-            for picture in (big, self.mod.WALLPAPER_DIR + "/small.png"):   # and the gallery's thumbnails
+            for picture in (big, self.mod.WALLPAPER_DIR + "/small.png"):
                 pathlib.Path(self.mod.still_thumb_name(picture)).write_bytes(b"jpg")
-            with mock.patch.object(self.mod, "measure_look", return_value=None):   # and their looks
-                self.mod.prepare_looks([big, self.mod.WALLPAPER_DIR + "/small.png"])
             spawned.clear()
             shown = {w["name"]: w["display"] for w in self.mod.list_wallpapers_data()["wallpapers"]}
             self.assertEqual(shown["big"], copy)
@@ -539,9 +545,8 @@ class StillFrameTests(FolderCase):
             for name in ("a.gif", "b.webp", "c.mp4"):
                 still = self.mod.resolve_displayable_image(self.put(name))
                 self.assertTrue(still.endswith(f"{name}.still.jpg"), still)
-            self.mod.resolve_displayable_image(self.put("a.gif", b"x"))   # newer than its still? same second: kept
+            self.mod.resolve_displayable_image(self.put("a.gif", b"x"))
         self.assertFalse(any("scale" in " ".join(c) for c in calls), "not a thumbnail")
-
 
 
 class ListCacheTests(FolderCase):
@@ -564,7 +569,7 @@ class ListCacheTests(FolderCase):
         self.put("a.png")
         self.listed([])
         self.assertEqual(self.saved(), ["a.png"])
-        self.put("b.png")   # nothing left to make for it: small pictures need no copy
+        self.put("b.png")
         self.listed([])
         self.assertEqual(self.saved(), ["a.png", "b.png"], "Settings opens with it, not after a scan")
 
@@ -593,9 +598,9 @@ class ListCacheTests(FolderCase):
         self.assertEqual(measured, ["a.png"])
 
 
-
 class StillThumbTests(FolderCase):
     def test_the_gallery_gets_a_small_copy_once_it_is_made(self):
+        pathlib.Path(self.mod.STATE_JSON).write_text(json.dumps({"theme_wallpaper": False}))
         big = self.put("big.png")
         self.assertEqual(self.mod.get_thumbnail(big), big, "the picture itself until then")
         made = []
@@ -629,60 +634,10 @@ class StillThumbTests(FolderCase):
         self.assertTrue(any("--prepare" in c for c in spawned))
 
 
-
-class LookCacheTests(FolderCase):
-    """Each picture is measured once, in the background, for the look shown over its card."""
-
-    def listed(self, spawned):
-        with mock.patch.object(self.mod, "_screens", return_value=[]), \
-             mock.patch.object(self.mod, "_ffmpeg_to_file", return_value=False), \
-             mock.patch.object(self.mod.subprocess, "Popen", side_effect=lambda *a, **k: spawned.append(a[0])):
-            return {w["filename"]: w.get("look") for w in self.mod.list_wallpapers_data()["wallpapers"]}
-
-    def saved(self):
-        return {w["filename"]: w.get("look") for w in json.loads(pathlib.Path(self.mod.WALLPAPERS_JSON).read_text())["wallpapers"]}
-
-    def test_each_version_of_a_picture_is_measured_once_and_reaches_the_list(self):
-        a, b = self.put("a.png"), self.put("b.png")
-        for picture in (a, b):   # the gallery's thumbnails, so only the look is missing
-            pathlib.Path(self.mod.still_thumb_name(picture)).write_bytes(b"jpg")
-        measured = []
-
-        def measure(path):
-            measured.append(os.path.basename(path))
-            return {"edge": 5.0, "accent": "#90d5ff"} if path == a else None   # b can't be read
-        spawned = []
-        self.assertEqual(self.listed(spawned), {"a.png": None, "b.png": None})
-        self.assertTrue(any("--prepare" in c for c in spawned), "measured afterwards")
-        with mock.patch.object(self.mod, "measure_look", side_effect=measure):
-            self.mod.prepare_looks([a, b])
-            self.assertEqual(self.saved(), {"a.png": {"edge": 5.0, "accent": "#90d5ff"}, "b.png": None},
-                             "the gallery sees it at once")
-            self.mod.prepare_looks([a, b])
-        self.assertEqual(measured, ["a.png", "b.png"], "once, also when it couldn't be read")
-        spawned.clear()
-        self.assertEqual(self.listed(spawned)["a.png"], {"edge": 5.0, "accent": "#90d5ff"})
-        self.assertEqual(spawned, [], "nothing left to measure")
-
-        pathlib.Path(a).write_bytes(b"a new picture")
-        with mock.patch.object(self.mod, "measure_look", side_effect=measure):
-            self.mod.prepare_looks([a, b])
-        self.assertEqual(measured, ["a.png", "b.png", "a.png"], "a changed file is measured again")
-
-    def test_a_picture_not_in_the_gallery_is_measured_once_when_asked(self):
-        tried = self.put("tried.png")
-        measured = []
-        with mock.patch.object(self.mod, "measure_look", side_effect=lambda p: measured.append(p) or {"hues": [1.0]}):
-            self.assertEqual(self.mod.look_of(tried), {"hues": [1.0]})
-            self.assertEqual(self.mod.look_of(tried), {"hues": [1.0]})
-        self.assertEqual(measured, [tried])
-
-
 class GlassTests(FolderCase):
-    """The shell's glass: the wallpaper blurred as niri would at the Blur setting, with its grain."""
-
     def setUp(self):
         super().setUp()
+        pathlib.Path(self.mod.STATE_JSON).write_text(json.dumps({"theme_wallpaper": False}))
         self.picture = self.put("wall.jpg")
         self.calls = []
 
@@ -702,7 +657,6 @@ class GlassTests(FolderCase):
         return self.calls[-1][self.calls[-1].index("-vf") + 1]
 
     def test_the_blur_matches_niris_on_the_largest_screen(self):
-        # 50: niri reaches 24 screen pixels; a sigma of 0.9 times that, in the picture's pixels
         self.assertEqual(self.mod.glass_sigma(50, (1920, 1080), [(2560, 1080)]), 16.2, "fill shows a pixel as 4/3")
         self.assertEqual(self.mod.glass_sigma(100, (1920, 1080), [(1920, 1080)]), 43.2)
         self.assertEqual(self.mod.glass_sigma(50, (1920, 1080), [(1920, 1080), (3840, 2160)]), 10.8, "the largest")
@@ -733,38 +687,33 @@ class GlassTests(FolderCase):
         self.assertEqual(self.mod._blur_settings(), (100, 0))
 
     def test_it_saves_how_bright_the_glass_is_for_the_shell(self):
-        # Mostly dark, with a bright patch: the median, so a sun in one corner doesn't count
         raw = bytes([20, 20, 20]) * (96 * 40 - 500) + bytes([250, 250, 250]) * 500
         with mock.patch.object(self.mod, "_sample_pixels", return_value=raw) as sample:
             self.mod.generate_glass(self.picture, 50, 0)
         self.assertEqual(sample.call_args.args[0], self.mod.GLASS_WALLPAPER, "the glass, not the wallpaper")
-        self.assertEqual(json.loads(pathlib.Path(self.mod.GLASS_LEVEL_JSON).read_text()), {"level": 0.078, "behind": 0.078},
-                         "the bright patch is the last rows, the frame's edge: not behind the windows")
+        self.assertEqual(json.loads(pathlib.Path(self.mod.GLASS_LEVEL_JSON).read_text()), {"level": 0.078, "behind": 0.078})
 
     def test_behind_the_windows_the_brightest_tenth_counts_and_the_frames_edge_doesnt(self):
         def picture(bright):
-            """A dark 96x40 sample with the pixels `bright(x, y)` says at 250."""
             return b"".join(bytes([250] * 3) if bright(x, y) else bytes([20] * 3) for y in range(40) for x in range(96))
-        sunlit = picture(lambda x, y: 30 <= x < 66 and 12 <= y < 28)   # a sunlit middle, a sixth of the picture
-        self.assertEqual(self.mod.glass_level(sunlit), 0.078, "the middle value calls it dark")
-        self.assertEqual(self.mod.glass_behind_windows(sunlit), 0.98, "behind the windows it is bright")
-        self.assertEqual(self.mod.glass_behind_windows(picture(lambda x, y: x < 3 or y >= 37)), 0.078, "the frame's edge")
+        sunlit = picture(lambda x, y: 30 <= x < 66 and 12 <= y < 28)
+        self.assertEqual(self.mod.glass_level(sunlit), 0.078)
+        self.assertEqual(self.mod.glass_behind_windows(sunlit), 0.98)
+        self.assertEqual(self.mod.glass_behind_windows(picture(lambda x, y: x < 3 or y >= 37)), 0.078)
         self.assertIsNone(self.mod.glass_behind_windows(b"\x00" * 30))
         blue = b"".join(bytes([0, 0, 255]) if y < 20 else bytes([20] * 3) for y in range(40) for x in range(96))
-        self.assertEqual(self.mod.glass_behind_windows(blue), 0.536, "a vivid blue counts as it looks, not by its luma")
+        self.assertEqual(self.mod.glass_behind_windows(blue), 0.536)
 
     def test_a_glass_that_cant_be_read_leaves_the_last_level(self):
         pathlib.Path(self.mod.GLASS_LEVEL_JSON).write_text('{"level": 0.5}')
         with mock.patch.object(self.mod, "_sample_pixels", return_value=None):
             self.mod.generate_glass(self.picture, 50, 0)
         self.assertEqual(json.loads(pathlib.Path(self.mod.GLASS_LEVEL_JSON).read_text()), {"level": 0.5})
-        self.assertIsNone(self.mod.glass_level(b"\x00" * 30), "too short a sample")
-        self.assertEqual(self.mod.glass_level(bytes([255, 0, 0]) * (96 * 40)), 0.213, "by luma")
+        self.assertIsNone(self.mod.glass_level(b"\x00" * 30))
+        self.assertEqual(self.mod.glass_level(bytes([255, 0, 0]) * (96 * 40)), 0.213)
 
 
 class WindowOpacityTests(FolderCase):
-    """Without a theme that follows the wallpaper, a new glass still re-themes the windows' opacity."""
-
     def theme(self, **kw):
         data = {"window_opacity": 0.95, "background": "#000000", "window_opacity_shown": 0.95}
         data.update(kw)
@@ -784,7 +733,7 @@ class WindowOpacityTests(FolderCase):
     def test_setting_a_wallpaper_runs_the_theme_engine_for_it(self):
         picture = self.put("wall.png")
         runs = []
-        with mock.patch.object(self.mod, "_show_wallpaper", return_value=(True, False)), \
+        with mock.patch.object(self.mod, "_show_wallpaper", return_value=True), \
              mock.patch.object(self.mod, "_window_opacity_changed", side_effect=[True, False]), \
              mock.patch.object(self.mod.subprocess, "run", side_effect=lambda cmd, **kw: runs.append(cmd[2:])):
             self.mod.set_wallpaper(picture)

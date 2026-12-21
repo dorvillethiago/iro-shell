@@ -59,7 +59,7 @@ Rectangle {
     radius: themeRadius === 0 ? 0 : Math.min(8, Math.round(themeRadius * 0.5))
     readonly property color fg: theme.foreground ?? Defaults.foreground
     readonly property color fill: kind === "primary" ? (theme.accent ?? Defaults.accent) : (theme.urgent ?? Defaults.urgent)
-    readonly property color ink: kind === "normal" ? fg : Defaults.accentText
+    readonly property color ink: kind === "normal" ? fg : (kind === "primary" ? (theme.accent_text ?? Defaults.accentText) : Defaults.accentText)
     color: kind === "normal" ? Qt.alpha(fg, mouse.pressed ? 0.20 : mouse.containsMouse ? 0.14 : 0.07)
                              : mouse.pressed ? Qt.darker(fill, 1.1) : mouse.containsMouse ? Qt.lighter(fill, 1.1) : fill
     Behavior on color { ColorAnimation { duration: Motion.durFast } }

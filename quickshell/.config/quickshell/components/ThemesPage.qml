@@ -1,0 +1,257 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import "."
+import "appearance"
+import "settings"
+
+// Themes: pick a curated palette, toggle lutgen wallpaper recoloring, and choose folder icon style.
+// Choices stay as drafts until saved, like Appearance.
+Item {
+    id: themesRoot
+
+    property var themeData: ({})
+    property bool isApplying: false
+
+    // Single source of truth: theme/colors.json (overridable via IRO_COLORS_JSON in tests).
+    FileView {
+        id: catalogFile
+        path: Quickshell.env("IRO_COLORS_JSON") || (Quickshell.env("HOME") + "/dotfiles/theme/colors.json")
+        blockLoading: true
+        printErrors: false
+        onLoaded: themesRoot.parseCatalog()
+    }
+
+    property var themeList: []
+    property var themesById: ({})
+    property string defaultTheme: "tokyo-dark"
+
+    function parseCatalog(): void {
+        try {
+            const parsed = JSON.parse(catalogFile.text() || "{}");
+            const raw = parsed.themes ?? {};
+            const list = [];
+            for (const key of Object.keys(raw)) {
+                const entry = raw[key];
+                const norm = entry.ansi?.normal ?? {};
+                list.push(Object.assign({
+                    id: key,
+                    swatches: [entry.accent, entry.support, norm.red, norm.green, norm.yellow, norm.blue].filter(Boolean)
+                }, entry));
+            }
+            themesById = raw;
+            themeList = list;
+            if (parsed.default?.theme) defaultTheme = parsed.default.theme;
+        } catch (e) {}
+    }
+
+    Component.onCompleted: parseCatalog()
+
+    function savedTheme(): string {
+        return themeData.theme ?? defaultTheme;
+    }
+    function savedThemeWallpaper(): bool {
+        return themeData.theme_wallpaper !== undefined ? Boolean(themeData.theme_wallpaper) : true;
+    }
+
+    property string draftTheme: savedTheme()
+    property bool draftThemeWallpaper: savedThemeWallpaper()
+    property string draftFolderIcons: themeData.folder_icons ?? "muted"
+
+    readonly property var draftedTheme: themesById[draftTheme] ?? ({
+        background: themeData.background ?? Defaults.background,
+        surface: themeData.surface ?? Defaults.surface,
+        surface_variant: themeData.surface_variant ?? Defaults.surfaceVariant,
+        foreground: themeData.foreground ?? Defaults.foreground,
+        foreground_muted: themeData.foreground_muted ?? Defaults.foregroundMuted,
+        border: themeData.border ?? Defaults.border,
+        accent: themeData.accent ?? Defaults.accent
+    })
+
+    readonly property bool hasChanges: draftTheme !== savedTheme()
+        || draftThemeWallpaper !== savedThemeWallpaper()
+        || draftFolderIcons !== (themeData.folder_icons ?? "muted")
+
+    function resetDraft(): void {
+        draftTheme = savedTheme();
+        draftThemeWallpaper = savedThemeWallpaper();
+        draftFolderIcons = themeData.folder_icons ?? "muted";
+    }
+
+    onThemeDataChanged: if (!isApplying) resetDraft()
+    onIsApplyingChanged: if (!isApplying) resetDraft()
+
+    function saveChanges(): void {
+        themesRoot.applyRequested([
+            "--theme", draftTheme,
+            "--theme-wallpaper", draftThemeWallpaper ? "on" : "off",
+            "--folder-icons", draftFolderIcons
+        ]);
+    }
+
+    signal applyRequested(var args)
+
+    readonly property int cardRadius: (themeData.border_radius ?? 16) === 0 ? 0 : 10
+
+    Flickable {
+        id: flick
+        layer.enabled: visibleArea.heightRatio < 1.0
+        layer.effect: ScrollFade { view: flick }
+        anchors.top: parent.top
+        anchors.bottom: footer.top
+        anchors.bottomMargin: 8
+        anchors.left: parent.left
+        anchors.right: parent.right
+        contentWidth: width
+        contentHeight: sections.implicitHeight
+        boundsBehavior: Flickable.StopAtBounds
+        clip: true
+
+        Column {
+            id: sections
+            width: parent.width - 12
+            spacing: 24
+
+            SettingsSection {
+                theme: themesRoot.themeData
+                title: "Theme"
+                value: themesRoot.draftedTheme.name ?? themesRoot.draftTheme
+
+                Grid {
+                    id: themeGrid
+                    width: parent.width
+                    columns: 2
+                    columnSpacing: 10
+                    rowSpacing: 10
+
+                    Repeater {
+                        model: themesRoot.themeList
+
+                        Rectangle {
+                            id: tile
+                            required property var modelData
+                            readonly property bool selected: themesRoot.draftTheme === modelData.id
+                            readonly property string themeId: modelData.id
+                            width: Math.floor((themeGrid.width - themeGrid.columnSpacing) / 2)
+                            height: 64
+                            radius: themesRoot.cardRadius
+                            color: modelData.background ?? Defaults.background
+                            border.width: selected ? 2 : 1
+                            border.color: selected ? (themesRoot.themeData.accent ?? Defaults.accent)
+                                : tileMouse.containsMouse ? (modelData.accent ?? Defaults.accent)
+                                : (modelData.border ?? Defaults.border)
+
+                            Behavior on border.color { ColorAnimation { duration: Motion.durFast } }
+                            Behavior on radius { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
+
+                            Column {
+                                anchors.fill: parent
+                                anchors.margins: 10
+                                spacing: 8
+
+                                Item {
+                                    width: parent.width
+                                    height: nameLabel.implicitHeight
+
+                                    Label {
+                                        id: nameLabel
+                                        theme: themesRoot.themeData
+                                        role: "body"
+                                        font.weight: tile.selected ? Type.strong : Font.Normal
+                                        text: tile.modelData.name ?? tile.modelData.id
+                                        color: tile.modelData.foreground ?? Defaults.foreground
+                                        elide: Text.ElideRight
+                                        width: parent.width - (lightTag.visible ? lightTag.width + 6 : 0)
+                                    }
+
+                                    Rectangle {
+                                        id: lightTag
+                                        visible: Boolean(tile.modelData.light)
+                                        anchors.right: parent.right
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        height: lightText.implicitHeight + 4
+                                        width: lightText.implicitWidth + 10
+                                        radius: themesRoot.cardRadius === 0 ? 0 : 4
+                                        color: tile.modelData.surface_variant ?? Defaults.surfaceVariant
+
+                                        Label {
+                                            id: lightText
+                                            theme: themesRoot.themeData
+                                            role: "badge"
+                                            text: "Light"
+                                            color: tile.modelData.foreground_muted ?? Defaults.foregroundMuted
+                                            anchors.centerIn: parent
+                                        }
+                                    }
+                                }
+
+                                Row {
+                                    spacing: 6
+                                    Repeater {
+                                        model: tile.modelData.swatches ?? []
+                                        Rectangle {
+                                            required property string modelData
+                                            width: 12
+                                            height: 12
+                                            radius: themesRoot.cardRadius === 0 ? 0 : 6
+                                            color: modelData
+                                        }
+                                    }
+                                }
+                            }
+
+                            MouseArea {
+                                id: tileMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: themesRoot.draftTheme = tile.modelData.id
+                            }
+                        }
+                    }
+                }
+            }
+
+            SettingsSection {
+                theme: themesRoot.themeData
+                title: "Wallpaper"
+                description: "Recolor the active wallpaper with lutgen to match the theme"
+                action: Toggle {
+                    theme: themesRoot.themeData
+                    on: themesRoot.draftThemeWallpaper
+                    onClicked: themesRoot.draftThemeWallpaper = !themesRoot.draftThemeWallpaper
+                }
+            }
+
+            FolderSection {
+                theme: themesRoot.themeData
+                gray: themesRoot.draftedTheme.surface_variant ?? Defaults.surfaceVariant
+                light: themesRoot.draftedTheme.foreground ?? Defaults.foreground
+                accent: themesRoot.draftedTheme.accent ?? Defaults.accent
+                current: themesRoot.draftFolderIcons
+                onChosen: v => themesRoot.draftFolderIcons = v
+            }
+        }
+    }
+
+    ScrollPill {
+        anchors.right: parent.right
+        view: flick
+        theme: themesRoot.themeData
+    }
+
+    ActionFooter {
+        id: footer
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.rightMargin: 12
+        themeData: themesRoot.themeData
+        hasChanges: themesRoot.hasChanges
+        isApplying: themesRoot.isApplying
+        onResetRequested: themesRoot.resetDraft()
+        onSaveRequested: themesRoot.saveChanges()
+    }
+}

@@ -7,7 +7,7 @@ import Quickshell
 // longer holds Settings itself (settings.qml runs it as its own process).
 Singleton {
     readonly property var list: [
-        { id: "colors", words: "theme accent color colour dark light tint folder icons", about: "Accent, darkness and how much color", name: "Colors", icon: "󰏘" },
+        { id: "themes", words: "theme color colour palette dark light lutgen wallpaper folder icons", about: "Curated palettes, wallpaper theming and folder icons", name: "Themes", icon: "󰏘" },
         { id: "appearance", words: "corners animation blur shadow border opacity grain", about: "Shape, effects and motion", name: "Appearance", icon: "󰠱" },
         { id: "island", words: "edge notch floating moments top bottom", about: "Position, shape and moments", name: "Island", icon: "󰕰" },
         { id: "wallpaper", words: "background picture wallhaven bing download search find online", about: "Pick the desktop background", name: "Wallpaper", icon: "󰸉" },

@@ -66,8 +66,9 @@ Singleton {
         if (middle) {
             if (behind < 0)
                 return chosen;
-            const above = behind - (0.2126 * bg.r + 0.7152 * bg.g + 0.0722 * bg.b + Math.max(bg.r, bg.g, bg.b)) / 2;
-            const allowed = above > 0 ? 1 - ceiling / above : 0;
+            const bgBright = (0.2126 * bg.r + 0.7152 * bg.g + 0.0722 * bg.b + Math.max(bg.r, bg.g, bg.b)) / 2;
+            const diff = bgBright >= 0.5 ? bgBright - behind : behind - bgBright;
+            const allowed = diff > 0 ? 1 - ceiling / diff : 0;
             return Math.min(chosen, Math.max(chosen - maxDrop, allowed));
         }
         if (level < 0)

@@ -37,6 +37,7 @@ fake_release() {
     local d s; d="$(mktemp -d)"; s="$(mktemp -d)"
     printf '#!/bin/sh\n' > "$s/starship"; chmod +x "$s/starship"
     tar -czf "$d/starship-x86_64-unknown-linux-musl.tar.gz" -C "$s" starship
+    printf '#!/bin/sh\n' > "$d/lutgen-cli-v1.1.1-x86_64-unknown-linux-gnu"
     python3 - "$d/yazi-x86_64-unknown-linux-musl.zip" <<'EOF'
 import sys, zipfile
 with zipfile.ZipFile(sys.argv[1], "w") as z:
@@ -48,7 +49,8 @@ EOF
     export STUB_CURL_DIR="$d" DOTS_ARCH=x86_64
     STARSHIP_SHA256_x86_64="$(sha256sum "$d/starship-x86_64-unknown-linux-musl.tar.gz" | cut -d' ' -f1)"
     YAZI_SHA256_x86_64="$(sha256sum "$d/yazi-x86_64-unknown-linux-musl.zip" | cut -d' ' -f1)"
-    export STARSHIP_SHA256_x86_64 YAZI_SHA256_x86_64
+    LUTGEN_SHA256_x86_64="$(sha256sum "$d/lutgen-cli-v1.1.1-x86_64-unknown-linux-gnu" | cut -d' ' -f1)"
+    export STARSHIP_SHA256_x86_64 YAZI_SHA256_x86_64 LUTGEN_SHA256_x86_64
 }
 
 run_tests() {

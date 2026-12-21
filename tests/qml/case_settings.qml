@@ -54,7 +54,7 @@
             }
         },
         "scroll markers never cover page content": function () {
-            for (const [tab, type] of [["colors", "ColorsPage"], ["appearance", "AppearancePage"], ["island", "IslandPage"], ["wallpaper", "WallpaperPage"], ["webapps", "WebAppsPage"], ["apps", "DefaultAppsPage"], ["display", "DisplayPage"], ["input", "InputPage"], ["windows", "WindowsPage"], ["general", "GeneralPage"]]) {
+            for (const [tab, type] of [["themes", "ThemesPage"], ["appearance", "AppearancePage"], ["island", "IslandPage"], ["wallpaper", "WallpaperPage"], ["webapps", "WebAppsPage"], ["apps", "DefaultAppsPage"], ["display", "DisplayPage"], ["input", "InputPage"], ["windows", "WindowsPage"], ["general", "GeneralPage"]]) {
                 settingsDialog.open(Quickshell.screens[0], tab);
                 t.wait(150);
                 const page = root.dialog(type);
@@ -444,7 +444,7 @@
             view.contentY = view.originY + view.contentHeight + view.bottomMargin - view.height;
             t.wait(() => fade.topFade === 1 && fade.bottomFade === 0);
             view.contentY = view.originY - view.topMargin;
-            for (const [tab, type] of [["colors", "ColorsPage"], ["island", "IslandPage"], ["webapps", "WebAppsPage"], ["apps", "DefaultAppsPage"], ["display", "DisplayPage"], ["input", "InputPage"], ["windows", "WindowsPage"], ["general", "GeneralPage"]]) {
+            for (const [tab, type] of [["themes", "ThemesPage"], ["island", "IslandPage"], ["webapps", "WebAppsPage"], ["apps", "DefaultAppsPage"], ["display", "DisplayPage"], ["input", "InputPage"], ["windows", "WindowsPage"], ["general", "GeneralPage"]]) {
                 settingsDialog.open(Quickshell.screens[0], tab);
                 t.wait(150);
                 const v = Array.from(root.dialog(type).children).find(c => t.isType(c, "ScrollPill")).view;
