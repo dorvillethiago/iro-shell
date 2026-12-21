@@ -4,7 +4,6 @@ import json
 import math
 import os
 import pathlib
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -87,8 +86,12 @@ class ThemeForTests(unittest.TestCase):
         self.addCleanup(patch.stop)
 
     def picture(self, color):
+        """A file to key the cache on, whose pixels are all `color` (no ffmpeg: CI has none)."""
         p = self.dir / f"{color.strip('#')}.png"
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"color=c={color}:s=64x36", "-frames:v", "1", str(p)], check=True)
+        p.write_bytes(color.encode())
+        patch = mock.patch.object(material, "pixels", side_effect=lambda path: [lab(pathlib.Path(path).read_text())] * 400)
+        patch.start()
+        self.addCleanup(patch.stop)
         return str(p)
 
     def matugen(self, ok=True):
