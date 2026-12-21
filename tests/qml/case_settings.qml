@@ -535,5 +535,19 @@
                 Motion.setSpeed(1);
                 settingsDialog.areas = ({});
             }
+        },
+        "theme changes run one at a time and only the newest waits": function () {
+            const done = () => t.calls().filter(c => /^(applied|killed) /.test(c));
+            const starts = () => t.calls("python3").filter(c => c.includes("apply.py --slow"));
+            settingsDialog.runApply(["--slow", "a"]);
+            t.wait(() => starts().length === 1);
+            settingsDialog.runApply(["--slow", "b"]);
+            settingsDialog.runApply(["--slow", "c"]);
+            t.wait(300);
+            t.eq([settingsDialog.applying, done()], [true, []], "the first is still running and nothing was killed");
+            t.wait(() => done().length === 1);
+            t.eq(settingsDialog.applying, true, "still busy: c is next");
+            t.wait(() => !settingsDialog.applying);
+            t.eq(done().map(c => c.split(" ").pop()), ["a", "c"]);
         }
     })

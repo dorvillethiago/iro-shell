@@ -224,7 +224,7 @@ PanelWindow {
     // Something a page started is still writing. Settings is its own process and its children
     // die with it, so settings.qml waits for this before it exits: closing it fast once left a
     // new wallpaper on screen with the old theme, an old blur for Ctrl+O and an old lock screen.
-    readonly property bool busy: applying || (wallpaperPage?.busy ?? false) || UserSettings.saving
+    readonly property bool busy: applying || (themesPage?.waiting ?? false) || (wallpaperPage?.busy ?? false) || UserSettings.saving
         || (defaultAppsPage?.saving ?? false) || (displayPage?.isApplying ?? false) || (webappsPage?.busy ?? false)
         || createWebAppModal.busy
 
@@ -234,18 +234,36 @@ PanelWindow {
             id: applyErr
         }
         onExited: (code) => {
-            dialogRoot.applying = false;
             dialogRoot.applyError = code === 0 ? ""
                 : "Error: " + (applyErr.text.trim().split("\n").pop() || "theme update failed (exit " + code + ")");
+            // A change asked for meanwhile goes next; stay busy so pages don't fall back to an older theme.
+            if (dialogRoot.queuedApply !== null) {
+                const next = dialogRoot.queuedApply;
+                dialogRoot.queuedApply = null;
+                Qt.callLater(() => dialogRoot.startApply(next));
+                return;
+            }
+            dialogRoot.applying = false;
             dialogRoot.themeReloadRequested();
         }
     }
 
+    // A running apply is never killed: its exit came in after the new one had started and read as
+    // that one's, and a half-written theme could be left behind. The newest request waits instead.
+    property var queuedApply: null
+
     function runApply(args): void {
+        if (applying) {
+            queuedApply = args;
+            return;
+        }
+        startApply(args);
+    }
+
+    function startApply(args): void {
         applying = true;
         applyError = "";
         applyProc.command = ["python3", Quickshell.env("HOME") + "/dotfiles/theme/apply.py"].concat(args);
-        applyProc.running = false;
         applyProc.running = true;
     }
 
@@ -453,7 +471,7 @@ PanelWindow {
                                 sourceComponent: Component {
                                     ThemesPage {
                                         themeData: dialogRoot.themeData
-                                        isApplying: applyProc.running
+                                        isApplying: dialogRoot.applying
                                         onApplyRequested: (args) => dialogRoot.runApply(args)
                                     }
                                 }

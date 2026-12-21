@@ -40,18 +40,16 @@ ShellRoot {
             t.eq([page.draftThemeWallpaper, page.hasChanges], [true, false]);
             t.textItem(root.tile("github-light"), "Light");
         },
-        "clicking a theme tile drafts it without saving": function () {
+        "clicking a theme tile moves the highlight at once and applies it a moment later": function () {
             root.applied = [];
             t.click(root.tile("catppuccin"));
-            t.eq([page.draftTheme, page.hasChanges], ["catppuccin", true]);
-            t.eq(root.chosen(), ["catppuccin"]);
-            t.eq(root.applied, []);
-            t.clickText(page, "Save Changes");
+            t.eq([page.draftTheme, root.chosen(), root.applied], ["catppuccin", ["catppuccin"], []]);
+            t.wait(() => !page.waiting);
             t.eq(root.applied, ["--theme catppuccin --theme-wallpaper on --theme-wallpaper-strength 50 --folder-icons muted"]);
             page.resetDraft();
             t.eq([page.draftTheme, page.hasChanges], ["tokyo-dark", false]);
         },
-        "the wallpaper theming toggle and tint strength slider draft and save": function () {
+        "the wallpaper theming toggle and tint strength slider apply at once": function () {
             root.applied = [];
             const flick = t.find(page, i => t.isType(i, "QQuickFlickable"))[0];
             flick.contentY = flick.contentHeight - flick.height;
@@ -60,14 +58,12 @@ ShellRoot {
             const fold = t.find(page, i => t.isType(i, "Unfold") && t.find(i, j => j === slider).length > 0)[0];
             t.eq([slider.value, fold.open], ["50%", true]);
             slider.chosen(70);
-            t.eq([page.draftThemeWallpaperStrength, slider.value, page.hasChanges], [70, "70%", true]);
-            t.clickText(page, "Save Changes");
+            t.eq([page.draftThemeWallpaperStrength, slider.value], [70, "70%"]);
             t.eq(root.applied, ["--theme tokyo-dark --theme-wallpaper on --theme-wallpaper-strength 70 --folder-icons muted"]);
             root.applied = [];
             const toggle = t.find(page, i => t.isType(i, "Toggle"))[0];
             t.click(toggle);
-            t.eq([page.draftThemeWallpaper, fold.open, page.hasChanges], [false, false, true]);
-            t.clickText(page, "Save Changes");
+            t.eq([page.draftThemeWallpaper, fold.open], [false, false]);
             t.eq(root.applied, ["--theme tokyo-dark --theme-wallpaper off --theme-wallpaper-strength 70 --folder-icons muted"]);
             page.resetDraft();
             t.eq([page.draftThemeWallpaper, page.draftThemeWallpaperStrength], [true, 50]);
@@ -83,17 +79,59 @@ ShellRoot {
             t.ok(fronts()[2] !== tokyo[2], "accent folder updates to gruvbox's accent: " + fronts()[2]);
             t.click(root.tile("github-light"));
             t.ok(fronts()[0] !== tokyo[0], "neutral folder updates to github-light's surface: " + fronts()[0]);
+            t.wait(() => !page.waiting);
             page.resetDraft();
         },
-        "choosing a folder icon style drafts and saves": function () {
+        "choosing a folder icon style applies it a moment later": function () {
             root.applied = [];
             const flick = t.find(page, i => t.isType(i, "QQuickFlickable"))[0];
             flick.contentY = flick.contentHeight - flick.height;
             t.wait(60);
             t.clickText(page, "Accent");
-            t.eq([page.draftFolderIcons, page.hasChanges], ["accent", true]);
-            t.clickText(page, "Save Changes");
+            t.eq([page.draftFolderIcons, root.applied], ["accent", []]);
+            t.wait(() => !page.waiting);
             t.eq(root.applied, ["--theme tokyo-dark --theme-wallpaper on --theme-wallpaper-strength 50 --folder-icons accent"]);
+            page.resetDraft();
+        },
+        "there is no save button": function () {
+            t.eq(t.find(page, i => t.isType(i, "ActionFooter")).length, 0);
+        },
+        "a theme that lands while applies run doesn't move the choice back": function () {
+            page.resetDraft();
+            root.applied = [];
+            const flick = t.find(page, i => t.isType(i, "QQuickFlickable"))[0];
+            flick.contentY = 0;
+            t.wait(60);
+            page.isApplying = true;
+            t.click(root.tile("gruvbox"));
+            t.wait(() => !page.waiting);
+            t.click(root.tile("catppuccin"));
+            t.click(root.tile("catppuccin"));
+            root.themeData = Object.assign({}, root.saved, { theme: "gruvbox" });
+            t.eq(root.chosen(), ["catppuccin"], "not moved back while the click waits");
+            t.wait(() => !page.waiting);
+            t.eq(root.applied.map(a => a.split(" ")[1]), ["gruvbox", "catppuccin"]);
+            root.themeData = Object.assign({}, root.saved, { theme: "gruvbox" });
+            t.eq(root.chosen(), ["catppuccin"]);
+            root.themeData = Object.assign({}, root.saved, { theme: "catppuccin" });
+            page.isApplying = false;
+            t.eq(root.chosen(), ["catppuccin"]);
+            root.themeData = root.saved;
+            t.eq(root.chosen(), ["tokyo-dark"]);
+        },
+        "clicking through several themes applies only the last": function () {
+            page.resetDraft();
+            root.applied = [];
+            for (const id of ["gruvbox", "dracula", "catppuccin", "github-light"]) {
+                t.click(root.tile(id));
+                t.eq(root.chosen(), [id]);
+                t.wait(100);
+            }
+            t.eq(root.applied, [], "nothing yet while clicks keep coming");
+            root.themeData = Object.assign({}, root.saved);   // an earlier apply ends during the wait
+            t.eq(root.chosen(), ["github-light"], "the waiting click keeps its highlight");
+            t.wait(() => !page.waiting);
+            t.eq(root.applied, ["--theme github-light --theme-wallpaper on --theme-wallpaper-strength 50 --folder-icons muted"]);
             page.resetDraft();
         }
     })

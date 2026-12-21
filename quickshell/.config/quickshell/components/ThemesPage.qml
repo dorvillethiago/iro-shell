@@ -8,7 +8,8 @@ import "appearance"
 import "settings"
 
 // Themes: pick a curated palette, toggle lutgen wallpaper recoloring, and choose folder icon style.
-// Choices stay as drafts until saved, like Appearance.
+// Each choice applies at once. The dialog runs one apply at a time and keeps only the newest
+// waiting, so the page keeps showing its own choices until the applies are done.
 Item {
     id: themesRoot
 
@@ -86,10 +87,22 @@ Item {
         draftFolderIcons = themeData.folder_icons ?? "muted";
     }
 
-    onThemeDataChanged: if (!isApplying) resetDraft()
-    onIsApplyingChanged: if (!isApplying) resetDraft()
+    onThemeDataChanged: if (!isApplying && !waiting) resetDraft()
+
+    // Theme tiles and folder styles wait a moment after the last click, so clicking through
+    // several runs one apply, not one each. The highlight moves at once; only the apply waits.
+    readonly property bool waiting: applyTimer.running
+    Timer {
+        id: applyTimer
+        interval: 250
+        onTriggered: themesRoot.saveChanges()
+    }
+    function applySoon(): void {
+        applyTimer.restart();
+    }
 
     function saveChanges(): void {
+        applyTimer.stop();
         themesRoot.applyRequested([
             "--theme", draftTheme,
             "--theme-wallpaper", draftThemeWallpaper ? "on" : "off",
@@ -107,8 +120,7 @@ Item {
         layer.enabled: visibleArea.heightRatio < 1.0
         layer.effect: ScrollFade { view: flick }
         anchors.top: parent.top
-        anchors.bottom: footer.top
-        anchors.bottomMargin: 8
+        anchors.bottom: parent.bottom
         anchors.left: parent.left
         anchors.right: parent.right
         contentWidth: width
@@ -209,7 +221,11 @@ Item {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: themesRoot.draftTheme = tile.modelData.id
+                            onClicked: {
+                                if (themesRoot.draftTheme === tile.modelData.id) return;
+                                themesRoot.draftTheme = tile.modelData.id;
+                                themesRoot.applySoon();
+                            }
                         }
                     }
                 }
@@ -222,7 +238,7 @@ Item {
                 action: Toggle {
                     theme: themesRoot.themeData
                     on: themesRoot.draftThemeWallpaper
-                    onClicked: themesRoot.draftThemeWallpaper = !themesRoot.draftThemeWallpaper
+                    onClicked: { themesRoot.draftThemeWallpaper = !themesRoot.draftThemeWallpaper; themesRoot.saveChanges(); }
                 }
             }
 
@@ -239,7 +255,11 @@ Item {
                     to: 100
                     step: 10
                     current: themesRoot.draftThemeWallpaperStrength
-                    onChosen: v => themesRoot.draftThemeWallpaperStrength = Math.round(v)
+                    onChosen: v => {
+                        if (themesRoot.draftThemeWallpaperStrength === Math.round(v)) return;
+                        themesRoot.draftThemeWallpaperStrength = Math.round(v);
+                        themesRoot.saveChanges();
+                    }
                 }
             }
 
@@ -249,7 +269,11 @@ Item {
                 light: themesRoot.draftedTheme.foreground ?? Defaults.foreground
                 accent: themesRoot.draftedTheme.accent ?? Defaults.accent
                 current: themesRoot.draftFolderIcons
-                onChosen: v => themesRoot.draftFolderIcons = v
+                onChosen: v => {
+                    if (themesRoot.draftFolderIcons === v) return;
+                    themesRoot.draftFolderIcons = v;
+                    themesRoot.applySoon();
+                }
             }
         }
     }
@@ -258,18 +282,5 @@ Item {
         anchors.right: parent.right
         view: flick
         theme: themesRoot.themeData
-    }
-
-    ActionFooter {
-        id: footer
-        anchors.bottom: parent.bottom
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.rightMargin: 12
-        themeData: themesRoot.themeData
-        hasChanges: themesRoot.hasChanges
-        isApplying: themesRoot.isApplying
-        onResetRequested: themesRoot.resetDraft()
-        onSaveRequested: themesRoot.saveChanges()
     }
 }
