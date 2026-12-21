@@ -405,7 +405,7 @@ def reload_gtk(is_light: bool = False):
     if not os.environ.get("WAYLAND_DISPLAY"):
         return
     scheme = "prefer-light" if is_light else "prefer-dark"
-    gtk_theme = "Adwaita" if is_light else "Adwaita-dark"
+    gtk_theme = "adw-gtk3" if is_light else "adw-gtk3-dark"
     for gkey, val in (("color-scheme", scheme), ("gtk-theme", gtk_theme)):
         try:
             subprocess.run(["gsettings", "set", "org.gnome.desktop.interface", gkey, val],

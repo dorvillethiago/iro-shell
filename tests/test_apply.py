@@ -266,14 +266,14 @@ esac"""
         self.apply("--theme", "github-light")
         lines = log.read_text().splitlines()
         self.assertIn("color-scheme prefer-light", lines)
-        self.assertIn("gtk-theme Adwaita", lines)
+        self.assertIn("gtk-theme adw-gtk3", lines)
         self.assertIn("high-contrast true", lines)
         self.assertIn("high-contrast false", lines)
         log.unlink()
         self.apply("--theme", "nord")
         lines = log.read_text().splitlines()
         self.assertIn("color-scheme prefer-dark", lines)
-        self.assertIn("gtk-theme Adwaita-dark", lines)
+        self.assertIn("gtk-theme adw-gtk3-dark", lines)
 
     def test_shadows_are_kept_and_the_windows_one_reaches_niri(self):
         def niri():

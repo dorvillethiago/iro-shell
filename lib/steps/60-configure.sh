@@ -34,7 +34,7 @@ in_session() {
 }
 
 set_apps_dark() {
-    in_session sh -c 'gsettings set "$1" "$2" prefer-dark && gsettings set org.gnome.desktop.interface gtk-theme Adwaita-dark' \
+    in_session sh -c 'gsettings set "$1" "$2" prefer-dark && gsettings set org.gnome.desktop.interface gtk-theme adw-gtk3-dark' \
         sh "${DARK_KEY[@]}"
 }
 
