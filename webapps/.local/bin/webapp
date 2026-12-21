@@ -52,22 +52,6 @@ USER_AGENT = (
     "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 )
-# GPU video encode and zero-copy decode can leak dma-bufs during WebRTC calls
-# (WhatsApp Web video calls), most of all on two-GPU machines: gigabytes of GPU
-# memory taken from RAM in a single call. Fedora's /etc/chromium/chromium.conf
-# turns both on. A disable beats an enable, but Chromium keeps only the LAST
-# --disable-features and ours comes after the wrapper's, so Fedora's list is
-# repeated here to keep it.
-DISABLED_FEATURES = (
-    "AcceleratedVideoEncoder",
-    "AcceleratedVideoDecodeLinuxZeroCopyGL",
-    # Fedora's defaults (chromium.conf DISABLE_FEATURES)
-    "LensOverlay",
-    "OptimizationGuideOnDeviceModel",
-    "PromptAPIForGeminiNano",
-    "Compose",
-    "TabOrganization",
-)
 NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 # Characters the Desktop Entry spec only allows inside a quoted Exec= argument.
 EXEC_RESERVED = set(" \t\n\"'\\><~|&;$*?#()`")
@@ -533,7 +517,6 @@ def cmd_open(args) -> None:
         "--no-first-run",
         "--no-default-browser-check",
         f"--app={app['url']}",
-        f"--disable-features={','.join(DISABLED_FEATURES)}",
     ]
     subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                      stderr=subprocess.DEVNULL, start_new_session=True)

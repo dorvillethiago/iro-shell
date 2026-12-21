@@ -236,6 +236,5 @@ webapp list --json
 | Links in a web app open in Chromium, not your default browser | Chromium app windows open external links in that profile's normal Chromium window. Known limitation. |
 | App asks to log in again | You ran `remove --purge`, the profile directory was deleted, or you switched it between shared and `--isolated` (logins don't move between profiles). |
 | Second window appears instead of focusing | Not running under Niri (`$NIRI_SOCKET` unset), or the app-id changed because the URL changed. |
-| RAM fills up during a WhatsApp Web call | GPU video encode and zero-copy decode can leak GPU buffers during calls. `webapp open` turns both off with `--disable-features`, which also repeats Fedora's own list, because Chromium keeps only the last one. It only applies when the shared Chromium starts: close every web app and open one again. |
 | Use another Chromium-based browser | `WEBAPP_BROWSER=brave-browser webapp open NAME` (auto-detects `chromium-browser`, `chromium`, `google-chrome*`, `brave-browser`). |
 | `__pycache__` in the repo | Don't `py_compile` or import the script from inside `~/dotfiles`. Verify with `python3 -I -c "import ast,sys; ast.parse(open(sys.argv[1]).read())" ~/dotfiles/webapps/.local/bin/webapp`. |
