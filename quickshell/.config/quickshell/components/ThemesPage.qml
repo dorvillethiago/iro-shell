@@ -7,7 +7,7 @@ import "."
 import "appearance"
 import "settings"
 
-// Themes: pick a curated palette, toggle lutgen wallpaper recoloring, and choose folder icon style.
+// Themes: pick a curated palette, toggle wallpaper tinting, and choose folder icon style.
 // Each choice applies at once. The dialog runs one apply at a time and keeps only the newest
 // waiting, so the page keeps showing its own choices until the applies are done.
 Item {
@@ -234,7 +234,7 @@ Item {
             SettingsSection {
                 theme: themesRoot.themeData
                 title: "Wallpaper"
-                description: "Tint the active wallpaper with lutgen to match the theme"
+                description: "Tint the wallpaper to match the theme"
                 action: Toggle {
                     theme: themesRoot.themeData
                     on: themesRoot.draftThemeWallpaper

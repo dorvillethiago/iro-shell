@@ -2,7 +2,7 @@
 """
 Theme engine for Iro Shell.
 Architecture: Curated Theme Palettes (UI, terminal, GTK, Neovim, btop, Starship, Fastfetch,
-and optional lutgen wallpaper recoloring).
+and optional wallpaper tinting to the theme, grade.py).
 Generates runtime configurations into ~/.cache/theme/ without touching the git repo.
 """
 
@@ -16,6 +16,7 @@ import subprocess
 import sys
 
 import folder_icons
+import grade
 import niri_animations
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib"))
@@ -64,33 +65,18 @@ def mix(a: str, b: str, t: float) -> str:
     )
 
 
-def _oklab(hex_code: str) -> tuple[float, float, float]:
-    h = normalize_hex(hex_code)
-    r, g, b = ((c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4)
-               for c in (int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)))
-    lc, mc, sc = (x ** (1 / 3) for x in (0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b,
-                                     0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b,
-                                     0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b))
-    return (0.2104542553 * lc + 0.7936177850 * mc - 0.0040720468 * sc,
-            1.9779984951 * lc - 2.4285922050 * mc + 0.4505937099 * sc,
-            0.0259040371 * lc + 0.7827717662 * mc - 0.8086757660 * sc)
-
-
-def _from_oklab(L: float, a: float, b: float) -> str:
-    lc, mc, sc = ((L + 0.3963377774 * a + 0.2158037573 * b) ** 3, (L - 0.1055613458 * a - 0.0638541728 * b) ** 3,
-               (L - 0.0894841775 * a - 1.2914855480 * b) ** 3)
-    rgb = (4.0767416621 * lc - 3.3077115913 * mc + 0.2309699292 * sc,
-           -1.2684380046 * lc + 2.6097574011 * mc - 0.3413193965 * sc,
-           -0.0041960771 * lc - 0.7034186147 * mc + 1.7076152996 * sc)
-    out = (12.92 * c if c <= 0.0031308 else 1.055 * c ** (1 / 2.4) - 0.055 for c in (max(0.0, min(1.0, c)) for c in rgb))
-    return "#" + "".join(f"{round(c * 255):02x}" for c in out)
-
-
 # How light the shell's own surfaces may be on a dark theme (OKLab). The shell draws its cards on a
 # black frame: a theme's own, lighter depth there reads as a glare. The theme keeps its tint. The
 # border is the card's limit plus the usual step to its rim; niri's window borders take it too,
 # as windows sit on the wallpaper, not on the theme's background.
 SHELL_SURFACE_MAX = {"background": 0.15, "surface": 0.19, "surface_variant": 0.23, "border": 0.32}
+
+
+def _oklab(hex_code: str) -> tuple[float, float, float]:
+    return grade.oklab(normalize_hex(hex_code))
+
+
+_from_oklab = grade.from_oklab
 
 
 def shell_surface(hex_code: str, key: str) -> str:
@@ -341,12 +327,12 @@ def main():
     parser.add_argument(
         "--theme-wallpaper",
         choices=["on", "off"],
-        help="Recolor the active wallpaper with lutgen to match the active theme (default: off)",
+        help="Tint the active wallpaper to match the active theme (default: off)",
     )
     parser.add_argument(
         "--theme-wallpaper-strength",
         type=int,
-        help="How strongly lutgen tints the wallpaper, 10 to 100 percent (default: 50)",
+        help="How strongly the wallpaper is tinted, 10 to 100 percent (default: 50)",
     )
     parser.add_argument(
         "--radius",
@@ -412,7 +398,7 @@ def main():
     parser.add_argument(
         "--wallpaper",
         type=str,
-        help="Set active wallpaper path (recolored with lutgen when theme_wallpaper is on)",
+        help="Set active wallpaper path (tinted to the theme when theme_wallpaper is on)",
     )
     parser.add_argument(
         "--list",

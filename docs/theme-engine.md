@@ -1,6 +1,6 @@
 # Curated Theme Engine Architecture
 
-The theme engine provides a centralized, single-command system for theming the entire desktop environment—including recoloring wallpapers via `lutgen`—from **17 curated color palettes**, while strictly preserving a clean git working tree.
+The theme engine provides a centralized, single-command system for theming the entire desktop environment—including a color grade for wallpapers—from **17 curated color palettes**, while strictly preserving a clean git working tree.
 
 ---
 
@@ -11,7 +11,7 @@ flowchart TD
     subgraph RepoTier ["Git Repository (Read-Only Catalog)"]
         Catalog["theme/colors.json\n(17 curated themes, geometry defaults)"]
         ApplyPy["theme/apply.py\n(Theme compiler & generator)"]
-        WallpaperPy["theme/wallpaper.py\n(swaybg + lutgen wallpaper theming)"]
+        WallpaperPy["theme/wallpaper.py\n(swaybg + wallpaper grading, grade.py)"]
     end
 
     subgraph UserTier ["Runtime State (Machine-Local)"]
@@ -60,7 +60,7 @@ python3 ~/dotfiles/theme/apply.py --list
 # Switch curated theme (default: iro; includes github-light)
 python3 ~/dotfiles/theme/apply.py --theme catppuccin
 
-# Toggle lutgen wallpaper recoloring (default: on)
+# Toggle wallpaper tinting (default: off)
 python3 ~/dotfiles/theme/apply.py --theme-wallpaper on
 python3 ~/dotfiles/theme/apply.py --theme-wallpaper off
 
@@ -78,19 +78,17 @@ python3 ~/dotfiles/theme/apply.py --reset
 
 ---
 
-## 3. Wallpaper Recoloring (`lutgen`)
+## 3. Wallpaper Tinting (a color grade)
 
-When `theme_wallpaper` is enabled (opt-in; off by default), `theme/wallpaper.py` pipes the active displayable wallpaper through **`lutgen`** (installed to `~/.local/bin/lutgen` by `lib/steps/30-binaries.sh`) using the active theme's curated hex colors:
+When `theme_wallpaper` is enabled (opt-in; off by default), `theme/wallpaper.py` color-grades the active displayable wallpaper toward the theme. `theme/grade.py` makes a 3D lookup table (`.cube`, 33 points a side) from the theme, which `ffmpeg` applies with its `lut3d` filter:
 
-```bash
-lutgen apply -c -P -L 1.25 -r 12 -o <tmp.jpg> <input> -- 000000 ffffff <theme palette hexes...>
-```
-
-- The LUT output is blended over the original image with `ffmpeg` at `theme_wallpaper_strength` (10–100%, default `50%`, set via Settings → Themes → **Tint strength** or `--theme-wallpaper-strength`); at `100%`, the direct `lutgen` image is used.
+- Each color keeps its OKLab lightness, so the picture keeps its shape, and turns toward the theme's own hues (its background's tint, accent and support color), pulled by each the closer it is, with a small pull to stay. Shadows lean to the background's tint, highlights to the accent.
+- `theme_wallpaper_strength` (10–100%, default `50%`, Settings → Themes → **Tint strength** or `--theme-wallpaper-strength`) is how far hues turn: never a cross-fade of two pictures, so a middle strength doesn't go muddy or grey.
+- A theme whose own colors are muted takes color out with it (Noir toward grey). A theme marked `"neutral": true` in `colors.json` (Iro) leaves pictures exactly as they are, and gets no tinted copy at all.
 - The user's original file in `~/Wallpapers` is never modified; `state.json` always stores the raw source path.
-- Graded images are cached in `~/.cache/theme/wallpapers/<basename>.<hash>.<theme>.lut-<strength>.jpg` and reused automatically while fresh.
+- Lookup tables are kept in `~/.cache/theme/wallpapers/grades/<theme>.<sig>.<strength>.cube` and tinted pictures in `~/.cache/theme/wallpapers/<basename>.<hash>.<theme>.<sig>.grade-<strength>.jpg`; `<sig>` follows the theme's colors and the grade's version, so a changed theme is never served an old picture.
 - `wallpaper_blur.jpg` (overview backdrop) is generated from the active themed wallpaper (or raw wallpaper when `theme_wallpaper` is off).
-- If `lutgen` is missing or fails, `wallpaper.py` falls back cleanly to the raw wallpaper.
+- If grading fails, `wallpaper.py` falls back cleanly to the raw wallpaper.
 
 ---
 

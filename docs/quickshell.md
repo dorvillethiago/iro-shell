@@ -91,7 +91,7 @@ quickshell/.config/quickshell/
 │   ├── SettingsDialog.qml  # Floating 600x500 glass card Settings dialog
 │   ├── SettingsTabs.qml    # Singleton: Settings pages metadata for sidebar and launcher
 │   ├── settings/           # SettingsSidebar, SettingsHeader, Label, Slider, Toggle, ScrollPill, ScrollFade, ...
-│   ├── ThemesPage.qml      # Settings > Themes (17 curated palettes, lutgen wallpaper toggle, folder icons)
+│   ├── ThemesPage.qml      # Settings > Themes (17 curated palettes, wallpaper tint toggle, folder icons)
 │   ├── AppearancePage.qml  # Settings > Appearance
 │   ├── IslandPage.qml      # Settings > Island (edge, shape, moments)
 │   ├── WallpaperPage.qml   # Settings > Wallpaper (+ components/wallpaper/)
@@ -228,7 +228,7 @@ Animations are standardized through the `Motion` singleton (`durInstant`, `durFa
 **Floating card.** `SettingsDialog.qml` is always a `600 × 500` floating card (`CardShadow`) positioned at the active screen's `IslandWindow.settingsArea` (passed via `IRO_SETTINGS_AREAS` and updated live via `area` messages). Navigation uses a 72 px icon rail (`SettingsSidebar.qml`) with hover tooltips; the card drops in slightly and fades without dimming the desktop (`mask` restricts input to the card, expanding to `fullInput` only for the full-screen wallpaper preview or web-app dialog). It reports `["opening"]` and `["closing"]` on its socket so the island coordinates its fade-away and return.
 
 ### 4.4 Wallpaper Layer Architecture (`theme/wallpaper.py` & `WallpaperPage.qml`)
-- **Backend (`theme/wallpaper.py`)**: discovers images/videos in `~/Wallpapers`, extracts still frames and thumbnails into `~/.cache/theme/wallpapers/`, recolors displayable wallpapers to the active curated theme with `lutgen` when `theme_wallpaper` is enabled (cached per wallpaper + theme), manages `swaybg` via `niri msg action spawn` (`$XDG_RUNTIME_DIR/iro-wallpaper.pid`), generates `wallpaper_blur.jpg`, and writes runtime state to `~/.cache/theme/state.json`.
+- **Backend (`theme/wallpaper.py`)**: discovers images/videos in `~/Wallpapers`, extracts still frames and thumbnails into `~/.cache/theme/wallpapers/`, recolors displayable wallpapers to the active curated theme with a color grade (`theme/grade.py`) when `theme_wallpaper` is enabled (cached per wallpaper + theme), manages `swaybg` via `niri msg action spawn` (`$XDG_RUNTIME_DIR/iro-wallpaper.pid`), generates `wallpaper_blur.jpg`, and writes runtime state to `~/.cache/theme/state.json`.
 - **Fade (`WallpaperFade.qml`)**: opens a background-layer cover with the new picture, fades it in over `Motion.durWallpaper`, spawns `swaybg` with the same picture, then removes the cover.
 - **Backdrop (`Backdrop.qml`)**: double-buffered blurred overview backdrop (`place-within-backdrop`) so reloads never flash blank.
 - **Gallery (`WallpaperPage.qml` & `WallpaperLibrary.qml`)**: tabs for Downloaded, Find (Wallhaven via `theme/wallhaven.py`, Bing Picture of the Day via `theme/bing.py`), Seen, and Favorites; supports Try, Download, full-screen preview, and persisting search/scroll state across closes (`~/.cache/theme/wallpaper-page.json`).

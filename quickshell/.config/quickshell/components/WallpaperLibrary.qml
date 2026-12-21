@@ -165,7 +165,7 @@ Item {
         } else if (fade === false) {
             setProc.command = ["python3", Quickshell.env("HOME") + "/dotfiles/theme/wallpaper.py", "--set", path, "--shown"];
         } else {
-            // Let wallpaper.py run lutgen first and trigger the shell fade to the recolored image.
+            // Let wallpaper.py tint it first and trigger the shell fade to the tinted image.
             settle.restart();
             setProc.command = ["python3", Quickshell.env("HOME") + "/dotfiles/theme/wallpaper.py", "--set", path];
         }

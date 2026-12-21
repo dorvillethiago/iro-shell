@@ -1,4 +1,4 @@
-"""Tests for theme/wallpaper.py (fallback, thumbnails, lutgen theming, swaybg, glass)."""
+"""Tests for theme/wallpaper.py (fallback, thumbnails, grading to the theme, swaybg, glass)."""
 import importlib.util
 import json
 import os
@@ -108,74 +108,103 @@ class FolderCase(unittest.TestCase):
         return str(path)
 
 
-class LutgenTests(FolderCase):
-    """Wallpaper recoloring via lutgen: cached per wallpaper + theme, toggleable, safe fallback."""
+class GradeTests(FolderCase):
+    """Wallpaper tinting as a grade (grade.py): a lookup table per theme and strength, applied by ffmpeg."""
 
-    def make_lutgen(self, exit_code=0):
-        bindir = pathlib.Path(self.home, "bin")
-        bindir.mkdir(exist_ok=True)
-        lut = bindir / "lutgen"
-        lut.write_text(f'''#!/bin/sh
-echo "$*" >> "{self.home}/lutgen.log"
-out=""
-while [ $# -gt 0 ]; do
-  if [ "$1" = "-o" ]; then out="$2"; shift 2; else shift; fi
-done
-[ -n "$out" ] && printf lutdata > "$out"
-exit {exit_code}
-''')
-        lut.chmod(0o755)
-        return str(lut)
+    def setUp(self):
+        super().setUp()
+        self.calls = []
 
-    def calls(self):
-        log = pathlib.Path(self.home, "lutgen.log")
-        return log.read_text().splitlines() if log.exists() else []
+        def ffmpeg(args, dest, timeout):
+            self.calls.append(args)
+            pathlib.Path(dest).write_bytes(b"graded")
+            return True
+        self.fake = ffmpeg
 
-    def test_recolors_with_theme_palette_and_caches(self):
+    def grade_of(self, call):
+        vf = call[call.index("-vf") + 1]
+        self.assertTrue(vf.startswith("lut3d=file='"), vf)
+        return vf[len("lut3d=file='"):-1]
+
+    def test_grades_with_the_themes_table_and_caches(self):
         pic = self.put("scene.png")
-        lut = self.make_lutgen(0)
-        with mock.patch.object(self.mod, "lutgen_bin", return_value=lut), \
+        with mock.patch.object(self.mod, "_ffmpeg_to_file", side_effect=self.fake), \
              mock.patch.object(self.mod, "_screens", return_value=[]):
             first = self.mod.themed_image(pic, theme_id="nord", enabled=True)
-            self.assertTrue(first.endswith(".nord.lut-50.jpg"), first)
-            self.assertTrue(os.path.isfile(first))
-            self.assertEqual(len(self.calls()), 1)
-            self.assertIn("-P", self.calls()[0], "preserves original image luminance")
-            self.assertIn("000000", self.calls()[0], "neutral black anchor passed to lutgen")
-            self.assertIn("ffffff", self.calls()[0], "neutral white anchor passed to lutgen")
-            self.assertIn("1d222a", self.calls()[0], "nord background passed to lutgen")
-            self.assertIn("88c0d0", self.calls()[0], "nord accent passed to lutgen")
-            # Second call hits cache without running lutgen again
-            second = self.mod.themed_image(pic, theme_id="nord", enabled=True)
-            self.assertEqual(second, first)
-            self.assertEqual(len(self.calls()), 1)
-            # Different strength creates a separate cached copy
+            self.assertRegex(first, r"\.nord\.[0-9a-f]{8}\.grade-50\.jpg$")
+            self.assertEqual(len(self.calls), 1)
+            cube = pathlib.Path(self.grade_of(self.calls[0]))
+            self.assertTrue(cube.name.startswith("nord.") and cube.name.endswith(".50.cube"), cube.name)
+            self.assertEqual(cube.read_text().splitlines()[0], "LUT_3D_SIZE 33")
+            self.assertEqual(len(cube.read_text().splitlines()), 33 ** 3 + 1)
+            self.assertEqual(self.mod.themed_image(pic, theme_id="nord", enabled=True), first, "the second time, from the cache")
+            self.assertEqual(len(self.calls), 1)
             stronger = self.mod.themed_image(pic, theme_id="nord", enabled=True, strength=80)
-            self.assertTrue(stronger.endswith(".nord.lut-80.jpg"), stronger)
-            self.assertEqual(len(self.calls()), 2)
-            # Different theme creates a separate cached copy
+            self.assertTrue(stronger.endswith(".grade-80.jpg") and self.grade_of(self.calls[-1]).endswith(".80.cube"))
             other = self.mod.themed_image(pic, theme_id="gruvbox", enabled=True)
-            self.assertTrue(other.endswith(".gruvbox.lut-50.jpg"))
-            self.assertEqual(len(self.calls()), 3)
+            self.assertIn(".gruvbox.", other)
+            self.assertEqual(len(self.calls), 3)
 
-    def test_disabled_or_missing_lutgen_returns_original(self):
+    def test_off_or_a_theme_that_leaves_pictures_alone_shows_the_original(self):
         pic = self.put("scene.png")
-        lut = self.make_lutgen(0)
-        with mock.patch.object(self.mod, "lutgen_bin", return_value=lut), \
+        with mock.patch.object(self.mod, "_ffmpeg_to_file", side_effect=self.fake), \
              mock.patch.object(self.mod, "_screens", return_value=[]):
             self.assertEqual(self.mod.themed_image(pic, theme_id="nord", enabled=False), pic)
-            self.assertEqual(self.calls(), [])
-        with mock.patch.object(self.mod, "lutgen_bin", return_value=None), \
-             mock.patch.object(self.mod, "_screens", return_value=[]):
-            self.assertEqual(self.mod.themed_image(pic, theme_id="nord", enabled=True), pic)
+            self.assertEqual(self.mod.themed_image(pic, theme_id="iro", enabled=True), pic, "Iro: as it is")
+        self.assertEqual(self.calls, [])
+        self.assertFalse(self.mod.grade_applies("iro"))
+        self.assertTrue(self.mod.grade_applies("noir"), "Noir takes the color out")
 
-    def test_failed_lutgen_falls_back_cleanly_without_leaving_temp_file(self):
-        pic = self.put("scene.png")
-        lut = self.make_lutgen(1)
-        with mock.patch.object(self.mod, "lutgen_bin", return_value=lut), \
-             mock.patch.object(self.mod, "_screens", return_value=[]):
+    def test_a_failed_grade_falls_back_cleanly_without_leaving_a_picture(self):
+        pic = self.put("scene.png")      # not a real picture: ffmpeg fails on it
+        with mock.patch.object(self.mod, "_screens", return_value=[]):
             self.assertEqual(self.mod.themed_image(pic, theme_id="nord", enabled=True), pic)
-        self.assertEqual(list(pathlib.Path(self.mod.WALLPAPER_CACHE).iterdir()), [])
+        left = [p.name for p in pathlib.Path(self.mod.WALLPAPER_CACHE).rglob("*") if p.is_file()]
+        self.assertTrue(all(n.endswith(".cube") for n in left), left)
+
+    def test_a_cache_name_follows_the_themes_colors(self):
+        pic = self.put("scene.png")
+        before = self.mod.themed_copy_name(pic, "nord", 50)
+        colors = json.loads(pathlib.Path(self.mod.COLORS_JSON).read_text())
+        colors["themes"]["nord"]["accent"] = "#ff0000"
+        with mock.patch.object(self.mod, "_load_json", side_effect=lambda p: colors if p == self.mod.COLORS_JSON else {}):
+            self.assertNotEqual(self.mod.themed_copy_name(pic, "nord", 50), before, "a changed theme isn't served an old picture")
+
+
+class GradeColorTests(unittest.TestCase):
+    """The grade on single colors (theme/grade.py)."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "theme"))
+        import grade
+        cls.g = grade
+        cls.themes = json.loads((pathlib.Path(__file__).resolve().parent.parent / "theme/colors.json").read_text())["themes"]
+
+    def lch(self, c):
+        import math
+        L, a, b = self.g.oklab(c)
+        return L, math.hypot(a, b), math.degrees(math.atan2(b, a)) % 360
+
+    def test_lightness_is_kept_so_the_picture_keeps_its_shape(self):
+        for theme in ("nord", "gruvbox", "tokyo-dark", "noir"):
+            for c in ("#00897b", "#c2185b", "#f4f4f0", "#1a1a1a", "#7cb342"):
+                self.assertAlmostEqual(self.lch(self.g.graded(self.themes[theme], 1, c))[0], self.lch(c)[0], delta=0.02, msg=(theme, c))
+
+    def test_colors_turn_toward_the_theme_without_going_grey(self):
+        teal = "#00897b"
+        nord = self.lch(self.g.graded(self.themes["nord"], 1, teal))
+        self.assertGreater(nord[2], self.lch(teal)[2] + 15, f"Nord turns teal toward its blue: {nord}")
+        for strength in (0.3, 0.6, 1.0):
+            self.assertGreater(self.lch(self.g.graded(self.themes["gruvbox"], strength, teal))[1], 0.08, "no muddy middle")
+
+    def test_noir_takes_color_out_iro_leaves_it_and_zero_changes_nothing(self):
+        teal = "#00897b"
+        self.assertLess(self.lch(self.g.graded(self.themes["noir"], 1, teal))[1], self.lch(teal)[1] * 0.6)
+        self.assertEqual(self.g.graded(self.themes["iro"], 1, teal), teal)
+        self.assertFalse(self.g.changes(self.themes["iro"]))
+        for theme in ("nord", "gruvbox", "noir"):
+            self.assertEqual(self.g.graded(self.themes[theme], 0, teal), teal, theme)
 
 
 class AnimationTests(FolderCase):
@@ -300,7 +329,7 @@ i=0; while [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done
 class TriedTests(FolderCase):
     def setUp(self):
         super().setUp()
-        # Keep lutgen disabled for tried-cache pruning tests
+        # Keep tinting off for tried-cache pruning tests
         pathlib.Path(self.mod.STATE_JSON).write_text(json.dumps({"theme_wallpaper": False}))
 
     def tried(self, n: int, age: int) -> pathlib.Path:

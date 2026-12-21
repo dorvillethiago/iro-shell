@@ -2,7 +2,7 @@
 """
 Wallpaper engine for Iro Shell.
 Shows the wallpaper with swaybg (one still picture per screen, no frames kept in memory),
-optionally recolors it to the active curated theme via lutgen (cached per wallpaper + theme),
+optionally tints it to the active curated theme with a color grade (grade.py; cached per wallpaper + theme),
 finds wallpapers in ~/Wallpapers, makes thumbnails and saves the choice. The shell fades
 between wallpapers (WallpaperFade.qml); without a shell they are swapped directly.
 Strictly respects the Zero Git Pollution rule: state lives in ~/.cache/theme/
@@ -12,7 +12,6 @@ import argparse
 import hashlib
 import json
 import os
-import shutil
 import signal
 import subprocess
 import sys
@@ -21,10 +20,12 @@ import time
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib"))
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 from fileio import atomic_write_bytes, atomic_write_text, load_json_object, locked  # noqa: E402
+import grade  # noqa: E402
 
 WALLPAPER_DIR = os.path.expanduser("~/Wallpapers")
 CACHE_DIR = os.path.expanduser("~/.cache/theme")
 WALLPAPER_CACHE = os.path.join(CACHE_DIR, "wallpapers")
+GRADE_CACHE = os.path.join(WALLPAPER_CACHE, "grades")
 STATE_JSON = os.path.join(CACHE_DIR, "state.json")
 THEME_JSON = os.path.join(CACHE_DIR, "theme.json")
 COLORS_JSON = os.path.join(os.path.dirname(os.path.realpath(__file__)), "colors.json")
@@ -284,37 +285,45 @@ def theme_palette(theme_id: str = None) -> tuple:
     return chosen, seen, enabled, strength
 
 
-def lutgen_bin():
-    """Returns path to the lutgen binary, or None if not installed."""
-    found = shutil.which("lutgen")
-    if found:
-        return found
-    local = os.path.expanduser("~/.local/bin/lutgen")
-    return local if os.path.isfile(local) and os.access(local, os.X_OK) else None
+def theme_entry(theme_id: str) -> dict:
+    """The theme's own entry in colors.json, or {}."""
+    return _load_json(COLORS_JSON).get("themes", {}).get(theme_id, {}) or {}
+
+
+def grade_applies(theme_id: str) -> bool:
+    """False for a theme that leaves pictures as they are (Iro): its pictures need no tinted copy."""
+    entry = theme_entry(theme_id)
+    return bool(entry) and grade.changes(entry)
 
 
 def themed_copy_name(picture: str, theme_id: str, strength: int = LUT_STRENGTH_DEFAULT) -> str:
     digest = hashlib.sha256(os.path.realpath(picture).encode("utf-8", errors="replace")).hexdigest()[:8]
-    return os.path.join(WALLPAPER_CACHE, f"{os.path.basename(picture)}.{digest}.{theme_id}.lut-{strength}.jpg")
+    sig = grade.signature(theme_entry(theme_id))
+    return os.path.join(WALLPAPER_CACHE, f"{os.path.basename(picture)}.{digest}.{theme_id}.{sig}.grade-{strength}.jpg")
 
 
-def _blend_graded(original: str, graded: str, dest: str, strength: float = LUT_STRENGTH_DEFAULT / 100.0) -> bool:
-    """Blends `graded` over `original` at `strength` so LUT tinting acts as a subtle color grade."""
-    keep = round(1.0 - strength, 4)
-    mix = round(strength, 4)
-    graph = f"[0:v]format=rgb24[a];[1:v]format=rgb24[b];[a][b]blend=all_expr='A*{keep}+B*{mix}'"
-    return _ffmpeg_to_file(
-        ["-i", original, "-i", graded, "-filter_complex", graph, "-vframes", "1", "-update", "1", "-q:v", "2"],
-        dest, timeout=20,
-    )
+def grade_cube(theme_id: str, strength: int) -> str:
+    """The theme's grade at `strength`, made once and kept (in the wallpaper cache)."""
+    entry = theme_entry(theme_id)
+    path = os.path.join(GRADE_CACHE, f"{theme_id}.{grade.signature(entry)}.{strength}.cube")
+    if not os.path.isfile(path):
+        os.makedirs(GRADE_CACHE, exist_ok=True)
+        atomic_write_text(path, grade.cube(entry, strength / 100.0))
+    return path
+
+
+def _filter_path(path: str) -> str:
+    """A file name as one quoted ffmpeg filter value."""
+    return "'" + path.replace("\\", "\\\\").replace("'", "'\\''") + "'"
 
 
 def themed_image(path: str, theme_id: str = None, enabled: bool = None, make: bool = True,
                  screens: list = None, strength: int = None) -> str:
-    """Returns the displayable wallpaper color-graded with lutgen for the active theme (cached).
+    """Returns the displayable wallpaper color-graded for the active theme (grade.py; cached).
 
-    Falls back to the un-themed displayable image when theme_wallpaper is off, when lutgen isn't
-    installed, or when `make=False` and no fresh cached copy exists yet.
+    Falls back to the un-themed displayable image when theme_wallpaper is off, when the theme
+    leaves pictures as they are, when grading fails, or when `make=False` and no fresh cached
+    copy exists yet.
     """
     displayable = resolve_displayable_image(path, make=make, screens=screens)
     if not displayable or not os.path.isfile(displayable) or os.path.splitext(displayable)[1].lower() not in STILL_EXTS:
@@ -322,7 +331,7 @@ def themed_image(path: str, theme_id: str = None, enabled: bool = None, make: bo
 
     tid, hexes, state_enabled, state_strength = theme_palette(theme_id)
     use_lut = state_enabled if enabled is None else bool(enabled)
-    if not use_lut or not hexes:
+    if not use_lut or not hexes or not grade_applies(tid):
         return displayable
 
     pct = state_strength if strength is None else min(100, max(10, int(strength)))
@@ -334,26 +343,14 @@ def themed_image(path: str, theme_id: str = None, enabled: bool = None, make: bo
     if not make:
         return displayable
 
-    lut = lutgen_bin()
-    if not lut:
-        return displayable
-
-    folder, name = os.path.split(dest)
-    tmp = os.path.join(folder, f".{name}.{os.getpid()}.lut.tmp.jpg")
     try:
-        res = subprocess.run([lut, "apply", "-c", "-P", "-L", "1.25", "-r", "12", "-o", tmp, displayable, "--", *hexes],
-                             stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, check=False, timeout=30)
-        if res.returncode == 0 and os.path.isfile(tmp) and os.path.getsize(tmp) > 0:
-            if pct >= 100 or not _blend_graded(displayable, tmp, dest, pct / 100.0):
-                os.replace(tmp, dest)
-            return dest
-        if res.stderr:
-            print(f"Warning: lutgen failed: {res.stderr.strip().splitlines()[-1]}", file=sys.stderr)
-    except (OSError, subprocess.SubprocessError) as e:
-        print(f"Warning: lutgen failed: {e}", file=sys.stderr)
-    finally:
-        if os.path.exists(tmp):
-            os.remove(tmp)
+        cube = grade_cube(tid, pct)
+    except (OSError, KeyError, ValueError) as e:
+        print(f"Warning: couldn't make the {tid} grade: {e}", file=sys.stderr)
+        return displayable
+    if _ffmpeg_to_file(["-i", displayable, "-vf", f"lut3d=file={_filter_path(cube)}", "-q:v", "2"], dest, timeout=30):
+        return dest
+    print(f"Warning: couldn't tint {os.path.basename(displayable)} for {tid}", file=sys.stderr)
     return displayable
 
 
@@ -367,6 +364,7 @@ def list_wallpapers_data() -> dict:
     sizes = _load_sizes()
     known = dict(sizes)
     tid, _, use_lut, lut_strength = theme_palette()
+    grades = use_lut and grade_applies(tid)
 
     for path in files:
         filename = os.path.basename(path)
@@ -393,7 +391,7 @@ def list_wallpapers_data() -> dict:
 
         display = base_display
         themed = False
-        if use_lut and os.path.splitext(base_display)[1].lower() in STILL_EXTS:
+        if use_lut and grades and os.path.splitext(base_display)[1].lower() in STILL_EXTS:
             lut_copy = themed_copy_name(base_display, tid, lut_strength)
             if _is_fresh(lut_copy, base_display):
                 display = lut_copy
@@ -537,7 +535,7 @@ def screen_copy(picture: str, make: bool = True, screens: list = None) -> str:
 
 
 def resolve_displayable_image(path: str, make: bool = True, screens: list = None) -> str:
-    """What swaybg and lutgen read: a still picture, cut to the screens if it's big."""
+    """What swaybg and the grade read: a still picture, cut to the screens if it's big."""
     still = _still_picture(path)
     if not still or not os.path.isfile(still) or os.path.splitext(still)[1].lower() not in STILL_EXTS:
         return still
@@ -751,7 +749,7 @@ def set_wallpaper(path: str, shown: bool = False) -> bool:
 
 
 def _show_wallpaper(path: str, shown: bool = False) -> bool:
-    """Displays `path` (recolored with lutgen when enabled) and saves it. Call while locked."""
+    """Displays `path` (tinted to the theme when enabled) and saves it. Call while locked."""
     new = themed_image(path)
     if not new or not os.path.isfile(new) or os.path.splitext(new)[1].lower() not in STILL_EXTS:
         return False

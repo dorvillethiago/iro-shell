@@ -1,4 +1,4 @@
-"""Tests for theme/apply.py curated themes, lutgen wallpaper theming, light mode, and state handling."""
+"""Tests for theme/apply.py curated themes, wallpaper grading, light mode, and state handling."""
 import importlib.util
 import json
 import math
@@ -28,13 +28,6 @@ class ApplyStateTests(unittest.TestCase):
         scripts = {n: "exit 0" for n in ("qs", "niri", "alacritty", "pkill")}
         scripts["swaybg"] = "trap 'exit 0' TERM\ni=0; while [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done"
         scripts["ffprobe"] = "echo 3840,2160"
-        scripts["lutgen"] = """echo "$*" >> "$HOME/lutgen.log"
-out=""
-while [ $# -gt 0 ]; do
-  if [ "$1" = "-o" ]; then out="$2"; shift 2; else shift; fi
-done
-[ -n "$out" ] && printf lutdata > "$out"
-exit 0"""
         scripts["ffmpeg"] = """echo "$*" >> "$HOME/ffmpeg.log"
 case "$*" in *slow*) : >"$HOME/ffmpeg-running"; sleep 1 ;; esac
 for last; do :; done
@@ -170,24 +163,29 @@ esac"""
         self.assertIn("--window-fg-color: #1f2328;", css)
         self.assertIn("--accent-fg-color: #ffffff;", css)
 
-    def test_switching_theme_recolors_wallpaper_via_lutgen_when_enabled(self):
-        log = self.home / "lutgen.log"
+    def test_switching_theme_grades_the_wallpaper_when_enabled(self):
+        log = self.home / "ffmpeg.log"
+        def grades():
+            return [line for line in (log.read_text().splitlines() if log.exists() else []) if "lut3d=file=" in line]
+        cubes = self.cache / "wallpapers/grades"
         wp = self.picture("wall.png")
         self.apply("--wallpaper", wp, "--theme", "nord", "--theme-wallpaper", "on")
-        self.assertTrue(log.exists(), "lutgen ran")
-        self.assertIn("1d222a", log.read_text())
-        before = len(log.read_text().splitlines())
+        self.assertEqual(len(grades()), 1, "the wallpaper went through Nord's grade")
+        self.assertTrue(any(f.name.startswith("nord.") and f.name.endswith(".50.cube") for f in cubes.iterdir()), "the grade is kept")
+        self.assertIn(".nord.", grades()[-1])
         self.apply("--theme", "dracula")
-        self.assertGreater(len(log.read_text().splitlines()), before, "switching theme runs lutgen for the new palette")
-        self.assertIn("191a23", log.read_text().splitlines()[-1])
-        before_s = len(log.read_text().splitlines())
+        self.assertEqual(len(grades()), 2, "switching theme grades it for the new theme")
+        self.assertIn(".dracula.", grades()[-1])
         self.apply("--theme-wallpaper-strength", "70")
-        self.assertGreater(len(log.read_text().splitlines()), before_s, "changing tint strength regenerates the graded wallpaper")
+        self.assertEqual(len(grades()), 3, "changing tint strength grades it again")
+        self.assertIn(".70.cube", grades()[-1])
         self.assertEqual(self.theme_json()["theme_wallpaper_strength"], 70)
         self.assertNotEqual(self.apply("--theme-wallpaper-strength", "5", ok=False).returncode, 0)
-        before2 = len(log.read_text().splitlines())
-        self.apply("--theme-wallpaper", "off")
-        self.assertEqual(len(log.read_text().splitlines()), before2, "off skips lutgen")
+        self.apply("--theme", "iro")
+        self.assertEqual(len(grades()), 3, "Iro leaves the picture as it is: no grade")
+        self.assertEqual(os.path.realpath(self.theme_json()["wallpaper"]), os.path.realpath(wp))
+        self.apply("--theme", "nord", "--theme-wallpaper", "off")
+        self.assertEqual(len(grades()), 3, "off skips the grade")
         self.assertFalse(self.theme_json()["theme_wallpaper"])
 
     def test_damaged_state_is_kept_and_reported(self):

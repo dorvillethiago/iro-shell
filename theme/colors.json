@@ -243,6 +243,7 @@
       "selection_bg": "#2e2e2e",
       "accent": "#569dff",
       "support": "#bfaaef",
+      "neutral": true,
       "ansi": {
         "normal": {
           "black": "#1f1f1f",
