@@ -171,6 +171,25 @@ class GradeTests(FolderCase):
             self.assertNotEqual(self.mod.themed_copy_name(pic, "nord", 50), before, "a changed theme isn't served an old picture")
 
 
+class FollowThemeTests(FolderCase):
+    """A new wallpaper with Material You active applies the theme again, so it follows the picture."""
+
+    def set(self, theme, **kw):
+        pathlib.Path(self.mod.STATE_JSON).write_text(json.dumps({"theme": theme}))
+        pic = self.put("scene.png")
+        with mock.patch.object(self.mod, "_show_wallpaper", return_value=True), \
+             mock.patch.object(self.mod.subprocess, "run") as run:
+            self.assertTrue(self.mod.set_wallpaper(pic, **kw))
+        return [c.args[0] for c in run.call_args_list if any(str(a).endswith("apply.py") for a in c.args[0])]
+
+    def test_material_you_follows_a_new_wallpaper(self):
+        self.assertEqual(len(self.set("material-you")), 1)
+
+    def test_other_themes_and_apply_itself_dont(self):
+        self.assertEqual(self.set("nord"), [])
+        self.assertEqual(self.set("material-you", follow_theme=False), [], "apply.py sets the wallpaper, then makes the theme")
+
+
 class GradeColorTests(unittest.TestCase):
     """The grade on single colors (theme/grade.py)."""
 

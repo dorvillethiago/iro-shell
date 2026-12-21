@@ -33,8 +33,8 @@ ShellRoot {
     function tile(id) { return root.tiles().find(i => i.themeId === id); }
     function chosen() { return root.tiles().filter(i => i.selected).map(i => i.themeId); }
     property var cases: ({
-        "loads all 17 curated themes and shows the saved one": function () {
-            t.wait(() => root.tiles().length === 17);
+        "loads all 18 themes and shows the saved one": function () {
+            t.wait(() => root.tiles().length === 18);
             t.eq(root.chosen(), ["tokyo-dark"]);
             t.eq(t.find(page, i => t.isType(i, "OptionButton") && i.selected).map(i => i.text), ["Muted"]);
             t.eq([page.draftThemeWallpaper, page.hasChanges], [true, false]);

@@ -1,0 +1,132 @@
+"""Tests for theme/material.py: the Material You theme, made from the wallpaper with matugen."""
+
+import json
+import math
+import os
+import pathlib
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+REPO = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO / "theme"))
+import grade  # noqa: E402
+import material  # noqa: E402
+
+ROLES = {
+    "primary": "#83d5c4", "tertiary": "#d1bcfe", "surface": "#101413", "surface_container": "#1c201f",
+    "surface_container_high": "#272b29", "surface_container_highest": "#323634", "on_surface": "#e0e3e1",
+    "on_surface_variant": "#bec9c5", "outline": "#89938f", "outline_variant": "#3e4946", "secondary_container": "#314e48",
+}
+
+
+def lab(hex_code):
+    return grade.oklab(hex_code)
+
+
+def hue(hex_code):
+    _, a, b = lab(hex_code)
+    return math.degrees(math.atan2(b, a)) % 360
+
+
+class SeedTests(unittest.TestCase):
+    def test_the_leading_hue_is_the_one_that_covers_the_picture_not_a_few_vivid_specks(self):
+        teal, red = lab("#0b6e60"), lab("#dc2605")
+        s, _, scheme = material.seed([teal] * 900 + [red] * 20)
+        self.assertLess(abs(((hue(s) - hue("#0b6e60") + 180) % 360) - 180), 10, s)
+        self.assertEqual(scheme, "scheme-content")
+
+    def test_vivid_areas_count_more_than_dull_ones_of_the_same_size(self):
+        dull_blue, vivid_magenta = lab("#3f5478"), lab("#a0208c")
+        # by plain strength the blue would lead (1000 x 0.065 > 250 x 0.196); squared, the magenta
+        s, _, _ = material.seed([dull_blue] * 1000 + [vivid_magenta] * 250)
+        self.assertLess(abs(((hue(s) - hue("#a0208c") + 180) % 360) - 180), 12, s)
+
+    def test_a_grey_picture_has_no_seed_and_a_quiet_one_gets_the_neutral_scheme(self):
+        self.assertEqual(material.seed([lab("#777777")] * 400)[0], None)
+        self.assertEqual(material.seed([])[0], None)
+        quiet = [lab("#5d6a5a")] * 300 + [lab("#808080")] * 100      # softly green, mostly
+        self.assertGreater(material.seed(quiet)[1], material.GREY)
+        s, mean, scheme = material.seed(quiet)
+        self.assertIsNotNone(s)
+        self.assertLess(mean, material.QUIET)
+        self.assertEqual(scheme, "scheme-neutral")
+
+
+class MappingTests(unittest.TestCase):
+    def test_materials_roles_become_an_iro_theme(self):
+        t = material.from_matugen(ROLES)
+        want = {"name", "light", "background", "surface", "surface_variant", "foreground", "foreground_muted",
+                "border", "selection_bg", "accent", "support", "ansi", "neutral"}
+        self.assertEqual(set(t), want)
+        self.assertEqual((t["accent"], t["support"], t["background"]), (ROLES["primary"], ROLES["tertiary"], ROLES["surface"]))
+        self.assertTrue(t["neutral"], "made from the picture: never tinted toward itself")
+        self.assertEqual(list(t["ansi"]["normal"]), ["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white"])
+
+    def test_terminal_colors_keep_their_hue_turned_a_little_toward_the_primary(self):
+        t = material.from_matugen(ROLES)
+        for name, base in material.TERMINAL_HUES.items():
+            got = hue(t["ansi"]["normal"][name])
+            moved = ((got - base + 180) % 360) - 180
+            self.assertLessEqual(abs(moved), 16, (name, got))
+            toward = ((hue(ROLES["primary"]) - base + 180) % 360) - 180
+            self.assertTrue(moved == 0 or (moved > 0) == (toward > 0), (name, moved, toward))
+
+
+class ThemeForTests(unittest.TestCase):
+    def setUp(self):
+        self.dir = pathlib.Path(tempfile.mkdtemp(prefix="material "))
+        self.cache = self.dir / "material.json"
+        self.bin = self.dir / "bin"
+        self.bin.mkdir()
+        self.log = self.dir / "matugen.log"
+        patch = mock.patch.object(material, "CACHE", str(self.cache))
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def picture(self, color):
+        p = self.dir / f"{color.strip('#')}.png"
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"color=c={color}:s=64x36", "-frames:v", "1", str(p)], check=True)
+        return str(p)
+
+    def matugen(self, ok=True):
+        roles = {k: {"dark": {"color": v}} for k, v in ROLES.items()}
+        body = f"echo \"$*\" >> '{self.log}'\n" + (f"printf '%s' '{json.dumps({'colors': roles})}'" if ok else "exit 1")
+        f = self.bin / "matugen"
+        f.write_text("#!/bin/sh\n" + body + "\n")
+        f.chmod(0o755)
+        return mock.patch.dict(os.environ, {"PATH": f"{self.bin}:{os.environ['PATH']}"})
+
+    def calls(self):
+        return self.log.read_text().splitlines() if self.log.exists() else []
+
+    def test_a_colorful_picture_makes_a_theme_kept_for_next_time(self):
+        pic = self.picture("#0b6e60")
+        with self.matugen():
+            t = material.theme_for(pic)
+            self.assertEqual(t["accent"], ROLES["primary"])
+            self.assertIn("color hex", self.calls()[0])
+            self.assertIn("scheme-content", self.calls()[0])
+            self.assertEqual(material.theme_for(pic), t, "the second time, from the cache")
+            self.assertEqual(len(self.calls()), 1)
+
+    def test_a_grey_picture_makes_no_theme_and_asks_nothing(self):
+        with self.matugen():
+            self.assertIsNone(material.theme_for(self.picture("#777777")))
+        self.assertEqual(self.calls(), [])
+
+    def test_when_matugen_fails_it_is_tried_again_next_time(self):
+        pic = self.picture("#0b6e60")
+        with self.matugen(ok=False):
+            self.assertIsNone(material.theme_for(pic))
+        with self.matugen():
+            self.assertEqual(material.theme_for(pic)["accent"], ROLES["primary"], "nothing was kept from the failure")
+
+    def test_no_picture_no_theme(self):
+        self.assertIsNone(material.theme_for(str(self.dir / "missing.png")))
+
+
+if __name__ == "__main__":
+    unittest.main()

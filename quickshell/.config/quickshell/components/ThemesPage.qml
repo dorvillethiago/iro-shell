@@ -29,20 +29,37 @@ Item {
     property var themesById: ({})
     property string defaultTheme: "iro"
 
+    // Material You's colors as last made from the wallpaper (theme/material.py), for its card
+    FileView {
+        id: materialFile
+        path: Quickshell.env("HOME") + "/.cache/theme/material.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: themesRoot.parseCatalog()
+    }
+    function madeFromWallpaper(entry: var): var {
+        let made = null;
+        try { made = JSON.parse(materialFile.text() || "{}").theme; } catch (e) {}
+        return entry.dynamic && made ? Object.assign({}, entry, made, { name: entry.name, dynamic: true }) : entry;
+    }
     function parseCatalog(): void {
         try {
             const parsed = JSON.parse(catalogFile.text() || "{}");
             const raw = parsed.themes ?? {};
             const list = [];
             for (const key of Object.keys(raw)) {
-                const entry = raw[key];
+                const entry = themesRoot.madeFromWallpaper(raw[key]);
                 const norm = entry.ansi?.normal ?? {};
                 list.push(Object.assign({
                     id: key,
                     swatches: [entry.accent, entry.support, norm.red, norm.green, norm.yellow, norm.blue].filter(Boolean)
                 }, entry));
             }
-            themesById = raw;
+            const byId = {};
+            for (const t of list)
+                byId[t.id] = t;          // Material You: as made from the wallpaper
+            themesById = byId;
             themeList = list;
             if (parsed.default?.theme) defaultTheme = parsed.default.theme;
         } catch (e) {}
@@ -182,7 +199,7 @@ Item {
 
                                 Rectangle {
                                     id: lightTag
-                                    visible: Boolean(tile.modelData.light)
+                                    visible: Boolean(tile.modelData.light || tile.modelData.dynamic)
                                     anchors.right: parent.right
                                     anchors.verticalCenter: parent.verticalCenter
                                     height: lightText.implicitHeight + 4
@@ -194,7 +211,7 @@ Item {
                                         id: lightText
                                         theme: themesRoot.themeData
                                         role: "badge"
-                                        text: "Light"
+                                        text: tile.modelData.dynamic ? "Wallpaper" : "Light"
                                         color: tile.modelData.foreground_muted ?? Defaults.foregroundMuted
                                         anchors.centerIn: parent
                                     }

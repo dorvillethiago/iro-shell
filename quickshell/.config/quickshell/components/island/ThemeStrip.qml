@@ -48,12 +48,26 @@ Item {
         printErrors: false
         onLoaded: strip.parseCatalog()
     }
+    // Material You's colors as last made from the wallpaper (theme/material.py), for its card
+    FileView {
+        id: materialFile
+        path: Quickshell.env("HOME") + "/.cache/theme/material.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: strip.parseCatalog()
+    }
+    function madeFromWallpaper(entry: var): var {
+        let made = null;
+        try { made = JSON.parse(materialFile.text() || "{}").theme; } catch (e) {}
+        return entry.dynamic && made ? Object.assign({}, entry, made, { name: entry.name, dynamic: true }) : entry;
+    }
     property var all: []
     function parseCatalog(): void {
         try {
             const raw = JSON.parse(catalogFile.text() || "{}").themes ?? {};
             all = Object.keys(raw).map(id => {
-                const t = raw[id];
+                const t = strip.madeFromWallpaper(raw[id]);
                 const n = t.ansi?.normal ?? {};
                 return Object.assign({ id: id, colours: [t.accent, t.support, n.red, n.green, n.yellow, n.blue].filter(Boolean) }, t);
             });
@@ -405,7 +419,7 @@ Item {
                             textFormat: Text.PlainText
                             x: 13
                             y: 34
-                            text: card.modelData.light ? "Light" : "Dark"
+                            text: card.modelData.dynamic ? "From wallpaper" : card.modelData.light ? "Light" : "Dark"
                             color: card.modelData.foreground_muted ?? Defaults.foregroundMuted
                             font.family: Type.sans
                             font.pixelSize: Type.caption

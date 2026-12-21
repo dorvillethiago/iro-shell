@@ -9,7 +9,7 @@ The theme engine provides a centralized, single-command system for theming the e
 ```mermaid
 flowchart TD
     subgraph RepoTier ["Git Repository (Read-Only Catalog)"]
-        Catalog["theme/colors.json\n(17 curated themes, geometry defaults)"]
+        Catalog["theme/colors.json\n(17 curated themes, Material You, geometry defaults)"]
         ApplyPy["theme/apply.py\n(Theme compiler & generator)"]
         WallpaperPy["theme/wallpaper.py\n(swaybg + wallpaper grading, grade.py)"]
     end
@@ -40,7 +40,7 @@ flowchart TD
 ### The Three Tiers:
 1. **Catalog Template (`~/dotfiles/theme/colors.json`)**:
    - Git-tracked single source of truth read by `theme/apply.py`, `theme/wallpaper.py`, and `ThemesPage.qml`.
-   - Defines **17 curated themes** (`catppuccin`, `cyberpunk`, `dracula`, `everforest`, `github-light`, `gruvbox`, `iro`, `night-owl`, `noir`, `nord`, `oceanic-next`, `onedark`, `shades-of-purple`, `solarized`, `sunset-aurant`, `synthwave-84`, `tokyo-dark`; `iro` is the default), each with surfaces, foregrounds, `accent`, `support`, `light` flag, and full 16-color `ansi` palette. Each dark theme keeps its own depth and tint: its background sits between 0.13 and 0.25 OKLab lightness, in the order of its original palette (`noir`, neutral and the darkest, and `iro`, neutral with one vivid accent for any wallpaper, were made here), so they don't all read as the same near-black on the shell's black frame. The shell itself (`theme.json`) and niri's window borders don't take that depth: `apply.py` keeps their background, surfaces and border no lighter than `SHELL_SURFACE_MAX` (OKLab 0.15 / 0.19 / 0.23 / 0.32), with the theme's tint, so cards and rims look alike on the black frame whatever the theme. Apps (terminal, GTK, Neovim, btop) keep the theme's own depth.
+   - Defines **17 curated themes** and **Material You**, made from the wallpaper (section 3b) (`catppuccin`, `cyberpunk`, `dracula`, `everforest`, `github-light`, `gruvbox`, `iro`, `night-owl`, `noir`, `nord`, `oceanic-next`, `onedark`, `shades-of-purple`, `solarized`, `sunset-aurant`, `synthwave-84`, `tokyo-dark`; `iro` is the default), each with surfaces, foregrounds, `accent`, `support`, `light` flag, and full 16-color `ansi` palette. Each dark theme keeps its own depth and tint: its background sits between 0.13 and 0.25 OKLab lightness, in the order of its original palette (`noir`, neutral and the darkest, and `iro`, neutral with one vivid accent for any wallpaper, were made here), so they don't all read as the same near-black on the shell's black frame. The shell itself (`theme.json`) and niri's window borders don't take that depth: `apply.py` keeps their background, surfaces and border no lighter than `SHELL_SURFACE_MAX` (OKLab 0.15 / 0.19 / 0.23 / 0.32), with the theme's tint, so cards and rims look alike on the black frame whatever the theme. Apps (terminal, GTK, Neovim, btop) keep the theme's own depth.
    - Themes taken out as near-copies of another (`material`, `tokyo-moon`, `tokyo-storm`, `arcdark`, `atomdark`, `sunset-saffron`, `sunset-tangerine`) are listed in `RETIRED_THEMES` in `theme/apply.py`: a saved choice of one moves to the theme that replaced it.
    - **Never mutated at runtime.**
 2. **Runtime State (`~/.cache/theme/state.json`)**:
@@ -54,7 +54,7 @@ flowchart TD
 ## 2. CLI Usage (`apply.py`)
 
 ```bash
-# View active settings and all 17 curated themes
+# View active settings and all 17 curated themes and Material You
 python3 ~/dotfiles/theme/apply.py --list
 
 # Switch curated theme (default: iro; includes github-light)
@@ -91,6 +91,16 @@ When `theme_wallpaper` is enabled (opt-in; off by default), `theme/wallpaper.py`
 - If grading fails, `wallpaper.py` falls back cleanly to the raw wallpaper.
 
 ---
+
+## 3b. Material You (from the wallpaper)
+
+`material-you` in `colors.json` is marked `"dynamic": true`: `apply.py` makes its colors from the current wallpaper with `theme/material.py` and [matugen](https://github.com/InioX/matugen) (a dnf package, COPR `lionheartp/Hyprland`, the one Quickshell comes from):
+
+- Iro picks the seed itself, from the picture scaled to 64×36 in OKLab: the leading hue, each area counted by its color strength squared, so vivid areas lead and a few specks don't (matugen's own pick follows small details, or asks). Then `matugen color hex <seed> -t scheme-content -m dark`.
+- A quiet picture (mean color strength under 0.025) gets matugen's neutral scheme from that seed, a softly tinted grey; one with next to no color (under 0.008) gets no theme, and the entry's own colors (Iro's) stay, rather than Material's invented blue.
+- Material's dark roles become the theme: `surface` the background, `surface_container`/`_high` the surfaces, `on_surface`/`on_surface_variant` the text, `outline_variant` the border, `secondary_container` the selection, `primary` the accent, `tertiary` the support color. Terminal colors are the usual hues, each turned up to 15° toward the primary.
+- It is `"neutral"`: the wallpaper is never tinted toward a theme made from it.
+- The result is kept in `~/.cache/theme/material.json`, per picture; a failed or missing matugen isn't kept, so it is tried again. Setting a wallpaper (`wallpaper.py --set`) with Material You active applies the theme again (`apply.py`, which sets the wallpaper itself, doesn't ask). The Themes page and the island's themes show its card in the colors last made.
 
 ## 4. Application Integration Matrix
 

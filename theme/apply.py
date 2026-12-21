@@ -625,7 +625,7 @@ def apply_locked(args, data, themes):
     )
     if wallpaper_changed:
         import wallpaper as wp_engine
-        if not wp_engine.set_wallpaper(active["wallpaper"]):
+        if not wp_engine.set_wallpaper(active["wallpaper"], follow_theme=False):
             sys.exit(1)
     elif theme_or_wp_changed:
         import wallpaper as wp_engine
@@ -636,8 +636,12 @@ def apply_locked(args, data, themes):
                 strength=theme_wp_strength, fade=False,
             )
 
-    # 5. Extract curated theme palette
+    # 5. Extract curated theme palette. A dynamic theme (Material You) is made from the wallpaper,
+    # and keeps its catalog colors (Iro's) when it can't be: a picture without color, no matugen.
     theme = themes[current_theme_key]
+    if theme.get("dynamic"):
+        import material
+        theme = material.theme_for(active.get("wallpaper") or DEFAULT_WALLPAPER, theme.get("name", "")) or theme
     is_light = bool(theme.get("light", False))
     accent = normalize_hex(theme["accent"])
     support_color = normalize_hex(theme.get("support", accent))

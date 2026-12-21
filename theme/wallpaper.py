@@ -727,10 +727,12 @@ def reapply_for_theme(path: str = None, theme_id: str = None, enabled: bool = No
     return shown_pic
 
 
-def set_wallpaper(path: str, shown: bool = False) -> bool:
+def set_wallpaper(path: str, shown: bool = False, follow_theme: bool = True) -> bool:
     """Sets the active wallpaper, saves state, and updates the live display.
 
     shown=True: the shell is already fading to it (the Wallpaper page asks it first).
+    follow_theme: with a theme made from the wallpaper (Material You) active, apply it again for
+    the new picture; apply.py, which sets the wallpaper itself and then makes the theme, passes False.
     """
     ensure_dirs()
     path = os.path.abspath(os.path.expanduser(path))
@@ -745,6 +747,12 @@ def set_wallpaper(path: str, shown: bool = False) -> bool:
         return False
 
     print(f"Wallpaper set to: {path}")
+    if follow_theme and theme_entry(theme_palette()[0]).get("dynamic"):
+        apply_py = os.path.join(os.path.dirname(os.path.realpath(__file__)), "apply.py")
+        try:
+            subprocess.run([sys.executable, apply_py], stdout=subprocess.DEVNULL, check=False, timeout=90)
+        except (OSError, subprocess.SubprocessError) as e:
+            print(f"Warning: the theme didn't follow the wallpaper: {e}", file=sys.stderr)
     return True
 
 

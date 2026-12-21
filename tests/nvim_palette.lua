@@ -1,4 +1,4 @@
--- nvim --clean -l tests/nvim_palette.lua: checks Neovim's palette across all 17 curated themes
+-- nvim --clean -l tests/nvim_palette.lua: checks Neovim's palette across all 18 themes
 local repo = vim.fn.fnamemodify(arg[0], ":p:h:h")
 package.path = repo .. "/nvim/.local/share/nvim/site/lua/?.lua;" .. package.path
 local P = require("iro.palette")
@@ -29,6 +29,6 @@ for id, t in pairs(catalog.themes) do
     if c < 3.0 then bad = bad + 1; print(id, role, "low contrast:", ("%.2f"):format(c)) end
   end
 end
-if n ~= 17 then bad = bad + 1; print("expected 17 themes, got", n) end
+if n ~= 18 then bad = bad + 1; print("expected 18 themes, got", n) end
 print(("%d themes, lowest fg contrast %.1f, %d problems"):format(n, low, bad))
 os.exit(bad == 0 and 0 or 1)

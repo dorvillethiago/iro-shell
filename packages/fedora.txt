@@ -5,6 +5,7 @@
 niri
 quickshell              # COPR lionheartp/Hyprland
 swaybg                  # wallpaper: one still picture per screen; the shell fades between them
+matugen                 # COPR lionheartp/Hyprland; the Material You theme's colors, from the wallpaper
 xwayland-satellite
 alacritty
 swaylock                # takes over if the lock screen fails, and its PAM file
@@ -29,7 +30,7 @@ wireplumber
 playerctl
 brightnessctl           # built-in panels
 ddcutil                 # monitors
-ffmpeg-free             # thumbnails, accent extraction, blurred backdrop
+ffmpeg-free             # thumbnails, the wallpaper grade, Material You's seed, blurred backdrop
 pipewire-utils          # pw-loopback: listening to the microphone
 pipewire-pulseaudio     # audio visualizer captures playback through the pulse API
 python3-gobject-base    # audio visualizer (GStreamer from Python)
