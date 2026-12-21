@@ -20,7 +20,10 @@ Item {
     property bool playing: MediaState.isPlaying     // set by the tests
     readonly property color fg: theme.foreground ?? Defaults.foreground
     readonly property color muted: theme.foreground_muted ?? Defaults.foregroundMuted
-    readonly property color accent: theme.support_color ?? theme.accent ?? Defaults.accent
+    // The theme's own accent: the music's line, the cover's tint, the hour ring
+    readonly property color accent: theme.accent ?? Defaults.accent
+    // Its support color, for amounts and counts (kept for what comes next here)
+    readonly property color support: theme.support_color ?? theme.accent ?? Defaults.accent
     readonly property color urgent: theme.urgent ?? Defaults.urgent
     readonly property Item current: playing ? music : time
 

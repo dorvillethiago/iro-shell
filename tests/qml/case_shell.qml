@@ -1500,5 +1500,17 @@
                 if (strip && listWas !== null) strip.library.wallpapersList = listWas;
                 restore();
             }
+        },
+        "the island at rest draws its music line, the cover's tint and the hour ring in the theme's accent, not its support color": function () {
+            const { win, restore } = root.islandTest();
+            try {
+                const rest = root.everything(win.contentItem).find(i => t.isType(i, "RestView"));
+                t.ok(rest, "the rest view");
+                t.ok(Qt.colorEqual(rest.accent, rest.theme.accent ?? Defaults.accent), "the accent: " + rest.accent);
+                const art = root.everything(rest).find(i => t.isType(i, "RoundedPicture"));
+                t.ok(art && Qt.colorEqual(art.tint, rest.accent), "the cover's tint too");
+            } finally {
+                restore();
+            }
         }
     })
