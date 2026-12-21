@@ -98,11 +98,6 @@ Singleton {
         flush();
     }
 
-    function step(output: string, delta: int): void {
-        const s = screenOf(output);
-        if (s) set(output, s.value + delta);
-    }
-
     function flush(): void {
         const id = Object.keys(pending)[0];
         if (busy || id === undefined) return;

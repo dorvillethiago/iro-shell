@@ -86,10 +86,6 @@ links_ok() {
     done
     return $bad
 }
-fastfetch_not_shadowed() {
-    local f="$HOME/.local/bin/fastfetch"
-    [ ! -e "$f" ] || [ -L "$f" ]
-}
 # The visualizer runs GStreamer from Python: pulsesrc (monitor capture) + spectrum.
 visualizer_ok() {
     python3 - <<'PY'
@@ -126,7 +122,6 @@ cmd_doctor() {
         python3 "$DOTFILES_DIR/quickshell/.config/quickshell/scripts/default-apps.py" check files
     warn_check "Yazi installed" "run ~/dotfiles/install.sh" command -v yazi
     warn_check "Image viewer (Loupe)" "sudo dnf install loupe" command -v loupe
-    warn_check "fastfetch uses the themed config" "~/.local/bin/fastfetch shadows the system fastfetch; remove it" fastfetch_not_shadowed
     if [ $no_session = 0 ]; then
         warn_check "Niri is running" "log in to the Niri session" bash -c '[ -n "${NIRI_SOCKET:-}" ]'
         warn_check "QuickShell is running" "start it with: qs" pgrep -x qs
@@ -218,7 +213,7 @@ cmd_uninstall() {
     echo
     ui_info "Packages were left installed. To remove them too:"
     ui_dim "  sudo dnf remove $(read_package_list_safe | paste -sd' ' -)"
-    ui_dim "  rm -rf ~/.local/share/fonts/$NERD_FONT_DIR_NAME ~/.local/bin/starship && fc-cache -f"
+    ui_dim "  rm -rf ~/.local/share/fonts/$NERD_FONT_DIR_NAME ~/.local/bin/starship ~/.local/bin/yazi ~/.local/bin/ya && fc-cache -f"
     ui_dim "  sudo dnf copr remove lionheartp/Hyprland"
     if [ $failed = 1 ]; then
         ui_error "Uninstalled, but some files couldn't be restored. They're still in ~/.dotfiles-backup/."

@@ -30,8 +30,6 @@ Singleton {
         }
     }
 
-    readonly property alias server: notificationServer
-
     // Persistent Do Not Disturb (DND) state
     PersistentProperties {
         id: notifState

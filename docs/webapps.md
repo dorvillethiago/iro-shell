@@ -57,7 +57,7 @@ flowchart LR
     Profiles["~/.local/share/webapps/profiles/\nshared/ (default) or NAME/ (--isolated)"]
     Icons["~/.local/share/webapps/icons/"]
     Launcher["QuickShell App Launcher"]
-    QS["QuickShell (Sidebar / Launcher)"]
+    QS["QuickShell (Settings / Launcher)"]
     Niri["niri msg (focus / detect)"]
     Chromium["chromium --app=URL"]
 
@@ -198,7 +198,7 @@ WebP and BMP-only `.ico` icons are skipped. If nothing works, the launcher uses 
 
 ---
 
-## QuickShell integration (planned)
+## QuickShell integration
 
 QuickShell should treat `webapp` as its only interface and never touch the registry files directly:
 

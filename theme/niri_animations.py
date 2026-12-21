@@ -4,8 +4,6 @@ grow:   windows grow slightly as they fade in, and shrink as they fade out.
 slide:  windows slide in from the side new columns open on, and resize without stretching.
 ink:    windows spread out from their centre, tinted with the accent, and fade back into it.
 bounce: like grow, with a small overshoot, and springs that bounce a little.
-
-The speed multiplies every duration through niri's `slowdown`; 0 turns animations off.
 """
 
 STYLES = ("grow", "slide", "ink", "bounce")
@@ -116,15 +114,11 @@ def _open_close(style: str, accent: str) -> dict:
     }
 
 
-def block(style: str, speed: float, accent: str) -> str:
+def block(style: str, accent: str) -> str:
     """The whole `animations { }` section for niri's config."""
-    if speed == 0:
-        return "animations {\n    off\n}"
     if style not in STYLES:
         style = DEFAULT
     lines = ["animations {"]
-    if speed != 1.0:
-        lines.append(f"    slowdown {speed:.1f}")
     for name, (damping, stiffness) in _SPRINGS[style].items():
         if name == "window-resize" and style == "slide":
             lines.append(f"    window-resize {{\n        {_spring(damping, stiffness)}\n        custom-shader {_CROP}\n    }}")

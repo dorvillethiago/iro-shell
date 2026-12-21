@@ -71,7 +71,7 @@ PanelWindow {
             island.close();
     }
     function handle(target: string, action: string): bool {
-        const where = { hub: ["panel", ""], calendar: ["panel", ""], launcher: ["launcher", ""], wallpapers: ["wallpaper", ""],
+        const where = { hub: ["panel", ""], launcher: ["launcher", ""], wallpapers: ["wallpaper", ""],
                         audio: ["panel", "audio"], network: ["panel", "network"], bluetooth: ["panel", "bluetooth"],
                         brightness: ["panel", "brightness"], notifications: ["panel", "notifications"],
                         power: ["power", ""] }[target];
@@ -370,10 +370,4 @@ PanelWindow {
             }
         }
     }
-    // LineDebug: the line's debug window, on the first screen (see LineDebug.qml)
-    // LineDebug {
-    //     rest: restView
-    //     screen: win.screen
-    //     visible: AudioSpectrum.debugView && Quickshell.screens[0] === win.screen
-    // }
 }

@@ -18,15 +18,11 @@ Singleton {
     readonly property string urgent: "#e06c75"
     // Status: theme.json has the theme's own (success, warning, info); these until it's read
     readonly property string warning: "#e5c07b"
-    readonly property string info: "#61afef"
 
     // Fixed colors, the same under every theme.
     readonly property string accentText: "#111111"          // text and icons on an accent fill
-    readonly property string accentTextMuted: "#333333"     // secondary text on an accent fill
     readonly property string white: "#ffffff"               // text over images
-    readonly property string softWhite: "#dddddd"           // secondary text over images
     readonly property string success: "#70c080"
-    readonly property string popoverBackground: "#141414"
 
     // The space between windows and around them: niri's `gaps` in config.kdl, which the
     // layouts line up with

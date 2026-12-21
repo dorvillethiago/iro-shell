@@ -25,18 +25,19 @@ TIMEOUT = 90
 RUNTIME_ERROR = re.compile(r"ReferenceError|TypeError|is not defined|is not a type|Failed to load|Unable to assign|caused by")
 
 STUBS = {
-    "niri": r"""case "$*" in "msg --json event-stream") ;; "msg action quit"*|"msg action screenshot"*) log; exit 0 ;; "msg --json pick-color") log; echo '{"rgb":[1.0,0.5,0.0]}'; exit 0 ;; *) exit 0 ;; esac
+    "niri": r"""case "$*" in "msg --json event-stream") ;; "msg action quit"*) log; exit 0 ;; *) exit 0 ;; esac
 log
-title="First <img src='$HTTP/title.png'>"; [ -e "$HOME/stop-niri" ] && title=Second
+if [ -e "$HOME/stop-niri" ]; then
+  echo '{"WorkspacesChanged":{"workspaces":[{"id":1,"idx":1,"output":"","is_active":true,"is_focused":true,"is_urgent":false,"active_window_id":7},{"id":2,"idx":2,"output":"","is_active":false,"is_focused":false,"is_urgent":false,"active_window_id":null},{"id":3,"idx":3,"output":"","is_active":false,"is_focused":false,"is_urgent":false,"active_window_id":null}]}}'
+  exec sleep 100
+fi
 echo '{"WorkspacesChanged":{"workspaces":[{"id":1,"idx":1,"output":"","is_active":true,"is_focused":true,"is_urgent":false,"active_window_id":7},{"id":2,"idx":2,"output":"","is_active":false,"is_focused":false,"is_urgent":false,"active_window_id":null}]}}'
-echo '{"WindowsChanged":{"windows":[{"id":7,"app_id":"demo","title":"'"$title"'","workspace_id":1,"is_focused":true}]}}'
 sleep 0.3
 echo '{"WorkspaceUrgencyChanged":{"id":2,"urgent":true}}'
-if [ "$title" = Second ]; then exec sleep 100; fi
 while [ ! -e "$HOME/stop-niri" ]; do sleep 0.05; done""",
     "python3": r"""log
 case "$*" in
-  *audio-spectrum*) [ -e "$HOME/spectrum.live" ] || exit 1; echo "0.50 0.20 0.10 0.00"; exec sleep 100 ;;
+  *audio-spectrum*) [ -e "$HOME/spectrum.live" ] || exit 1; echo "0.12000 0.05000 0.01000"; exec sleep 100 ;;
   *"brightness.py list"*)
     [ -e "$HOME/brightness.slow" ] && sleep 0.8
     if [ -e "$HOME/brightness.json" ]; then cat "$HOME/brightness.json"; else echo '[{"id":"ddc:4:100","output":"HDMI-A-1","value":40},{"id":"panel:x","output":"","value":80}]'; fi ;;
@@ -114,7 +115,6 @@ esac
 case "$*" in *bluetooth-agent*)
   [ -e "$HOME/agent.fail" ] && exit 1
   echo '{"id":0,"kind":"ready","device":"","code":""}'
-  [ -e "$HOME/agent.say" ] && cat "$HOME/agent.say"
   while read -r line; do echo "agent-answer $line" >>"$HOME/calls.log"; done; exit 0 ;;
 esac
 [ -e "$HOME/loopback.code" ] && exit "$(cat "$HOME/loopback.code")"
@@ -163,7 +163,7 @@ exec /usr/bin/qs "$@"
 [ "$1" = trash ] && rm -f "$3"
 exit 0""",
     "busctl": r"""for v in br pc105 "" ""; do echo "{\"type\":\"s\",\"data\":\"$v\"}"; done""",
-    **{name: "log" for name in ("wpctl", "systemctl", "nautilus", "swaybg", "playerctl")},
+    **{name: "log" for name in ("wpctl", "systemctl", "nautilus", "swaybg")},
 }
 
 
@@ -180,7 +180,7 @@ def windows_to_plain(root):
                 skip += line.count("{") - line.count("}")
                 continue
             in_window = bool(stack) and stack[-1]
-            if (re.match(r"(WlrLayershell\.|exclusiveZone\b|exclusionMode\b|focusable\b|aboveWindows\b|BackgroundEffect\.)", t)
+            if (re.match(r"(WlrLayershell\.|exclusiveZone\b|exclusionMode\b)", t)
                     or (in_window and re.match(r"(anchors|margins)\s*[.{:]", t))):
                 skip = line.count("{") - line.count("}")
                 continue

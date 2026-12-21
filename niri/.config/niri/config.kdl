@@ -22,12 +22,8 @@ environment {
     _JAVA_AWT_WM_NONREPARENTING "1"
 }
 
-// Cursor: Windows 11 Cursors Concept, dark (from the cursors package), at Adwaita's size.
-// niri passes both values on to apps as XCURSOR_THEME and XCURSOR_SIZE.
-cursor {
-    xcursor-theme "Windows-11-Cursors-Concept-Dark"
-    xcursor-size 24
-}
+// Cursor: Windows 11 Cursors Concept (dark on dark themes, light on light themes),
+// dynamically managed by the theme engine via ~/.cache/theme/niri.kdl.
 
 // Input device configuration.
 // Find the full list of options on the wiki:
@@ -99,12 +95,6 @@ input {
     // focus-follows-mouse max-scroll-amount="0%"
 }
 
-// You can configure outputs by their name, which you can find
-// by running `niri msg outputs` while inside a niri instance.
-// The built-in laptop monitor is usually called "eDP-1".
-// Find more information on the wiki:
-// https://niri-wm.github.io/niri/Configuration:-Outputs
-// Remember to uncomment the node by removing "/-"!
 // Monitors are machine-specific, so none are configured here: niri arranges
 // connected outputs automatically. Per-machine output blocks (scale, position,
 // mode) live in local.kdl next to this file, which is not tracked by git and is
@@ -164,32 +154,22 @@ layout {
     // Alternatively, you can override it with a window rule called
     // `draw-border-with-background`.
 
-    // Focus ring, border, and window shadows are configured in colors.kdl for dynamic theming.
+    // Focus ring, border, and window shadows are configured in ~/.cache/theme/niri.kdl for dynamic theming.
 
     // Frame spacing and container boundaries are reserved via Layer-Shell exclusive zones (QuickShell spacers).
     // Struts block removed so maximize-window-to-edges respects the layer-shell exclusive zones automatically.
 }
 
-// Add lines like this to spawn processes at startup.
-// Note that running niri as a session supports xdg-desktop-autostart,
-// which may be more convenient to use.
-// See the binds section below for more spawn examples.
-
 // Autostart processes
-// Waybar disabled:
-// spawn-at-startup "waybar"
 
 // The saved wallpaper, shown with swaybg (theme/wallpaper.py); the shell fades between wallpapers
 spawn-sh-at-startup "$HOME/dotfiles/theme/wallpaper.py --start"
 
-// QuickShell desktop container chassis & sidebar
+// QuickShell desktop island
 spawn-at-startup "qs"
 
 // XWayland satellite for X11 application support
 spawn-at-startup "xwayland-satellite"
-
-// To run a shell command (with variables, pipes, etc.), use spawn-sh-at-startup:
-// spawn-sh-at-startup "qs -c ~/source/qs/MyAwesomeShell"
 
 hotkey-overlay {
     skip-at-startup
@@ -219,16 +199,6 @@ screenshot-path "~/Pictures/Screenshots/Screenshot from %Y-%m-%d %H-%M-%S.png"
 // Find more information on the wiki:
 // https://niri-wm.github.io/niri/Configuration:-Window-Rules
 
-// Work around WezTerm's initial configure bug
-// by setting an empty default-column-width.
-window-rule {
-    // This regular expression is intentionally made as specific as possible,
-    // since this is the default config, and we want no false positives.
-    // You can get away with just app-id="wezterm" if you want.
-    match app-id=r#"^org\.wezfurlong\.wezterm$"#
-    default-column-width {}
-}
-
 // Open the Firefox picture-in-picture player as floating by default.
 window-rule {
     // This app-id regular expression will work for both:
@@ -236,18 +206,6 @@ window-rule {
     // - Flatpak Firefox (app-id is "org.mozilla.firefox")
     match app-id=r#"firefox$"# title="^Picture-in-Picture$"
     open-floating true
-}
-
-// Example: block out two password managers from screen capture.
-// (This example rule is commented out with a "/-" in front.)
-/-window-rule {
-    match app-id=r#"^org\.keepassxc\.KeePassXC$"#
-    match app-id=r#"^org\.gnome\.World\.Secrets$"#
-
-    block-out-from "screen-capture"
-
-    // Use this instead if you want them visible on third-party screenshot tools.
-    // block-out-from "screencast"
 }
 
 // Global window appearance: geometry-corner-radius is dynamically loaded from theme engine via ~/.cache/theme/niri.kdl
@@ -286,20 +244,15 @@ binds {
     Mod+Return hotkey-overlay-title="Open a Terminal" { spawn-sh "[ -e \"${XDG_CONFIG_HOME:-$HOME/.config}/xdg-terminals.list\" ] && \"$HOME/dotfiles/quickshell/.config/quickshell/scripts/default-apps.py\" open terminal || exec alacritty"; }
     Mod+B hotkey-overlay-title="Open Web Browser" { spawn-sh "exec \"$HOME/dotfiles/quickshell/.config/quickshell/scripts/default-apps.py\" open browser"; }
     Mod+E hotkey-overlay-title="Open File Manager" { spawn-sh "exec \"$HOME/dotfiles/quickshell/.config/quickshell/scripts/default-apps.py\" open files"; }
-    Mod+Shift+T hotkey-overlay-title="Appearance Studio: QuickShell" { spawn "qs" "ipc" "call" "appearance" "toggle"; }
+    Mod+Shift+T hotkey-overlay-title="Settings: QuickShell" { spawn "qs" "ipc" "call" "settings" "toggle"; }
     // repeat=false: a held key would toggle it open and shut again and again
-    Mod+S repeat=false hotkey-overlay-title="Open the Control Center (island layout): QuickShell" { spawn "qs" "ipc" "call" "hub" "toggle"; }
+    Mod+S repeat=false hotkey-overlay-title="Open the Control Center: QuickShell" { spawn "qs" "ipc" "call" "hub" "toggle"; }
     Mod+Shift+W repeat=false hotkey-overlay-title="Pick a Wallpaper: QuickShell" { spawn "qs" "ipc" "call" "wallpapers" "toggle"; }
 
     Super_L hotkey-overlay-title="Run an Application: QuickShell" { spawn "qs" "ipc" "call" "launcher" "toggle"; }
     Mod+Space hotkey-overlay-title="Run an Application: QuickShell" { spawn "qs" "ipc" "call" "launcher" "toggle"; }
     Mod+D hotkey-overlay-title="Run an Application: QuickShell" { spawn "qs" "ipc" "call" "launcher" "toggle"; }
     Super+Alt+L hotkey-overlay-title="Lock the Screen" { spawn-sh "$HOME/dotfiles/quickshell/.config/quickshell/scripts/lock.sh"; }
-
-    // Use spawn-sh to run a shell command. Do this if you need pipes, multiple commands, etc.
-    // Note: the entire command goes as a single argument. It's passed verbatim to `sh -c`.
-    // For example, this is a standard bind to toggle the screen reader (orca).
-    Super+Alt+S allow-when-locked=true hotkey-overlay-title=null { spawn-sh "pkill orca || exec orca"; }
 
     // Example volume keys mappings for PipeWire & WirePlumber.
     // The allow-when-locked=true property makes them work even when the session is locked.

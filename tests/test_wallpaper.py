@@ -1,4 +1,4 @@
-"""Tests for theme/wallpaper.py (fallback, thumbnails, grading to the theme, swaybg, glass)."""
+"""Tests for theme/wallpaper.py (fallback, thumbnails, grading to the theme, swaybg)."""
 import importlib.util
 import json
 import os

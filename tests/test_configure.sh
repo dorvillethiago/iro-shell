@@ -52,9 +52,10 @@ test_cursor_named_alike_everywhere_and_shipped() {
     setup
     local t="$REPO_DIR/cursors/.local/share/icons/$CURSOR_THEME"
     assert_file "$t/index.theme"; assert_file "$t/cursors/default"; assert_file "$t/cursors/pointer"; assert_file "$t/cursors/text"
-    assert_file "${t%-Dark}-Light/cursors/default"   # kept for a later light option
-    assert_contains "$(cat "$REPO_DIR/niri/.config/niri/config.kdl")" "xcursor-theme \"$CURSOR_THEME\""
-    assert_contains "$(cat "$REPO_DIR/niri/.config/niri/config.kdl")" "xcursor-size $CURSOR_SIZE"
+    assert_file "${t%-Dark}-Light/cursors/default"
+    assert_contains "$(cat "$REPO_DIR/theme/apply.py")" "CURSOR_DARK = \"$CURSOR_THEME\""
+    assert_contains "$(cat "$REPO_DIR/theme/apply.py")" "CURSOR_LIGHT = \"${CURSOR_THEME%-Dark}-Light\""
+    assert_contains "$(cat "$REPO_DIR/theme/apply.py")" "CURSOR_SIZE = $CURSOR_SIZE"
     local v; for v in 3.0 4.0; do
         assert_contains "$(cat "$REPO_DIR/gtk/.config/gtk-$v/settings.ini")" "gtk-cursor-theme-name=$CURSOR_THEME"
     done

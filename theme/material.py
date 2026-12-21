@@ -125,9 +125,7 @@ def theme_for(picture: str, name: str = "Material You") -> dict | None:
     s, _, scheme = seed(pixels(picture))
     roles = matugen(s, scheme) if s else None
     theme = from_matugen(roles, name) if roles else None
-    if theme:
-        theme["seed"] = s
-    elif s:
+    if not theme and s:
         return None      # matugen missing or failed: try again next time, don't remember it
     try:
         os.makedirs(os.path.dirname(CACHE), exist_ok=True)

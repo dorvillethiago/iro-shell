@@ -163,7 +163,7 @@ def profile_for(name: str, app: dict) -> Path:
 
 # --------------------------------------------------------------------------- registry
 
-def load_apps(include_removed: bool = False) -> dict[str, dict]:
+def load_apps() -> dict[str, dict]:
     """Merge defaults + user state. Returns {name: {title, url, icon?, source}}."""
     defaults = read_json(DEFAULTS_FILE).get("apps", {})
     user = read_json(STATE_FILE).get("apps", {})
@@ -172,10 +172,7 @@ def load_apps(include_removed: bool = False) -> dict[str, dict]:
         merged[name] = {**entry, "source": "default"}
     for name, entry in user.items():
         if entry.get("removed"):
-            if include_removed:
-                merged[name] = {**merged.get(name, {}), **entry, "source": "user"}
-            else:
-                merged.pop(name, None)
+            merged.pop(name, None)
             continue
         merged[name] = {**merged.get(name, {}), **entry, "source": "user" if name not in defaults else "default+user"}
     return merged

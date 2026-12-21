@@ -18,7 +18,7 @@ return function(p)
     ErrorMsg = { fg = p.red }, WarningMsg = { fg = p.yellow }, QuickFixLine = { bg = p.select },
     WildMenu = "PmenuSel", Underlined = { underline = true },
 
-    Comment = { fg = p.comment, italic = true }, Keyword = { fg = p.keyword, bold = p.mono or nil },
+    Comment = { fg = p.comment, italic = true }, Keyword = { fg = p.keyword },
     Statement = "Keyword", Conditional = "Keyword", Repeat = "Keyword", Exception = "Keyword", Include = "Keyword",
     PreProc = "Keyword", StorageClass = "Keyword", Label = "Keyword", Operator = { fg = p.punct },
     Function = { fg = p.func }, Type = { fg = p.type }, Structure = "Type", Typedef = "Type",

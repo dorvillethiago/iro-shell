@@ -26,14 +26,14 @@ flowchart TD
         QuickShell["theme.json"]
         Fastfetch["fastfetch.jsonc"]
         Btop["btop.theme"]
-        LutWall["wallpapers/*.lut.jpg"]
+        GradedWall["wallpapers/*.grade-*.jpg"]
     end
 
     Catalog --> ApplyPy
     Catalog --> WallpaperPy
     StateJson --> ApplyPy
     ApplyPy --> GeneratedTier
-    WallpaperPy --> LutWall
+    WallpaperPy --> GradedWall
     GeneratedTier -->|import / include / FileView| Apps["Running Apps (Alacritty, Niri, QuickShell, GTK 4, Neovim, Starship, Fastfetch, btop, Yazi)"]
 ```
 
@@ -44,7 +44,7 @@ flowchart TD
    - Themes taken out as near-copies of another (`material`, `tokyo-moon`, `tokyo-storm`, `arcdark`, `atomdark`, `sunset-saffron`, `sunset-tangerine`) are listed in `RETIRED_THEMES` in `theme/apply.py`: a saved choice of one moves to the theme that replaced it.
    - **Never mutated at runtime.**
 2. **Runtime State (`~/.cache/theme/state.json`)**:
-   - Stores active overrides (`theme`, `theme_wallpaper`, `folder_icons`, `border_radius`, `frame_shadow`, `window_shadow`, `focus_border`, `border_width`, `blur`, `grain`, `window_opacity`, `anim_style`, `wallpaper`).
+   - Stores active overrides (`theme`, `theme_wallpaper`, `theme_wallpaper_strength`, `folder_icons`, `border_radius`, `frame_shadow`, `window_shadow`, `focus_border`, `border_width`, `blur`, `grain`, `window_opacity`, `anim_style`, `wallpaper`).
    - Serialized under a lock (`state.json.lock`, see `lib/fileio.py`).
 3. **Generated Config Cache (`~/.cache/theme/*`)**:
    - Ephemeral configuration snippets consumed by desktop apps via includes, imports, or file watchers.
@@ -65,7 +65,7 @@ python3 ~/dotfiles/theme/apply.py --theme-wallpaper on
 python3 ~/dotfiles/theme/apply.py --theme-wallpaper off
 
 # Adjust corner radius, shadows, blur, grain, borders, folder icons, and animations
-python3 ~/dotfiles/theme/apply.py --radius 16 --radius-mode shared
+python3 ~/dotfiles/theme/apply.py --radius 16
 python3 ~/dotfiles/theme/apply.py --folder-icons muted
 python3 ~/dotfiles/theme/apply.py --anim-style slide
 python3 ~/dotfiles/theme/apply.py --frame-shadow soft --window-shadow faint
@@ -106,13 +106,13 @@ When `theme_wallpaper` is enabled (opt-in; off by default), `theme/wallpaper.py`
 
 | Application | Config Location | How Theme is Injected | Live Reload Mechanism |
 | :--- | :--- | :--- | :--- |
-| **QuickShell** | `quickshell/.config/quickshell/shell.qml` | `FileView` on `~/.cache/theme/theme.json` (solid `#000000` outer shell on dark themes / `#ffffff` on light themes, with theme-tinted cards, borders, and accents; `accent_text` adapts automatically) | `qs ipc call theme reload` |
-| **Niri** | `niri/.config/niri/config.kdl` | `include "~/.cache/theme/niri.kdl"` (focus border, border width, shadows, blur/grain, window animations) | `niri msg action load-config-file` |
+| **QuickShell** | `quickshell/.config/quickshell/shell.qml` | `FileView` on `~/.cache/theme/theme.json` (solid `#000000` outer shell on dark themes / `theme.background` on light themes, with theme-tinted cards, borders, and accents; `accent_text` adapts automatically) | `qs ipc call theme reload` |
+| **Niri** | `niri/.config/niri/config.kdl` | `include "~/.cache/theme/niri.kdl"` (cursor theme light/dark, focus border, border width, shadows, blur/grain, window animations) | `niri msg action load-config-file` |
 | **Alacritty** | `alacritty/.config/alacritty/alacritty.toml` | `import = ["~/.cache/theme/alacritty.toml"]` (curated primary + 16 ANSI colors + indexed 88–95 banner gradient) | Inotify touch & `alacritty msg config -r` |
-| **GTK 3/4 / libadwaita** | `gtk/.config/gtk-4.0/gtk.css` | `@import` of `~/.cache/theme/gtk-4.css`; switches `color-scheme` (`prefer-light` / `prefer-dark`) and `gtk-theme` (`adw-gtk3` / `adw-gtk3-dark`) for light/dark themes | `reload_gtk()` via `gsettings` |
+| **GTK 3/4 / libadwaita** | `gtk/.config/gtk-4.0/gtk.css` | `@import` of `~/.cache/theme/gtk-4.css`; switches `color-scheme` (`prefer-light` / `prefer-dark`), `gtk-theme` (`adw-gtk3` / `adw-gtk3-dark`), and `cursor-theme` (light/dark) | `reload_gtk()` via `gsettings` |
 | **Folder icons** | `theme/folder_icons.py` | Recolored copies of Papirus-Dark folder SVGs in `~/.local/share/icons/Papirus-Dark/.iro-folders` | Directory mtime touch |
 | **Neovim** | `nvim/.local/share/nvim/site/lua/iro/` | Reads curated UI + ANSI palette and `light` flag directly from `theme.json`, setting `vim.o.background` (`light`/`dark`) | `uv.new_fs_event` watcher on `~/.cache/theme` |
 | **Starship** | `zsh/.zshrc` | `export STARSHIP_CONFIG="$HOME/.cache/theme/starship.toml"` | Next prompt |
-| **Fastfetch** | `~/.local/bin/fastfetch` | Wrapper uses `-c ~/.cache/theme/fastfetch.jsonc` (`accent` → `support` gradient via ANSI 88–95) | Instant ANSI re-indexing |
+| **Fastfetch** | `zsh/.zshrc` | Shell wrapper passes `-c ~/.cache/theme/fastfetch.jsonc` (`accent` → `support` gradient via ANSI 88–95) | Instant ANSI re-indexing |
 | **btop** | `~/.config/btop/themes/iro.theme` | Symlink to `~/.cache/theme/btop.theme` (CPU/temp/proc in `accent`, memory/network in `support`) | `pkill -USR2 btop` |
 | **Yazi** | `yazi/.config/yazi/theme.toml` | Uses terminal ANSI names filled in by Alacritty | Alacritty reload |

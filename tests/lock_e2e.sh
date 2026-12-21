@@ -16,7 +16,7 @@ cp /usr/bin/sway /tmp/sway-nocap        # without the file capability, which a c
 useradd -m u; echo 'u:secret 1' | chpasswd 2>/dev/null
 mkdir -p /tmp/rt /home/u/dotfiles /home/u/.cache/theme; cp -r /in/repo/. /home/u/dotfiles/
 magick -size 320x180 gradient:'#301010-#102030' /home/u/.cache/theme/wallpaper_blur.jpg
-echo '{"surface":"#0a0a0a","accent":"#d5b06f","container_radius":16,"outer_padding":14,"sidebar_width":50}' >/home/u/.cache/theme/theme.json
+echo '{"surface":"#0a0a0a","accent":"#d5b06f","container_radius":16,"outer_padding":14}' >/home/u/.cache/theme/theme.json
 chown -R u /tmp/rt /home/u; chmod 700 /tmp/rt
 su u -c "dbus-run-session -- bash /in/inside.sh"
 O

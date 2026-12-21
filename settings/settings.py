@@ -125,8 +125,6 @@ KEYS = {
     "night_end": (7 * 60, number(4 * 60, 10 * 60)),
     "night_temp": (4000, number(2500, 6000)),
     "clock_24h": (True, switch),
-    "week_start": ("monday", one_of("monday", "sunday")),
-    "toast_seconds": (5, number(2, 20)),
     "screenshot_dir": ("", folder),
     "volume_boost": (False, switch),
     "island_edge": ("top", one_of("top", "bottom")),
@@ -145,7 +143,7 @@ GROUPS = {
                "island_moment_brightness", "island_moment_notification", "island_moment_track",
                "island_moment_capslock"),
     "general": ("lock_minutes", "screen_off_minutes", "night_mode", "night_start", "night_end", "night_temp",
-                "clock_24h", "week_start", "toast_seconds", "screenshot_dir"),
+                "clock_24h", "screenshot_dir"),
     "audio": ("volume_boost",),
 }
 DEFAULTS = {key: default for key, (default, _) in KEYS.items()}

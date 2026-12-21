@@ -29,7 +29,6 @@ Singleton {
     readonly property int durNormal: speedFactor === 0 ? 0 : Math.max(1, Math.round(240 * speedFactor))
     readonly property int durSlow: speedFactor === 0 ? 0 : Math.max(1, Math.round(350 * speedFactor))
     readonly property int durShellFade: speedFactor === 0 ? 0 : Math.max(1, Math.round(450 * speedFactor))
-    readonly property int durExit: speedFactor === 0 ? 0 : Math.max(1, Math.round(200 * speedFactor))
     readonly property int durWallpaper: speedFactor === 0 ? 0 : Math.max(1, Math.round(1000 * speedFactor))   // one wallpaper fading into the next
 
     // Settings closing: its pages (another process) fade over settingsPagesOut; the island waits
@@ -52,6 +51,5 @@ Singleton {
     readonly property real overshootBounce: speedFactor === 0 ? 1.0 : 1.30             // Tactile energetic bounce for buttons/pills
     readonly property real overshootSubtle: speedFactor === 0 ? 1.0 : 1.12             // Elegant gentle pop for dialog windows
     readonly property real overshootShape: speedFactor === 0 ? 0 : 0.9                  // The island settling to a new size: a slight give
-    readonly property real scaleHover: speedFactor === 0 ? 1.0 : 1.08                  // Standard hover scale
-    readonly property real scalePress: speedFactor === 0 ? 1.0 : 0.94                  // Standard tactile press depression
+    readonly property real scalePress: speedFactor === 0 ? 0 : 0.94                  // Standard tactile press depression
 }

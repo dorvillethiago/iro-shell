@@ -20,7 +20,6 @@ Singleton {
     property string unit: ""        // the service's state, read only without an adapter
     property string sysfs: "/sys/class/bluetooth"
     property string hardware: ""    // "yes" or "no", once it has been looked up
-    property bool settled: false    // from then on, changes are animated
     property var question: null     // what the pairing helper asks: { id, kind, device, code }
     property var asked: ({})        // device path -> "connect" or "pair", until it settles
     property bool agentReady: false
@@ -33,7 +32,6 @@ Singleton {
     readonly property var paired: sorted(devices.filter(d => d.paired || d.connected))
     readonly property var nearby: sorted(devices.filter(d => !d.paired && !d.connected && d.deviceName !== ""))
     readonly property var connected: paired.filter(d => d.connected)
-    readonly property string glyph: !on ? "󰂲" : connected.length > 0 ? "󰂱" : "󰂯"
     readonly property string message: blocked ? "Bluetooth is blocked by a switch or airplane mode."
         : adapter ? ""
         : hardware === "no" ? "This computer has no Bluetooth adapter."
@@ -258,10 +256,7 @@ Singleton {
         id: hardwareProc
         command: ["ls", bt.sysfs]   // the folder is missing without the kernel's Bluetooth
         stdout: StdioCollector {
-            onStreamFinished: {
-                bt.hardware = /^hci\d+$/m.test(text) ? "yes" : "no";
-                Qt.callLater(() => bt.settled = true);
-            }
+            onStreamFinished: bt.hardware = /^hci\d+$/m.test(text) ? "yes" : "no"
         }
     }
 

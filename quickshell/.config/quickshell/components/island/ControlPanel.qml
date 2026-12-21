@@ -790,8 +790,7 @@ Item {
             Text {
                 textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
-                text: panel.page === "tray" ? (panel.trayItem?.tooltipTitle || panel.trayItem?.title || panel.trayItem?.id || "")
-                    : ({ audio: "Sound", brightness: "Display", network: "Wi-Fi", bluetooth: "Bluetooth", notifications: "Notifications" })[panel.page] ?? ""
+                text: ({ audio: "Sound", brightness: "Display", network: "Wi-Fi", bluetooth: "Bluetooth" })[panel.page] ?? ""
                 color: panel.fg
                 font.family: Type.sans
                 font.pixelSize: Type.body
@@ -818,7 +817,7 @@ Item {
         readonly property real pageWidth: (item as Item)?.width ?? 0
         readonly property real pageHeight: (item as Item)?.height ?? 0
         sourceComponent: ({ audio: audioPage, brightness: brightnessPage, network: networkPage,
-                            bluetooth: bluetoothPage, tray: trayPage })[panel.page] ?? null
+                            bluetooth: bluetoothPage })[panel.page] ?? null
     }
     }   // tabBody
 
@@ -855,21 +854,6 @@ Item {
         }
     }
 
-    // An app's tray menu: drawn here (a platform menu can't be shown by this shell)
-    Component {
-        id: trayPage
-        TrayMenu {
-            width: panel.contentWidth
-            item: panel.trayItem
-            maxHeight: 420
-            fgColor: panel.fg
-            mutedColor: panel.muted
-            accentColor: panel.accent
-            hoverColor: panel.surface
-            borderColor: panel.border
-            onDone: panel.done()
-        }
-    }
     // The popovers keep their own content; here they lose their card (the island is it)
     Component {
         id: audioPage
@@ -913,7 +897,7 @@ Item {
                 ? { id: "network", name: "Ethernet", icon: "󰈀", on: true, state: "Connected" }
                 : { id: "network", name: "Wi-Fi", icon: NetworkState.wifiOn ? "󰖩" : "󰖪", on: NetworkState.wifiOn,
                     state: NetworkState.current?.name ?? (NetworkState.wifiOn ? "Not connected" : "Off") },
-            { id: "dnd", name: "Do Not Disturb", short: "Quiet", icon: Notifications.dnd ? "󰂛" : "󰂚", on: Notifications.dnd,
+            { id: "dnd", name: "Do Not Disturb", icon: Notifications.dnd ? "󰂛" : "󰂚", on: Notifications.dnd,
               state: Notifications.dnd ? "On" : "Off" },
             { id: "bluetooth", name: "Bluetooth", icon: BluetoothState.on ? "󰂯" : "󰂲", on: BluetoothState.on,
               state: !BluetoothState.present ? "Not here" : !BluetoothState.on ? "Off"

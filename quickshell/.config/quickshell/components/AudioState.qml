@@ -50,10 +50,6 @@ Singleton {
         if (ready) sink.audio.volume = v;
         else run(["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", v.toFixed(2)]);
     }
-    function step(delta: int): void {
-        if (ready) sink.audio.volume = UserSettings.stepVolume(sink.audio.volume, delta);
-        else run(["wpctl", "set-volume", "-l", UserSettings.volumeLimit.toFixed(1), "@DEFAULT_AUDIO_SINK@", delta > 0 ? "5%+" : "5%-"]);
-    }
     function toggleMute(): void {
         if (ready) sink.audio.muted = !sink.audio.muted;
         else run(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"]);

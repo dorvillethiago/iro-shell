@@ -8,7 +8,7 @@ import Quickshell
 Singleton {
     readonly property var list: [
         { id: "themes", words: "theme color colour palette dark light tint wallpaper folder icons", about: "Curated palettes, wallpaper theming and folder icons", name: "Themes", icon: "󰏘" },
-        { id: "appearance", words: "corners animation blur shadow border opacity grain", about: "Shape, effects and motion", name: "Appearance", icon: "󰠱" },
+        { id: "appearance", words: "corners animation blur shadow border grain", about: "Shape, effects and motion", name: "Appearance", icon: "󰠱" },
         { id: "island", words: "edge notch floating moments top bottom", about: "Position, shape and moments", name: "Island", icon: "󰕰" },
         { id: "wallpaper", words: "background picture wallhaven bing download search find online", about: "Pick the desktop background", name: "Wallpaper", icon: "󰸉" },
         { id: "webapps", words: "website pwa", about: "Websites that run as apps", name: "Web Apps", icon: "󰖟" },

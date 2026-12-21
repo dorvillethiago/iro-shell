@@ -31,8 +31,6 @@ Item {
     width: implicitWidth
     height: implicitHeight
 
-    // Its cards, for a place that gives each its own glass (the side bar's popovers)
-    readonly property Item cardColumn: cards
     Column {
         id: cards
         width: parent.width

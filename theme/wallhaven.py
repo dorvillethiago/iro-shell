@@ -116,8 +116,6 @@ def search(query: str = "", sorting: str = "top", page: int = 1, seed: str = "",
             "picture": w.get("path", ""),
             "resolution": w.get("resolution", ""),
             "size": w.get("file_size", 0),
-            "type": w.get("file_type", ""),
-            "page": w.get("url", ""),
         })
     meta = data.get("meta") or {}
     return {"items": items, "page": meta.get("current_page", page), "last_page": meta.get("last_page", page),

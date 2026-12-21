@@ -11,7 +11,6 @@ Item {
 
     required property var host
     property int lookAfter: 0
-    readonly property Item cardColumn: cards
 
     implicitWidth: host.contentWidth
     implicitHeight: cards.implicitHeight

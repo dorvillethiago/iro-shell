@@ -88,24 +88,6 @@ Item {
                 current: UserSettings.values.clock_24h
                 onChosen: v => UserSettings.set("clock_24h", v)
             }
-            ChoiceSection {
-                theme: page.themeData
-                title: "First day of the week"
-                choices: [{ label: "Monday", value: "monday" }, { label: "Sunday", value: "sunday" }]
-                current: UserSettings.values.week_start
-                onChosen: v => UserSettings.set("week_start", v)
-            }
-            SliderSection {
-                theme: page.themeData
-                title: "Notifications stay for"
-                description: "Unless the app asks for something else. Urgent ones stay until dismissed"
-                value: Math.round(shown) + " s"
-                from: 2
-                to: 20
-                step: 1
-                current: UserSettings.values.toast_seconds ?? 5
-                onChosen: v => UserSettings.set("toast_seconds", v)
-            }
             FolderSection {
                 id: folder
                 theme: page.themeData

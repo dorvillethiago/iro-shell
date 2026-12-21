@@ -13,8 +13,8 @@ BTOP_SWITCHED="${XDG_STATE_HOME:-$HOME/.local/state}/iro/btop-theme-switched"
 # gtk-3.0/gtk-4.0 settings.ini, and it starts as 'default', which means light.
 DARK_KEY=(org.gnome.desktop.interface color-scheme)
 # GTK 4 apps on Wayland take the cursor from these keys, not from settings.ini. The theme is
-# the cursors package (it also holds a light version, unused for now); niri's config
-# names the same one.
+# the cursors package (light themes switch to the light version through apply.py); niri's
+# generated theme config names the same one.
 CURSOR_KEY=(org.gnome.desktop.interface cursor-theme)
 CURSOR_THEME=Windows-11-Cursors-Concept-Dark
 CURSOR_SIZE=24

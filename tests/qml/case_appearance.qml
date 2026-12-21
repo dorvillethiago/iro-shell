@@ -4,7 +4,7 @@ import "components"
 
 ShellRoot {
     id: root
-    readonly property var saved: ({ base: "minimal", accent: "#90d5ff", border_radius: 16, auto_accent: false })
+    readonly property var saved: ({ theme: "iro", accent: "#90d5ff", border_radius: 16 })
     property var themeData: saved
     property var applied: []
     FloatingWindow {

@@ -33,12 +33,6 @@ ShellRoot {
         }
     }
 
-    // LineDebug: the island's line, what it hears and decides (see components/island/LineDebug.qml)
-    // IpcHandler {
-    //     target: "linedebug"
-    //     function toggle(): void { AudioSpectrum.debugView = !AudioSpectrum.debugView; }
-    // }
-
     // Direct IPC endpoint for Backdrop reload
     IpcHandler {
         target: "backdrop"
@@ -153,14 +147,6 @@ ShellRoot {
     }
 
     IpcHandler {
-        target: "calendar"
-
-        function toggle(): void { root.handle("calendar", "toggle"); }
-        function open(): void { root.handle("calendar", "open"); }
-        function close(): void { root.handle("calendar", "close"); }
-    }
-
-    IpcHandler {
         target: "power"
 
         function toggle(): void { root.handle("power", "toggle"); }
@@ -250,7 +236,6 @@ ShellRoot {
         "theme_wallpaper": false,
         "theme_wallpaper_strength": 50,
         "container_radius": 16,
-        "window_radius": 16,
         "outer_padding": 14,
         "background": Defaults.background,
         "border": Defaults.border,

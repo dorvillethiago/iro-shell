@@ -10,7 +10,6 @@ Item {
     id: view
     property bool active: false
     property var theme: ({})
-    readonly property bool square: (theme.container_radius ?? 16) === 0
     readonly property color fg: theme.foreground ?? Defaults.foreground
     readonly property color muted: theme.foreground_muted ?? Defaults.foregroundMuted
     readonly property color accent: theme.accent ?? Defaults.accent

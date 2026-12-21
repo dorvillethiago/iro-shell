@@ -1,6 +1,6 @@
 ---
 name: iro-lock
-description: Safety rules, tests and recovery for anything in Iro Shell that locks, unlocks, idles, suspends, logs out or powers off (lock.qml, lock.sh, components/lock, SystemServices, PowerDialog, PAM). Use before touching any of them.
+description: Safety rules, tests and recovery for anything in Iro Shell that locks, unlocks, idles, suspends, logs out or powers off (lock.qml, lock.sh, components/lock, SystemServices, PowerView, PAM). Use before touching any of them.
 ---
 
 # Locking, idle and power
@@ -21,7 +21,7 @@ A mistake here locks the user out or leaves the desktop open. Read "Lock screen"
 - Run a dialog that has power commands with the real `PATH`.
 
 ## Before installing
-1. Build in a copy (`iro-change`) and run `tests/check.sh` there, with `tests/break.py` on `case_lock`, `case_general` or `case_power`.
+1. Build in a copy (`iro-change`) and run `tests/check.sh` there, with `tests/break.py` on `case_lock`, `case_general` or `case_shell`.
 2. `tests/lock_e2e.sh "$PWD"` from the copy: a real compositor and password, crashes, wrong passwords, monitors, idle, sleep. All of it has to pass; add a scenario for new behaviour.
 3. Tell the user how to get back in **before** asking them to try it.
 4. `lock.qml` and `components/lock` are live from the next lock on, without a reload.

@@ -12,7 +12,7 @@ description: How to confirm that the running Iro Shell really has a change, befo
 tests/live.py            # compares the last reload with the newest file
 tests/live.py --reload   # if it is stale
 ```
-- `components/launcher/` isn't watched by QuickShell, so changes there never reload by themselves. `live.py` lists what isn't watched.
+- `live.py` lists any files not watched by QuickShell.
 - `touch` doesn't reload: the contents have to differ. `--reload` adds an empty line to `shell.qml` and puts the file back.
 - A reload closes open dialogs and drops what is only in memory. Don't reload while the user is in the middle of something.
 - The lock screen is a new process for every lock, so it always has the files on disk.

@@ -62,7 +62,6 @@ function M.build(t)
 
   local p = {
     light = light,
-    mono = false,
     bg = bg,
     fg = fg,
     accent = accent,

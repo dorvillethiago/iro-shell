@@ -25,7 +25,6 @@ image=$?
 cd "$repo" || exit 1
 step "shell and Python tests" timeout 400 bash tests/run.sh
 step "QML tests" timeout 500 python3 -B tests/qml/run.py
-step "fonts" python3 -B tests/qml_fonts.py quickshell/.config/quickshell
 if [ "$image" = 0 ]; then step "qmllint" timeout 120 docker run --rm -v "$work/src:/src:ro,z" iro-qmllint bash /src/tests/lint_qml.sh
 else step "qmllint" sh -c 'cat "$1"; echo "the lint image did not build"; exit 1' _ "$work/image.log"; fi
 step "shellcheck" timeout 120 docker run --rm -v "$work/src:/src:ro,z" -w /src --entrypoint sh koalaman/shellcheck-alpine:stable -c \

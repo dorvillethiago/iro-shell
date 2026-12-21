@@ -37,13 +37,13 @@ This document outlines the strict operational rules and conventions for AI agent
 - If an application needs dynamic configuration:
   1. The git-tracked config should `include` or `import` the file from `~/.cache/theme/` (e.g., Alacritty, Niri, Starship).
   2. Or use an IPC/FileView watcher that reloads on cache change (e.g., QuickShell).
-  3. Or use a wrapper script that passes the cache file via CLI flags (e.g., `~/.local/bin/fastfetch`).
+  3. Or use a shell wrapper function that passes the cache file via CLI flags (e.g., `fastfetch()` in `zsh/.zshrc`).
 
 ### What Broke in the Past (The Anti-Patterns):
 | Past Bug | Why It Failed | Correct Solution |
 | :--- | :--- | :--- |
 | `apply.py` writing runtime state back into `colors.json` | Polluted `git diff` with active user overrides | Runtime overrides stored in `~/.cache/theme/state.json`; `colors.json` is read-only template |
-| `apply.py` creating a symlink `fastfetch/config.jsonc -> ~/.cache/theme/fastfetch.jsonc` | Turned tracked regular file into a symlink (`typechange` in git status) | Created wrapper `~/.local/bin/fastfetch` that passes `-c ~/.cache/theme/fastfetch.jsonc` directly |
+| `apply.py` creating a symlink `fastfetch/config.jsonc -> ~/.cache/theme/fastfetch.jsonc` | Turned tracked regular file into a symlink (`typechange` in git status) | Wrapped `fastfetch` in a zsh function (`zsh/.zshrc`) that passes `-c ~/.cache/theme/fastfetch.jsonc` directly |
 
 ---
 
@@ -78,5 +78,5 @@ The steps are in `CLAUDE.md` and `.claude/skills/`.
 ## 5. Wayland & QuickShell Process Management
 
 - **Do NOT** spawn background polling loops or persistent monitoring daemons that duplicate compositor functionality.
-- QuickShell reloads when a file it watches changes its contents. It doesn't watch every file (`components/launcher/` for one); `tests/live.py --reload` reloads in any case.
+- QuickShell reloads when a file it watches changes its contents. `tests/live.py --reload` forces a reload in any case.
 - **Never** `pkill qs`: the lock screen is a `qs` process too. To restart the shell, end the PID that `qs list` shows.

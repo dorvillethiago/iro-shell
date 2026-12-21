@@ -9,7 +9,7 @@ Welcome to the internal engineering documentation for **Iro Shell**. This docume
 | Guide | Description | Key Topics |
 | :--- | :--- | :--- |
 | **[agent-rules.md](agent-rules.md)** | **Strict Operational Rules for AI Agents** | Never auto-commit rule, zero runtime git pollution, GNU Stow conventions, headless verification |
-| **[theme-engine.md](theme-engine.md)** | **Central Dynamic Theme System** | Three-tier architecture, catalog vs runtime cache, contrast luminance, radius modes (shared vs concentric) |
+| **[theme-engine.md](theme-engine.md)** | **Central Dynamic Theme System** | Three-tier architecture, curated palettes, Material You, OKLab wallpaper grading, light/dark sync |
 | **[quickshell.md](quickshell.md)** | **Desktop Island & Wayland Layer-Shell** | Dynamic island, Region masking, Layer-shell spacers, QML gotchas, Settings, lock & Niri state singleton |
 | **[niri-compositor.md](niri-compositor.md)** | **Niri Compositor & Multi-Monitor Setup** | Where monitor settings live, scaling stacked monitors, window rules, IPC |
 | **[fonts-and-glyphs.md](fonts-and-glyphs.md)** | **Typography, Fonts & Glyphs Guide** | Fedora Nerd Font trap, CJK font installation, variable `.ttc` handling in QML, Japanese kanji rendering |
@@ -66,16 +66,15 @@ flowchart TD
 
 ### Theme & Aesthetics:
 ```bash
-# Switch base palette
-python3 ~/dotfiles/theme/apply.py --base minimal   # Charcoal (#111111)
-python3 ~/dotfiles/theme/apply.py --base oled      # Pure black (#000000)
-python3 ~/dotfiles/theme/apply.py --base grayish   # Slate (#1e1e24)
+# List curated themes and active settings
+python3 ~/dotfiles/theme/apply.py --list
 
-# Change accent color
-python3 ~/dotfiles/theme/apply.py --accent "#90d5ff"
+# Switch curated theme (default: iro)
+python3 ~/dotfiles/theme/apply.py --theme catppuccin
+python3 ~/dotfiles/theme/apply.py --theme github-light
 
 # Adjust corner radius
-python3 ~/dotfiles/theme/apply.py --radius 16 --radius-mode shared
+python3 ~/dotfiles/theme/apply.py --radius 16
 ```
 
 ### QuickShell Management:
@@ -94,6 +93,7 @@ qs list
 cd ~/dotfiles
 stow --target="$HOME" alacritty fastfetch gtk niri quickshell zsh iros
 stow --no-folding --target="$HOME" yazi        # file manager colors
+stow --no-folding --target="$HOME" cursors     # dark & light cursor themes
 stow --no-folding --target="$HOME" apps        # default apps
 stow --no-folding --target="$HOME" nvim        # Neovim color scheme; pick it with :colorscheme iro
 stow --no-folding --target="$HOME" webapps   # see docs/webapps.md

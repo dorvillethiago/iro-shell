@@ -327,13 +327,19 @@ esac"""
         lines = log.read_text().splitlines()
         self.assertIn("color-scheme prefer-light", lines)
         self.assertIn("gtk-theme adw-gtk3", lines)
+        self.assertIn("cursor-theme Windows-11-Cursors-Concept-Light", lines)
         self.assertIn("high-contrast true", lines)
         self.assertIn("high-contrast false", lines)
+        niri_light = (self.cache / "niri.kdl").read_text()
+        self.assertIn('xcursor-theme "Windows-11-Cursors-Concept-Light"', niri_light)
+        self.assertIn("xcursor-size 24", niri_light)
         log.unlink()
         self.apply("--theme", "nord")
         lines = log.read_text().splitlines()
         self.assertIn("color-scheme prefer-dark", lines)
         self.assertIn("gtk-theme adw-gtk3-dark", lines)
+        self.assertIn("cursor-theme Windows-11-Cursors-Concept-Dark", lines)
+        self.assertIn('xcursor-theme "Windows-11-Cursors-Concept-Dark"', (self.cache / "niri.kdl").read_text())
 
     def test_shadows_are_kept_and_the_windows_one_reaches_niri(self):
         def niri():

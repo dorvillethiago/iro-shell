@@ -37,12 +37,6 @@ Singleton {
         : service?.connectivity === NetworkConnectivity.Portal ? "Sign-in needed"
         : service?.connectivity === NetworkConnectivity.Limited
           || service?.connectivity === NetworkConnectivity.None ? "No internet" : ""
-    readonly property string glyph: !settled ? "󰖟"
-        : message !== "" ? "󰲛"
-        : plugged ? "󰇧"
-        : current ? (trouble !== "" ? "󰤩" : bars(current.signalStrength))
-        : wifiOn ? "󰤯"
-        : wifi ? "󰤭" : "󰈂"
 
     function bars(strength: real): string {
         return strength >= 0.75 ? "󰤨" : strength >= 0.5 ? "󰤥" : strength >= 0.25 ? "󰤢" : "󰤟";

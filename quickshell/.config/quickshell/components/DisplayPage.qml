@@ -15,11 +15,7 @@ Item {
     property var themeData: ({})
 
     readonly property color surfaceColor: themeData.surface_variant ?? Defaults.surfaceVariant
-    readonly property color cardColor: themeData.surface ?? Defaults.surface
-    readonly property color bgCol: themeData.background ?? Defaults.background
     readonly property color borderColor: themeData.border ?? Defaults.border
-    readonly property color fgColor: themeData.foreground ?? Defaults.foreground
-    readonly property color mutedColor: themeData.foreground_muted ?? Defaults.foregroundMuted
     readonly property color accentColor: themeData.accent ?? Defaults.accent
     readonly property color urgentColor: themeData.urgent ?? Defaults.urgent
     readonly property color successColor: themeData.success ?? Defaults.success
@@ -30,8 +26,6 @@ Item {
     readonly property int themeRadius: displayRoot.themeData.border_radius ?? 16
     readonly property int cardRadius: themeRadius === 0 ? 0 : Math.max(4, Math.round(themeRadius * 0.70))
     readonly property int buttonRadius: themeRadius === 0 ? 0 : Math.max(3, Math.round(themeRadius * 0.50))
-    readonly property int badgeRadius: themeRadius === 0 ? 0 : Math.max(2, Math.round(themeRadius * 0.30))
-    readonly property int iconRadius: themeRadius === 0 ? 0 : Math.max(3, Math.round(themeRadius * 0.45))
 
     property var displays: []
     property int selectedIndex: 0
@@ -96,29 +90,6 @@ Item {
             }
         }
         return false;
-    }
-
-    IpcHandler {
-        target: "displaySettings"
-        function draft(scaleStr: string): void {
-            let val = parseFloat(scaleStr);
-            if (!isNaN(val)) displayRoot.setDraftScale(val);
-        }
-        function draftPosition(xStr: string, yStr: string): void {
-            let x = parseInt(xStr, 10);
-            let y = parseInt(yStr, 10);
-            if (!isNaN(x) && !isNaN(y)) displayRoot.setDraftOffset(x, y);
-        }
-        function scroll(yPos: string): void {
-            let y = parseFloat(yPos);
-            if (!isNaN(y)) flick.contentY = y;
-        }
-        function save(): void {
-            displayRoot.saveChanges();
-        }
-        function reset(): void {
-            displayRoot.resetDraft();
-        }
     }
 
     property bool isRefreshing: false

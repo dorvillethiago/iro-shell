@@ -137,12 +137,6 @@ ShellRoot {
             pick("Clock", "24-hour");
             t.eq([0, 60, 419, 720, 1439].map(m => UserSettings.formatTime(m)), ["00:00", "01:00", "06:59", "12:00", "23:59"]);
         },
-        "the week starts on the chosen day": function () {
-            pick("First day of the week", "Sunday");
-            t.eq(saved().week_start, "sunday");
-            pick("First day of the week", "Monday");
-            t.eq(saved().week_start, undefined);
-        },
         "the screenshot folder saves with Enter or the button": function () {
             const field = () => t.inputs(section("Screenshot folder"))[0];
             const saveButton = () => t.find(section("Screenshot folder"), i => t.isType(i, "SettingsButton"))[0];
@@ -199,14 +193,6 @@ ShellRoot {
             t.clickText(page, "Restore defaults");
             page.refresh();
             t.eq(t.find(page, i => i.text === "Cancel").length, 0, "reopening drops the question");
-        },
-        "notifications stay as long as chosen": function () {
-            t.eq(section("Notifications stay for").value, "5 s");
-            set("toast_seconds", 10);
-            t.eq(section("Notifications stay for").value, "10 s");
-            t.input.mouseClick(area(t.find(section("Notifications stay for"), i => i.snap !== undefined)[0]), 8, 14);
-            idle();
-            t.eq(saved().toast_seconds, 2);
         },
         "the page shows the error the shell's services report, also one that comes later": function () {
             page.refresh();

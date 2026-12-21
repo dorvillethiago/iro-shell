@@ -12,7 +12,6 @@
     }
     function ipcSettingsCalls(): int { return t.calls("qs ipc").filter(c => c.includes(" call settings ")).length; }
     function socketReady(): int { return t.calls("settings-socket-ready").length; }
-    function focusedTitle(): string { return Object.values(Niri.windows).find(w => w.is_focused)?.title ?? ""; }
     function spectrumCalls(): var { return t.calls("python3").filter(c => c.includes("audio-spectrum")); }
     // The island for one case, optionally with temporary island settings, and a restore callback
     function islandTest(extra): var {
@@ -80,7 +79,7 @@
             t.eq(root.themeData.accent, "#000004");
         },
         "niri state is mirrored": function () {
-            t.wait(() => root.focusedTitle().startsWith("First"));
+            t.wait(() => Object.keys(Niri.workspaces).length === 2);
             t.eq(Object.values(Niri.workspaces).map(w => w.idx), [1, 2]);
         },
         "urgent workspaces are tracked": function () {
@@ -88,7 +87,7 @@
         },
         "the shell reconnects when niri's event stream ends": function () {
             t.run("sh", "-c", "touch $HOME/stop-niri");
-            t.wait(() => root.focusedTitle() === "Second");
+            t.wait(() => Object.keys(Niri.workspaces).length === 3);
             t.eq(t.calls("niri msg --json event-stream").length, 2, "one stream per shell, restarted once");
         },
         "the audio analyzer is restarted when it dies": function () {
@@ -170,11 +169,11 @@
             t.wait(1200);
             t.eq(root.spectrumCalls().length, n, "not started while quiet");
             AudioSpectrum.playing = true;
-            t.wait(() => AudioSpectrum.running && AudioSpectrum.active);
+            t.wait(() => AudioSpectrum.running && AudioSpectrum.bass > 0);
             t.eq(root.spectrumCalls().length, n + 1, "started once");
             AudioSpectrum.playing = false;
-            t.wait(() => !AudioSpectrum.running && !AudioSpectrum.active);
-            t.eq(AudioSpectrum.levels, [0, 0, 0, 0]);
+            t.wait(() => !AudioSpectrum.running);
+            t.eq([AudioSpectrum.bass, AudioSpectrum.mids, AudioSpectrum.snare], [0, 0, 0]);
             t.wait(1200);
             t.eq(root.spectrumCalls().length, n + 1, "and not started again");
         },
@@ -470,13 +469,6 @@
             t.eq([island.opened, island.page], ["panel", ""], "Escape goes back from a detail");
             t.input.keyClick(Qt.Key_Escape);
             t.eq(island.opened, "", "then closes the panel");
-            island.open("panel", "");
-            let ran = false;
-            panel.trayItem = { title: "An app", hasMenu: true, menu: { children: [{ text: "Quit", enabled: true, triggered: () => ran = true }] } };
-            panel.pageRequested("tray");
-            t.wait(() => t.find(win.contentItem, i => t.isType(i, "TrayMenu")).length === 1, "an app's tray menu opens in the panel");
-            t.wait(() => t.find(win.contentItem, i => i.text === "Quit").length > 0);
-            island.close();
 
             launcherIpc.toggle();
             t.eq(island.opened, "launcher", "the launcher key opens the launcher in the island");

@@ -287,11 +287,10 @@ class SettingsTest(unittest.TestCase):
     def test_general_values_that_niri_does_not_need(self):
         header = self.mod.niri_config(self.mod.DEFAULTS)
         self.set("lock_minutes=10", "screen_off_minutes=15", "night_mode=scheduled", "night_start=1080", "night_end=360",
-                 "night_temp=3500", "clock_24h=off", "week_start=sunday", "toast_seconds=8")
+                 "night_temp=3500", "clock_24h=off")
         self.assertEqual(self.kdl, header)
         self.assertEqual(self.saved, {"lock_minutes": 10, "screen_off_minutes": 15, "night_mode": "scheduled",
-                                      "night_start": 1080, "night_end": 360, "night_temp": 3500, "clock_24h": False,
-                                      "week_start": "sunday", "toast_seconds": 8})
+                                      "night_start": 1080, "night_end": 360, "night_temp": 3500, "clock_24h": False})
 
     def test_nothing_locks_or_changes_color_by_default(self):
         d = self.mod.DEFAULTS
@@ -300,7 +299,7 @@ class SettingsTest(unittest.TestCase):
     def test_bad_general_values(self):
         for bad in ("lock_minutes=1", "lock_minutes=7", "lock_minutes=-5", "lock_minutes=60", "screen_off_minutes=3",
                     "night_mode=on", "night_start=0", "night_start=1411", "night_end=239", "night_end=601",
-                    "night_temp=2499", "night_temp=6500", "week_start=friday", "toast_seconds=0", "toast_seconds=21"):
+                    "night_temp=2499", "night_temp=6500"):
             self.assertEqual(self.run_cmd("set", bad)[0], 1, bad)
         self.assertIsNone(self.saved)
 

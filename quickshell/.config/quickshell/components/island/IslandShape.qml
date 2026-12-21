@@ -33,7 +33,6 @@ Item {
     Behavior on detach { NumberAnimation { duration: Motion.durSlow; easing.type: Motion.easeEmphasized } }
     readonly property real liftNow: radius * (1 - detach)
     readonly property real visibleHeight: contentHeight + 2 * verticalPadding
-    readonly property real outer: (notch ? 0 : margin) + visibleHeight   // from the edge to its far side
 
     width: parent ? parent.width : 0
     height: parent ? parent.height : 0

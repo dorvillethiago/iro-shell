@@ -9,7 +9,7 @@
 Each monitor gets one `IslandWindow` (`components/island/IslandWindow.qml`) on `WlrLayer.Top` with `exclusionMode: ExclusionMode.Ignore`:
 - **At rest:** shows one thing only — the time (with an hour/battery ring and short date) or, while music plays, its cover, title, artist, and a reactive beat line. Only the island's bubble receives pointer input (`Region` mask on `mainShape.body`), so clicks everywhere else pass through to Niri windows with zero latency.
 - **Moments & hover:** incoming levels, notifications, tracks, or Caps Lock pop out briefly (`MomentView`); hovering shows `HoverCard` (battery, time, date, media seek, workspaces). Both grow over windows without moving them.
-- **Opened views:** clicking opens the tabbed `ControlPanel` (wallpapers, music, control center, inbox & tray); shortcuts open `LauncherView`, `PowerView`, or `PasswordView` inside the same morphing bubble, with full-screen input masking so a click beside it closes it.
+- **Opened views:** clicking opens the tabbed `ControlPanel` (themes, wallpapers, music, control center, inbox & tray); shortcuts open `LauncherView`, `PowerView`, or `PasswordView` inside the same morphing bubble, with full-screen input masking so a click beside it closes it.
 
 ---
 
@@ -60,10 +60,10 @@ quickshell/.config/quickshell/
 │   ├── qmldir              # QML module export definitions
 │   ├── island/             # IslandWindow, IslandState, IslandShape, RestView, MomentView,
 │   │                       #   HoverCard, ControlPanel, LauncherView, PowerView, PasswordView,
-│   │                       #   WallpaperStrip, IslandDots, KeyRing, Stagger, SwapText, LineDebug
+│   │                       #   WallpaperStrip, ThemeStrip, FadeText, IslandDots, Stagger
 │   ├── pages/              # Panel detail & tab pages: SoundPage, BrightnessPage, NetworkPage,
 │   │                       #   BluetoothPage, MediaCenter, InboxPage, TrayMenu; shared cards,
-│   │                       #   rows, pills, LevelPill, RoundedPicture, PageHost
+│   │                       #   rows, pills, LevelPill, RoundedPicture, KeyRing, SwapText, PageHost
 │   ├── Spacers.qml         # Top/bottom transparent layer-shell exclusive zones
 │   ├── Backdrop.qml        # Blurred wallpaper backdrop for Niri overview
 │   ├── CardShadow.qml      # Floating card shadow
@@ -82,13 +82,13 @@ quickshell/.config/quickshell/
 │   ├── DimOverlay.qml      # Darkens a screen without hardware brightness
 │   ├── Notifications.qml   # Singleton: D-Bus NotificationServer daemon & state
 │   ├── Passwords.qml       # Singleton: PolkitAgent + sudo askpass queue, one prompt at a time
-│   ├── Niri.qml            # Singleton: shared niri window/workspace state (one event stream)
+│   ├── Niri.qml            # Singleton: shared niri workspace state (one event stream)
 │   ├── UserSettings.qml    # Singleton: choices kept by settings/settings.py
 │   ├── SystemServices.qml  # Singleton: swayidle and wlsunset, run by Service.qml
 │   ├── WallpaperLibrary.qml # Downloaded wallpapers, active wallpaper, and switching
 │   ├── WallpaperFade.qml   # Singleton: fade between wallpapers over swaybg
 │   ├── SettingsApp.qml     # In the shell: manages standby/on-demand settings.qml process
-│   ├── SettingsDialog.qml  # Floating 600x500 glass card Settings dialog
+│   ├── SettingsDialog.qml  # Floating 600x500 card Settings dialog
 │   ├── SettingsTabs.qml    # Singleton: Settings pages metadata for sidebar and launcher
 │   ├── settings/           # SettingsSidebar, SettingsHeader, Label, Slider, Toggle, ScrollPill, ScrollFade, ...
 │   ├── ThemesPage.qml      # Settings > Themes (17 curated palettes and Material You, wallpaper tint toggle, folder icons)
@@ -197,12 +197,12 @@ Settings and its pages are launcher results while something is typed (`SettingsT
 One island at the top or bottom edge of each screen, configured under **Settings > Island** (`IslandPage.qml`, keys `island_edge`, `island_shape`, `island_moment_*`):
 - `IslandState.qml` decides what it shows (`view`: `rest`, `moment`, `hover`, `panel`, `launcher`, `power`, `password`).
 - `IslandShape.qml` draws the morphing bubble (a notch flush with the edge, or floating; moments and opened views always float). Each view centres itself in a full-width holder so content never jitters sideways while the card morphs.
-- `RestView`: at rest, one thing only — the time (Geist strong, breathing colon, hour/battery ring, short date) or, while music plays, its cover, title, artist, and reactive beat line (`Canvas` stroked with a gradient over a 0.7 s history driven by `AudioSpectrum` bass/mids/snare; see `LineDebug.qml`).
-- `MomentView`: from `Moments` — volume, brightness, notification, track (cover tinted with music's color via `RoundedPicture.tint`), or Caps Lock.
+- `RestView`: at rest, one thing only — the time (Geist strong, breathing colon, hour/battery ring, short date) or, while music plays, its cover, title, artist, and reactive beat line (`Canvas` stroked with a gradient over a 0.7 s history driven by `AudioSpectrum` bass/mids/snare).
+- `MomentView`: from `Moments` — volume, brightness, notification, track (cover tinted with the theme's accent via `RoundedPicture.tint`), or Caps Lock.
 - `HoverCard`: battery (on laptops), large time, date, media with seek bar (`MediaState.timed`), and workspaces (`IslandDots`).
-- `ControlPanel`: wheel/trackpad and keyboard navigable tabs (`wallpaper`, `media`, `panel`, `inbox`):
+- `ControlPanel`: wheel/trackpad and keyboard navigable tabs (`theme`, `wallpaper`, `media`, `panel`, `inbox`):
   - Control center (`panel`): Wi-Fi/Ethernet, Bluetooth, Do Not Disturb, Night Light, brightness and sound levels, Settings, and Power. Details open in place (`SoundPage`, `BrightnessPage`, `NetworkPage`, `BluetoothPage`).
-  - Music (`MediaCenter`), Inbox (`InboxPage` with notifications, Clear All, DND, and `SystemTray` apps + inline `TrayMenu`), Wallpapers (`WallpaperStrip` over `WallpaperLibrary`).
+  - Themes (`ThemeStrip`), Wallpapers (`WallpaperStrip` over `WallpaperLibrary`), Music (`MediaCenter`), Inbox (`InboxPage` with notifications, Clear All, DND, and `SystemTray` apps + inline `TrayMenu`).
   - **Keys:** Ctrl+Tab / Left / Right cycle tabs; Up / Down show `KeyRing` and step through controls; Space / Enter act; Escape dismisses the ring, then detail page, then panel.
 - `LauncherView`: searchable app list over `LauncherModel` with debounced search.
 - `PowerView`: Lock, Log out, Restart, Shut down. Owns its choices and commands directly; destructive actions require a second confirmation click (ignoring double-clicks).
@@ -214,11 +214,11 @@ A click opens the panel; Mod+S (`hub`) toggles the control center, Mod+Shift+W (
 The outer shell of the island and Settings uses solid OLED black (`#000000`) on dark themes (and `theme.background` on light themes) with `CardShadow` and `theme.border`, while inner cards, pills, borders, typography, and accents are tinted with the active curated theme.
 
 ### 4.1 Audio Visualizer Architecture
-1. **GStreamer Spectrum Streamer (`scripts/audio-spectrum.py`)**: streams PipeWire `@DEFAULT_MONITOR@` spectrum bands, loudness bars, and bass/mids/snare energy for the island's beat line; prints nothing during silence.
+1. **GStreamer Spectrum Streamer (`scripts/audio-spectrum.py`)**: streams PipeWire `@DEFAULT_MONITOR@` bass/mids/snare energy for the island's beat line; prints nothing during silence.
 2. **One analyzer (`components/AudioSpectrum.qml`)**: singleton that runs `audio-spectrum.py` only while a stream actively plays into the default sink.
 
 ### 4.2 Motion Design System (`Motion.qml`)
-Animations are standardized through the `Motion` singleton (`durInstant`, `durFast`, `durNormal`, `durSlow`, `durExit`, `durWallpaper`, `durShellFade`, `settingsPagesOut`, `easeSpring`, `easeStandard`, `easeExit`). niri's window animations are configured under Appearance > Window animation (`theme/niri_animations.py`).
+Animations are standardized through the `Motion` singleton (`durInstant`, `durFast`, `durNormal`, `durSlow`, `durWallpaper`, `durShellFade`, `settingsPagesOut`, `easeSpring`, `easeStandard`, `easeExit`). niri's window animations are configured under Appearance > Window animation (`theme/niri_animations.py`).
 
 ### 4.3 Standalone Floating Settings (`SettingsDialog.qml` & `SettingsApp.qml`)
 **Settings is its own process.** `settings.qml` runs the dialog and exits once shown and closed, keeping the shell's memory footprint lean. `SettingsApp.qml` keeps one hidden standby process waiting (`IRO_SETTINGS_STANDBY=1`, under `setpriv --pdeathsig`) and talks to it over `$XDG_RUNTIME_DIR/iro-settings.sock` (falling back to `qs ipc -p settings.qml call settings ...` if not listening yet). A hidden standby that crashes three times in a row is not restarted automatically.
@@ -238,7 +238,7 @@ Animations are standardized through the `Motion` singleton (`durInstant`, `durFa
 ## 5. Niri State & Notifications
 
 ### 5.1 Niri State (`components/Niri.qml`)
-Singleton reading one `niri msg --json event-stream` for the whole shell and mirroring `windows` and `workspaces` by id (always reassigned, never mutated in place). Reconnects after 1 s if the stream ends.
+Singleton reading one `niri msg --json event-stream` for the whole shell and mirroring `workspaces` by id (always reassigned, never mutated in place). Reconnects after 1 s if the stream ends.
 
 ### 5.2 Notification Daemon (`components/Notifications.qml`)
 - Registers `org.freedesktop.Notifications` (Desktop Notifications Spec v1.2).

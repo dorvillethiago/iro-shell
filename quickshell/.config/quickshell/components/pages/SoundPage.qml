@@ -62,8 +62,6 @@ Item {
         if (UserSettings.ready && !UserSettings.volumeBoost && (sink?.audio?.volume ?? 0) > 1) setVolume(sink, 1, 1);
     }
 
-    // Its cards, for a place that gives each its own glass (the side bar's popovers)
-    readonly property Item cardColumn: cards
     Column {
         id: cards
         width: parent.width
@@ -150,8 +148,8 @@ Item {
         width: page.width
         height: inner.implicitHeight + 24
         radius: page.host.tileRadius
-        color: page.host.cardColor ?? page.host.surface
-        border.color: page.host.cardBorder ?? page.host.border
+        color: page.host.surface
+        border.color: page.host.border
         Column {
             id: inner
             x: 12

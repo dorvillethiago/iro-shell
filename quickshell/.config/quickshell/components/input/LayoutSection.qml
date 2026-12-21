@@ -14,7 +14,6 @@ SettingsSection {
     property string previous: ""
 
     readonly property int themeRadius: theme.border_radius ?? 16
-    readonly property color fg: theme.foreground ?? Defaults.foreground
 
     title: "Keyboard layout"
 

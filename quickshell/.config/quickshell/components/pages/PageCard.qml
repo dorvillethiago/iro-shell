@@ -27,9 +27,8 @@ Rectangle {
     visible: height > 0.5
     clip: true
     radius: host.tileRadius
-    // the island's card colour, or the frame's glass where the page floats beside the side bar
-    color: host.cardColor ?? host.surface
-    border.color: host.cardBorder ?? host.border
+    color: host.surface
+    border.color: host.border
 
     Column {
         id: inner

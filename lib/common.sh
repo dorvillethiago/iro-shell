@@ -145,18 +145,6 @@ choices_set() {
     mv "$tmp" "$DOTS_CHOICES"
 }
 
-# ask_user KEY PROMPT DEFAULT(y|n) -> 0 yes / 1 no. For user-level options.
-ask_user() {
-    local key="$1" prompt="$2" def="${3:-n}"
-    if choices_has "$key"; then [ "$(choices_get "$key")" = yes ]; return; fi
-    local ans
-    if [ "$DOTS_ASSUME_DEFAULTS" = 1 ]; then
-        [ "$def" = y ] && ans=yes || ans=no
-    elif ui_confirm "$prompt" "$def"; then ans=yes; else ans=no; fi
-    choices_set "$key" "$ans"
-    [ "$ans" = yes ]
-}
-
 # ask_system KEY PROMPT -> 0 yes / 1 no / 2 needs consent (under --yes).
 # For system-wide changes: --yes alone never says yes to something new.
 ask_system() {

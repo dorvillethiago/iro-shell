@@ -88,7 +88,7 @@ Managed with **GNU Stow**:
 Comprehensive architecture guides, tricky gotchas, and guidelines for maintainers and AI agents are located in [`docs/`](docs/README.md):
 
 - 🤖 **[Agent Rules & Git Hygiene](docs/agent-rules.md):** Mandatory review workflow (never auto-commit) and zero-runtime-pollution standards.
-- 🎨 **[Theme Engine](docs/theme-engine.md):** Base variant catalog, dynamic accent calculation, and radius geometry modes.
+- 🎨 **[Theme Engine](docs/theme-engine.md):** Curated color palettes, Material You, OKLab wallpaper grading, and light/dark cursor sync.
 - 🖥️ **[QuickShell Island](docs/quickshell.md):** Dynamic island, input mask click-through, and layer-shell spacers.
 - 🪟 **[Niri Compositor](docs/niri-compositor.md):** Monitor settings, scaling and window layout rules.
 - 🔤 **[Fonts & Glyphs](docs/fonts-and-glyphs.md):** Fedora Nerd Font installation, CJK `.ttc` handling, and Japanese kanji rendering.
@@ -107,6 +107,7 @@ stow --target="$HOME" niri alacritty fastfetch gtk quickshell zsh iros
 stow --no-folding --target="$HOME" yazi        # file manager colors (Yazi itself: see docs/installer.md)
 touch ~/.config/niri/local.kdl                 # required: niri refuses its config if this include is missing
 python3 theme/apply.py                         # generate theme files niri/alacritty/quickshell read
+stow --no-folding --target="$HOME" cursors     # dark & light cursor themes
 stow --no-folding --target="$HOME" apps        # default apps
 stow --no-folding --target="$HOME" nvim        # Neovim color scheme; pick it with :colorscheme iro
 stow --no-folding --target="$HOME" webapps     # optional, see docs/webapps.md
@@ -129,7 +130,7 @@ stow -D --target="$HOME" <package-name>
 | **`Super + Enter`** | Open Terminal (**Alacritty**, or the one you chose) |
 | **`Super + B`** | Open Web Browser (**your default browser**) |
 | **`Super + E`** | Open File Manager (**your default file manager**) |
-| **`Super + Shift + T`** | Open Settings on **Colors** (accent, darkness, how much color) |
+| **`Super + Shift + T`** | Open Settings (**QuickShell**) |
 | **`Super + P`** | Take a Screenshot (**Interactive UI**) |
 | **`Super + Q`** | Close current window |
 | **`Super + O`** | Toggle Workspace Overview |
@@ -143,7 +144,8 @@ Iro Shell has no telemetry. What it may request online:
 
 - **Web app icons:** adding a web app, refreshing its icon or running `webapp sync` (the installer runs it if you pick web apps) asks the site for an icon. If the site has none that works, its domain goes to Google's favicon service. `webapp add NAME URL --no-icon` skips this only until the next `webapp sync` without `--no-icons`, such as the one `iros update` may run; setting an icon file (`webapp icon NAME FILE`) avoids it for good.
 - **Album art:** the island loads the cover address your media player gives it, which can be on the internet. The lock screen loads only local files.
-- **Wi-Fi sign-in pages:** signing in to a network from the internet popover opens a Fedora test page.
+- **Online wallpapers:** using Settings → Wallpaper → **Find** queries Wallhaven (`wallhaven.cc`) or Bing (`bing.com`) for thumbnails and downloads pictures you pick.
+- **Wi-Fi sign-in pages:** signing in to a network from the island's Network page opens a Fedora test page.
 - **Installing and updating:** Fedora, COPR and GitHub.
 
 To report a security problem, see [SECURITY.md](SECURITY.md).

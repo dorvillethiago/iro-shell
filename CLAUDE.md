@@ -36,6 +36,6 @@ python3 -B tests/qml/run.py quickshell/.config/quickshell case_lock    # one QML
 ## Taste
 - Calm and quiet: nothing shown twice, no decoration that says nothing, no heavy weights (Geist; emphasis is `Type.strong`).
 - Things animate in and out, through `Motion`, never with hard cuts.
-- Use the space there is, and line things up with the desktop's own frame and side bar.
+- Use the space there is, and line things up with the desktop island and window gaps.
 - For a question of taste, show renders of a few options before building one.
 - Interface text says what happens in plain words.

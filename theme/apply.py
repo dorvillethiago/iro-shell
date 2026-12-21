@@ -122,6 +122,9 @@ def focus_light(accent: str) -> str:
     return mix(accent, FOCUS_LIGHT_GRAY, 0.5)
 
 
+CURSOR_DARK = "Windows-11-Cursors-Concept-Dark"
+CURSOR_LIGHT = "Windows-11-Cursors-Concept-Light"
+CURSOR_SIZE = 24
 FOCUS_BORDERS = ("lit", "accent", "soft", "neutral", "spread", "plain")
 FOCUS_BORDER_DEFAULT = "plain"
 BANNER_INDEXES = range(88, 96)
@@ -305,7 +308,6 @@ def valid_state(saved: dict, themes: dict) -> dict:
         "grain": _blur,
         "window_opacity": _window_opacity,
         "border_radius": _pixels,
-        "radius_mode": lambda v: _one_of(v, ("shared", "concentric")),
         "anim_style": lambda v: _one_of(v, niri_animations.STYLES),
         "wallpaper": _text,
     }
@@ -334,7 +336,7 @@ def main():
     parser.add_argument(
         "--theme",
         choices=sorted(themes.keys()),
-        help="Curated theme palette to apply (default: tokyo-dark)",
+        help="Curated theme palette to apply (default: iro)",
     )
     parser.add_argument(
         "--theme-wallpaper",
@@ -350,11 +352,6 @@ def main():
         "--radius",
         type=int,
         help="Base border radius in pixels (default: 16)",
-    )
-    parser.add_argument(
-        "--radius-mode",
-        choices=["shared", "concentric"],
-        help="Radius relation between container and windows: 'shared' (1:1) or 'concentric' (outer = inner + gap)",
     )
     parser.add_argument(
         "--anim-style",
@@ -417,11 +414,6 @@ def main():
         action="store_true",
         help="Reset all runtime overrides back to colors.json template defaults",
     )
-    parser.add_argument(
-        "--no-reload",
-        action="store_true",
-        help="Do not send reload signals to running apps",
-    )
     args = parser.parse_args()
 
     os.makedirs(CACHE_DIR, exist_ok=True)
@@ -432,7 +424,7 @@ def main():
         result = apply_locked(args, data, themes)
         if result is not None and _read(gtk_css) != before:
             reload_gtk(result[0])   # is_light
-    if result is not None and not args.no_reload:
+    if result is not None:
         _, fade_picture = result
         reload_apps(fade_picture)
 
@@ -451,7 +443,8 @@ def reload_gtk(is_light: bool = False):
         return
     scheme = "prefer-light" if is_light else "prefer-dark"
     gtk_theme = "adw-gtk3" if is_light else "adw-gtk3-dark"
-    for gkey, val in (("color-scheme", scheme), ("gtk-theme", gtk_theme)):
+    cursor_theme = CURSOR_LIGHT if is_light else CURSOR_DARK
+    for gkey, val in (("color-scheme", scheme), ("gtk-theme", gtk_theme), ("cursor-theme", cursor_theme)):
         try:
             subprocess.run(["gsettings", "set", "org.gnome.desktop.interface", gkey, val],
                            check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=2)
@@ -486,9 +479,8 @@ def apply_locked(args, data, themes):
                     "blur", "grain", "window_opacity"):
             if key in saved:
                 active[key] = saved[key]
-        for key in ("border_radius", "radius_mode"):
-            if key in saved:
-                geometry[key] = saved[key]
+        if "border_radius" in saved:
+            geometry["border_radius"] = saved["border_radius"]
         if "wallpaper" in saved and os.path.exists(saved["wallpaper"]):
             active["wallpaper"] = saved["wallpaper"]
 
@@ -498,7 +490,7 @@ def apply_locked(args, data, themes):
         print("=== Theme Engine Status ===")
         print(f"Active Theme:    {cur} ({t.get('name', cur)})")
         print(f"Theme Wallpaper: {active.get('theme_wallpaper', False)}")
-        print(f"Border Radius:   {geometry.get('border_radius', 16)}px (mode: {geometry.get('radius_mode', 'shared')})")
+        print(f"Border Radius:   {geometry.get('border_radius', 16)}px")
         print(f"Animation Style: {active.get('anim_style', niri_animations.DEFAULT)}")
         print("\nAvailable Curated Themes:")
         for k, v in themes.items():
@@ -562,9 +554,6 @@ def apply_locked(args, data, themes):
             sys.exit(1)
         geometry["border_radius"] = args.radius
 
-    if args.radius_mode:
-        geometry["radius_mode"] = args.radius_mode
-
     if args.anim_style:
         active["anim_style"] = args.anim_style
 
@@ -577,7 +566,6 @@ def apply_locked(args, data, themes):
 
     wallpaper_changed = False
     if args.wallpaper:
-        import wallpaper as wp_engine
         wp_path = os.path.abspath(os.path.expanduser(args.wallpaper))
         if os.path.exists(wp_path):
             active["wallpaper"] = wp_path
@@ -588,14 +576,14 @@ def apply_locked(args, data, themes):
 
     # 3. Save active runtime state into ~/.cache/theme/state.json (NEVER touches git-tracked colors.json)
     state = load_json_object(STATE_JSON)
-    for obsolete in ("base", "accent", "auto_accent", "auto_look", "color", "support", "chassis_opacity", "anim_speed"):
+    for obsolete in ("base", "accent", "auto_accent", "auto_look", "color", "support",
+                     "chassis_opacity", "anim_speed", "radius_mode"):
         state.pop(obsolete, None)
     state.update({
         "theme": current_theme_key,
         "theme_wallpaper": theme_wp,
         "theme_wallpaper_strength": theme_wp_strength,
         "border_radius": geometry.get("border_radius", 16),
-        "radius_mode": geometry.get("radius_mode", "shared"),
         "anim_style": active.get("anim_style", niri_animations.DEFAULT),
         "folder_icons": active.get("folder_icons", "muted"),
         "frame_shadow": active.get("frame_shadow", "off"),
@@ -632,7 +620,7 @@ def apply_locked(args, data, themes):
         if wp_path and os.path.isfile(wp_path):
             fade_picture = wp_engine.reapply_for_theme(
                 wp_path, theme_id=current_theme_key, enabled=theme_wp,
-                strength=theme_wp_strength, fade=False,
+                strength=theme_wp_strength,
             )
 
     # 5. Extract curated theme palette. A dynamic theme (Material You) is made from the wallpaper,
@@ -652,20 +640,7 @@ def apply_locked(args, data, themes):
 
     # Geometry calculations
     base_radius = geometry.get("border_radius", 16)
-    radius_mode = geometry.get("radius_mode", "shared")
     outer_pad = geometry.get("outer_padding", 14)
-    side_width = geometry.get("sidebar_width", 50)
-    gaps = geometry.get("gaps", 16)
-
-    window_radius = geometry.get("window_radius", base_radius)
-    if "container_radius" in geometry:
-        container_radius = geometry["container_radius"]
-    elif radius_mode == "concentric":
-        pad = geometry.get("concentric_padding", gaps)
-        container_radius = window_radius + pad
-    else:
-        container_radius = window_radius
-
     window_opacity = active.get("window_opacity", WINDOW_OPACITY_DEFAULT)
 
     # 1. Alacritty (TOML)
@@ -714,10 +689,16 @@ color = "{color}"
     atomic_write_text(os.path.join(CACHE_DIR, "alacritty.toml"), alacritty_toml)
 
     # 2. Niri (KDL)
-    anim_kdl_block = niri_animations.block(active.get("anim_style", niri_animations.DEFAULT), 1.0, accent)
+    anim_kdl_block = niri_animations.block(active.get("anim_style", niri_animations.DEFAULT), accent)
+    cursor_theme = CURSOR_LIGHT if is_light else CURSOR_DARK
 
     niri_kdl = f"""// Generated by the Iro Shell theme engine - DO NOT EDIT MANUALLY
-// Theme: {theme.get('name')} | Radius: {window_radius}px
+// Theme: {theme.get('name')} | Radius: {base_radius}px
+
+cursor {{
+    xcursor-theme "{cursor_theme}"
+    xcursor-size {CURSOR_SIZE}
+}}
 
 layout {{
     focus-ring {{
@@ -734,7 +715,7 @@ layout {{
 }}
 
 window-rule {{
-    geometry-corner-radius {window_radius}
+    geometry-corner-radius {base_radius}
     clip-to-geometry true
 }}
 
@@ -811,7 +792,6 @@ format = "[$all_status$ahead_behind]($style)"
     shell_bg = theme["background"] if is_light else shell_surface(theme["background"], "background")
     theme_json_data = {
         "theme": current_theme_key,
-        "theme_name": theme.get("name"),
         "light": is_light,
         "theme_wallpaper": theme_wp,
         "theme_wallpaper_strength": theme_wp_strength,
@@ -841,14 +821,10 @@ format = "[$all_status$ahead_behind]($style)"
         "grain": active.get("grain", GRAIN_DEFAULT),
         "window_opacity": window_opacity,
         "border_radius": base_radius,
-        "radius_mode": radius_mode,
-        "window_radius": window_radius,
-        "container_radius": container_radius,
+        "container_radius": base_radius,
         "outer_padding": outer_pad,
-        "sidebar_width": side_width,
         "anim_style": active.get("anim_style", niri_animations.DEFAULT),
         "wallpaper": active.get("wallpaper", DEFAULT_WALLPAPER),
-        "gaps": gaps,
     }
     atomic_write_text(os.path.join(CACHE_DIR, "theme.json"), json.dumps(theme_json_data, indent=2) + "\n")
 
@@ -892,7 +868,7 @@ format = "[$all_status$ahead_behind]($style)"
     atomic_write_text(btop_file, btop_theme(theme, accent, support_color))
     link_btop_theme(btop_file)
 
-    print(f"Applied theme: '{current_theme_key}' ({theme.get('name')}), Accent='{accent}', Radius={window_radius}px (container={container_radius}px) -> {CACHE_DIR}")
+    print(f"Applied theme: '{current_theme_key}' ({theme.get('name')}), Accent='{accent}', Radius={base_radius}px -> {CACHE_DIR}")
     return is_light, fade_picture
 
 

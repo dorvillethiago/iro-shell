@@ -66,12 +66,6 @@ test_ask_system_interactive_default_no_and_saved() {
     ask_system chsh_zsh "zsh?" >/dev/null; assert_status $? 1
     assert_eq "$(choices_get chsh_zsh x)" "no"
 }
-test_ask_user_uses_default_under_yes() {
-    setup; DOTS_ASSUME_DEFAULTS=1
-    ask_user opt_extra "Extra?" n >/dev/null; assert_status $? 1
-    choices_set opt_extra yes
-    ask_user opt_extra "Extra?" n >/dev/null; assert_status $? 0
-}
 test_plan_add_records_entries() {
     setup; plan_add packages "install niri"; plan_add links "link zsh"
     assert_eq "${#PLAN[@]}" 2; assert_contains "${PLAN[0]}" "packages"
