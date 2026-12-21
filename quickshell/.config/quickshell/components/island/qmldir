@@ -8,6 +8,8 @@ HoverCard 1.0 HoverCard.qml
 ControlPanel 1.0 ControlPanel.qml
 LauncherView 1.0 LauncherView.qml
 WallpaperStrip 1.0 WallpaperStrip.qml
+ThemeStrip 1.0 ThemeStrip.qml
+FadeText 1.0 FadeText.qml
 Stagger 1.0 Stagger.qml
 PasswordView 1.0 PasswordView.qml
 PowerView 1.0 PowerView.qml

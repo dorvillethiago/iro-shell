@@ -603,22 +603,23 @@
             const { win, island, restore } = root.islandTest();
             island.open("panel", "");
             const panel = t.find(win.contentItem, i => t.isType(i, "ControlPanel"))[0];
-            t.eq(panel.tabs, ["wallpaper", "media", "panel", "inbox"]);
+            t.eq(panel.tabs, ["theme", "wallpaper", "media", "panel", "inbox"]);
             t.eq(island.tab, "panel", "it opens on the control center");
             t.wait(() => Math.abs(win.main.body.height - (win.main.visibleHeight + win.main.lift)) < 0.5);
             t.input.mouseWheel(panel, 40, 12, 0, -120);
-            t.ok(panel.scrubbing && panel.scrubIndex === 3, "a slide down picks the next tab at once");
+            t.ok(panel.scrubbing && panel.scrubIndex === 4, "a slide down picks the next tab at once");
             t.eq(island.tab, "panel", "but shows it only once the slide rests");
             t.wait(() => island.tab === "inbox", "then it shows");
             t.wait(() => panel.shownTab === "inbox");
             t.input.mouseWheel(panel, 40, 12, 0, 60);
             t.input.mouseWheel(panel, 40, 12, 0, 120);
-            t.eq([panel.scrubbing, panel.scrubIndex], [true, 1], "sliding on chooses on, past the control center");
+            t.eq([panel.scrubbing, panel.scrubIndex], [true, 2], "sliding on chooses on, past the control center");
             t.wait(() => island.tab === "media", "where it rests");
             t.input.mouseWheel(panel, 40, 12, 0, 120);
             t.input.mouseWheel(panel, 40, 12, 0, 120);
             t.input.mouseWheel(panel, 40, 12, 0, 120);
-            t.wait(() => island.tab === "wallpaper", "and never past the first");
+            t.input.mouseWheel(panel, 40, 12, 0, 120);
+            t.wait(() => island.tab === "theme", "and never past the first");
             island.tab = "panel";
             island.page = "audio";
             t.wait(() => panel.shownTab === "panel");
@@ -910,7 +911,7 @@
             strip.library.wallpapersList = Array.from({ length: 12 }, (_, i) => ({ path: "/w/" + i + ".jpg", name: "w" + i, thumb: "" }));
             const row = root.everything(strip).find(i => t.isType(i, "QQuickListView"));
             t.wait(() => row.count === 12 && row.width > 0);
-            const cardMiddle = i => row.originX + i * (216 + row.spacing) + 108 - row.contentX;
+            const cardMiddle = i => row.originX + i * (strip.cardWidth + row.spacing) + strip.cardWidth / 2 - row.contentX;
             strip.centre(6);
             t.wait(() => Math.abs(cardMiddle(6) - row.width / 2) < 1, "the one clicked ends in the middle");
             t.eq(row.currentIndex, 6, "and is the keys' choice");
@@ -1022,7 +1023,7 @@
                 const sideways = (x, y, dx) => panel.slide({ x: x, y: y, angleDelta: Qt.point(dx, 0) }, true);
                 t.eq(Array.from(panel.data).filter(i => t.isType(i, "QQuickWheelHandler") && i.orientation === Qt.Horizontal && i.enabled).length, 1, "a handler for sideways slides");
                 sideways(40, 12, -120);
-                t.eq([panel.scrubbing, panel.scrubIndex], [true, 3], "a slide to the left picks the next tab");
+                t.eq([panel.scrubbing, panel.scrubIndex], [true, 4], "a slide to the left picks the next tab");
                 t.wait(() => island.tab === "inbox" && panel.shownTab === "inbox");
                 step = "back";
                 sideways(40, 12, 120);
@@ -1292,7 +1293,7 @@
                 restore();
             }
         },
-        "the island's wallpaper strip: depth by distance from the middle, the chosen card's faint outline and name, hovering does nothing, and stepping keeps it in the middle": function () {
+        "the island's wallpaper strip: depth by distance from the middle, the chosen card's faint outline and no name under it, hovering does nothing, and stepping keeps it in the middle": function () {
             const { win, island, restore } = root.islandTest();
             island.open("panel", "wallpaper");
             const strip = root.everything(win.contentItem).find(i => t.isType(i, "WallpaperStrip"));
@@ -1303,9 +1304,9 @@
                 strip.library.wallpapersList = Array.from({ length: 7 }, (_, i) => ({ path: "/w/" + i + ".jpg", name: "w" + i, thumb: "" }));
                 const row = root.everything(strip).find(i => t.isType(i, "QQuickListView"));
                 t.wait(() => row.count === 7 && row.width > 0);
-                const cardMiddle = i => row.originX + i * (216 + row.spacing) + 108 - row.contentX;
+                const cardMiddle = i => row.originX + i * (strip.cardWidth + row.spacing) + strip.cardWidth / 2 - row.contentX;
                 const card = idx => root.everything(row.contentItem).find(i => i.index === idx && typeof i.size === "number" && typeof i.ring === "number");
-                const face = c => root.everything(c).find(i => t.isType(i, "QQuickRectangle") && i.width === 216);
+                const face = c => root.everything(c).find(i => t.isType(i, "QQuickRectangle") && i.width === strip.cardWidth);
                 const near = (a, b) => Math.abs(a - b) < 0.01;
                 const outline = c => root.everything(c).find(i => t.isType(i, "QQuickRectangle") && i.border.width === 2 && !Qt.colorEqual(i.border.color, strip.accent));
                 const area = c => root.everything(c).find(i => t.isType(i, "QQuickMouseArea"));
@@ -1321,7 +1322,7 @@
                 const edge = (a, b) => face(card(b)).mapToItem(row, 0, 0).x - face(card(a)).mapToItem(row, face(card(a)).width, 0).x;
                 t.ok([edge(0, 1), edge(1, 2), edge(2, 3), edge(3, 4)].every(g => g > 4 && g < 16), "the smaller cards close in: gaps near the row's 14, never overlapping: " + [edge(0, 1), edge(1, 2), edge(2, 3), edge(3, 4)].map(Math.round));
                 t.wait(() => Math.abs(outline(card(2)).opacity - 1) < 0.01, "and shows its faint outline");
-                t.eq(caption().text, "w2", "and its name");
+                t.eq(caption(), undefined, "no name under the row");
                 t.wait(() => Math.abs(outline(card(1)).opacity) < 0.01, "another card has no outline");
                 t.eq(area(card(1)).hoverEnabled, false, "hovering does nothing");
 
@@ -1329,13 +1330,167 @@
                 t.wait(() => Math.abs(cardMiddle(3) - row.width / 2) < 1, "stepping right slides the whole row one card");
                 t.wait(() => card(3) && near(face(card(3)).scale, 1) && near(face(card(2)).scale, 0.74), "moving the choice moves the depth");
                 t.wait(() => Math.abs(outline(card(3)).opacity - 1) < 0.01 && Math.abs(outline(card(2)).opacity) < 0.01, "and the outline");
-                t.eq(caption().text, "w3", "and the name");
                 t.wait(Motion.durNormal + 200);   // the slide's spring has settled, so it can't pull the row back
                 row.contentX = row.contentX - row.slot / 2;
                 t.ok(near(face(card(2)).scale, face(card(3)).scale) && face(card(2)).scale < 1 && face(card(2)).scale > 0.74,
                     "halfway between two, both are in between: the depth follows the row as it moves");
             } finally {
                 strip.library.wallpapersList = listWas;
+                restore();
+            }
+        },
+        "the island's wallpapers: Up steps forward through the pictures and Down back, Left and Right change tabs as everywhere": function () {
+            const { win, island, restore } = root.islandTest();
+            let step = "opening";
+            const strip = () => root.everything(win.contentItem).find(i => t.isType(i, "WallpaperStrip"));
+            let listWas = null;
+            try {
+                island.open("wallpaper", "");
+                const panel = t.find(win.contentItem, i => t.isType(i, "ControlPanel"))[0];
+                t.wait(() => panel.shownTab === "wallpaper" && strip());
+                t.wait(() => !strip().library.isRefreshing);
+                listWas = strip().library.wallpapersList;
+                strip().library.wallpapersList = Array.from({ length: 6 }, (_, i) => ({ path: "/w/" + i + ".jpg", name: "w" + i, thumb: "" }));
+                const row = root.everything(strip()).find(i => t.isType(i, "QQuickListView"));
+                t.wait(() => row.count === 6 && row.width > 0);
+                panel.Window.window.requestActivate();
+                t.wait(() => panel.Window.window.active, "the island has the keys");
+                strip().choose(2);
+                row.forceActiveFocus();
+                t.wait(() => row.activeFocus, "the pictures have them");
+                const key = k => t.input.keyClick(k, Qt.NoModifier);
+                step = "up and down";
+                key(Qt.Key_Up);
+                t.wait(() => row.currentIndex === 3, "Up: the next picture");
+                key(Qt.Key_Down);
+                key(Qt.Key_Down);
+                t.wait(() => row.currentIndex === 1, "Down: the ones before");
+                t.eq(island.tab, "wallpaper", "and the tab stays");
+                step = "left and right";
+                key(Qt.Key_Left);
+                t.wait(() => island.tab === "theme", "Left: the tab before, the themes");
+                t.eq(row.currentIndex, 1, "with the pictures left where they were");
+            } catch (e) {
+                throw new Error(step + ": " + (e.message ?? e));
+            } finally {
+                if (listWas !== null) strip().library.wallpapersList = listWas;
+                restore();
+            }
+        },
+        "the island's themes: a row like the wallpapers', typing searches after a pause, Up and Down step, Enter applies one at a time": function () {
+            const { win, island, restore } = root.islandTest();
+            let step = "opening";
+            let strip = null;
+            try {
+                island.open("panel", "");
+                const panel = t.find(win.contentItem, i => t.isType(i, "ControlPanel"))[0];
+                t.wait(() => panel.shownTab === "panel");
+                island.tab = "theme";
+                t.wait(() => panel.shownTab === "theme", "the themes are a tab");
+                t.eq(panel.tabs[0], "theme", "the first, left of the wallpapers");
+                strip = root.everything(win.contentItem).find(i => t.isType(i, "ThemeStrip"));
+                const row = root.everything(strip).find(i => t.isType(i, "QQuickListView"));
+                t.wait(() => strip.all.length === 22 && row.count === 22 && row.width > 0, "all 22 curated themes");
+                const count = () => root.everything(strip).find(i => t.isType(i, "FadeText"));
+                t.wait(() => count().text === "22 themes" && count().opacity === 1);
+                const cardMiddle = i => row.originX + i * (strip.cardWidth + row.spacing) + strip.cardWidth / 2 - row.contentX;
+                t.ok(Math.abs(cardMiddle(row.currentIndex) - row.width / 2) < 1, "the one in use in the middle");
+                const card = idx => root.everything(row.contentItem).find(i => i.index === idx && typeof i.size === "number");
+
+                step = "keys";
+                panel.Window.window.requestActivate();
+                t.wait(() => panel.Window.window.active, "the island has the keys");
+                row.forceActiveFocus();
+                t.wait(() => row.activeFocus);
+                strip.centre(5);
+                t.wait(() => Math.abs(cardMiddle(5) - row.width / 2) < 1);
+                const key = (k, text) => t.input.keyClick(k, Qt.NoModifier, text);
+                key(Qt.Key_Up);
+                t.wait(() => row.currentIndex === 6, "Up: the next theme");
+                key(Qt.Key_Down);
+                key(Qt.Key_Down);
+                t.wait(() => row.currentIndex === 4, "Down: back");
+
+                step = "searching";
+                const want = strip.all.filter(x => x.name.toLowerCase().includes("no")).map(x => x.id);
+                t.ok(want.length > 0 && want.length < 22, "the test's search matches some: " + want);
+                key(Qt.Key_N, "n");
+                key(Qt.Key_O, "o");
+                t.eq([strip.query, row.count], ["no", 22], "what is typed shows at once; the row waits");
+                t.wait(150);
+                t.eq(row.count, 22, "still waiting while typing could go on");
+                t.wait(() => row.count === want.length, "after a pause, only the matches");
+                t.eq(strip.list.map(x => x.id), want);
+                t.wait(() => count().text === want.length + " of 22" && count().opacity === 1, "and how many");
+                t.ok(Math.abs(cardMiddle(row.currentIndex) - row.width / 2) < 1, "one of them in the middle");
+                key(Qt.Key_Z, "z");
+                key(Qt.Key_Z, "z");
+                t.wait(() => row.count === 0, "nothing matches");
+                t.ok(root.everything(strip).some(i => t.isType(i, "QQuickText") && i.visible && i.text === "No theme is called “nozz”"), "and it says so");
+                key(Qt.Key_Backspace);
+                key(Qt.Key_Backspace);
+                t.wait(() => row.count === want.length, "Backspace takes letters away");
+                key(Qt.Key_Escape);
+                t.eq(strip.query, "", "Escape clears the search first");
+                t.wait(() => row.count === 22);
+                t.ok(island.opened !== "", "and keeps the island open");
+
+                step = "applying";
+                strip.centre(3);
+                t.wait(() => Math.abs(cardMiddle(3) - row.width / 2) < 1);
+                const id = strip.list[3].id;
+                key(Qt.Key_Return);
+                t.wait(() => t.calls("python3").some(c => c.endsWith("apply.py --theme " + id)), "Enter applies it");
+                t.eq(strip.inUse, id, "and it is ringed at once");
+                t.wait(() => card(3).ring === 1);
+                strip.asked = "";
+                strip.apply("slow-a");
+                t.wait(() => t.calls("python3").some(c => c.includes("--theme slow-a")));
+                strip.apply("slow-b");
+                strip.apply("slow-c");
+                t.eq(strip.inUse, "slow-c", "the newest shows as in use while it waits");
+                t.wait(() => !strip.applying);
+                t.eq(t.calls().filter(c => /^(applied|killed) /.test(c)).map(c => c.split(" ").pop()), ["slow-a", "slow-c"],
+                    "one at a time, nothing cut short, only the newest waiting");
+
+                step = "tabs";
+                key(Qt.Key_Right);
+                t.wait(() => island.tab === "wallpaper", "Right: on to the wallpapers");
+            } catch (e) {
+                throw new Error(step + ": " + (e.message ?? e));
+            } finally {
+                if (strip) strip.asked = "";
+                restore();
+            }
+        },
+        "the island's wallpapers: favorites carry the star Settings gives them, on a corner shade, and follow it as it changes": function () {
+            const { win, island, restore } = root.islandTest();
+            let strip = null, listWas = null;
+            const favorites = names => t.run("sh", "-c", 'mkdir -p "$HOME/.config/dotfiles" && printf %s "$1" > "$HOME/.config/dotfiles/f.new" && mv "$HOME/.config/dotfiles/f.new" "$HOME/.config/dotfiles/wallpaper-favorites.json"',
+                                             "sh", JSON.stringify({ favorites: names }));
+            try {
+                favorites(["1.jpg", "3.jpg"]);
+                t.wait(() => t.read(".config/dotfiles/wallpaper-favorites.json").includes("3.jpg"));
+                island.open("wallpaper", "");
+                strip = root.everything(win.contentItem).find(i => t.isType(i, "WallpaperStrip"));
+                t.wait(() => strip && !strip.library.isRefreshing);
+                listWas = strip.library.wallpapersList;
+                strip.library.wallpapersList = Array.from({ length: 4 }, (_, i) => ({ path: "/w/" + i + ".jpg", name: "w" + i, thumb: "" }));
+                const row = root.everything(strip).find(i => t.isType(i, "QQuickListView"));
+                t.wait(() => row.count === 4);
+                const star = idx => {
+                    const c = root.everything(row.contentItem).find(i => i.index === idx && typeof i.size === "number");
+                    return c && root.everything(c).find(i => typeof i.starred === "boolean");
+                };
+                t.wait(() => star(1)?.opacity === 1 && star(3)?.opacity === 1, "starred in Settings: starred here, on opening");
+                t.ok(star(0).opacity === 0 && star(2).opacity === 0, "the others aren't");
+                t.ok(root.everything(star(1)).some(i => t.isType(i, "QQuickText") && Qt.colorEqual(i.color, strip.accent)), "a star in the accent");
+                favorites(["3.jpg"]);
+                t.wait(() => star(1).opacity === 0, "unstarred there, it fades here");
+                t.eq(star(3).opacity, 1);
+            } finally {
+                favorites([]);
+                if (strip && listWas !== null) strip.library.wallpapersList = listWas;
                 restore();
             }
         }

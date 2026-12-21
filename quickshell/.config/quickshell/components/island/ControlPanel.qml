@@ -17,7 +17,7 @@ Item {
     property bool active: false
     property string page: ""
     // The tabs, left to right; the wheel moves between them. It opens on the panel.
-    readonly property var tabs: ["wallpaper", "media", "panel", "inbox"]
+    readonly property var tabs: ["theme", "wallpaper", "media", "panel", "inbox"]
     property string tab: "panel"
     signal tabRequested(string tab)
     property var theme: ({})
@@ -66,8 +66,8 @@ Item {
         }
     }
     // ---- The keys. Ctrl+Tab and Ctrl+Shift+Tab go through the tabs, and Left and Right too
-    // while no ring shows (the wallpapers keep theirs for the pictures; the inbox and the music
-    // have rings of their own: InboxPage.key, MediaCenter.key). On the control center
+    // while no ring shows, on every tab (the themes and the wallpapers step through theirs with Up
+    // and Down; the inbox and the music have rings of their own: InboxPage.key, MediaCenter.key). On the control center
     // Up and Down bring a ring to a tile and the arrows move it; Space switches (plays, mutes),
     // Enter opens (the details, the music); on a level Left and Right change it, on the music
     // they skip. Escape takes the ring away, then goes back from a detail, then closes.
@@ -80,7 +80,7 @@ Item {
     }
     onShownTabChanged: {
         keyStop = "";
-        if (active && shownTab !== "wallpaper") forceActiveFocus();
+        if (active && shownTab !== "wallpaper" && shownTab !== "theme") forceActiveFocus();
     }
     onStopRowsChanged: if (keyStop !== "" && !stopRows.some(r => r.includes(keyStop))) keyStop = "audio"
     function stepTab(dir: int): void {
@@ -200,10 +200,12 @@ Item {
     }
     readonly property real bodyWidth: shownTab === "inbox" ? contentWidth
         : shownTab === "wallpaper" ? strip.implicitWidth
+        : shownTab === "theme" ? themes.implicitWidth
         : shownTab === "media" ? media.implicitWidth
         : page === "" ? contentWidth : Math.max(contentWidth, details.pageWidth)
     readonly property real bodyHeight: shownTab === "inbox" ? inbox.implicitHeight
         : shownTab === "wallpaper" ? strip.implicitHeight
+        : shownTab === "theme" ? themes.implicitHeight
         : shownTab === "media" ? media.implicitHeight
         : page === "" ? main.implicitHeight : details.y + details.pageHeight
     implicitWidth: Math.max(contentWidth, bodyWidth)
@@ -285,6 +287,7 @@ Item {
     function overScroller(x: real, y: real): bool {
         const views = [];
         if (shownTab === "wallpaper") views.push(strip.wheelRow);
+        if (shownTab === "theme") views.push(themes.wheelRow);
         if (shownTab === "inbox" && inbox.noteList.interactive) views.push(inbox.noteList);
         return views.some(v => {
             const p = v.mapFromItem(panel, x, y);
@@ -377,6 +380,13 @@ Item {
         height: panel.bodyHeight
         transform: Translate { id: tabDrop }
 
+    ThemeStrip {
+        id: themes
+        visible: panel.shownTab === "theme"
+        active: panel.active && panel.shownTab === "theme"
+        theme: panel.theme
+        onDone: panel.done()
+    }
     WallpaperStrip {
         id: strip
         visible: panel.shownTab === "wallpaper"

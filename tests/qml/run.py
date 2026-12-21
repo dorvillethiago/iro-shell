@@ -84,6 +84,7 @@ print(json.dumps(d))' "$HOME/default-apps.json" "$3" "$4" ;;
     esac
     shift; exec /usr/bin/python3 -B "$SETTINGS_PY" "$@" ;;
   *--fail*) printf 'Traceback\nValueError: bad theme\n' >&2; exit 1 ;;
+  *"apply.py --theme slow-"*) trap 'echo "killed $args" >>"$HOME/calls.log"; exit 143' TERM; sleep 0.4 & wait; echo "applied $args" >>"$HOME/calls.log" ;;
   *"apply.py --slow"*) trap 'echo "killed $args" >>"$HOME/calls.log"; exit 143' TERM; sleep 0.4 & wait; echo "applied $args" >>"$HOME/calls.log" ;;
   *fail.png*) echo "daemon unreachable" >&2; exit 1 ;;
   *slow.png*) trap 'exit 143' TERM; i=0; while [ $i -lt 30 ]; do sleep 0.1; i=$((i+1)); done ;;

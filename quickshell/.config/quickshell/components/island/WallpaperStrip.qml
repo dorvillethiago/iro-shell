@@ -2,12 +2,15 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Effects
+import Quickshell
+import Quickshell.Io
+import QtQuick.Shapes
 import ".."
 import "../settings"
 
 // The downloaded wallpapers as a row that scrolls sideways, the one in use outlined and brought
 // to the middle; a click (or Enter) puts one on the desktop, with the same fade and one change at
-// a time as Settings > Wallpaper (WallpaperLibrary). Its name shows below. The row has depth:
+// a time as Settings > Wallpaper (WallpaperLibrary). The row has depth:
 // cards shrink and fade into the background the further they are from the middle, following
 // the row as it moves.
 Item {
@@ -25,6 +28,9 @@ Item {
     readonly property color accent: theme.accent ?? Defaults.accent
     readonly property color surface: theme.surface_variant ?? Defaults.surfaceVariant
     readonly property color bg: theme.background ?? Defaults.background
+    // A card's size: small enough that a third of the second neighbour each side shows
+    readonly property int cardWidth: 204
+    readonly property int cardHeight: 115
     readonly property int cardRadius: square ? 0 : Math.max(6, Math.min(16, theme.container_radius ?? 16))
     readonly property alias library: lib   // for the tests
     readonly property alias wheelRow: row  // scrolls by the wheel itself
@@ -34,11 +40,31 @@ Item {
     Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
 
     implicitWidth: 680
-    implicitHeight: headerRow.height + 14 + 122 + 12 + 16
+    implicitHeight: headerRow.height + 14 + cardHeight + 16
 
     WallpaperLibrary {
         id: lib
         themeData: strip.theme
+    }
+
+    // The favorites, by file name, as Settings > Wallpaper keeps them; read here, never written.
+    // Starred there, the star shows here at once (the file is watched)
+    property var favorites: []
+    FileView {
+        id: favoritesFile
+        path: Quickshell.env("HOME") + "/.config/dotfiles/wallpaper-favorites.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            try {
+                const list = JSON.parse(text()).favorites;
+                strip.favorites = Array.isArray(list) ? list.filter(n => typeof n === "string") : [];
+            } catch (e) {
+                strip.favorites = [];
+            }
+        }
+        onLoadFailed: strip.favorites = []
     }
 
     readonly property var list: lib.wallpapersList
@@ -48,6 +74,7 @@ Item {
     // Each opening shows the one in use, in the middle, with the keys here
     onActiveChanged: {
         if (active) {
+            favoritesFile.reload();   // a file made since (a first star) isn't watched yet
             lib.reloadList();
             lib.scan();
             row.currentIndex = activeIndex;
@@ -84,10 +111,10 @@ Item {
         id: row
         y: headerRow.height + 14
         width: strip.width
-        height: 122
-        readonly property int slot: 216 + spacing
+        height: strip.cardHeight
+        readonly property int slot: strip.cardWidth + spacing
         // Room at both ends, so the first and last cards can sit in the middle too
-        leftMargin: (width - 216) / 2
+        leftMargin: (width - strip.cardWidth) / 2
         rightMargin: leftMargin
         readonly property real firstX: originX - leftMargin
         readonly property real lastX: Math.max(firstX, originX + contentWidth + rightMargin - width)
@@ -108,8 +135,11 @@ Item {
             view: row
             horizontal: true
         }
-        Keys.onLeftPressed: strip.choose(currentIndex - 1)
-        Keys.onRightPressed: strip.choose(currentIndex + 1)
+        // Up steps to the next picture and Down back; Left and Right go on to the panel, which changes
+        // tabs with them as on every other tab (the row's own arrow keys are off for that)
+        keyNavigationEnabled: false
+        Keys.onUpPressed: strip.choose(currentIndex + 1)
+        Keys.onDownPressed: strip.choose(currentIndex - 1)
         Keys.onReturnPressed: strip.pick(currentIndex)
         Keys.onEnterPressed: strip.pick(currentIndex)
         Keys.onEscapePressed: strip.done()
@@ -161,7 +191,7 @@ Item {
                 if (u <= 2) return 0.13 + 0.26 * (u - 1) + 0.07 * (u - 1) * (u - 1);
                 return 0.46 + 0.4 * (u - 2);
             }
-            width: 216
+            width: strip.cardWidth
             height: row.height
             z: -Math.abs(away)
             opacity: lib.changing && !inUse ? 0.6 : 1
@@ -172,7 +202,7 @@ Item {
                 x: (card.away > 0 ? -1 : 1) * row.slot * card.shrunk
                 scale: card.size
                 width: parent.width
-                height: 122
+                height: strip.cardHeight
                 radius: strip.cardRadius
                 color: strip.surface
                 Image {
@@ -180,7 +210,7 @@ Item {
                     anchors.margins: 4 * card.ring
                     source: card.modelData.thumb ? "file://" + card.modelData.thumb : ""
                     fillMode: Image.PreserveAspectCrop
-                    sourceSize.width: 432
+                    sourceSize.width: strip.cardWidth * 2
                     asynchronous: true
                     opacity: status === Image.Ready ? 1 : 0
                     Behavior on opacity { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
@@ -202,6 +232,53 @@ Item {
                     Rectangle {
                         anchors.fill: parent
                         radius: strip.rr(Math.max(0, strip.cardRadius - 4 * card.ring))
+                    }
+                }
+                // A favorite: Settings > Wallpaper's star, on a shade that darkens from the
+                // top-right corner and fades out toward the middle (cut to the picture's corners)
+                Item {
+                    readonly property bool starred: strip.favorites.includes((card.modelData.path ?? "").split("/").pop())
+                    anchors.fill: parent
+                    anchors.margins: 4 * card.ring
+                    opacity: starred ? 1 : 0
+                    visible: opacity > 0.01
+                    Behavior on opacity { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
+                    layer.enabled: visible
+                    layer.effect: MultiEffect {
+                        maskEnabled: true
+                        maskSource: roundMask
+                        maskThresholdMin: 0.5
+                        maskSpreadAtMin: 1.0
+                    }
+                    Shape {
+                        id: shade
+                        anchors.fill: parent
+                        preferredRendererType: Shape.CurveRenderer
+                        ShapePath {
+                            strokeWidth: 0
+                            strokeColor: "transparent"
+                            fillGradient: RadialGradient {
+                                centerX: shade.width
+                                centerY: 0
+                                centerRadius: 64
+                                focalX: centerX
+                                focalY: centerY
+                                GradientStop { position: 0; color: Qt.rgba(0, 0, 0, 0.6) }
+                                GradientStop { position: 0.5; color: Qt.rgba(0, 0, 0, 0.25) }
+                                GradientStop { position: 1; color: Qt.rgba(0, 0, 0, 0) }
+                            }
+                            PathRectangle { width: shade.width; height: shade.height }
+                        }
+                    }
+                    Text {
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.rightMargin: 9
+                        anchors.topMargin: 7
+                        text: "󰓎"
+                        color: strip.accent
+                        font.family: Type.glyphs
+                        font.pixelSize: 13
                     }
                 }
                 // Further from the middle: faded toward the background (under the outline and ring)
@@ -242,19 +319,6 @@ Item {
                 }
             }
         }
-    }
-
-    Text {
-        textFormat: Text.PlainText
-        y: row.y + row.height + 12
-        width: strip.width
-        horizontalAlignment: Text.AlignHCenter
-        elide: Text.ElideMiddle
-        // the one chosen by the keys (or clicked)
-        text: strip.list[row.currentIndex]?.name ?? ""
-        color: strip.fg
-        font.family: Type.sans
-        font.pixelSize: Type.caption
     }
 
     // The keys' choice, kept in the middle of the row
