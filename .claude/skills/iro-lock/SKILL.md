@@ -15,7 +15,6 @@ A mistake here locks the user out or leaves the desktop open. Read "Lock screen"
 
 ## Never
 - Suspend, hibernate, log out, reboot or lock the user's real session to test something. A failed suspend can leave the graphics card slow until a reboot, which is why there is no Sleep button.
-- `pkill qs` or anything else that matches `qs` by name: a lock screen is a `qs` too.
 - Make unlocking depend on the shell, the network, a theme, a picture or an animation.
 - Show what a stranger shouldn't see (notification texts) or let them click what does something (power actions).
 - Run a dialog that has power commands with the real `PATH`.

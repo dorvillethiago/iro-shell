@@ -2,11 +2,12 @@
 
 A Niri + QuickShell + Alacritty desktop for Fedora, deployed with GNU Stow. The repo is public.
 
-## Before anything else
-- **This folder is the running desktop.** `~/.config/quickshell` links here, so saving a file can change the desktop at once. Work here and let the owner look early; lock, idle, sleep and power, and scripts with effects outside the repo, are built in a copy (skill `iro-change`).
+## Rules
+- **This folder is the running desktop.** `~/.config/quickshell` links here, so saving a file can change the desktop at once. Work here and let the owner look early; what can't be undone by undoing the edit is built in a copy (skill `iro-change`).
 - There is no `development` branch: work on `main`, with a clean tree. If it isn't clean, stop and say so.
-- Never commit, push or open a PR without asking first. Show the exact command and wait for a yes, every time; "looks good" isn't one. No AI attribution anywhere.
+- Never commit, push or open a PR without asking first. Show the exact command, with the files staged by name, and wait for a yes, every time; "looks good" isn't one. No AI attribution anywhere.
 - Nothing personal in tracked files, or in requests to outside services: no names, addresses, home paths or screenshots. Facts about one machine don't belong here either.
+- End processes only by a PID you started or have read the command line of, never by name (`pkill qs`, `pkill -f`): the lock screen is a `qs` too.
 
 ## Skills
 - `iro-change`: any change to the shell, its scripts, settings or tests.
@@ -17,20 +18,20 @@ A Niri + QuickShell + Alacritty desktop for Fedora, deployed with GNU Stow. The 
 ```bash
 tests/check.sh [DIR]        # everything CI checks but the container install; 3-5 minutes
 tests/break.py CASE FILE OLD NEW    # proves a QML test notices a bug
-tests/live.py [--reload]    # is the running shell running these files?
+tests/live.py [--reload]    # is the running shell running these files, and did it load without errors?
 tests/lock_e2e.sh [DIR]     # the lock on a real compositor with a real password
 python3 -B tests/qml/run.py quickshell/.config/quickshell case_lock    # one QML suite
 ```
 
 ## Where to read
-- `docs/agent-rules.md`: rules for the tree, stow and processes.
+- `docs/README.md`: the index, and the rules for the tree (runtime state, stow, no polling).
 - `docs/quickshell.md`: the shell. Read the section on what you change (colors, fonts, settings pages, lock, motion, notifications).
 - `docs/theme-engine.md`, `docs/niri-compositor.md`, `docs/webapps.md`, `docs/installer.md` (also tests and CI), `docs/fonts-and-glyphs.md`, `docs/zsh.md`.
 
 ## How the owner likes to work
 - Short turns: report early and cap experiments. After two attempts that teach nothing new, stop and say where you are.
 - Do what was asked. Other findings are offered at the end, not built.
-- Say what was checked and what wasn't. Headless tests show neither smoothness nor blur, so those are for the owner to look at.
+- Say what was checked and what wasn't.
 - When something failed or was claimed wrongly, say it first.
 
 ## Taste

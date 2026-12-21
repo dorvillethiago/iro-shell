@@ -8,7 +8,6 @@ Welcome to the internal engineering documentation for **Iro Shell**. This docume
 
 | Guide | Description | Key Topics |
 | :--- | :--- | :--- |
-| **[agent-rules.md](agent-rules.md)** | **Strict Operational Rules for AI Agents** | Never auto-commit rule, zero runtime git pollution, GNU Stow conventions, headless verification |
 | **[theme-engine.md](theme-engine.md)** | **Central Dynamic Theme System** | Three-tier architecture, curated palettes, Material You, OKLab wallpaper grading, light/dark sync |
 | **[quickshell.md](quickshell.md)** | **Desktop Island & Wayland Layer-Shell** | Dynamic island, Region masking, Layer-shell spacers, QML gotchas, Settings, lock & Niri state singleton |
 | **[niri-compositor.md](niri-compositor.md)** | **Niri Compositor & Multi-Monitor Setup** | Where monitor settings live, scaling stacked monitors, window rules, IPC |
@@ -16,6 +15,27 @@ Welcome to the internal engineering documentation for **Iro Shell**. This docume
 | **[zsh.md](zsh.md)** | **Zsh Shell Setup** | Bash login shell vs Alacritty zsh, stowing `.zshrc`, installers that only patch `.bashrc`, nvm/Node loading |
 | **[webapps.md](webapps.md)** | **Web App Manager (`webapp`)** | Chromium `--app` windows, two-layer registry, Wayland app-id derivation, icon fetching, QuickShell JSON interface |
 | **[installer.md](installer.md)** | **Installer & `iros` command** | bootstrap → install.sh step contract, flags & exit codes, saved answers, backups/MANIFEST, machine-local files, tests & CI |
+
+---
+
+## 📐 Rules for the Tree
+
+### Runtime state stays out of the repo
+Tracked files are templates and source. Theme switches, terminal launches and shell starts leave `git status` clean.
+- Generated and runtime files go in `~/.cache/theme/` (or the tool's own state folder), never into tracked files.
+- A tracked config that needs runtime values `include`s or `import`s them from the cache (Alacritty, Niri, Starship), watches them (QuickShell `FileView`), or gets them on the command line from a wrapper (`fastfetch()` in `zsh/.zshrc`).
+- Don't turn a tracked file into a symlink: git sees a typechange.
+
+| Past bug | Fix |
+| :--- | :--- |
+| `apply.py` wrote the active theme back into `colors.json` | Runtime choices live in `~/.cache/theme/state.json`; `colors.json` is read-only |
+| `apply.py` replaced `fastfetch/config.jsonc` with a symlink into the cache | The `fastfetch()` wrapper passes `-c ~/.cache/theme/fastfetch.jsonc` |
+
+### Stow packages
+Each top-level package folder mirrors `$HOME` (usually from `.config/`). Files in it that aren't meant to be linked don't belong there. Check a package with `stow --dir="$HOME/dotfiles" --target="$HOME" --simulate NAME`.
+
+### No polling
+Follow events (Niri's event stream, `FileView` watchers) instead of polling loops or extra daemons.
 
 ---
 
@@ -108,7 +128,7 @@ webapp list --json      # for QuickShell
 
 ### Git Inspection:
 ```bash
-# Review pending diffs (Never auto-commit!)
+# Review pending diffs
 git -C ~/dotfiles diff
 git -C ~/dotfiles status
 ```

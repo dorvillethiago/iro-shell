@@ -51,8 +51,7 @@ Managed with **GNU Stow**:
 ├── iros/                      # the `iros` command (update / doctor / uninstall) and `appimage`
 ├── tests/                     # installer test suite (tests/run.sh) + Fedora container test
 ├── docs/                      # Comprehensive technical docs & agent guidelines
-│   ├── README.md              # Documentation index
-│   ├── agent-rules.md         # Operational rules & zero git-pollution guidelines
+│   ├── README.md              # Documentation index & rules for the tree
 │   ├── theme-engine.md        # Central theme engine architecture
 │   ├── quickshell.md          # Island architecture, layer-shell spacers & QML gotchas
 │   ├── niri-compositor.md     # Multi-monitor setup & window management
@@ -87,7 +86,6 @@ Managed with **GNU Stow**:
 
 Comprehensive architecture guides, tricky gotchas, and guidelines for maintainers and AI agents are located in [`docs/`](docs/README.md):
 
-- 🤖 **[Agent Rules & Git Hygiene](docs/agent-rules.md):** Mandatory review workflow (never auto-commit) and zero-runtime-pollution standards.
 - 🎨 **[Theme Engine](docs/theme-engine.md):** Curated color palettes, Material You, OKLab wallpaper grading, and light/dark cursor sync.
 - 🖥️ **[QuickShell Island](docs/quickshell.md):** Dynamic island, input mask click-through, and layer-shell spacers.
 - 🪟 **[Niri Compositor](docs/niri-compositor.md):** Monitor settings, scaling and window layout rules.
