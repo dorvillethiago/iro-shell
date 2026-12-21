@@ -519,7 +519,7 @@ PanelWindow {
                                 sourceComponent: Component {
                                     AppearancePage {
                                         themeData: dialogRoot.themeData
-                                        isApplying: applyProc.running
+                                        isApplying: dialogRoot.applying
                                         onApplyRequested: (args) => dialogRoot.runApply(args)
                                     }
                                 }
