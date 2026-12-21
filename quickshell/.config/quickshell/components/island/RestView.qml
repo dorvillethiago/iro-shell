@@ -216,7 +216,7 @@ Item {
             height: 14
             preferredRendererType: Shape.CurveRenderer
             // On a laptop the ring is the battery: plain on battery, the urgent colour when low,
-            // the accent breathing slowly on the charger (as the frame's battery line does).
+            // the accent breathing slowly on the charger.
             // Elsewhere, how far through the hour; back to empty at its turn without running backwards
             readonly property bool battery: BatteryState.present
             readonly property color tone: !battery ? rest.accent

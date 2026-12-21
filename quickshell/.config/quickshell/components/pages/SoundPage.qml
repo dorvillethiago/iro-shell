@@ -209,7 +209,7 @@ Item {
         value: node?.audio?.volume ?? 0
         to: limit
         muted: node?.audio?.muted ?? false
-        // a step as the side bar's: up never pulls a louder volume down to the limit
+        // a step of 5%: up never pulls a louder volume down to the limit
         step: (v, direction) => direction > 0 && v >= level.limit ? v : Math.min(level.limit, UserSettings.stepVolume(v, direction * 0.05))
         onMoved: v => page.setVolume(level.node, v, Math.max(level.limit, level.value))
         onIconClicked: if (level.node?.audio) level.node.audio.muted = !level.node.audio.muted

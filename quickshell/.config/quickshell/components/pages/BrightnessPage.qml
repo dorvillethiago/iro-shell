@@ -17,14 +17,8 @@ Item {
     width: implicitWidth
     height: implicitHeight
 
-    // Each opening starts afresh: here as it is built (the island builds it each time), beside
-    // the side bar each time the popover opens
+    // Each opening starts afresh: the island builds it each time it opens
     Component.onCompleted: if (host.active) look()
-    Connections {
-        target: page.host
-        ignoreUnknownSignals: true
-        function onOpened() { page.look(); }
-    }
     function look(): void {
         BrightnessState.error = "";
         if (lookAfter > 0) lookTimer.restart();

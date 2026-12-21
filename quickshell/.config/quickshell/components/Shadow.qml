@@ -3,7 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 
-// The shadows' strengths (Appearance > Shadows, `frame_shadow` in theme.json), shared by the frame
+// The shadows' strengths (Appearance > Shadows, `frame_shadow` in theme.json), shared by the island
 // and the cards that float above the desktop.
 Singleton {
     // For each: reach (the blur, at most 64), darkness, and spread. Each reaches far: a short

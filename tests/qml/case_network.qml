@@ -76,7 +76,7 @@ ShellRoot {
                 width: host.contentWidth
                 height: page.implicitHeight
                 readonly property PageHost host: PageHost { active: pop.visible }
-                function open(): void { visible = true; host.opened(); forceActiveFocus(); }
+                function open(): void { visible = true; forceActiveFocus(); }
                 function close(): void { visible = false; }
                 function closeInstant(): void { visible = false; }
                 Keys.onEscapePressed: close()
@@ -301,12 +301,12 @@ ShellRoot {
             pop.close();
             t.eq(office.did, ["connect", "psk also-wrong"]);
         },
-        "a closed popover makes no room for cards this computer doesn't need": function () {
+        "with no Wi-Fi, no room is kept for its card, open or closed": function () {
             root.reset([cable]);
             const tall = pop.height;
             pop.close();
             t.wait(100);
-            t.eq([pop.height, page.cardColumn.children[0].height], [tall, 0], "no Wi-Fi card, open or closed");
+            t.eq([pop.height, Array.from(page.children).find(c => t.isType(c, "QQuickColumn")).children[0].height], [tall, 0], "no Wi-Fi card, open or closed");
         },
         "a long list of networks scrolls with its edge fading, a short one doesn't": function () {
             root.reset([radio]);

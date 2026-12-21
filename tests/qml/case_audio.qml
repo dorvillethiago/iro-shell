@@ -36,7 +36,7 @@ ShellRoot {
                 width: host.contentWidth
                 height: page.implicitHeight
                 readonly property PageHost host: PageHost { active: pop.visible }
-                function open(): void { visible = true; host.opened(); }
+                function open(): void { visible = true; }
                 function close(): void { visible = false; }
                 function closeInstant(): void { visible = false; }
                 SoundPage { id: page; width: parent.width; host: pop.host; sink: speakers; source: mic; sinks: [speakers]; sources: [mic] }

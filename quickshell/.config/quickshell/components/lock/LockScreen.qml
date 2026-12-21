@@ -3,7 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import ".."
 
-// What one monitor shows while locked: the wallpaper, with no frame or side bar. It is sharp
+// What one monitor shows while locked: the wallpaper and nothing of the desktop. It is sharp
 // and the clock sits in the corner; typing blurs the one and lifts the other for the password.
 Item {
     id: screen

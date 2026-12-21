@@ -266,7 +266,7 @@ ShellRoot {
             t.eq(auth.password, "");
             timer.interval = 15000;
         },
-        "no frame and no side bar: the wallpaper with the clock in its corner": function () {
+        "nothing of the desktop: the wallpaper with the clock in its corner": function () {
             t.eq(["ChassisCutout", "FrameShadow", "KanjiMark"].filter(root.has), []);
             t.eq(t.calls("systemctl"), [], "no power action");
             t.eq(Math.round(root.hourText().mapToItem(screen, 0, 0).x), 14 + screen.inset, "the clock as far from the left edge as the other corner from the right");

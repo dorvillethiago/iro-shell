@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Effects
 
-// A floating card's shadow, as strong as the frame's (Appearance > Shadows), falling a little down
+// A floating card's shadow, as strong as Appearance > Shadows says, falling a little down
 // as if lit from above, like the windows'. Put it just before the card, beside it: cards clip
 // what is inside them. It follows the card's place, size, corners and fade.
 RectangularShadow {

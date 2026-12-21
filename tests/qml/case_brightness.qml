@@ -55,11 +55,12 @@ ShellRoot {
             id: pop
             visible: false
             width: host.contentWidth
-            height: page.implicitHeight
+            height: page.item?.implicitHeight ?? 0
             readonly property PageHost host: PageHost { active: pop.visible }
-            function open(): void { visible = true; host.opened(); }
+            function open(): void { visible = true; }
             function close(): void { visible = false; }
-            BrightnessPage { id: page; width: parent.width; host: pop.host }
+            // Built on each opening, as the island does
+            Loader { id: page; width: parent.width; active: pop.host.active; sourceComponent: BrightnessPage { host: pop.host } }
         }
     }
     DimOverlay { id: overlay; screenTarget: Quickshell.screens[0] }
@@ -139,6 +140,7 @@ ShellRoot {
                 t.eq([bad, BrightnessState.error, root.row("HDMI-A-1").value], [bad, "The screens couldn't be read.", 40]);
             }
             root.listing(root.listed);
+            pop.close();
             pop.open();
             t.eq(BrightnessState.error, "", "opening starts afresh");
             root.idle();

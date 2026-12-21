@@ -51,7 +51,7 @@ ShellRoot {
                 width: host.contentWidth
                 height: page.implicitHeight
                 readonly property PageHost host: PageHost { active: pop.visible }
-                function open(): void { visible = true; host.opened(); forceActiveFocus(); }
+                function open(): void { visible = true; forceActiveFocus(); }
                 function close(): void { visible = false; }
                 function closeInstant(): void { visible = false; }
                 Keys.onEscapePressed: close()

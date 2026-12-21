@@ -5,7 +5,7 @@ import Quickshell.Io
 import ".."
 
 // A screen's workspaces as a row of dots, the focused one long, in the accent; a click goes
-// there. Niri's state, as the side bar's Workspaces reads it.
+// there. Niri's state.
 Row {
     id: dots
 
@@ -26,7 +26,7 @@ Row {
     readonly property color urgent: theme.urgent ?? Defaults.urgent
     readonly property color muted: theme.foreground_muted ?? Defaults.foregroundMuted
     readonly property color surface: theme.surface_variant ?? Defaults.surfaceVariant
-    // Idle dots: a fifth of the way from the surface to muted text, as the side bar's
+    // Idle dots: a fifth of the way from the surface to muted text
     readonly property color idle: Qt.rgba(surface.r + (muted.r - surface.r) * 0.21, surface.g + (muted.g - surface.g) * 0.21,
                                           surface.b + (muted.b - surface.b) * 0.21, 1)
 

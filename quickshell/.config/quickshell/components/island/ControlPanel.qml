@@ -10,7 +10,7 @@ import "../settings" as S
 // The island opened: the time and date, the apps' tray, Settings and Power; Wi-Fi and Bluetooth
 // in one card, Do Not Disturb and Night Light beside it; the screen's brightness and the sound;
 // what plays; the notifications. A click on a row's name, or on a level's device, opens its
-// details (`page`): the side bar's popover for it, shown here, with a way back.
+// details (`page`), with a way back.
 Item {
     id: panel
 
@@ -21,30 +21,36 @@ Item {
     property string tab: "panel"
     signal tabRequested(string tab)
     property var theme: ({})
-    // The theme's corners at 0: every corner here square, not only the big ones
-    readonly property bool square: (theme.container_radius ?? 16) === 0
-    function rr(r: real): real { return square ? 0 : r; }
     property var screen: null
     signal pageRequested(string page)
     signal done()                   // something ran that ends it (a tray menu's entry)
     signal settingsRequested()
-    // The apps in the tray, as the tray shows them (not the passive ones)
-    readonly property var trayApps: SystemTray.items.values.filter(i => i && i.status !== Status.Passive)
-    // The app whose tray menu is open (page "tray")
-    property var trayItem: null
-    property bool trayMenu: false   // the inbox tab shows that app's menu
     signal powerRequested()
 
-
-    readonly property color fg: theme.foreground ?? Defaults.foreground
-    readonly property color muted: theme.foreground_muted ?? Defaults.foregroundMuted
-    readonly property color accent: theme.accent ?? Defaults.accent
-    readonly property color accentInk: theme.background ?? Defaults.background
-    readonly property color surface: theme.surface_variant ?? Defaults.surfaceVariant
-    readonly property color border: theme.border ?? Defaults.border
-    readonly property color idle: Qt.rgba(surface.r + (muted.r - surface.r) * 0.21, surface.g + (muted.g - surface.g) * 0.21,
-                                          surface.b + (muted.b - surface.b) * 0.21, 1)
-    readonly property int tileRadius: square ? 0 : Math.max(8, Math.min(18, (theme.container_radius ?? 16)))
+    // What the pages here read (their colours, sizes and the tray), and the panel with them
+    PageHost {
+        id: pageHost
+        theme: panel.theme
+        active: panel.active
+        // The apps in the tray, as the tray shows them (not the passive ones)
+        trayApps: SystemTray.items.values.filter(i => i && i.status !== Status.Passive)
+        onDone: panel.done()
+    }
+    readonly property alias square: pageHost.square   // the theme's corners at 0: every corner here square
+    function rr(r: real): real { return pageHost.rr(r); }
+    readonly property alias fg: pageHost.fg
+    readonly property alias muted: pageHost.muted
+    readonly property alias accent: pageHost.accent
+    readonly property alias accentInk: pageHost.accentInk
+    readonly property alias surface: pageHost.surface
+    readonly property alias border: pageHost.border
+    readonly property alias idle: pageHost.idle
+    readonly property alias tileRadius: pageHost.tileRadius
+    readonly property alias cardHover: pageHost.cardHover
+    readonly property alias contentWidth: pageHost.contentWidth
+    readonly property alias gap: pageHost.gap
+    property alias trayItem: pageHost.trayItem   // the app whose tray menu is open
+    property alias trayMenu: pageHost.trayMenu   // the inbox tab shows that app's menu
     readonly property string output: screen?.name ?? ""
 
     opacity: active ? 1 : 0
@@ -159,11 +165,8 @@ Item {
         }
     }
 
-    readonly property real contentWidth: 340
-    readonly property real gap: 10
     readonly property real halfWidth: (contentWidth - gap) / 2
     readonly property real rowHeight: 54
-    readonly property color cardHover: Qt.lighter(surface, 1.12)
     // The tab that shows: it changes once the one before has gone (`switcher`), and the island
     // takes the new one's size between the two. Set, never bound: bound, it followed the tab at once,
     // with no fade, until the panel had closed once
@@ -405,7 +408,7 @@ Item {
     // ---- The notifications and the tray's apps (InboxPage)
     InboxPage {
         id: inbox
-        host: panel
+        host: pageHost
         visible: panel.shownTab === "inbox"
     }
 
@@ -767,7 +770,7 @@ Item {
         }
     }
 
-    // ---- A detail: the side bar's popover for it, here
+    // ---- A detail
     Item {
         id: back
         y: -2
@@ -858,26 +861,26 @@ Item {
     Component {
         id: audioPage
         SoundPage {
-            host: panel
+            host: pageHost
         }
     }
     Component {
         id: brightnessPage
         BrightnessPage {
-            host: panel
+            host: pageHost
             lookAfter: Motion.durSlow + 150   // once the island has grown into it
         }
     }
     Component {
         id: networkPage
         NetworkPage {
-            host: panel
+            host: pageHost
         }
     }
     Component {
         id: bluetoothPage
         BluetoothPage {
-            host: panel
+            host: pageHost
         }
     }
     // The sound's device: headphones or a speaker, by its name
