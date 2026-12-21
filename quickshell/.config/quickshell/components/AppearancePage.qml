@@ -17,7 +17,7 @@ Item {
     property string draftWindowShadow: themeData.window_shadow ?? "off"
     property string draftFocusBorder: themeData.focus_border ?? "plain"
     property int draftBorderWidth: typeof themeData.border_width === "number" ? themeData.border_width : 1
-    property int draftBlur: typeof themeData.blur === "number" ? themeData.blur : 80
+    property int draftBlur: typeof themeData.blur === "number" ? themeData.blur : 50
     property int draftGrain: typeof themeData.grain === "number" ? themeData.grain : 50
     readonly property var shadowChoices: ["off", "faint", "soft", "deep"].map(v => ({ label: v[0].toUpperCase() + v.slice(1), value: v }))
     property bool isApplying: false
@@ -30,7 +30,7 @@ Item {
         if (draftWindowShadow !== (themeData.window_shadow ?? "off")) return true;
         if (draftFocusBorder !== (themeData.focus_border ?? "plain")) return true;
         if (draftBorderWidth !== (typeof themeData.border_width === "number" ? themeData.border_width : 1)) return true;
-        if (draftBlur !== (typeof themeData.blur === "number" ? themeData.blur : 80)) return true;
+        if (draftBlur !== (typeof themeData.blur === "number" ? themeData.blur : 50)) return true;
         if (draftGrain !== (typeof themeData.grain === "number" ? themeData.grain : 50)) return true;
         return false;
     }
@@ -43,7 +43,7 @@ Item {
         draftWindowShadow = themeData.window_shadow ?? "off";
         draftFocusBorder = themeData.focus_border ?? "plain";
         draftBorderWidth = typeof themeData.border_width === "number" ? themeData.border_width : 1;
-        draftBlur = typeof themeData.blur === "number" ? themeData.blur : 80;
+        draftBlur = typeof themeData.blur === "number" ? themeData.blur : 50;
         draftGrain = typeof themeData.grain === "number" ? themeData.grain : 50;
     }
 
@@ -155,7 +155,7 @@ Item {
             SliderSection {
                 theme: appearanceRoot.themeData
                 title: "Blur"
-                description: "Behind see-through windows, the island and dialogs"
+                description: "Behind see-through windows"
                 value: shown <= 0 ? "Off" : Math.round(shown) + "%"
                 from: 0
                 to: 100
@@ -164,7 +164,7 @@ Item {
                 onChosen: v => appearanceRoot.draftBlur = Math.round(v)
             }
 
-            // The grain is part of the blur (niri's and the glass's), so it folds away when the blur is off.
+            // The grain is part of niri's blur, so it folds away when the blur is off.
             Unfold {
                 open: appearanceRoot.draftBlur > 0
                 gap: 0

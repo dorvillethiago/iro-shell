@@ -94,13 +94,12 @@
             t.input.keyClick(Qt.Key_Escape);
             t.wait(() => !settingsDialog.visible);
         },
-        "Settings opens as a floating glass card, and only it takes clicks": function () {
+        "Settings opens as a floating card, and only it takes clicks": function () {
             settingsDialog.open(Quickshell.screens[0], "appearance");
             t.wait(400);
             const all = settingsDialog.contentItem, card = settingsDialog.pagesItem;
             t.eq([card.x, card.y, card.width, card.height], [Math.round(all.width / 2 - 300), 13, 600, 500], "told nothing: centred at the top");
-            t.ok(card.radius > 0 && card.color.a > 0.5 && card.border.width === 1, "a card: rounded, shaded, outlined");
-            t.eq(t.find(all, i => i.objectName === "wallpaperGlass" && i.target === card).length, 1, "on the wallpaper's glass");
+            t.ok(card.radius > 0 && card.color === Qt.color("#000000") && card.border.width === 1, "a solid OLED black card, rounded and outlined");
             t.eq(t.find(all, i => t.isType(i, "Scrim") && i.visible).length, 0, "nothing dims the desktop");
             t.ok(settingsDialog.mask !== null && settingsDialog.mask.item === card, "the desktop around it stays usable");
         },

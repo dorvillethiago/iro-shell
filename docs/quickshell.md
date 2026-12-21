@@ -66,8 +66,6 @@ quickshell/.config/quickshell/
 │   │                       #   rows, pills, LevelPill, RoundedPicture, PageHost
 │   ├── Spacers.qml         # Top/bottom transparent layer-shell exclusive zones
 │   ├── Backdrop.qml        # Blurred wallpaper backdrop for Niri overview
-│   ├── WallpaperGlass.qml  # Blurred wallpaper glass layer clipped to a card
-│   ├── Glass.qml           # Singleton: adapts card opacity to glass contrast
 │   ├── CardShadow.qml      # Floating card shadow
 │   ├── Shadow.qml          # Singleton: shadow strength tokens
 │   ├── AppIconTile.qml     # Launcher icon tile (desaturated until selected)
@@ -210,10 +208,10 @@ One island at the top or bottom edge of each screen, configured under **Settings
 - `PowerView`: Lock, Log out, Restart, Shut down. Owns its choices and commands directly; destructive actions require a second confirmation click (ignoring double-clicks).
 - `PasswordView`: polkit and sudo prompts (`Passwords.qml`). Blocks other views until answered or cancelled; holds notifications briefly after a sudo answer in case of retry.
 
-A click opens the panel; Mod+S (`hub`) toggles the control center, Mod+Shift+W (`wallpapers`) toggles the wallpaper tab, launcher/power/audio/network/bluetooth/brightness/notifications IPC targets open their corresponding view or panel page directly in the focused screen's island. Windows keep clear of `restReach` via `Spacers.qml`. While Settings is open on a screen, the island fades away (`away`) and Settings opens as a floating glass card in its place (`settingsArea`).
+A click opens the panel; Mod+S (`hub`) toggles the control center, Mod+Shift+W (`wallpapers`) toggles the wallpaper tab, launcher/power/audio/network/bluetooth/brightness/notifications IPC targets open their corresponding view or panel page directly in the focused screen's island. Windows keep clear of `restReach` via `Spacers.qml`. While Settings is open on a screen, the island fades away (`away`) and Settings opens as a floating card in its place (`settingsArea`).
 
-### Glass: the blurred wallpaper instead of niri's blur
-niri's blur is all or nothing and can't fade. The island and Settings draw their glass instead via `WallpaperGlass.qml` beside each card's `CardShadow`, showing `wallpaper_glass.jpg` cut to the card so it fades and moves with it. `wallpaper.py --glass` generates `wallpaper_glass.jpg` and its brightness stats (`wallpaper_glass.json`) matching Appearance > Blur and Grain. `Glass.qml` lowers opacity slightly on dark wallpapers so the glass stays visible while keeping text readable.
+### Shell surface styling
+The outer shell of the island and Settings uses solid OLED black (`#000000`) on dark themes (and `theme.background` on light themes) with `CardShadow` and `theme.border`, while inner cards, pills, borders, typography, and accents are tinted with the active curated theme.
 
 ### 4.1 Audio Visualizer Architecture
 1. **GStreamer Spectrum Streamer (`scripts/audio-spectrum.py`)**: streams PipeWire `@DEFAULT_MONITOR@` spectrum bands, loudness bars, and bass/mids/snare energy for the island's beat line; prints nothing during silence.
@@ -227,10 +225,10 @@ Animations are standardized through the `Motion` singleton (`durInstant`, `durFa
 
 **Pages are built lazily.** Each tab in `SettingsDialog.qml` sits in a `Loader` (active tab built immediately; others warmed asynchronously after open). Cross-process shell actions go over `qs ipc` (`wallpaper change`, `services error`, `dimming raise`).
 
-**Floating glass card.** `SettingsDialog.qml` is always a `600 × 500` floating glass card (`WallpaperGlass` + `CardShadow`) positioned at the active screen's `IslandWindow.settingsArea` (passed via `IRO_SETTINGS_AREAS` and updated live via `area` messages). Navigation uses a 72 px icon rail (`SettingsSidebar.qml`) with hover tooltips; the card drops in slightly and fades without dimming the desktop (`mask` restricts input to the card, expanding to `fullInput` only for the full-screen wallpaper preview or web-app dialog). It reports `["opening"]` and `["closing"]` on its socket so the island coordinates its fade-away and return.
+**Floating card.** `SettingsDialog.qml` is always a `600 × 500` floating card (`CardShadow`) positioned at the active screen's `IslandWindow.settingsArea` (passed via `IRO_SETTINGS_AREAS` and updated live via `area` messages). Navigation uses a 72 px icon rail (`SettingsSidebar.qml`) with hover tooltips; the card drops in slightly and fades without dimming the desktop (`mask` restricts input to the card, expanding to `fullInput` only for the full-screen wallpaper preview or web-app dialog). It reports `["opening"]` and `["closing"]` on its socket so the island coordinates its fade-away and return.
 
 ### 4.4 Wallpaper Layer Architecture (`theme/wallpaper.py` & `WallpaperPage.qml`)
-- **Backend (`theme/wallpaper.py`)**: discovers images/videos in `~/Wallpapers`, extracts still frames and thumbnails into `~/.cache/theme/wallpapers/`, recolors displayable wallpapers to the active curated theme with `lutgen` when `theme_wallpaper` is enabled (cached per wallpaper + theme), manages `swaybg` via `niri msg action spawn` (`$XDG_RUNTIME_DIR/iro-wallpaper.pid`), generates `wallpaper_blur.jpg` and `wallpaper_glass.jpg`, and writes runtime state to `~/.cache/theme/state.json`.
+- **Backend (`theme/wallpaper.py`)**: discovers images/videos in `~/Wallpapers`, extracts still frames and thumbnails into `~/.cache/theme/wallpapers/`, recolors displayable wallpapers to the active curated theme with `lutgen` when `theme_wallpaper` is enabled (cached per wallpaper + theme), manages `swaybg` via `niri msg action spawn` (`$XDG_RUNTIME_DIR/iro-wallpaper.pid`), generates `wallpaper_blur.jpg`, and writes runtime state to `~/.cache/theme/state.json`.
 - **Fade (`WallpaperFade.qml`)**: opens a background-layer cover with the new picture, fades it in over `Motion.durWallpaper`, spawns `swaybg` with the same picture, then removes the cover.
 - **Backdrop (`Backdrop.qml`)**: double-buffered blurred overview backdrop (`place-within-backdrop`) so reloads never flash blank.
 - **Gallery (`WallpaperPage.qml` & `WallpaperLibrary.qml`)**: tabs for Downloaded, Find (Wallhaven via `theme/wallhaven.py`, Bing Picture of the Day via `theme/bing.py`), Seen, and Favorites; supports Try, Download, full-screen preview, and persisting search/scroll state across closes (`~/.cache/theme/wallpaper-page.json`).

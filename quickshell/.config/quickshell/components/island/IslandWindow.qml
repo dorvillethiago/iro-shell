@@ -15,7 +15,6 @@ PanelWindow {
 
     property var screenTarget
     property var themeData: ({})
-    property string glassSource: ""
     property var settings: null     // SettingsApp
     screen: screenTarget
     color: "transparent"
@@ -48,11 +47,7 @@ PanelWindow {
     readonly property int gaps: Defaults.windowGaps
     readonly property int cornerR: themeData.container_radius ?? 16
     readonly property int islandRadius: cornerR === 0 ? 0 : Math.max(10, Math.min(28, cornerR + 6))   // square with the theme
-    readonly property real chassisOpacity: Glass.opacity(themeData.chassis_opacity ?? 0.92, themeData.background ?? Defaults.background, false)
-    readonly property color islandColor: {
-        const base = Qt.color(themeData.background ?? Defaults.background);
-        return Qt.rgba(base.r, base.g, base.b, chassisOpacity);
-    }
+    readonly property color islandColor: (themeData.light ?? false) ? (themeData.background ?? Defaults.background) : "#000000"
     readonly property color edgeColor: themeData.border ?? Defaults.border
     readonly property int margin: Math.round(gaps * 0.6)    // floating: from the screen's edge
     readonly property int restContent: 20
@@ -266,10 +261,6 @@ PanelWindow {
         }
 
         CardShadow { target: mainShape.body }
-        WallpaperGlass {
-            target: mainShape.body
-            source: win.glassSource
-        }
         IslandShape {
             id: mainShape
             edge: win.edge

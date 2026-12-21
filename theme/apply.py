@@ -171,13 +171,6 @@ def _speed(val) -> float:
     return num
 
 
-def _opacity(val) -> float:
-    num = float(val)
-    if not 0.0 <= num <= 1.0:
-        raise ValueError(val)
-    return num
-
-
 def _text(val) -> str:
     if not isinstance(val, str):
         raise ValueError(val)
@@ -201,7 +194,7 @@ def window_shadow_block(strength: str) -> str:
 
 
 BLUR_NIRI = 50
-BLUR_DEFAULT = 80
+BLUR_DEFAULT = 50
 
 
 def blur_params(strength: int) -> tuple[int, float] | None:
@@ -254,7 +247,6 @@ def valid_state(saved: dict, themes: dict) -> dict:
         "window_opacity": _window_opacity,
         "border_radius": _pixels,
         "radius_mode": lambda v: _one_of(v, ("shared", "concentric")),
-        "chassis_opacity": _opacity,
         "anim_speed": _speed,
         "anim_style": lambda v: _one_of(v, niri_animations.STYLES),
         "wallpaper": _text,
@@ -289,7 +281,7 @@ def main():
     parser.add_argument(
         "--theme-wallpaper",
         choices=["on", "off"],
-        help="Recolor the active wallpaper with lutgen to match the active theme (default: on)",
+        help="Recolor the active wallpaper with lutgen to match the active theme (default: off)",
     )
     parser.add_argument(
         "--radius",
@@ -300,11 +292,6 @@ def main():
         "--radius-mode",
         choices=["shared", "concentric"],
         help="Radius relation between container and windows: 'shared' (1:1) or 'concentric' (outer = inner + gap)",
-    )
-    parser.add_argument(
-        "--opacity",
-        type=float,
-        help="Chassis background opacity from 0.0 to 1.0 (default: 0.92)",
     )
     parser.add_argument(
         "--anim-speed",
@@ -334,7 +321,7 @@ def main():
     parser.add_argument(
         "--blur",
         type=int,
-        help="How strongly what is behind see-through windows, the island and cards is blurred, 0 (off) to 100 (default: 80)",
+        help="How strongly what is behind see-through windows is blurred, 0 (off) to 100 (default: 50)",
     )
     parser.add_argument(
         "--focus-border",
@@ -441,7 +428,7 @@ def apply_locked(args, data, themes):
                     "window_opacity"):
             if key in saved:
                 active[key] = saved[key]
-        for key in ("border_radius", "radius_mode", "chassis_opacity"):
+        for key in ("border_radius", "radius_mode"):
             if key in saved:
                 geometry[key] = saved[key]
         if "wallpaper" in saved and os.path.exists(saved["wallpaper"]):
@@ -452,9 +439,8 @@ def apply_locked(args, data, themes):
         t = themes.get(cur, {})
         print("=== Theme Engine Status ===")
         print(f"Active Theme:    {cur} ({t.get('name', cur)})")
-        print(f"Theme Wallpaper: {active.get('theme_wallpaper', True)}")
+        print(f"Theme Wallpaper: {active.get('theme_wallpaper', False)}")
         print(f"Border Radius:   {geometry.get('border_radius', 16)}px (mode: {geometry.get('radius_mode', 'shared')})")
-        print(f"Chassis Opacity: {geometry.get('chassis_opacity', 0.92)}")
         print(f"Animation Speed: {active.get('anim_speed', 1.0)}x")
         print(f"Animation Style: {active.get('anim_style', niri_animations.DEFAULT)}")
         print("\nAvailable Curated Themes:")
@@ -465,7 +451,7 @@ def apply_locked(args, data, themes):
 
     # 2. Update active settings if flags provided
     prev_theme = active.get("theme", default_theme)
-    prev_theme_wp = bool(active.get("theme_wallpaper", True))
+    prev_theme_wp = bool(active.get("theme_wallpaper", False))
 
     if args.theme:
         active["theme"] = args.theme
@@ -515,12 +501,6 @@ def apply_locked(args, data, themes):
     if args.radius_mode:
         geometry["radius_mode"] = args.radius_mode
 
-    if args.opacity is not None:
-        if not (0.0 <= args.opacity <= 1.0):
-            print("Error: Opacity must be between 0.0 and 1.0", file=sys.stderr)
-            sys.exit(1)
-        geometry["chassis_opacity"] = args.opacity
-
     if args.anim_speed is not None:
         if not math.isfinite(args.anim_speed) or args.anim_speed < 0:
             print("Error: Animation speed multiplier must be a non-negative number.", file=sys.stderr)
@@ -534,7 +514,7 @@ def apply_locked(args, data, themes):
     if current_theme_key not in themes:
         current_theme_key = default_theme if default_theme in themes else next(iter(themes))
     active["theme"] = current_theme_key
-    theme_wp = bool(active.get("theme_wallpaper", True))
+    theme_wp = bool(active.get("theme_wallpaper", False))
 
     wallpaper_changed = False
     if args.wallpaper:
@@ -549,14 +529,13 @@ def apply_locked(args, data, themes):
 
     # 3. Save active runtime state into ~/.cache/theme/state.json (NEVER touches git-tracked colors.json)
     state = load_json_object(STATE_JSON)
-    for obsolete in ("base", "accent", "auto_accent", "auto_look", "color", "support"):
+    for obsolete in ("base", "accent", "auto_accent", "auto_look", "color", "support", "chassis_opacity"):
         state.pop(obsolete, None)
     state.update({
         "theme": current_theme_key,
         "theme_wallpaper": theme_wp,
         "border_radius": geometry.get("border_radius", 16),
         "radius_mode": geometry.get("radius_mode", "shared"),
-        "chassis_opacity": geometry.get("chassis_opacity", 0.92),
         "anim_speed": active.get("anim_speed", 1.0),
         "anim_style": active.get("anim_style", niri_animations.DEFAULT),
         "folder_icons": active.get("folder_icons", "muted"),
@@ -572,7 +551,7 @@ def apply_locked(args, data, themes):
     os.makedirs(CACHE_DIR, exist_ok=True)
     atomic_write_text(STATE_JSON, json.dumps(state, indent=2) + "\n")
 
-    # 4. If wallpaper, theme, theme_wallpaper, blur or grain changed, update themed wallpaper & glass first
+    # 4. If wallpaper, theme, or theme_wallpaper changed, update themed wallpaper & overview backdrop
     fade_picture = ""
     theme_or_wp_changed = (
         args.reset
@@ -584,21 +563,15 @@ def apply_locked(args, data, themes):
     )
     if wallpaper_changed:
         import wallpaper as wp_engine
-        if not wp_engine.set_wallpaper(active["wallpaper"], retheme=False):
+        if not wp_engine.set_wallpaper(active["wallpaper"]):
             sys.exit(1)
     elif theme_or_wp_changed:
         import wallpaper as wp_engine
         wp_path = active.get("wallpaper") or wp_engine.get_active_wallpaper()
         if wp_path and os.path.isfile(wp_path):
             fade_picture = wp_engine.reapply_for_theme(
-                wp_path, theme_id=current_theme_key, enabled=theme_wp,
-                strength=active.get("blur", BLUR_DEFAULT), grain=active.get("grain", GRAIN_DEFAULT),
-                fade=False,
+                wp_path, theme_id=current_theme_key, enabled=theme_wp, fade=False,
             )
-    elif args.blur is not None or args.grain is not None:
-        import wallpaper as wp_engine
-        wp_engine.generate_glass(active.get("wallpaper") or wp_engine.get_active_wallpaper(),
-                                 active.get("blur", BLUR_DEFAULT), active.get("grain", GRAIN_DEFAULT))
 
     # 5. Extract curated theme palette
     theme = themes[current_theme_key]
@@ -627,12 +600,7 @@ def apply_locked(args, data, themes):
     else:
         container_radius = window_radius
 
-    import glass
-    window_opacity = glass.see_through(
-        active.get("window_opacity", WINDOW_OPACITY_DEFAULT),
-        theme["background"],
-        glass.behind_windows(CACHE_DIR),
-    )
+    window_opacity = active.get("window_opacity", WINDOW_OPACITY_DEFAULT)
 
     # 1. Alacritty (TOML)
     alacritty_toml = f"""# Generated by the Iro Shell theme engine - DO NOT EDIT MANUALLY
@@ -799,15 +767,13 @@ format = "[$all_status$ahead_behind]($style)"
         "border_width": active.get("border_width", BORDER_WIDTH_DEFAULT),
         "blur": active.get("blur", BLUR_DEFAULT),
         "grain": active.get("grain", GRAIN_DEFAULT),
-        "window_opacity": active.get("window_opacity", WINDOW_OPACITY_DEFAULT),
-        "window_opacity_shown": window_opacity,
+        "window_opacity": window_opacity,
         "border_radius": base_radius,
         "radius_mode": radius_mode,
         "window_radius": window_radius,
         "container_radius": container_radius,
         "outer_padding": outer_pad,
         "sidebar_width": side_width,
-        "chassis_opacity": geometry.get("chassis_opacity", 0.92),
         "anim_speed": active.get("anim_speed", 1.0),
         "anim_style": active.get("anim_style", niri_animations.DEFAULT),
         "wallpaper": active.get("wallpaper", DEFAULT_WALLPAPER),

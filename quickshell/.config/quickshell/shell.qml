@@ -259,11 +259,10 @@ ShellRoot {
     property var themeData: ({
         "theme": "tokyo-dark",
         "light": false,
-        "theme_wallpaper": true,
+        "theme_wallpaper": false,
         "container_radius": 16,
         "window_radius": 16,
         "outer_padding": 14,
-        "chassis_opacity": 0.92,
         "background": Defaults.background,
         "border": Defaults.border,
         "accent": Defaults.accent,
@@ -276,9 +275,6 @@ ShellRoot {
     // Dynamic Overview Backdrop source state (refreshes on wallpaper change)
     property double backdropEpoch: Date.now()
     readonly property string backdropSource: "file://" + Quickshell.env("HOME") + "/.cache/theme/wallpaper_blur.jpg?v=" + backdropEpoch
-    // The glass of the island and Settings: the wallpaper blurred as the Blur setting asks, and
-    // as it is with the blur off (wallpaper.py --glass), never the windows under them.
-    readonly property string glassSource: "file://" + Quickshell.env("HOME") + "/.cache/theme/wallpaper_glass.jpg?v=" + backdropEpoch
 
     function reloadBackdrop(): void {
         backdropEpoch = Date.now();
@@ -372,7 +368,6 @@ ShellRoot {
             required property var modelData
             screenTarget: modelData
             themeData: root.themeData
-            glassSource: root.glassSource
             settings: settingsDialog
             onSettingsAreaChanged: settingsDialog.setArea(modelData?.name ?? "", settingsArea)
             Component.onCompleted: settingsDialog.setArea(modelData?.name ?? "", settingsArea)

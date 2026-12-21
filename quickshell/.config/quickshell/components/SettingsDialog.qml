@@ -34,7 +34,6 @@ PanelWindow {
     readonly property int internalPad: 16
 
     onThemeDataChanged: {
-        glassEpoch = Date.now();   // the glass is made again with the theme
         if (themeData && themeData.anim_speed !== undefined) {
             Motion.setSpeed(themeData.anim_speed);
         }
@@ -70,8 +69,6 @@ PanelWindow {
         item: card
     }
     readonly property alias pagesItem: card       // for the tests
-    property real glassEpoch: Date.now()
-    readonly property string glassSource: "file://" + Quickshell.env("HOME") + "/.cache/theme/wallpaper_glass.jpg?v=" + glassEpoch
 
     // Where the card opens on each screen (IslandWindow.settingsArea), by screen name, as
     // [x, y, width, height]. The shell passes them at start and sends each change.
@@ -309,21 +306,19 @@ PanelWindow {
         Behavior on opacity { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
 
         CardShadow { target: card }
-        WallpaperGlass { target: card; source: dialogRoot.glassSource }
 
-        // Floating glass card in the island's place
+        // Floating card in the island's place
         Rectangle {
             id: card
             objectName: "settingsPages"
             property real drop: 0
-            readonly property color base: dialogRoot.themeData.background ?? Defaults.background
 
             x: Math.round(dialogRoot.area[0])
             y: Math.round(dialogRoot.area[1] + drop)
             width: dialogRoot.area[2]
             height: dialogRoot.area[3]
             radius: dialogRoot.themeData.container_radius ?? 16
-            color: Qt.rgba(base.r, base.g, base.b, Glass.opacity(dialogRoot.themeData.chassis_opacity ?? 0.92, base, false))
+            color: (dialogRoot.themeData.light ?? false) ? (dialogRoot.themeData.background ?? Defaults.background) : "#000000"
             border.width: 1
             border.color: dialogRoot.themeData.border ?? Defaults.border
             clip: true

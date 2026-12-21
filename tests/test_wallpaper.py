@@ -137,10 +137,11 @@ exit {exit_code}
         with mock.patch.object(self.mod, "lutgen_bin", return_value=lut), \
              mock.patch.object(self.mod, "_screens", return_value=[]):
             first = self.mod.themed_image(pic, theme_id="nord", enabled=True)
-            self.assertTrue(first.endswith(".nord.lut.jpg"), first)
+            self.assertTrue(first.endswith(".nord.lut-p.jpg"), first)
             self.assertTrue(os.path.isfile(first))
             self.assertEqual(len(self.calls()), 1)
-            self.assertIn("2e3440", self.calls()[0], "nord background passed to lutgen")
+            self.assertIn("-P", self.calls()[0], "preserves original image luminance")
+            self.assertIn("090b10", self.calls()[0], "nord background passed to lutgen")
             self.assertIn("88c0d0", self.calls()[0], "nord accent passed to lutgen")
             # Second call hits cache without running lutgen again
             second = self.mod.themed_image(pic, theme_id="nord", enabled=True)
@@ -148,7 +149,7 @@ exit {exit_code}
             self.assertEqual(len(self.calls()), 1)
             # Different theme creates a separate cached copy
             other = self.mod.themed_image(pic, theme_id="gruvbox", enabled=True)
-            self.assertTrue(other.endswith(".gruvbox.lut.jpg"))
+            self.assertTrue(other.endswith(".gruvbox.lut-p.jpg"))
             self.assertEqual(len(self.calls()), 2)
 
     def test_disabled_or_missing_lutgen_returns_original(self):
@@ -305,15 +306,15 @@ class TriedTests(FolderCase):
 
     def test_the_last_few_tried_stay_after_another_replaces_them(self):
         tried = self.tried(0, 0)
-        self.assertTrue(self.mod.set_wallpaper(str(tried), retheme=False, shown=True))
-        self.assertTrue(self.mod.set_wallpaper(self.put("b.png"), retheme=False, shown=True))
+        self.assertTrue(self.mod.set_wallpaper(str(tried), shown=True))
+        self.assertTrue(self.mod.set_wallpaper(self.put("b.png"), shown=True))
         self.assertTrue(tried.exists(), "replaced, but still among the last tried")
 
     def test_beyond_the_last_few_the_oldest_tried_go_but_never_the_one_shown(self):
         kept = self.mod.TRIED_KEPT
         pictures = [self.tried(n, n * 10) for n in range(kept + 2)]
         shown = pictures[-1]
-        self.assertTrue(self.mod.set_wallpaper(str(shown), retheme=False, shown=True))
+        self.assertTrue(self.mod.set_wallpaper(str(shown), shown=True))
         left = sorted(os.listdir(self.mod.TRY_DIR))
         self.assertEqual(len(left), kept)
         self.assertIn(shown.name, left)
@@ -451,8 +452,7 @@ class LoginTests(SwaybgCase):
     def setUp(self):
         super().setUp()
         self.picture = self.put("saved.png")
-        for name, value in (("get_active_wallpaper", self.picture), ("_screens", []), ("generate_blurred_backdrop", None),
-                            ("generate_glass", None)):
+        for name, value in (("get_active_wallpaper", self.picture), ("_screens", []), ("generate_blurred_backdrop", None)):
             patch = mock.patch.object(self.mod, name, return_value=value)
             patch.start()
             self.addCleanup(patch.stop)
@@ -632,113 +632,6 @@ class StillThumbTests(FolderCase):
             items = self.mod.list_wallpapers_data()["wallpapers"]
         self.assertEqual(items[0]["thumb"], self.mod.WALLPAPER_DIR + "/a.png")
         self.assertTrue(any("--prepare" in c for c in spawned))
-
-
-class GlassTests(FolderCase):
-    def setUp(self):
-        super().setUp()
-        pathlib.Path(self.mod.STATE_JSON).write_text(json.dumps({"theme_wallpaper": False}))
-        self.picture = self.put("wall.jpg")
-        self.calls = []
-
-        def ffmpeg(args, dest, timeout):
-            self.calls.append(args)
-            pathlib.Path(dest).write_bytes(b"jpg")
-            return True
-        for name, kw in (("_ffmpeg_to_file", {"side_effect": ffmpeg}), ("_screens", {"return_value": [(2560, 1080)]}),
-                         ("_picture_size", {"return_value": (3840, 2160)}), ("_tell_shell_blurred", {})):
-            patch = mock.patch.object(self.mod, name, **kw)
-            started = patch.start()
-            self.addCleanup(patch.stop)
-            if name == "_tell_shell_blurred":
-                self.told = started
-
-    def filters(self):
-        return self.calls[-1][self.calls[-1].index("-vf") + 1]
-
-    def test_the_blur_matches_niris_on_the_largest_screen(self):
-        self.assertEqual(self.mod.glass_sigma(50, (1920, 1080), [(2560, 1080)]), 16.2, "fill shows a pixel as 4/3")
-        self.assertEqual(self.mod.glass_sigma(100, (1920, 1080), [(1920, 1080)]), 43.2)
-        self.assertEqual(self.mod.glass_sigma(50, (1920, 1080), [(1920, 1080), (3840, 2160)]), 10.8, "the largest")
-        self.assertEqual(self.mod.glass_sigma(50, (1920, 1080), []), 21.6, "no screens known: as the picture")
-        self.assertLess(self.mod.glass_sigma(10, (1920, 1080), []), self.mod.glass_sigma(20, (1920, 1080), []))
-
-    def test_it_follows_the_settings_and_tells_the_shell(self):
-        pathlib.Path(self.mod.THEME_JSON).write_text(json.dumps({"blur": 50, "grain": 20}))
-        self.assertEqual(self.mod.generate_glass(self.picture), self.mod.GLASS_WALLPAPER)
-        self.assertEqual(self.filters(), "scale=1920:1080,gblur=sigma=16.2:steps=6,noise=alls=3:allf=u")
-        self.assertTrue(os.path.isfile(self.mod.GLASS_WALLPAPER))
-        self.assertEqual(self.told.call_count, 1)
-        self.mod.generate_glass(self.picture, 100, 0)
-        self.assertEqual(self.filters(), "scale=1920:1080,gblur=sigma=32.4:steps=6", "no grain: no noise")
-
-    def test_with_the_blur_off_it_is_the_wallpaper_as_it_is(self):
-        self.mod.generate_glass(self.picture, 0, 50)
-        self.assertEqual(self.filters(), "scale=1920:1080", "no blur and no grain")
-        pathlib.Path(self.mod.THEME_JSON).write_text(json.dumps({"blur": 0}))
-        self.mod.generate_glass(self.picture)
-        self.assertEqual(self.filters(), "scale=1920:1080")
-        self.assertEqual(self.told.call_count, 2)
-
-    def test_settings_that_make_no_sense_read_as_the_defaults(self):
-        pathlib.Path(self.mod.THEME_JSON).write_text(json.dumps({"blur": "foggy", "grain": True}))
-        self.assertEqual(self.mod._blur_settings(), (80, 50))
-        pathlib.Path(self.mod.THEME_JSON).write_text(json.dumps({"blur": 400, "grain": -5}))
-        self.assertEqual(self.mod._blur_settings(), (100, 0))
-
-    def test_it_saves_how_bright_the_glass_is_for_the_shell(self):
-        raw = bytes([20, 20, 20]) * (96 * 40 - 500) + bytes([250, 250, 250]) * 500
-        with mock.patch.object(self.mod, "_sample_pixels", return_value=raw) as sample:
-            self.mod.generate_glass(self.picture, 50, 0)
-        self.assertEqual(sample.call_args.args[0], self.mod.GLASS_WALLPAPER, "the glass, not the wallpaper")
-        self.assertEqual(json.loads(pathlib.Path(self.mod.GLASS_LEVEL_JSON).read_text()), {"level": 0.078, "behind": 0.078})
-
-    def test_behind_the_windows_the_brightest_tenth_counts_and_the_frames_edge_doesnt(self):
-        def picture(bright):
-            return b"".join(bytes([250] * 3) if bright(x, y) else bytes([20] * 3) for y in range(40) for x in range(96))
-        sunlit = picture(lambda x, y: 30 <= x < 66 and 12 <= y < 28)
-        self.assertEqual(self.mod.glass_level(sunlit), 0.078)
-        self.assertEqual(self.mod.glass_behind_windows(sunlit), 0.98)
-        self.assertEqual(self.mod.glass_behind_windows(picture(lambda x, y: x < 3 or y >= 37)), 0.078)
-        self.assertIsNone(self.mod.glass_behind_windows(b"\x00" * 30))
-        blue = b"".join(bytes([0, 0, 255]) if y < 20 else bytes([20] * 3) for y in range(40) for x in range(96))
-        self.assertEqual(self.mod.glass_behind_windows(blue), 0.536)
-
-    def test_a_glass_that_cant_be_read_leaves_the_last_level(self):
-        pathlib.Path(self.mod.GLASS_LEVEL_JSON).write_text('{"level": 0.5}')
-        with mock.patch.object(self.mod, "_sample_pixels", return_value=None):
-            self.mod.generate_glass(self.picture, 50, 0)
-        self.assertEqual(json.loads(pathlib.Path(self.mod.GLASS_LEVEL_JSON).read_text()), {"level": 0.5})
-        self.assertIsNone(self.mod.glass_level(b"\x00" * 30))
-        self.assertEqual(self.mod.glass_level(bytes([255, 0, 0]) * (96 * 40)), 0.213)
-
-
-class WindowOpacityTests(FolderCase):
-    def theme(self, **kw):
-        data = {"window_opacity": 0.95, "background": "#000000", "window_opacity_shown": 0.95}
-        data.update(kw)
-        pathlib.Path(self.mod.THEME_JSON).write_text(json.dumps(data))
-
-    def test_it_re_themes_only_when_the_windows_opacity_changes(self):
-        pathlib.Path(self.mod.GLASS_LEVEL_JSON).write_text('{"level": 0.7, "behind": 0.125}')
-        self.theme()
-        self.assertTrue(self.mod._window_opacity_changed(), "a dark glass: 0.75, not 0.95")
-        self.theme(window_opacity_shown=0.75)
-        self.assertFalse(self.mod._window_opacity_changed(), "already written")
-        pathlib.Path(self.mod.GLASS_LEVEL_JSON).write_text('{"level": 0.125, "behind": 0.7}')
-        self.assertTrue(self.mod._window_opacity_changed(), "back to a light one: what is behind the windows counts")
-        self.theme(background="not a color")
-        self.assertFalse(self.mod._window_opacity_changed())
-
-    def test_setting_a_wallpaper_runs_the_theme_engine_for_it(self):
-        picture = self.put("wall.png")
-        runs = []
-        with mock.patch.object(self.mod, "_show_wallpaper", return_value=True), \
-             mock.patch.object(self.mod, "_window_opacity_changed", side_effect=[True, False]), \
-             mock.patch.object(self.mod.subprocess, "run", side_effect=lambda cmd, **kw: runs.append(cmd[2:])):
-            self.mod.set_wallpaper(picture)
-            self.mod.set_wallpaper(picture)
-        self.assertEqual(runs, [[]], "once, with nothing changed but what follows the glass")
 
 
 if __name__ == "__main__":

@@ -94,10 +94,10 @@ esac"""
         catalog = json.loads((REPO / "theme/colors.json").read_text())
         self.assertEqual(set(catalog["themes"].keys()), EXPECTED_THEMES)
         self.assertEqual(catalog["default"]["theme"], "tokyo-dark")
-        self.assertTrue(catalog["default"]["theme_wallpaper"])
+        self.assertFalse(catalog["default"]["theme_wallpaper"])
         self.apply()
         t = self.theme_json()
-        self.assertEqual((t["theme"], t["light"], t["theme_wallpaper"]), ("tokyo-dark", False, True))
+        self.assertEqual((t["theme"], t["light"], t["theme_wallpaper"]), ("tokyo-dark", False, False))
         self.assertEqual(os.path.realpath(t["wallpaper"]), str(REPO / "theme/default-wallpaper.png"))
 
     def test_every_curated_theme_applies_cleanly_and_keeps_readable_contrast(self):
@@ -141,11 +141,11 @@ esac"""
         wp = self.picture("wall.png")
         self.apply("--wallpaper", wp, "--theme", "nord", "--theme-wallpaper", "on")
         self.assertTrue(log.exists(), "lutgen ran")
-        self.assertIn("2e3440", log.read_text())
+        self.assertIn("090b10", log.read_text())
         before = len(log.read_text().splitlines())
         self.apply("--theme", "dracula")
         self.assertGreater(len(log.read_text().splitlines()), before, "switching theme runs lutgen for the new palette")
-        self.assertIn("282a36", log.read_text().splitlines()[-1])
+        self.assertIn("09090f", log.read_text().splitlines()[-1])
         before2 = len(log.read_text().splitlines())
         self.apply("--theme-wallpaper", "off")
         self.assertEqual(len(log.read_text().splitlines()), before2, "off skips lutgen")
@@ -175,9 +175,9 @@ esac"""
         self.assertIn("anim_speed", res.stderr)
 
     def test_reset_drops_saved_overrides(self):
-        self.write_state(json.dumps({"theme": "dracula", "theme_wallpaper": False, "wallpaper_transition": "wave"}))
+        self.write_state(json.dumps({"theme": "dracula", "theme_wallpaper": True, "wallpaper_transition": "wave"}))
         self.apply("--reset")
-        self.assertEqual((self.saved()["theme"], self.saved()["theme_wallpaper"]), ("tokyo-dark", True))
+        self.assertEqual((self.saved()["theme"], self.saved()["theme_wallpaper"]), ("tokyo-dark", False))
         self.assertNotIn("wallpaper_transition", self.saved())
 
     def test_non_finite_speed_is_rejected(self):
@@ -198,7 +198,7 @@ esac"""
         css = (self.cache / "gtk-4.css").read_text()
         blocks = {b.split("{")[0].split("*/")[-1].strip(): b.split("{")[1] for b in css.split("}") if "{" in b}
         root = blocks.pop(":root")
-        for line in ("--window-bg-color: #1e1e2e;", "--sidebar-bg-color: #26263a;", "--accent-bg-color: #cba6f7;",
+        for line in ("--window-bg-color: #08080e;", "--sidebar-bg-color: #10101b;", "--accent-bg-color: #cba6f7;",
                      "--accent-fg-color: #111111;"):
             self.assertIn(line, root)
         self.assertEqual([name for name, body in blocks.items() if "alpha(" in body], ["window.view"])
@@ -290,15 +290,15 @@ esac"""
             return (self.cache / name).read_text()
 
         self.apply()
-        self.assertEqual([self.theme_json()["blur"], self.theme_json()["grain"], self.theme_json()["window_opacity"]], [80, 50, 0.95])
-        self.assertRegex(read("niri.kdl"), r"blur \{\s*passes 4\s*offset 2.4\s*noise 0.05\s*\}")
+        self.assertEqual([self.theme_json()["blur"], self.theme_json()["grain"], self.theme_json()["window_opacity"]], [50, 50, 0.95])
+        self.assertRegex(read("niri.kdl"), r"blur \{\s*passes 3\s*offset 3.0\s*noise 0.05\s*\}")
         self.apply("--window-opacity", "0.65")
         self.assertIn("opacity = 0.65\n", read("alacritty.toml"))
         self.assertIn(", 0.65);", read("gtk-4.css"))
         self.apply("--blur", "100", "--grain", "60")
         self.assertRegex(read("niri.kdl"), r"blur \{\s*passes 4\s*offset 3.0\s*noise 0.06\s*\}")
         self.assertEqual(self.theme_json()["window_opacity"], 0.65, "saved window opacity is preserved")
-        self.assertIn(f"opacity = {self.theme_json()['window_opacity_shown']}\n", read("alacritty.toml"))
+        self.assertIn("opacity = 0.65\n", read("alacritty.toml"))
         self.apply("--blur", "0")
         self.assertRegex(read("niri.kdl"), r"blur \{\s*off\s*\}")
         for bad in (("--blur", "101"), ("--grain", "101"), ("--window-opacity", "0.3")):
@@ -313,7 +313,7 @@ esac"""
         self.apply("--theme", "tokyo-dark")
         self.assertEqual([self.theme_json()["focus_border"], self.theme_json()["border_width"]], ["plain", 1])
         self.assertIn("width 1\n", border())
-        self.assertIn('active-color "#3b4261"', border())
+        self.assertIn('active-color "#282d45"', border())
         self.apply("--focus-border", "spread", "--border-width", "3")
         self.assertIn("width 3\n", border())
         self.assertIn('active-gradient from="#7aa2f7"', border())
@@ -347,25 +347,6 @@ esac"""
             self.assertGreater(offset * 2 ** passes, reach, strength)
             reach = offset * 2 ** passes
         self.assertIsNone(apply_mod.blur_params(0))
-
-
-class GlassTests(unittest.TestCase):
-    """glass.py: how see-through windows are over the wallpaper's glass (dark and light themes)."""
-
-    def test_a_window_is_as_see_through_as_its_text_allows(self):
-        sys.path.insert(0, str(REPO / "lib"))
-        sys.path.insert(0, str(REPO / "theme"))
-        import glass
-        self.assertEqual(glass.see_through(0.95, "#000000", 0.5), 0.83)
-        self.assertEqual(glass.see_through(0.95, "#000000", 1.0), 0.91)
-        self.assertEqual(glass.see_through(0.95, "#000000", 0.1), 0.75)
-        self.assertEqual(glass.see_through(0.95, "#000000", None), 0.95)
-        self.assertEqual(glass.see_through(0.95, "#808080", 0.5), 0.75)
-        # Light theme over dark wallpaper stays solid enough for dark text
-        self.assertEqual(glass.see_through(0.95, "#ffffff", 0.2), 0.89)
-        self.assertEqual(glass.see_through(0.95, "#ffffff", 0.95), 0.75)
-        self.assertEqual(glass.brightness(0, 0, 1), 0.5361)
-        self.assertEqual(glass.brightness(0.5, 0.5, 0.5), 0.5)
 
 
 if __name__ == "__main__":

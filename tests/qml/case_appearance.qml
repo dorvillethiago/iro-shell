@@ -66,7 +66,7 @@ ShellRoot {
             t.clickText(t.find(page, i => t.isType(i, "ChoiceSection") && i.title === "Corner radius")[0], "0");
             t.wait(60);
             t.clickText(page, "Save Changes");
-            t.eq(root.applied, ["--radius 0 --anim-speed 0 --anim-style grow --frame-shadow off --window-shadow off --focus-border plain --border-width 1 --blur 80 --grain 50"]);
+            t.eq(root.applied, ["--radius 0 --anim-speed 0 --anim-style grow --frame-shadow off --window-shadow off --focus-border plain --border-width 1 --blur 50 --grain 50"]);
         },
         "saved values the page doesn't list still show": function () {
             root.themeData = Object.assign({}, root.saved, { border_radius: 13, anim_speed: 0.9 });
@@ -105,7 +105,7 @@ ShellRoot {
             t.clickText(page, "Ink");
             t.wait(60);
             t.clickText(page, "Save Changes");
-            t.eq(root.applied.pop(), "--radius 16 --anim-speed 1 --anim-style ink --frame-shadow off --window-shadow off --focus-border plain --border-width 1 --blur 80 --grain 50");
+            t.eq(root.applied.pop(), "--radius 16 --anim-speed 1 --anim-style ink --frame-shadow off --window-shadow off --focus-border plain --border-width 1 --blur 50 --grain 50");
         },
         "each shadow has its own select, and Save sends both": function () {
             page.resetDraft();
@@ -122,8 +122,8 @@ ShellRoot {
             page.resetDraft();
             root.applied = [];
             const slider = title => t.find(page, i => t.isType(i, "SliderSection") && i.title === title)[0];
-            t.eq(slider("Window opacity"), undefined, "the theme sets it, lower over a dark wallpaper");
-            t.eq(slider("Blur").value, "80%");
+            t.eq(slider("Window opacity"), undefined, "the theme sets it");
+            t.eq(slider("Blur").value, "50%");
             slider("Blur").chosen(60);
             t.eq([page.draftBlur, page.hasChanges], [60, true]);
             t.eq(slider("Blur").value, "60%");
@@ -147,7 +147,7 @@ ShellRoot {
             slider("Grain").chosen(60);
             t.eq([page.draftGrain, slider("Grain").value, page.hasChanges], [60, "60%", true]);
             t.clickText(page, "Save Changes");
-            t.ok(root.applied.pop().endsWith("--blur 80 --grain 60"), "sent with the blur");
+            t.ok(root.applied.pop().endsWith("--blur 50 --grain 60"), "sent with the blur");
             slider("Grain").chosen(0);
             t.eq(slider("Grain").value, "None");
             slider("Blur").chosen(0);

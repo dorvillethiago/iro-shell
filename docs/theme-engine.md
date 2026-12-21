@@ -79,15 +79,15 @@ python3 ~/dotfiles/theme/apply.py --reset
 
 ## 3. Wallpaper Recoloring (`lutgen`)
 
-When `theme_wallpaper` is enabled (the default), `theme/wallpaper.py` pipes the active displayable wallpaper through **`lutgen`** (installed to `~/.local/bin/lutgen` by `lib/steps/30-binaries.sh`) using the active theme's curated hex colors:
+When `theme_wallpaper` is enabled (opt-in; off by default), `theme/wallpaper.py` pipes the active displayable wallpaper through **`lutgen`** (installed to `~/.local/bin/lutgen` by `lib/steps/30-binaries.sh`) using the active theme's curated hex colors:
 
 ```bash
-lutgen apply -c -o <cached.lut.jpg> <input> -- <theme palette hexes...>
+lutgen apply -c -P -L 1.15 -o <cached.lut-p.jpg> <input> -- <theme palette hexes...>
 ```
 
 - The user's original file in `~/Wallpapers` is never modified; `state.json` always stores the raw source path.
-- Recolored images are cached in `~/.cache/theme/wallpapers/<basename>.<hash>.<theme>.lut.jpg` and reused automatically while fresh.
-- `wallpaper_blur.jpg` (overview backdrop) and `wallpaper_glass.jpg` (island/Settings glass) are generated from the active themed wallpaper (or raw wallpaper when `theme_wallpaper` is off).
+- Recolored images are cached in `~/.cache/theme/wallpapers/<basename>.<hash>.<theme>.lut-p.jpg` and reused automatically while fresh.
+- `wallpaper_blur.jpg` (overview backdrop) is generated from the active themed wallpaper (or raw wallpaper when `theme_wallpaper` is off).
 - If `lutgen` is missing or fails, `wallpaper.py` falls back cleanly to the raw wallpaper.
 
 ---
@@ -96,7 +96,7 @@ lutgen apply -c -o <cached.lut.jpg> <input> -- <theme palette hexes...>
 
 | Application | Config Location | How Theme is Injected | Live Reload Mechanism |
 | :--- | :--- | :--- | :--- |
-| **QuickShell** | `quickshell/.config/quickshell/shell.qml` | `FileView` on `~/.cache/theme/theme.json` (`accent_text` adapts automatically to light/dark accents; `Glass.qml` adapts opacity symmetrically for dark and light themes) | `qs ipc call theme reload` |
+| **QuickShell** | `quickshell/.config/quickshell/shell.qml` | `FileView` on `~/.cache/theme/theme.json` (solid `#000000` outer shell on dark themes / `#ffffff` on light themes, with theme-tinted cards, borders, and accents; `accent_text` adapts automatically) | `qs ipc call theme reload` |
 | **Niri** | `niri/.config/niri/config.kdl` | `include "~/.cache/theme/niri.kdl"` (focus border, border width, shadows, blur/grain, window animations) | `niri msg action load-config-file` |
 | **Alacritty** | `alacritty/.config/alacritty/alacritty.toml` | `import = ["~/.cache/theme/alacritty.toml"]` (curated primary + 16 ANSI colors + indexed 88–95 banner gradient) | Inotify touch & `alacritty msg config -r` |
 | **GTK 4 / libadwaita** | `gtk/.config/gtk-4.0/gtk.css` | `@import` of `~/.cache/theme/gtk-4.css`; switches `color-scheme` (`prefer-light` / `prefer-dark`) and `gtk-theme` (`Adwaita` / `Adwaita-dark`) for light/dark themes | `reload_gtk()` via `gsettings` |

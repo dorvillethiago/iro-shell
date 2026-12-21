@@ -53,7 +53,7 @@ Item {
         return themeData.theme ?? defaultTheme;
     }
     function savedThemeWallpaper(): bool {
-        return themeData.theme_wallpaper !== undefined ? Boolean(themeData.theme_wallpaper) : true;
+        return themeData.theme_wallpaper !== undefined ? Boolean(themeData.theme_wallpaper) : false;
     }
 
     property string draftTheme: savedTheme()
@@ -114,101 +114,95 @@ Item {
             width: parent.width - 12
             spacing: 24
 
-            SettingsSection {
-                theme: themesRoot.themeData
-                title: "Theme"
-                value: themesRoot.draftedTheme.name ?? themesRoot.draftTheme
+            Grid {
+                id: themeGrid
+                width: parent.width
+                columns: 2
+                columnSpacing: 10
+                rowSpacing: 10
 
-                Grid {
-                    id: themeGrid
-                    width: parent.width
-                    columns: 2
-                    columnSpacing: 10
-                    rowSpacing: 10
+                Repeater {
+                    model: themesRoot.themeList
 
-                    Repeater {
-                        model: themesRoot.themeList
+                    Rectangle {
+                        id: tile
+                        required property var modelData
+                        readonly property bool selected: themesRoot.draftTheme === modelData.id
+                        readonly property string themeId: modelData.id
+                        width: Math.floor((themeGrid.width - themeGrid.columnSpacing) / 2)
+                        height: 64
+                        radius: themesRoot.cardRadius
+                        color: modelData.background ?? Defaults.background
+                        border.width: selected ? 2 : 1
+                        border.color: selected ? (themesRoot.themeData.accent ?? Defaults.accent)
+                            : tileMouse.containsMouse ? (modelData.accent ?? Defaults.accent)
+                            : (modelData.border ?? Defaults.border)
 
-                        Rectangle {
-                            id: tile
-                            required property var modelData
-                            readonly property bool selected: themesRoot.draftTheme === modelData.id
-                            readonly property string themeId: modelData.id
-                            width: Math.floor((themeGrid.width - themeGrid.columnSpacing) / 2)
-                            height: 64
-                            radius: themesRoot.cardRadius
-                            color: modelData.background ?? Defaults.background
-                            border.width: selected ? 2 : 1
-                            border.color: selected ? (themesRoot.themeData.accent ?? Defaults.accent)
-                                : tileMouse.containsMouse ? (modelData.accent ?? Defaults.accent)
-                                : (modelData.border ?? Defaults.border)
+                        Behavior on border.color { ColorAnimation { duration: Motion.durFast } }
+                        Behavior on radius { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
 
-                            Behavior on border.color { ColorAnimation { duration: Motion.durFast } }
-                            Behavior on radius { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
+                        Column {
+                            anchors.fill: parent
+                            anchors.margins: 10
+                            spacing: 8
 
-                            Column {
-                                anchors.fill: parent
-                                anchors.margins: 10
-                                spacing: 8
+                            Item {
+                                width: parent.width
+                                height: nameLabel.implicitHeight
 
-                                Item {
-                                    width: parent.width
-                                    height: nameLabel.implicitHeight
+                                Label {
+                                    id: nameLabel
+                                    theme: themesRoot.themeData
+                                    role: "body"
+                                    font.weight: tile.selected ? Type.strong : Font.Normal
+                                    text: tile.modelData.name ?? tile.modelData.id
+                                    color: tile.modelData.foreground ?? Defaults.foreground
+                                    elide: Text.ElideRight
+                                    width: parent.width - (lightTag.visible ? lightTag.width + 6 : 0)
+                                }
+
+                                Rectangle {
+                                    id: lightTag
+                                    visible: Boolean(tile.modelData.light)
+                                    anchors.right: parent.right
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    height: lightText.implicitHeight + 4
+                                    width: lightText.implicitWidth + 10
+                                    radius: themesRoot.cardRadius === 0 ? 0 : 4
+                                    color: tile.modelData.surface_variant ?? Defaults.surfaceVariant
 
                                     Label {
-                                        id: nameLabel
+                                        id: lightText
                                         theme: themesRoot.themeData
-                                        role: "body"
-                                        font.weight: tile.selected ? Type.strong : Font.Normal
-                                        text: tile.modelData.name ?? tile.modelData.id
-                                        color: tile.modelData.foreground ?? Defaults.foreground
-                                        elide: Text.ElideRight
-                                        width: parent.width - (lightTag.visible ? lightTag.width + 6 : 0)
+                                        role: "badge"
+                                        text: "Light"
+                                        color: tile.modelData.foreground_muted ?? Defaults.foregroundMuted
+                                        anchors.centerIn: parent
                                     }
+                                }
+                            }
 
+                            Row {
+                                spacing: 6
+                                Repeater {
+                                    model: tile.modelData.swatches ?? []
                                     Rectangle {
-                                        id: lightTag
-                                        visible: Boolean(tile.modelData.light)
-                                        anchors.right: parent.right
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        height: lightText.implicitHeight + 4
-                                        width: lightText.implicitWidth + 10
-                                        radius: themesRoot.cardRadius === 0 ? 0 : 4
-                                        color: tile.modelData.surface_variant ?? Defaults.surfaceVariant
-
-                                        Label {
-                                            id: lightText
-                                            theme: themesRoot.themeData
-                                            role: "badge"
-                                            text: "Light"
-                                            color: tile.modelData.foreground_muted ?? Defaults.foregroundMuted
-                                            anchors.centerIn: parent
-                                        }
-                                    }
-                                }
-
-                                Row {
-                                    spacing: 6
-                                    Repeater {
-                                        model: tile.modelData.swatches ?? []
-                                        Rectangle {
-                                            required property string modelData
-                                            width: 12
-                                            height: 12
-                                            radius: themesRoot.cardRadius === 0 ? 0 : 6
-                                            color: modelData
-                                        }
+                                        required property string modelData
+                                        width: 12
+                                        height: 12
+                                        radius: themesRoot.cardRadius === 0 ? 0 : 6
+                                        color: modelData
                                     }
                                 }
                             }
+                        }
 
-                            MouseArea {
-                                id: tileMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: themesRoot.draftTheme = tile.modelData.id
-                            }
+                        MouseArea {
+                            id: tileMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: themesRoot.draftTheme = tile.modelData.id
                         }
                     }
                 }

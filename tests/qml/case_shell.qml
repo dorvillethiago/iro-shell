@@ -311,46 +311,14 @@
             t.wait(() => casts().length === 0);
             root.themeData = before;
         },
-        "the glass is its own picture, also with the blur off": function () {
+        "the island shell is solid OLED black on dark themes and follows background on light themes": function () {
             const win = islandWindows[0];
-            t.ok(root.glassSource.includes("/.cache/theme/wallpaper_glass.jpg?v="), "the glass's picture, not the overview's");
             const before = root.themeData;
-            root.themeData = Object.assign({}, before, { blur: 0 });
-            t.wait(() => root.themeData.blur === 0);
-            t.ok(root.glassSource.includes("/.cache/theme/wallpaper_glass.jpg?v="), "off: still the glass's picture");
-            t.eq(t.find(win.contentItem, i => i.objectName === "wallpaperGlass").length, 1);
-            root.themeData = before;
-        },
-        "a dark glass gets see-through cards, so it shows as much as a light one": function () {
-            const win = islandWindows[0];
-            const near = (want, middle, why) => t.wait(() => Math.abs(win.chassisOpacity - want) < 0.002
-                && Math.abs(Glass.opacity(root.themeData.chassis_opacity ?? 0.92, root.themeData.background, true) - middle) < 0.002,
-                why + ": " + win.chassisOpacity);
-            const glass = (level, behind) => t.run("sh", "-c", "printf '{\"level\": " + level + ", \"behind\": " + behind
-                + "}' > $HOME/.cache/theme/g && mv $HOME/.cache/theme/g $HOME/.cache/theme/wallpaper_glass.json");
-            const before = root.themeData;
-            root.themeData = Object.assign({}, before, { background: "#000000", chassis_opacity: 0.92 });
-            glass(0.5, 0.7);
-            near(0.92, 1 - (22 / 255) / 0.7, "a light glass: edges keep chosen opacity, middle as text allows");
-            glass(0.125, 0.125);
-            near(0.8208, 0.72, "a dark one: edges let through as much as a light one shows");
-            glass(0.01, 0.01);
-            near(0.72, 0.72, "never more than 0.2 under the chosen");
-            glass(0.125, 0.6);
-            near(0.8208, 1 - (22 / 255) / 0.6, "dark edges and a sunlit middle");
-            root.themeData = Object.assign({}, before, { background: "#808080", chassis_opacity: 0.92 });
-            glass(0.5, 0.5);
-            near(0.72, 0.72, "it is the contrast with the card's color that shows, not brightness");
-            root.themeData = Object.assign({}, before, { background: "#000000", chassis_opacity: 0.8 });
-            near(0.8, 0.8, "never more solid than the chosen opacity");
-            glass(0.01, 0.01);
-            near(0.6, 0.6, "and the most it drops is under the chosen one");
-            t.run("sh", "-c", "printf '{\"level\": 0.5}' > $HOME/.cache/theme/g && mv $HOME/.cache/theme/g $HOME/.cache/theme/wallpaper_glass.json");
-            t.wait(() => Glass.level === 0.5);
-            t.eq(Glass.behind, 0.01, "a file without it keeps the last");
-            glass("\"bright\"", 0.3);
-            t.wait(() => Glass.behind === 0.3);
-            t.eq(Glass.level, 0.5, "a damaged value keeps the last level");
+            root.themeData = Object.assign({}, before, { light: false, background: "#090c0e" });
+            t.wait(() => win.islandColor === Qt.color("#000000"));
+            t.eq(win.islandColor.a, 1.0, "solid opaque shell");
+            root.themeData = Object.assign({}, before, { light: true, background: "#ffffff" });
+            t.wait(() => win.islandColor === Qt.color("#ffffff"));
             root.themeData = before;
         },
         "launcher icons: a web app's file gives way to the theme's icon of its name; only the selected one in color": function () {

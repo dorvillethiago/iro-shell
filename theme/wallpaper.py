@@ -32,11 +32,6 @@ WALLPAPERS_JSON = os.path.join(CACHE_DIR, "wallpapers.json")
 SIZES_JSON = os.path.join(CACHE_DIR, "wallpaper-sizes.json")   # asking ffprobe takes ~0.1 s a picture
 SYMLINK_PATH = os.path.join(CACHE_DIR, "active-wallpaper")
 BLUR_WALLPAPER = os.path.join(CACHE_DIR, "wallpaper_blur.jpg")
-# The shell's glass: the wallpaper blurred as the Blur setting asks, with its grain (see WallpaperGlass.qml)
-GLASS_WALLPAPER = os.path.join(CACHE_DIR, "wallpaper_glass.jpg")
-GLASS_WIDTH = 1920          # blurred, a bigger picture shows nothing more and decodes slower
-# How bright the glass is, for the shell: a dark glass gets see-through cards (components/Glass.qml)
-GLASS_LEVEL_JSON = os.path.join(CACHE_DIR, "wallpaper_glass.json")
 # Wallhaven/Bing pictures tried without downloading: the last few, to go back to.
 TRY_DIR = os.path.join(CACHE_DIR, "wallhaven-try")
 TRIED_KEPT = 6   # also in WallpaperPage.qml
@@ -245,17 +240,6 @@ def make_still_thumb(path: str) -> bool:
     return _ffmpeg_to_file(args, still_thumb_name(path), timeout=20)
 
 
-def _sample_pixels(path: str, width: int = 48, height: int = 48):
-    """Returns a width x height RGB sample of an image, or None if it can't be read."""
-    cmd = ["ffmpeg", "-y", "-i", path, "-vframes", "1", "-vf", f"scale={width}:{height}",
-           "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1"]
-    try:
-        raw = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=4).stdout
-    except Exception:
-        return None
-    return raw if len(raw) >= width * height * 3 else None
-
-
 def theme_palette(theme_id: str = None) -> tuple:
     """Returns (theme_id, palette_hexes_without_hash, theme_wallpaper_enabled)."""
     catalog = _load_json(COLORS_JSON)
@@ -268,7 +252,7 @@ def theme_palette(theme_id: str = None) -> tuple:
     if chosen not in themes:
         chosen = default_id if default_id in themes else next(iter(themes), "tokyo-dark")
 
-    enabled = state.get("theme_wallpaper", default_cfg.get("theme_wallpaper", True))
+    enabled = state.get("theme_wallpaper", default_cfg.get("theme_wallpaper", False))
     if not isinstance(enabled, bool):
         enabled = True
 
@@ -282,12 +266,11 @@ def theme_palette(theme_id: str = None) -> tuple:
             if len(h) == 6 and h not in seen:
                 seen.append(h)
     ansi = entry.get("ansi", {})
-    for group in ("normal", "bright"):
-        for val in (ansi.get(group) or {}).values():
-            if isinstance(val, str):
-                h = val.lstrip("#").lower()
-                if len(h) == 6 and h not in seen:
-                    seen.append(h)
+    for val in (ansi.get("normal") or {}).values():
+        if isinstance(val, str):
+            h = val.lstrip("#").lower()
+            if len(h) == 6 and h not in seen:
+                seen.append(h)
     return chosen, seen, enabled
 
 
@@ -302,7 +285,7 @@ def lutgen_bin():
 
 def themed_copy_name(picture: str, theme_id: str) -> str:
     digest = hashlib.sha256(os.path.realpath(picture).encode("utf-8", errors="replace")).hexdigest()[:8]
-    return os.path.join(WALLPAPER_CACHE, f"{os.path.basename(picture)}.{digest}.{theme_id}.lut.jpg")
+    return os.path.join(WALLPAPER_CACHE, f"{os.path.basename(picture)}.{digest}.{theme_id}.lut-p.jpg")
 
 
 def themed_image(path: str, theme_id: str = None, enabled: bool = None, make: bool = True, screens: list = None) -> str:
@@ -334,7 +317,7 @@ def themed_image(path: str, theme_id: str = None, enabled: bool = None, make: bo
     folder, name = os.path.split(dest)
     tmp = os.path.join(folder, f".{name}.{os.getpid()}.tmp.jpg")
     try:
-        res = subprocess.run([lut, "apply", "-c", "-o", tmp, displayable, "--", *hexes],
+        res = subprocess.run([lut, "apply", "-c", "-P", "-L", "1.15", "-o", tmp, displayable, "--", *hexes],
                              stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, check=False, timeout=30)
         if res.returncode == 0 and os.path.isfile(tmp) and os.path.getsize(tmp) > 0:
             os.replace(tmp, dest)
@@ -568,90 +551,12 @@ def generate_blurred_backdrop(path: str, pre_resolved: bool = False) -> str:
 
 
 def _tell_shell_blurred():
-    """Asks the shell to load the blurred pictures again (the overview backdrop and the glass)."""
+    """Asks the shell to load the blurred overview backdrop again."""
     try:
         subprocess.run(["qs", "ipc", "call", "backdrop", "reload"], check=False,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=1.0)
     except Exception:
         pass
-
-
-def _blur_settings() -> tuple:
-    """The Blur and Grain settings (0 to 100) the theme engine last wrote."""
-    theme = _load_json(THEME_JSON)
-
-    def number(key, default):
-        val = theme.get(key, default)
-        return min(100, max(0, int(val))) if isinstance(val, (int, float)) and not isinstance(val, bool) else default
-
-    return number("blur", 80), number("grain", 50)
-
-
-def glass_sigma(strength: int, picture: tuple, screens: list) -> float:
-    """The Gaussian blur, in the glass picture's pixels, that looks like niri's at `strength`."""
-    reach = 24 * strength / 50
-    pw, ph = picture
-    sw, sh = max(screens, key=lambda s: s[0] * s[1]) if screens else picture
-    scale = max(sw / pw, sh / ph)
-    return round(0.9 * reach / scale, 2)
-
-
-def generate_glass(path: str, strength: int = None, grain: int = None, pre_resolved: bool = False) -> str:
-    """Makes the shell's glass: the wallpaper blurred as niri would at the Blur setting, with its grain."""
-    ensure_dirs()
-    saved = _blur_settings()
-    strength = saved[0] if strength is None else strength
-    grain = saved[1] if grain is None else grain
-    if not path or not os.path.exists(path):
-        return GLASS_WALLPAPER
-    displayable = path if pre_resolved else themed_image(path)
-    size = _picture_size(displayable)
-    if not size:
-        return GLASS_WALLPAPER
-    out_w = min(GLASS_WIDTH, size[0]) // 2 * 2
-    out_h = max(2, round(size[1] * out_w / size[0]) // 2 * 2)
-    vf = f"scale={out_w}:{out_h}"
-    if strength > 0:
-        vf += f",gblur=sigma={glass_sigma(strength, (out_w, out_h), _screens())}:steps=6"
-        noise = round(grain / 1000 * 127)
-        if noise > 0:
-            vf += f",noise=alls={noise}:allf=u"
-    if _ffmpeg_to_file(["-i", displayable, "-vframes", "1", "-update", "1", "-vf", vf, "-q:v", "2"],
-                       GLASS_WALLPAPER, timeout=10):
-        write_glass_level()
-        _tell_shell_blurred()
-    return GLASS_WALLPAPER
-
-
-def glass_level(raw: bytes, width: int = 96, height: int = 40):
-    """The median brightness of an RGB sample, 0 (black) to 1 (white); None if it is too short."""
-    if not raw or len(raw) < width * height * 3:
-        return None
-    lumas = sorted(0.2126 * raw[i] + 0.7152 * raw[i + 1] + 0.0722 * raw[i + 2]
-                   for i in range(0, width * height * 3, 3))
-    return round(lumas[len(lumas) // 2] / 255, 3)
-
-
-def glass_behind_windows(raw: bytes, width: int = 96, height: int = 40, edge: int = 3):
-    """How bright the glass is behind the windows, 0 to 1."""
-    import glass
-    if not raw or len(raw) < width * height * 3:
-        return None
-    values = sorted(glass.brightness(raw[i] / 255, raw[i + 1] / 255, raw[i + 2] / 255)
-                    for y in range(edge, height - edge) for x in range(edge, width - edge)
-                    for i in [(y * width + x) * 3])
-    return round(values[len(values) * 9 // 10], 3)
-
-
-def write_glass_level() -> None:
-    """Saves how bright the glass picture is, for the shell and the windows (GLASS_LEVEL_JSON)."""
-    raw = _sample_pixels(GLASS_WALLPAPER, 96, 40)
-    level = glass_level(raw)
-    if level is not None:
-        try:
-            atomic_write_json(GLASS_LEVEL_JSON, {"level": level, "behind": glass_behind_windows(raw)})
-        except OSError:
-            pass
 
 
 def _pids(name: str) -> list:
@@ -783,40 +688,24 @@ def _stop_awww() -> None:
             pass
 
 
-def _window_opacity_changed() -> bool:
-    """Whether the windows' opacity over the glass now differs from what the theme last wrote (glass.py)."""
-    import glass
-    theme = _load_json(THEME_JSON)
-    chosen, background = theme.get("window_opacity"), theme.get("background")
-    if not isinstance(chosen, (int, float)) or not isinstance(background, str):
-        return False
-    try:
-        return glass.see_through(chosen, background, glass.behind_windows(CACHE_DIR)) != theme.get("window_opacity_shown", chosen)
-    except ValueError:
-        return False
-
-
-def reapply_for_theme(path: str = None, theme_id: str = None, enabled: bool = None,
-                      strength: int = None, grain: int = None, fade: bool = True) -> str:
-    """Recolors the active wallpaper for the chosen theme (when enabled), refreshes blur & glass,
-    and fades the desktop when requested. Returns the resolved image path."""
+def reapply_for_theme(path: str = None, theme_id: str = None, enabled: bool = None, fade: bool = True) -> str:
+    """Recolors the active wallpaper for the chosen theme (when enabled), refreshes the overview
+    backdrop, and fades the desktop when requested. Returns the resolved image path."""
     ensure_dirs()
     target = path or get_active_wallpaper()
     if not target or not os.path.isfile(target):
         return ""
     shown_pic = themed_image(target, theme_id=theme_id, enabled=enabled)
     generate_blurred_backdrop(shown_pic, pre_resolved=True)
-    generate_glass(shown_pic, strength=strength, grain=grain, pre_resolved=True)
     if fade and shown_pic and os.path.isfile(shown_pic):
         if not _fade_to(shown_pic) and _swaybg_pid():
             show_wallpaper(shown_pic, pre_resolved=True)
     return shown_pic
 
 
-def set_wallpaper(path: str, retheme: bool = True, shown: bool = False) -> bool:
+def set_wallpaper(path: str, shown: bool = False) -> bool:
     """Sets the active wallpaper, saves state, and updates the live display.
 
-    retheme=False skips the re-theme run, for callers that write the theme themselves.
     shown=True: the shell is already fading to it (the Wallpaper page asks it first).
     """
     ensure_dirs()
@@ -830,19 +719,6 @@ def set_wallpaper(path: str, retheme: bool = True, shown: bool = False) -> bool:
     if not success:
         print(f"couldn't show {os.path.basename(path)}, so nothing was changed", file=sys.stderr)
         return False
-
-    if retheme and _window_opacity_changed():
-        try:
-            apply_py = os.path.join(os.path.dirname(__file__), "apply.py")
-            if os.path.isfile(apply_py):
-                subprocess.run(
-                    ["python3", apply_py],
-                    check=False,
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
-                )
-        except Exception as e:
-            print(f"Warning while re-theming for the wallpaper: {e}", file=sys.stderr)
 
     print(f"Wallpaper set to: {path}")
     return True
@@ -891,7 +767,6 @@ def _show_wallpaper(path: str, shown: bool = False) -> bool:
         pass
 
     generate_blurred_backdrop(new, pre_resolved=True)
-    generate_glass(new, pre_resolved=True)
     return True
 
 
@@ -910,10 +785,6 @@ def start_daemon(wait: float = 3.0):
         show_wallpaper(picture, pre_resolved=True)
     if not os.path.isfile(BLUR_WALLPAPER):
         generate_blurred_backdrop(picture, pre_resolved=True)
-    if not os.path.isfile(GLASS_WALLPAPER):
-        generate_glass(picture, pre_resolved=True)
-    elif "behind" not in _load_json(GLASS_LEVEL_JSON):
-        write_glass_level()
 
 
 def main():
@@ -923,7 +794,6 @@ def main():
     parser.add_argument("--set", type=str, help="Set active wallpaper to the specified file path")
     parser.add_argument("--active", action="store_true", help="Print the active wallpaper path")
     parser.add_argument("--blur", action="store_true", help="Generate blurred overview backdrop for active wallpaper")
-    parser.add_argument("--glass", action="store_true", help="Make the shell's glass for the active wallpaper and the Blur setting")
     parser.add_argument("--start", action="store_true", help="Show the saved wallpaper (at login)")
     parser.add_argument("--show", type=str, help="Show this picture now, without saving it (used by the shell's fade)")
     parser.add_argument("--shown", action="store_true", help="With --set: the shell is already showing it")
@@ -944,10 +814,6 @@ def main():
         active = get_active_wallpaper()
         res = generate_blurred_backdrop(active)
         print(f"Generated blurred backdrop: {res}")
-        return
-
-    if args.glass:
-        print(generate_glass(get_active_wallpaper()))
         return
 
     if args.set:

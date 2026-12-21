@@ -14,7 +14,6 @@ singleton Defaults 1.0 Defaults.qml
 singleton Shadow 1.0 Shadow.qml
 Backdrop 1.0 Backdrop.qml
 CardShadow 1.0 CardShadow.qml
-WallpaperGlass 1.0 WallpaperGlass.qml
 singleton BluetoothState 1.0 BluetoothState.qml
 singleton BatteryState 1.0 BatteryState.qml
 singleton BrightnessState 1.0 BrightnessState.qml
@@ -37,7 +36,6 @@ singleton WallpaperFade 1.0 WallpaperFade.qml
 singleton SettingsTabs 1.0 SettingsTabs.qml
 singleton Passwords 1.0 Passwords.qml
 SettingsApp 1.0 SettingsApp.qml
-singleton Glass 1.0 Glass.qml
 singleton LauncherModel 1.0 LauncherModel.qml
 singleton MediaState 1.0 MediaState.qml
 singleton AudioState 1.0 AudioState.qml
