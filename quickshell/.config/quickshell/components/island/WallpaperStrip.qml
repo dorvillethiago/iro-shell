@@ -7,7 +7,9 @@ import "../settings"
 
 // The downloaded wallpapers as a row that scrolls sideways, the one in use outlined and brought
 // to the middle; a click (or Enter) puts one on the desktop, with the same fade and one change at
-// a time as Settings > Wallpaper (WallpaperLibrary). Its name shows below.
+// a time as Settings > Wallpaper (WallpaperLibrary). Its name shows below. The row has depth:
+// cards shrink and fade into the background the further they are from the middle, following
+// the row as it moves.
 Item {
     id: strip
 
@@ -22,6 +24,7 @@ Item {
     readonly property color muted: theme.foreground_muted ?? Defaults.foregroundMuted
     readonly property color accent: theme.accent ?? Defaults.accent
     readonly property color surface: theme.surface_variant ?? Defaults.surfaceVariant
+    readonly property color bg: theme.background ?? Defaults.background
     readonly property int cardRadius: square ? 0 : Math.max(6, Math.min(16, theme.container_radius ?? 16))
     readonly property alias library: lib   // for the tests
     readonly property alias wheelRow: row  // scrolls by the wheel itself
@@ -79,12 +82,15 @@ Item {
 
     ListView {
         id: row
-        y: headerRow.height + 14 - lift - topPad
+        y: headerRow.height + 14
         width: strip.width
-        // A card's height, room above it to rise into, and a couple pixels for the spring overshoot
-        readonly property int lift: 5
-        readonly property int topPad: 2
-        height: 122 + lift + topPad
+        height: 122
+        readonly property int slot: 216 + spacing
+        // Room at both ends, so the first and last cards can sit in the middle too
+        leftMargin: (width - 216) / 2
+        rightMargin: leftMargin
+        readonly property real firstX: originX - leftMargin
+        readonly property real lastX: Math.max(firstX, originX + contentWidth + rightMargin - width)
         orientation: ListView.Horizontal
         spacing: 14
         clip: true
@@ -117,7 +123,7 @@ Item {
             onWheel: event => {
                 const d = event.angleDelta.y;
                 const from = wheelEase.running ? row.wheelTo : row.contentX;
-                row.wheelTo = Math.max(row.originX, Math.min(row.originX + row.contentWidth - row.width, from - d));
+                row.wheelTo = Math.max(row.firstX, Math.min(row.lastX, from - d));
                 wheelEase.restart();
             }
         }
@@ -131,9 +137,10 @@ Item {
             easing.overshoot: 0.9
         }
 
-        // The card ready to select (chosen with the keys or clicked) rises a little (room above
-        // for it); the one in use is ringed in the accent, the ring and the picture's step in
-        // from it easing in and out
+        // The card ready to select (chosen with the keys or clicked) has a faint outline; the one
+        // in use is ringed in the accent, the ring and the picture's step in from it easing in and
+        // out. Depth: by its distance from the middle, in cards, each one is drawn smaller, closer
+        // in (so the gaps stay even) and faded toward the background
         delegate: Item {
             id: card
             required property int index
@@ -142,16 +149,28 @@ Item {
             readonly property bool current: ListView.isCurrentItem
             property real ring: inUse ? 1 : 0
             Behavior on ring { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
-            property real lift: current ? row.lift : 0
-            Behavior on lift { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeSpring; easing.overshoot: 1.5 } }
+            readonly property real away: (x + width / 2 - row.contentX - row.width / 2) / row.slot
+            readonly property real near: Math.min(Math.abs(away), 1)
+            readonly property real far: Math.max(0, Math.min(Math.abs(away), 2) - 1)
+            readonly property real size: 1 - 0.26 * near - 0.14 * far
+            readonly property real light: 1 - 0.5 * near - 0.18 * far
+            // How much the cards between here and the middle have shrunk, in cards
+            readonly property real shrunk: {
+                const u = Math.abs(away);
+                if (u <= 1) return 0.13 * u * u;
+                if (u <= 2) return 0.13 + 0.26 * (u - 1) + 0.07 * (u - 1) * (u - 1);
+                return 0.46 + 0.4 * (u - 2);
+            }
             width: 216
             height: row.height
+            z: -Math.abs(away)
             opacity: lib.changing && !inUse ? 0.6 : 1
             Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
 
             Rectangle {
                 id: face
-                y: row.lift + row.topPad - card.lift
+                x: (card.away > 0 ? -1 : 1) * row.slot * card.shrunk
+                scale: card.size
                 width: parent.width
                 height: 122
                 radius: strip.cardRadius
@@ -185,6 +204,13 @@ Item {
                         radius: strip.rr(Math.max(0, strip.cardRadius - 4 * card.ring))
                     }
                 }
+                // Further from the middle: faded toward the background (under the outline and ring)
+                Rectangle {
+                    anchors.fill: parent
+                    radius: parent.radius
+                    color: strip.bg
+                    opacity: 1 - card.light
+                }
                 // Chosen with the keys or clicked: a clear line (above the picture, distinct from the picked accent ring)
                 Rectangle {
                     anchors.fill: parent
@@ -206,13 +232,13 @@ Item {
                     opacity: card.ring
                     visible: opacity > 0
                 }
-            }
-            MouseArea {
-                anchors.fill: face
-                cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    strip.centre(card.index);
-                    strip.pick(card.index);
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        strip.centre(card.index);
+                        strip.pick(card.index);
+                    }
                 }
             }
         }
@@ -231,17 +257,16 @@ Item {
         font.pixelSize: Type.caption
     }
 
-    // The keys' choice, kept in the middle of the row (as far as the ends allow)
+    // The keys' choice, kept in the middle of the row
     function choose(i: int): void {
         centre(i);
     }
 
-    // A click's choice, slid to the middle once, eased (as far as the ends allow)
+    // A click's choice, slid to the middle once, eased
     function centre(i: int): void {
         if (i < 0 || i >= list.length) return;
         row.currentIndex = i;
-        const x = row.originX + i * (216 + row.spacing);
-        row.wheelTo = Math.max(row.originX, Math.min(row.originX + row.contentWidth - row.width, x + 108 - row.width / 2));
+        row.wheelTo = Math.max(row.firstX, Math.min(row.lastX, row.firstX + i * row.slot));
         wheelEase.restart();
     }
 

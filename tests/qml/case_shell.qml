@@ -901,7 +901,7 @@
             t.eq(win.main.notch, true, "and goes back into it");
             restore();
         },
-        "a wallpaper clicked in the island slides to the middle of the row, as far as its ends allow": function () {
+        "a wallpaper clicked in the island slides to the middle of the row, the first and last too": function () {
             const { win, island, restore } = root.islandTest();
             island.open("panel", "wallpaper");
             const strip = root.everything(win.contentItem).find(i => t.isType(i, "WallpaperStrip"));
@@ -915,9 +915,9 @@
             t.wait(() => Math.abs(cardMiddle(6) - row.width / 2) < 1, "the one clicked ends in the middle");
             t.eq(row.currentIndex, 6, "and is the keys' choice");
             strip.centre(0);
-            t.wait(() => Math.abs(row.contentX - row.originX) < 1, "the first: the row goes only to its start");
+            t.wait(() => Math.abs(cardMiddle(0) - row.width / 2) < 1, "the first ends in the middle");
             strip.centre(11);
-            t.wait(() => Math.abs(row.contentX - (row.originX + row.contentWidth - row.width)) < 1, "the last: only to its end");
+            t.wait(() => Math.abs(cardMiddle(11) - row.width / 2) < 1, "and so does the last");
             strip.library.wallpapersList = listWas;
             restore();
         },
@@ -1292,7 +1292,7 @@
                 restore();
             }
         },
-        "the island's wallpaper strip: the chosen card alone lifts, shows its faint outline and name, hovering does nothing, and stepping keeps it in the middle": function () {
+        "the island's wallpaper strip: depth by distance from the middle, the chosen card's faint outline and name, hovering does nothing, and stepping keeps it in the middle": function () {
             const { win, island, restore } = root.islandTest();
             island.open("panel", "wallpaper");
             const strip = root.everything(win.contentItem).find(i => t.isType(i, "WallpaperStrip"));
@@ -1304,24 +1304,36 @@
                 const row = root.everything(strip).find(i => t.isType(i, "QQuickListView"));
                 t.wait(() => row.count === 7 && row.width > 0);
                 const cardMiddle = i => row.originX + i * (216 + row.spacing) + 108 - row.contentX;
-                const card = idx => root.everything(row.contentItem).find(i => i.index === idx && typeof i.lift === "number" && typeof i.ring === "number");
+                const card = idx => root.everything(row.contentItem).find(i => i.index === idx && typeof i.size === "number" && typeof i.ring === "number");
+                const face = c => root.everything(c).find(i => t.isType(i, "QQuickRectangle") && i.width === 216);
+                const near = (a, b) => Math.abs(a - b) < 0.01;
                 const outline = c => root.everything(c).find(i => t.isType(i, "QQuickRectangle") && i.border.width === 2 && !Qt.colorEqual(i.border.color, strip.accent));
                 const area = c => root.everything(c).find(i => t.isType(i, "QQuickMouseArea"));
                 const caption = () => root.everything(strip).find(i => t.isType(i, "QQuickText") && i.y > row.y + row.height);
 
                 strip.choose(2);
                 t.wait(() => Math.abs(cardMiddle(2) - row.width / 2) < 1, "stepping puts the chosen card in the middle");
-                t.wait(() => card(2) && Math.abs(card(2).lift - row.lift) < 0.1, "the chosen card lifts");
+                t.wait(() => card(2) && near(face(card(2)).scale, 1) && near(card(2).light, 1), "the middle card is full size and full light");
+                t.ok(near(face(card(1)).scale, 0.74) && near(face(card(3)).scale, 0.74), "its neighbours smaller: " + face(card(1)).scale);
+                t.ok(near(face(card(0)).scale, 0.6) && near(face(card(4)).scale, 0.6), "and the next ones smaller still: " + face(card(0)).scale);
+                t.ok(card(1).light < 0.6 && card(0).light < card(1).light, "and darker the further out");
+                t.ok(card(2).z > card(1).z && card(1).z > card(0).z, "the middle one is drawn on top");
+                const edge = (a, b) => face(card(b)).mapToItem(row, 0, 0).x - face(card(a)).mapToItem(row, face(card(a)).width, 0).x;
+                t.ok([edge(0, 1), edge(1, 2), edge(2, 3), edge(3, 4)].every(g => g > 4 && g < 16), "the smaller cards close in: gaps near the row's 14, never overlapping: " + [edge(0, 1), edge(1, 2), edge(2, 3), edge(3, 4)].map(Math.round));
                 t.wait(() => Math.abs(outline(card(2)).opacity - 1) < 0.01, "and shows its faint outline");
                 t.eq(caption().text, "w2", "and its name");
-                t.wait(() => Math.abs(card(1).lift) < 0.1 && Math.abs(outline(card(1)).opacity) < 0.01, "another card stays flat and unoutlined");
+                t.wait(() => Math.abs(outline(card(1)).opacity) < 0.01, "another card has no outline");
                 t.eq(area(card(1)).hoverEnabled, false, "hovering does nothing");
 
                 strip.choose(3);
                 t.wait(() => Math.abs(cardMiddle(3) - row.width / 2) < 1, "stepping right slides the whole row one card");
-                t.wait(() => card(3) && Math.abs(card(3).lift - row.lift) < 0.1 && Math.abs(card(2).lift) < 0.1, "moving the choice moves the lift");
+                t.wait(() => card(3) && near(face(card(3)).scale, 1) && near(face(card(2)).scale, 0.74), "moving the choice moves the depth");
                 t.wait(() => Math.abs(outline(card(3)).opacity - 1) < 0.01 && Math.abs(outline(card(2)).opacity) < 0.01, "and the outline");
                 t.eq(caption().text, "w3", "and the name");
+                t.wait(Motion.durNormal + 200);   // the slide's spring has settled, so it can't pull the row back
+                row.contentX = row.contentX - row.slot / 2;
+                t.ok(near(face(card(2)).scale, face(card(3)).scale) && face(card(2)).scale < 1 && face(card(2)).scale > 0.74,
+                    "halfway between two, both are in between: the depth follows the row as it moves");
             } finally {
                 strip.library.wallpapersList = listWas;
                 restore();
