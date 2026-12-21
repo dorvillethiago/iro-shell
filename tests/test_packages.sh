@@ -56,7 +56,7 @@ test_copr_enabled_once_and_skipped_when_present() {
 }
 test_tools_on_path_plan_nothing() {
     setup; mkdir -p "$HOME/bin"; local t
-    for t in starship yazi; do printf '#!/bin/sh\n' > "$HOME/bin/$t"; chmod +x "$HOME/bin/$t"; done
+    for t in starship yazi lutgen; do printf '#!/bin/sh\n' > "$HOME/bin/$t"; chmod +x "$HOME/bin/$t"; done
     PATH="$HOME/bin:$PATH" plan_binaries; assert_eq "${#PLAN[@]}" 0
 }
 stub_path() { PATH="$TESTS_DIR/stubs:/usr/bin:/bin"; }

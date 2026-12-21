@@ -7,7 +7,6 @@ import re
 import subprocess
 import sys
 import tempfile
-import time
 import unittest
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
