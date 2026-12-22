@@ -332,6 +332,8 @@ PanelWindow {
                 id: panelView
                 anchors.horizontalCenter: parent.horizontalCenter
                 active: island.view === "panel"
+                room: mainShape.body.width - 2 * mainShape.padding
+                resizing: mainShape.resizing
                 page: island.page
                 tab: island.tab
                 onTabRequested: t => { island.tab = t; island.page = ""; }

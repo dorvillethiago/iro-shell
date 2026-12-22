@@ -1108,6 +1108,16 @@
                 t.eq(panel.keyStop, "network", "the keys still reach the panel");
                 key(Qt.Key_Escape);
                 t.eq([panel.keyStop, island.opened], ["", "panel"], "Escape takes the ring away first");
+                step = "down past the last";
+                key(Qt.Key_Up);
+                const lowest = panel.stopRows[panel.stopRows.length - 1][0];
+                t.eq(panel.keyStop, lowest, "Up brings the ring to the last control");
+                key(Qt.Key_Down);
+                t.eq([panel.keyStop, island.opened], ["", "panel"], "Down from it takes the ring away");
+                key(Qt.Key_Left);
+                t.wait(() => island.tab === "media" && panel.shownTab === "media", "and Left changes tabs again");
+                key(Qt.Key_Right);
+                t.wait(() => island.tab === "panel" && panel.shownTab === "panel");
                 key(Qt.Key_Escape);
                 t.eq(island.opened, "", "then closes");
             } catch (e) {
@@ -1160,6 +1170,10 @@
                 t.eq(inbox.keyId, "clear", "up to the header");
                 key(Qt.Key_Escape);
                 t.eq([inbox.keyId, island.opened], ["", "panel"], "Escape takes the ring away first");
+                key(Qt.Key_Up);
+                t.eq(inbox.keyRow, inbox.keyRows.length - 1, "Up brings the ring to the last row");
+                key(Qt.Key_Down);
+                t.eq([inbox.keyId, island.tab], ["", "inbox"], "Down from it takes the ring away");
                 key(Qt.Key_Left);
                 t.wait(() => island.tab === "panel", "without one, Left goes to the tab before");
                 step = "the tray's menu";
@@ -1203,6 +1217,10 @@
                 key(Qt.Key_Left);
                 key(Qt.Key_Left);
                 t.eq(media.keyId, "previous");
+                key(Qt.Key_Down);
+                t.eq([media.keyId, island.opened], ["", "panel"], "Down from the buttons takes the ring away");
+                key(Qt.Key_Down);
+                t.eq(media.keyId, "toggle", "and brings it back");
                 key(Qt.Key_Escape);
                 t.eq(media.keyId, "");
                 key(Qt.Key_Escape);
@@ -1802,6 +1820,38 @@
                 }
             } finally {
                 if (listWas !== null) lib.wallpapersList = listWas;
+                restore();
+            }
+        },
+        "the panel's header keeps its distance to the island's edges while a tab of another width comes, and stands still while it opens": function () {
+            const pace = Motion.speedFactor;
+            const { win, island, restore } = root.islandTest();
+            try {
+                t.wait(() => island.view === "rest");
+                Motion.setSpeed(1.4);
+                const card = win.main.body;
+                const panel = root.everything(win.contentItem).find(i => t.isType(i, "ControlPanel"));
+                const header = root.everything(panel).find(i => i.objectName === "panelHeader");
+                const done = () => Math.abs(card.width - (win.main.contentWidth + 2 * win.main.padding)) < 0.01 && !win.main.resizing;
+                const left = () => header.mapToItem(win.contentItem, 0, 0).x;
+                island.open("panel", "");
+                const spots = new Set();
+                t.wait(() => { spots.add(left().toFixed(1)); return panel.settled && done(); }, "the panel opens");
+                t.eq(spots.size, 1, "the header stood still while it opened");
+                for (const tab of ["media", "panel"]) {
+                    const before = left(), widths = new Set(), margins = new Set();
+                    island.tab = tab;
+                    t.wait(() => {
+                        widths.add(card.width.toFixed(1));
+                        margins.add(Math.round(left() - card.mapToItem(win.contentItem, 0, 0).x));
+                        return panel.shownTab === tab && done() && widths.size > 1;
+                    }, "the island takes the width of " + tab);
+                    t.ok(widths.size > 4, "over several widths: " + widths.size);
+                    t.ok(Math.abs(left() - before) > 10, "the header moved");
+                    t.ok([...margins].every(m => Math.abs(m - win.main.padding) <= 1), "always as far from the edge: " + [...margins]);
+                }
+            } finally {
+                Motion.setSpeed(pace);
                 restore();
             }
         }

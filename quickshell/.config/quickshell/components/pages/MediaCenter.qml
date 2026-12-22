@@ -57,11 +57,11 @@ Item {
         }
     }
 
-    implicitWidth: 340
+    implicitWidth: 380      // a little wider than the control center, like the inbox
     // A tab has no top row: there is nothing to go back to
     // ---- The keys (the island's music tab). Space plays or pauses; Down brings a ring to the
     // buttons and Left and Right move it, Up to the line where Left and Right seek 5 s; Enter or
-    // Space presses. Escape takes the ring away. False for a key it leaves to what shows it.
+    // Space presses. Escape takes the ring away, and so does Down from the buttons. False for a key it leaves to what shows it.
     property string keyId: ""
     onVisibleChanged: if (!visible) keyId = ""
     readonly property var keyButtons: ["shuffle", "previous", "toggle", "next", "loop"]
@@ -74,7 +74,8 @@ Item {
             return true;
         }
         if (k === Qt.Key_Down) {
-            if (keyId === "" || keyId === "seek") keyId = "toggle";
+            if (keyId === "seek") keyId = "toggle";
+            else if (!event.isAutoRepeat) keyId = keyId === "" ? "toggle" : "";     // held down, it stops at the buttons
             return true;
         }
         if (k === Qt.Key_Up) {

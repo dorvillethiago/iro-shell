@@ -22,6 +22,7 @@ Item {
     property bool shown: true
     default property alias content: holder.data
     readonly property alias body: card
+    readonly property alias resizing: sizeW.running     // on the way to a new size
     readonly property bool hovered: hover.hovered
     signal clicked(int button)
 

@@ -52,7 +52,8 @@ Item {
     // ---- The keys (the island's inbox). Up and Down bring a ring and move it through the header,
     // the notifications and the tray's apps; Left and Right along a row (a notification's
     // actions, the apps). Enter does it (a notification's own action, an app opens), Space too,
-    // or shows an app's menu; Delete dismisses a notification. In a menu: its own keys, and Escape
+    // or shows an app's menu; Delete dismisses a notification. Down
+    // from the last row takes the ring away, as Escape does. In a menu: its own keys, and Escape
     // or Left back out. False for a key it leaves to what shows it.
     property string keyId: ""
     function noteActions(n): var {
@@ -96,7 +97,9 @@ Item {
             return true;
         }
         if (k === Qt.Key_Up || k === Qt.Key_Down) {
-            moveKey(0, k === Qt.Key_Up ? -1 : 1);
+            const last = keyId === "" || keyRows[keyRows.length - 1].includes(keyId);
+            if (k === Qt.Key_Up || !last) moveKey(0, k === Qt.Key_Up ? -1 : 1);
+            else if (!event.isAutoRepeat) keyId === "" ? moveKey(0, 1) : keyId = "";    // held down, it stops at the last
             return true;
         }
         if (keyId === "") return false;
@@ -154,7 +157,7 @@ Item {
     readonly property color urgent: host.theme.urgent ?? Defaults.urgent
     readonly property color faint: Qt.rgba(host.fg.r, host.fg.g, host.fg.b, 0.1)
 
-    implicitWidth: host.contentWidth
+    implicitWidth: 380      // a little wider than the control center, like the music
     implicitHeight: menuShown ? menuView.y + menuView.height : list.y + list.height + (tray.visible ? 16 + tray.height : 0)
     width: implicitWidth
     height: implicitHeight

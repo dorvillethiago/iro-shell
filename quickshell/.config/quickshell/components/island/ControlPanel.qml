@@ -57,6 +57,7 @@ Item {
     visible: opacity > 0.01
     // Escape: back from a detail, then closed
     onActiveChanged: {
+        settled = false;
         if (active) {
             Qt.callLater(() => panel.forceActiveFocus());
             clockArrive.restart();
@@ -76,7 +77,8 @@ Item {
     // and Down; the inbox and the music have rings of their own: InboxPage.key, MediaCenter.key). On the control center
     // Up and Down bring a ring to a tile and the arrows move it; Space switches (plays, mutes),
     // Enter opens (the details, the music); on a level Left and Right change it, on the music
-    // they skip. Escape takes the ring away, then goes back from a detail, then closes.
+    // they skip. Down from the last row takes the ring away, so that Left and Right go through the
+    // tabs again. Escape takes it away too, then goes back from a detail, then closes.
     property string keyStop: ""
     readonly property var stopRows: [["settings", "power"], ["network", "dnd"], ["bluetooth", "night"], ["brightness"], ["audio"]]
         .concat(MediaState.hasMedia ? [["media"]] : [])
@@ -149,7 +151,9 @@ Item {
             const dx = event.key === Qt.Key_Left ? -1 : 1;
             if (shownTab !== "panel" || !moveStop(dx, 0)) stepTab(dx);
         } else if (shownTab === "panel" && (event.key === Qt.Key_Up || event.key === Qt.Key_Down)) {
-            moveStop(0, event.key === Qt.Key_Up ? -1 : 1);
+            const last = keyStop === "" || stopRows[stopRows.length - 1].includes(keyStop);
+            if (event.key === Qt.Key_Up || !last) moveStop(0, event.key === Qt.Key_Up ? -1 : 1);
+            else if (!event.isAutoRepeat) keyStop === "" ? moveStop(0, 1) : keyStop = "";   // held down, it stops at the last
         } else if (shownTab === "panel" && keyStop !== "" && (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) {
             actStop(event.key !== Qt.Key_Space);
         } else {
@@ -201,7 +205,7 @@ Item {
             NumberAnimation { target: tabDrop; property: "y"; to: 0; duration: Motion.durNormal; easing.type: Motion.easeStandard }
         }
     }
-    readonly property real bodyWidth: shownTab === "inbox" ? contentWidth
+    readonly property real bodyWidth: shownTab === "inbox" ? inbox.implicitWidth
         : shownTab === "wallpaper" ? strip.implicitWidth
         : shownTab === "theme" ? themes.implicitWidth
         : shownTab === "media" ? media.implicitWidth
@@ -212,6 +216,16 @@ Item {
         : shownTab === "media" ? media.implicitHeight
         : page === "" ? main.implicitHeight : details.y + details.pageHeight
     implicitWidth: Math.max(contentWidth, bodyWidth)
+    // The width the island has right now for what it holds, and whether it is changing.
+    // `settled`: it has opened fully (while it opens the header stands still; the time has its own drift)
+    property real room: implicitWidth
+    property bool resizing: false
+    property bool settled: false
+    // looked at a moment later: a resize that starts over stops first
+    onResizingChanged: Qt.callLater(settle)
+    function settle(): void {
+        if (!resizing && active) settled = true;
+    }
     implicitHeight: tabDots.y + tabDots.height
 
     // The wheel, where nothing under the pointer takes it (a level, a list, the wallpapers):
@@ -298,10 +312,13 @@ Item {
         });
     }
 
-    // The time, Settings and Power: the same on every tab
+    // The time, Settings and Power: the same on every tab. They keep their distance to the
+    // island's edges while it takes another tab's width
     Item {
         id: topBar
-        width: panel.implicitWidth
+        objectName: "panelHeader"
+        width: panel.settled ? panel.room : panel.implicitWidth
+        x: (panel.implicitWidth - width) / 2    // not anchored: that rounds, and it would shake
         height: 48
         SystemClock {
             id: clock

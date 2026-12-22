@@ -205,7 +205,7 @@ One island at the top or bottom edge of each screen, configured under **Settings
 - `ControlPanel`: wheel/trackpad and keyboard navigable tabs (`theme`, `wallpaper`, `media`, `panel`, `inbox`):
   - Control center (`panel`): Wi-Fi/Ethernet, Bluetooth, Do Not Disturb, Night Light, brightness and sound levels, Settings, and Power. Details open in place (`SoundPage`, `BrightnessPage`, `NetworkPage`, `BluetoothPage`).
   - Themes (`ThemeStrip`), Wallpapers (`WallpaperStrip` over `WallpaperLibrary`), Music (`MediaCenter`), Inbox (`InboxPage` with notifications, Clear All, DND, and `SystemTray` apps + inline `TrayMenu`).
-  - **Keys:** Ctrl+Tab / Left / Right cycle tabs; Up / Down show `KeyRing` and step through controls; Space / Enter act; Escape dismisses the ring, then detail page, then panel.
+  - **Keys:** Ctrl+Tab / Left / Right cycle tabs; Up / Down show `KeyRing` and step through controls; Space / Enter act; Down from the last control dismisses the ring, so Left / Right cycle tabs again (a held key stops at the last); Escape dismisses the ring, then detail page, then panel.
 - `LauncherView`: searchable app list over `LauncherModel` with debounced search. One card glides from row to row (`at`), rows open and close as it passes, and the list scrolls with it; from the last app round to the first it fades instead.
 - `PowerView`: Lock, Log out, Restart, Shut down. Owns its choices and commands directly; destructive actions require a second confirmation click (ignoring double-clicks).
 - `PasswordView`: polkit and sudo prompts (`Passwords.qml`). Blocks other views until answered or cancelled; holds notifications briefly after a sudo answer in case of retry.
