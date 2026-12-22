@@ -1561,5 +1561,50 @@
                 rest.playing = Qt.binding(() => MediaState.isPlaying);
                 restore();
             }
+        },
+        "the launcher's card glides from row to row, and the list follows it": function () {
+            const { win, island, restore } = root.islandTest();
+            const apps = LauncherModel.apps;
+            launcherIpc.open();
+            t.eq(island.opened, "launcher");
+            const view = root.everything(win.contentItem).find(i => t.isType(i, "LauncherView"));
+            t.wait(() => view.results.length === 3);
+            try {
+                LauncherModel.apps = Array.from({ length: 20 }, (_, i) => apps[i % 3]);   // real entries: Qt can crash on a list that changes to plain objects
+                t.wait(() => view.results.length === 20);
+                t.wait(100);
+                const card = root.everything(view).find(i => i.objectName === "launcherCard"), frame = card.parent;
+                const rows = () => root.everything(frame).filter(i => i.objectName === "launcherRow" && i.parent.visible);
+                const chosen = () => rows().find(i => i.parent.index === view.selected);
+                const top = i => i.mapToItem(frame, 0, 0).y;
+                const settled = what => {
+                    t.wait(() => view.at === view.selected && chosen() && Math.abs(top(chosen()) - card.y) < 0.01, what);
+                    t.eq([chosen().height, card.height], [46, 46], what + ": its row is open");
+                    t.ok(card.y >= 0 && card.y + card.height <= frame.height, what + ": in view, at " + card.y);
+                    const shown = rows().filter(i => top(i) > -46 && top(i) < frame.height).sort((a, b) => top(a) - top(b));
+                    for (let i = 1; i < shown.length; i++)
+                        t.ok(Math.abs(top(shown[i]) - top(shown[i - 1]) - shown[i - 1].height - 2) < 0.01, what + ": the rows keep their gaps");
+                };
+                settled("opened");
+                for (let i = 1; i < 20; i++) { view.move(1); settled("down to " + i); }
+                t.eq(card.y + card.height, frame.height, "the last one ends the list");
+                view.move(1);
+                settled("round to the first");
+                t.eq(card.y, 0);
+                view.move(-1);
+                settled("back round to the last");
+                for (let i = 18; i >= 0; i--) { view.move(-1); settled("up to " + i); }
+
+                Motion.setSpeed(3);
+                view.move(1);
+                t.wait(() => view.at > 0.05 && view.at < 0.95, "between two rows on the way");
+                const near = rows().filter(i => i.parent.index < 2);
+                t.ok(Math.abs(near[0].height + near[1].height - 76) < 0.01 && near.every(i => i.height > 30 && i.height < 46), "one closes as the next opens");
+                t.wait(() => view.at === 1);
+            } finally {
+                Motion.setSpeed(0);
+                LauncherModel.apps = apps;
+                restore();
+            }
         }
     })
