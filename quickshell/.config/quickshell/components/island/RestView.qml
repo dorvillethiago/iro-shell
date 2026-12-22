@@ -199,7 +199,7 @@ Item {
         precision: SystemClock.Minutes
     }
 
-    // The time: the hour filling a ring, the time (its colon breathing), the day
+    // The time: the hour filling a ring, the time, the day
     Row {
         id: time
         objectName: "restTime"
@@ -271,18 +271,9 @@ Item {
             }
             Text {
                 textFormat: Text.PlainText
-                id: colon
                 text: ":"
                 color: rest.fg
                 font: hours.font
-                // Slowly in and out, as long as it shows
-                SequentialAnimation on opacity {
-                    running: time.visible && Motion.durNormal > 0
-                    loops: Animation.Infinite
-                    onRunningChanged: if (!running) colon.opacity = 1
-                    NumberAnimation { to: 0.3; duration: 1000; easing.type: Motion.easeInOut }
-                    NumberAnimation { to: 1; duration: 1000; easing.type: Motion.easeInOut }
-                }
             }
             Text {
                 textFormat: Text.PlainText
