@@ -2,11 +2,11 @@
 
 Iro picks the seed itself (matugen's own pick follows small vivid details or asks): the
 picture's leading hue, each area counted by its color strength squared, so vivid areas lead
-and a few specks don't. A quiet picture gets matugen's neutral scheme from that seed (a
-softly tinted grey); a picture with next to no color gets no theme at all, and the caller
-keeps Iro's look (Material would invent a blue). Material has no terminal colors: those are
-the usual hues, each turned a little toward the theme's primary. The result is kept per
-picture in ~/.cache/theme/material.json.
+and a few specks don't. Every seed gets the same scheme, whose accents are about equally
+strong, so a quiet picture's aren't grey nor a green one's neon; a picture with next to no
+color gets no theme at all, and the caller keeps Iro's look (Material would invent a blue).
+Material has no terminal colors: those are the usual hues, each turned a little toward the
+theme's primary. The result is kept per picture in ~/.cache/theme/material.json.
 """
 
 import hashlib
@@ -18,10 +18,11 @@ import subprocess
 
 import grade
 
-VERSION = 1
+VERSION = 3
 CACHE = os.path.expanduser("~/.cache/theme/material.json")
 GREY = 0.008       # mean color strength (OKLab chroma) below which a picture has no color to follow
-QUIET = 0.025      # below which matugen's neutral scheme suits it better than content
+SCHEME = "scheme-tonal-spot"
+TINT = 0.004       # the most color strength in backgrounds and borders: windows sit next to unthemed, grey apps
 TERMINAL_HUES = {"red": 25, "green": 145, "yellow": 95, "blue": 255, "magenta": 330, "cyan": 200}
 
 
@@ -33,10 +34,10 @@ def pixels(path: str, width: int = 64, height: int = 36) -> list:
     return [grade.oklab("#%02x%02x%02x" % tuple(raw[i:i + 3])) for i in range(0, len(raw) - 2, 3)]
 
 
-def seed(px: list) -> tuple:
-    """(seed hex or None, mean color strength, matugen scheme) for the picture's pixels."""
+def seed(px: list) -> str | None:
+    """The seed (hex) for the picture's pixels, or None when they have next to no color."""
     if not px:
-        return None, 0.0, ""
+        return None
     bins, sums = [0.0] * 36, [[0.0, 0.0, 0.0, 0.0] for _ in range(36)]
     total = 0.0
     for L, a, b in px:
@@ -51,16 +52,22 @@ def seed(px: list) -> tuple:
         sums[k][1] += a * w
         sums[k][2] += b * w
         sums[k][3] += w
-    mean = total / len(px)
-    if mean < GREY or max(bins) == 0:
-        return None, mean, ""
+    if total / len(px) < GREY or max(bins) == 0:
+        return None
     k = max(range(36), key=lambda i: bins[i] + 0.5 * (bins[i - 1] + bins[(i + 1) % 36]))
     L, a, b, w = sums[k]
-    return grade.from_oklab(L / w, a / w, b / w), mean, "scheme-neutral" if mean < QUIET else "scheme-content"
+    return grade.from_oklab(L / w, a / w, b / w)
 
 
 def _lch(L: float, c: float, h: float) -> str:
     return grade.from_oklab(L, c * math.cos(math.radians(h)), c * math.sin(math.radians(h)))
+
+
+def _quiet(hex_code: str) -> str:
+    """The color with its strength held to TINT, its lightness and hue kept."""
+    L, a, b = grade.oklab(hex_code)
+    k = min(1.0, TINT / max(math.hypot(a, b), 1e-6))
+    return grade.from_oklab(L, a * k, b * k)
 
 
 def from_matugen(roles: dict, name: str = "Material You") -> dict:
@@ -79,22 +86,22 @@ def from_matugen(roles: dict, name: str = "Material You") -> dict:
     order = ("black", "red", "green", "yellow", "blue", "magenta", "cyan", "white")
     return {
         "name": name, "light": False,
-        "background": roles["surface"], "surface": roles["surface_container"],
-        "surface_variant": roles["surface_container_high"], "foreground": roles["on_surface"],
-        "foreground_muted": roles["on_surface_variant"], "border": roles["outline_variant"],
+        "background": _quiet(roles["surface"]), "surface": _quiet(roles["surface_container"]),
+        "surface_variant": _quiet(roles["surface_container_high"]), "foreground": roles["on_surface"],
+        "foreground_muted": roles["on_surface_variant"], "border": _quiet(roles["outline_variant"]),
         "selection_bg": roles["secondary_container"], "accent": roles["primary"], "support": roles["tertiary"],
         "neutral": True,     # made from the picture: no need to tint it toward itself
         "ansi": {"normal": {k: normal[k] for k in order}, "bright": {k: bright[k] for k in order}},
     }
 
 
-def matugen(seed_hex: str, scheme: str) -> dict | None:
+def matugen(seed_hex: str) -> dict | None:
     """matugen's dark roles for a seed, or None without matugen or when it fails."""
     exe = shutil.which("matugen")
     if not exe:
         return None
     try:
-        res = subprocess.run([exe, "color", "hex", seed_hex, "-t", scheme, "-m", "dark", "--json", "hex", "--dry-run"],
+        res = subprocess.run([exe, "color", "hex", seed_hex, "-t", SCHEME, "-m", "dark", "--json", "hex", "--dry-run"],
                              capture_output=True, text=True, timeout=20, check=False)
         colors = json.loads(res.stdout)["colors"] if res.returncode == 0 else None
         return {k: v["dark"]["color"] for k, v in colors.items()} if colors else None
@@ -122,8 +129,8 @@ def theme_for(picture: str, name: str = "Material You") -> dict | None:
             return cached.get("theme")
     except (OSError, ValueError):
         pass
-    s, _, scheme = seed(pixels(picture))
-    roles = matugen(s, scheme) if s else None
+    s = seed(pixels(picture))
+    roles = matugen(s) if s else None
     theme = from_matugen(roles, name) if roles else None
     if not theme and s:
         return None      # matugen missing or failed: try again next time, don't remember it

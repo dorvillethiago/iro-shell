@@ -96,9 +96,9 @@ When `theme_wallpaper` is enabled (opt-in; off by default), `theme/wallpaper.py`
 
 `material-you` in `colors.json` is marked `"dynamic": true`: `apply.py` makes its colors from the current wallpaper with `theme/material.py` and [matugen](https://github.com/InioX/matugen) (a dnf package, COPR `lionheartp/Hyprland`, the one Quickshell comes from):
 
-- Iro picks the seed itself, from the picture scaled to 64×36 in OKLab: the leading hue, each area counted by its color strength squared, so vivid areas lead and a few specks don't (matugen's own pick follows small details, or asks). Then `matugen color hex <seed> -t scheme-content -m dark`.
-- A quiet picture (mean color strength under 0.025) gets matugen's neutral scheme from that seed, a softly tinted grey; one with next to no color (under 0.008) gets no theme, and the entry's own colors (Iro's) stay, rather than Material's invented blue.
-- Material's dark roles become the theme: `surface` the background, `surface_container`/`_high` the surfaces, `on_surface`/`on_surface_variant` the text, `outline_variant` the border, `secondary_container` the selection, `primary` the accent, `tertiary` the support color. Terminal colors are the usual hues, each turned up to 15° toward the primary.
+- Iro picks the seed itself, from the picture scaled to 64×36 in OKLab: the leading hue, each area counted by its color strength squared, so vivid areas lead and a few specks don't (matugen's own pick follows small details, or asks). Then `matugen color hex <seed> -t scheme-tonal-spot -m dark`: accents about equally strong for every seed, where `content` followed the picture down to a near-grey and `vibrant` turns greens neon.
+- A picture with next to no color (mean color strength under 0.008) gets no theme, and the entry's own colors (Iro's) stay, rather than Material's invented blue.
+- Material's dark roles become the theme: `surface` the background, `surface_container`/`_high` the surfaces, `outline_variant` the border, all four held to a nearly grey tint (`TINT`: a tinted window looks like a mistake next to apps that don't follow the theme), `on_surface`/`on_surface_variant` the text, `secondary_container` the selection, `primary` the accent, `tertiary` the support color. Terminal colors are the usual hues, each turned up to 15° toward the primary.
 - It is `"neutral"`: the wallpaper is never tinted toward a theme made from it.
 - The result is kept in `~/.cache/theme/material.json`, per picture; a failed or missing matugen isn't kept, so it is tried again. Setting a wallpaper (`wallpaper.py --set`) with Material You active applies the theme again (`apply.py`, which sets the wallpaper itself, doesn't ask). The Themes page and the island's themes show its card in the colors last made.
 
@@ -106,7 +106,7 @@ When `theme_wallpaper` is enabled (opt-in; off by default), `theme/wallpaper.py`
 
 | Application | Config Location | How Theme is Injected | Live Reload Mechanism |
 | :--- | :--- | :--- | :--- |
-| **QuickShell** | `quickshell/.config/quickshell/shell.qml` | `FileView` on `~/.cache/theme/theme.json` (solid `#000000` outer shell on dark themes / `theme.background` on light themes, with theme-tinted cards, borders, and accents; `accent_text` adapts automatically) | `qs ipc call theme reload` |
+| **QuickShell** | `quickshell/.config/quickshell/shell.qml` | `FileView` on `~/.cache/theme/theme.json` (the outer shell in `theme.background`, with theme-tinted cards, borders, and accents; `accent_text` adapts automatically) | `qs ipc call theme reload` |
 | **Niri** | `niri/.config/niri/config.kdl` | `include "~/.cache/theme/niri.kdl"` (cursor theme light/dark, focus border, border width, shadows, blur/grain, window animations) | `niri msg action load-config-file` |
 | **Alacritty** | `alacritty/.config/alacritty/alacritty.toml` | `import = ["~/.cache/theme/alacritty.toml"]` (curated primary + 16 ANSI colors + indexed 88–95 banner gradient) | Inotify touch & `alacritty msg config -r` |
 | **GTK 3/4 / libadwaita** | `gtk/.config/gtk-4.0/gtk.css` | `@import` of `~/.cache/theme/gtk-4.css`; switches `color-scheme` (`prefer-light` / `prefer-dark`), `gtk-theme` (`adw-gtk3` / `adw-gtk3-dark`), and `cursor-theme` (light/dark) | `reload_gtk()` via `gsettings` |

@@ -33,25 +33,21 @@ def hue(hex_code):
 class SeedTests(unittest.TestCase):
     def test_the_leading_hue_is_the_one_that_covers_the_picture_not_a_few_vivid_specks(self):
         teal, red = lab("#0b6e60"), lab("#dc2605")
-        s, _, scheme = material.seed([teal] * 900 + [red] * 20)
+        s = material.seed([teal] * 900 + [red] * 20)
         self.assertLess(abs(((hue(s) - hue("#0b6e60") + 180) % 360) - 180), 10, s)
-        self.assertEqual(scheme, "scheme-content")
 
     def test_vivid_areas_count_more_than_dull_ones_of_the_same_size(self):
         dull_blue, vivid_magenta = lab("#3f5478"), lab("#a0208c")
         # by plain strength the blue would lead (1000 x 0.065 > 250 x 0.196); squared, the magenta
-        s, _, _ = material.seed([dull_blue] * 1000 + [vivid_magenta] * 250)
+        s = material.seed([dull_blue] * 1000 + [vivid_magenta] * 250)
         self.assertLess(abs(((hue(s) - hue("#a0208c") + 180) % 360) - 180), 12, s)
 
-    def test_a_grey_picture_has_no_seed_and_a_quiet_one_gets_the_neutral_scheme(self):
-        self.assertEqual(material.seed([lab("#777777")] * 400)[0], None)
-        self.assertEqual(material.seed([])[0], None)
+    def test_a_grey_picture_has_no_seed_and_a_quiet_one_keeps_its_hue(self):
+        self.assertEqual(material.seed([lab("#777777")] * 400), None)
+        self.assertEqual(material.seed([]), None)
         quiet = [lab("#5d6a5a")] * 300 + [lab("#808080")] * 100      # softly green, mostly
-        self.assertGreater(material.seed(quiet)[1], material.GREY)
-        s, mean, scheme = material.seed(quiet)
-        self.assertIsNotNone(s)
-        self.assertLess(mean, material.QUIET)
-        self.assertEqual(scheme, "scheme-neutral")
+        s = material.seed(quiet)
+        self.assertLess(abs(((hue(s) - hue("#5d6a5a") + 180) % 360) - 180), 10, s)
 
 
 class MappingTests(unittest.TestCase):
@@ -60,9 +56,19 @@ class MappingTests(unittest.TestCase):
         want = {"name", "light", "background", "surface", "surface_variant", "foreground", "foreground_muted",
                 "border", "selection_bg", "accent", "support", "ansi", "neutral"}
         self.assertEqual(set(t), want)
-        self.assertEqual((t["accent"], t["support"], t["background"]), (ROLES["primary"], ROLES["tertiary"], ROLES["surface"]))
+        self.assertEqual((t["accent"], t["support"], t["selection_bg"]), (ROLES["primary"], ROLES["tertiary"], ROLES["secondary_container"]))
         self.assertTrue(t["neutral"], "made from the picture: never tinted toward itself")
         self.assertEqual(list(t["ansi"]["normal"]), ["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white"])
+
+    def test_backgrounds_and_borders_are_nearly_grey_and_as_light_as_materials(self):
+        roles = ROLES | {"surface": "#13140d", "surface_container": "#1f2018", "surface_container_high": "#2a2b22", "outline_variant": "#47483b"}
+        t = material.from_matugen(roles)
+        for key, role in (("background", "surface"), ("surface", "surface_container"),
+                          ("surface_variant", "surface_container_high"), ("border", "outline_variant")):
+            (L, a, b), (was, wa, wb) = lab(t[key]), lab(roles[role])
+            self.assertGreater(math.hypot(wa, wb), 0.012, "tinted before")
+            self.assertLess(math.hypot(a, b), 0.006, (key, t[key]))
+            self.assertAlmostEqual(L, was, delta=0.005, msg=key)
 
     def test_terminal_colors_keep_their_hue_turned_a_little_toward_the_primary(self):
         t = material.from_matugen(ROLES)
@@ -111,9 +117,14 @@ class ThemeForTests(unittest.TestCase):
             t = material.theme_for(pic)
             self.assertEqual(t["accent"], ROLES["primary"])
             self.assertIn("color hex", self.calls()[0])
-            self.assertIn("scheme-content", self.calls()[0])
+            self.assertIn("scheme-tonal-spot", self.calls()[0])
             self.assertEqual(material.theme_for(pic), t, "the second time, from the cache")
             self.assertEqual(len(self.calls()), 1)
+
+    def test_a_quiet_picture_gets_the_same_scheme(self):
+        with self.matugen():
+            self.assertIsNotNone(material.theme_for(self.picture("#5d6a5a")))
+        self.assertIn("scheme-tonal-spot", self.calls()[0])
 
     def test_a_grey_picture_makes_no_theme_and_asks_nothing(self):
         with self.matugen():
