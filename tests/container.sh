@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Real end-to-end install in a fresh Fedora container, as a non-root user.
 # Usage: tests/container.sh [fedora image tag, default: latest]
+# INSTALL_LIMIT: how long the first install may take (default 10m, inside CI's 15 minutes).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 engine="$(command -v podman || command -v docker)" || { echo "need podman or docker" >&2; exit 1; }
 image="registry.fedoraproject.org/fedora:${1:-latest}"
 
-"$engine" run --rm -i -v "$PWD:/src:ro" "$image" bash -euo pipefail <<'INNER'
+"$engine" run --rm -i -e INSTALL_LIMIT="${INSTALL_LIMIT:-10m}" -v "$PWD:/src:ro" "$image" bash -euo pipefail <<'INNER'
 dnf install -y -q sudo git tar util-linux-user >/dev/null
 useradd -m tester
 echo 'tester ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/tester
@@ -19,8 +20,17 @@ if command -v tar >/dev/null; then echo "tar is still installed" >&2; exit 1; fi
 run() { su - tester -c "$1"; }
 
 echo "::group::first install"
-run 'cd ~/dotfiles && ./install.sh --yes --accept-system'
+rc=0; timeout -k 10 "$INSTALL_LIMIT" su - tester -c 'cd ~/dotfiles && ./install.sh --yes --accept-system' || rc=$?
 echo "::endgroup::"
+if [ "$rc" -ne 0 ]; then
+    # The installer keeps dnf's output in a log, which is gone with the container.
+    for log in /home/tester/.cache/dotfiles/install.log /var/log/dnf5.log; do
+        echo "== the end of $log"; tail -n 60 "$log" || true
+    done
+    if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then echo "the install took longer than $INSTALL_LIMIT" >&2
+    else echo "the install failed (exit $rc)" >&2; fi
+    exit 1
+fi
 
 echo "::group::doctor"
 run '~/.local/bin/iros doctor --no-session'
