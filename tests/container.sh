@@ -8,6 +8,8 @@ engine="$(command -v podman || command -v docker)" || { echo "need podman or doc
 image="registry.fedoraproject.org/fedora:${1:-latest}"
 
 "$engine" run --rm -i -e INSTALL_LIMIT="${INSTALL_LIMIT:-10m}" -v "$PWD:/src:ro" "$image" bash -euo pipefail <<'INNER'
+# A mirror slower than this for 15 seconds is left for another: one slow file once held the install past CI's limit.
+printf 'minrate=500k\ntimeout=15\n' >> /etc/dnf/dnf.conf
 dnf install -y -q sudo git tar util-linux-user >/dev/null
 useradd -m tester
 echo 'tester ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/tester

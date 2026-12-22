@@ -24,6 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     container: registry.fedoraproject.org/fedora:latest
     steps:
+      - run: printf 'minrate=500k\ntimeout=15\n' >> /etc/dnf/dnf.conf   # leave a slow Fedora mirror for another
       - run: dnf install -y -q git tar stow python3 zsh unzip neovim
         timeout-minutes: 5   # a stuck Fedora mirror once held a job for 11 minutes
       - uses: actions/checkout@v7
@@ -34,6 +35,7 @@ jobs:
     runs-on: ubuntu-latest
     container: registry.fedoraproject.org/fedora:latest
     steps:
+      - run: printf 'minrate=500k\ntimeout=15\n' >> /etc/dnf/dnf.conf   # leave a slow Fedora mirror for another
       - run: dnf install -y -q dnf5-plugins dbus-daemon findutils git glib2 python3 tar qt6-qtdeclarative-devel
         timeout-minutes: 5
       - run: dnf copr enable -y lionheartp/Hyprland && dnf install -y -q quickshell
