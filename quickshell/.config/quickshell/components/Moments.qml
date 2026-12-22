@@ -9,7 +9,7 @@ import Quickshell.Io
 //   "volume"        { value (0-1, can pass 1), muted }      AudioState.levelChanged
 //   "brightness"    { output, value (0-100) }               BrightnessState.levelSet
 //   "notification"  { notification }                         Notifications.toastRequested (not with Do Not Disturb)
-//   "track"         { title, artist, artUrl }                MediaState.trackChanged
+//   "track"         { title, artist, artUrl, asked }         MediaState.trackChanged
 //   "capslock"      { on }                                   the keyboard's Caps Lock light, read only while watchCapsLock
 Singleton {
     id: moments
@@ -36,8 +36,8 @@ Singleton {
     }
     Connections {
         target: MediaState
-        function onTrackChanged(): void {
-            moments.happened("track", { title: MediaState.title, artist: MediaState.artist, artUrl: MediaState.artUrl });
+        function onTrackChanged(asked: bool): void {
+            moments.happened("track", { title: MediaState.title, artist: MediaState.artist, artUrl: MediaState.artUrl, asked: asked });
         }
     }
 

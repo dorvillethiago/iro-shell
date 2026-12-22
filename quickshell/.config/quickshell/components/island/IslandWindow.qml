@@ -223,7 +223,8 @@ PanelWindow {
                 pending = null;
                 deadline.stop();
                 lastArt = art;
-                if (data)
+                // asked for here: only its cover is remembered, for the next one
+                if (data && !data.asked)
                     island.show("track", data);
             }
             onArtChanged: check()

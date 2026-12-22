@@ -540,6 +540,10 @@
             t.wait(() => island.view === "moment" && island.moment.data.title === "Late", "until it is written");
             t.ok(Date.now() - started2 < 2500);
             island.endMoment();
+            Moments.happened("track", { title: "Skipped to", artist: "Someone", artUrl: "", asked: true });
+            wait.art = "file://" + file;
+            t.wait(() => wait.pending === null && wait.lastArt === "file://" + file, "a skip from the island's own buttons: its cover is remembered");
+            t.eq([island.view, island.moment], ["rest", null], "but it is no moment");
             wait.limit = 500;
             wait.art = Qt.binding(() => MediaState.artUrl);
             t.run("rm", "-f", file, file2);
@@ -1213,7 +1217,8 @@
         },
         "a track counts as new only once: not on pausing and playing again, not when its artist comes after its title": function () {
             let told = 0;
-            const count = () => told++;
+            let asked = null;
+            const count = a => { told++; asked = a; };
             MediaState.trackChanged.connect(count);
             const was = [MediaState.lastTitle, MediaState.lastArtist];
             try {
@@ -1233,7 +1238,19 @@
                 t.eq(told, 3, "the same title by someone else is new");
                 MediaState.heard("", "", true);
                 t.eq(told, 3, "nothing named, nothing told");
+                for (const press of ["next", "previous", "togglePlaying"]) {
+                    MediaState.askedAt = 0;
+                    MediaState.heard("Before " + press, "Band", true);
+                    t.eq(asked, false, "a track that comes by itself");
+                    MediaState[press]();
+                    MediaState.heard("After " + press, "Band", true);
+                    t.eq(asked, true, press + ", pressed here");
+                }
+                MediaState.askedAt = Date.now() - 6000;
+                MediaState.heard("Much later", "Band", true);
+                t.eq(asked, false, "a while after, the next one is news again");
             } finally {
+                MediaState.askedAt = 0;
                 MediaState.trackChanged.disconnect(count);
                 MediaState.lastTitle = was[0];
                 MediaState.lastArtist = was[1];
@@ -1665,6 +1682,93 @@
                 card.song = Qt.binding(() => MediaState.hasMedia && MediaState.title !== "");
                 Niri.workspaces = workspaces;
                 Niri.apps = apps;
+                restore();
+            }
+        },
+        "another track passes: sideways in the media center, up and down in the hover card with its words, back the other way": function () {
+            const { win, island, restore } = root.islandTest();
+            const every = root.everything(win.contentItem);
+            const media = every.find(i => t.isType(i, "MediaCenter")), card = every.find(i => t.isType(i, "HoverCard"));
+            const song = every.find(i => i.objectName === "hoverSong");
+            const inside = (from, name) => root.everything(from).find(i => i.objectName === name);
+            const png = 'printf %s iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg== | base64 -d >"$1"';
+            const path = n => Quickshell.env("HOME") + "/passing-" + n + ".png";
+            const names = ["One", "Two", "Three"];
+            // Changes the track and watches the way: [the old cover, the new one, the old title, the new one], each -1, 0 or 1
+            const pass = (cover, title, next, change) => {
+                const old = cover.here, was = title.text, way = [0, 0, 0, 0];
+                let together = false;
+                const saw = (n, at) => { if (Math.abs(at) > 0.01) way[n] = Math.sign(at); };
+                change();
+                t.eq(title.text, was, "not at once");
+                t.wait(() => {
+                    if (cover.here !== old) {
+                        saw(0, old[cover.axis]);
+                        saw(1, cover.here[cover.axis]);
+                        if (old.opacity > 0.05 && old.opacity < 1 && cover.here.opacity > 0.05) together = true;
+                    }
+                    saw(title.text === was ? 2 : 3, title.transform[0].y);
+                    return title.text === next && cover.here !== old && cover.here.opacity === 1 && old.opacity === 0
+                        && cover.here[cover.axis] === 0 && title.opacity === 1 && title.transform[0].y === 0;
+                }, "to " + next);
+                t.ok(together, "the old cover is still leaving as the new one comes");
+                return way;
+            };
+            try {
+                for (const n of names)
+                    t.run("sh", "-c", png, "sh", path(n));
+                t.wait(() => names.every(n => t.read("passing-" + n + ".png") !== ""));
+                const track = n => ({ trackTitle: n, trackArtist: "Band", trackArtUrl: "file://" + path(n) });
+                const cover = inside(media, "mediaCover"), title = inside(media, "mediaTitle");
+                media.player = track("One");
+                island.open("panel", "media");
+                t.wait(() => media.active && title.text === "One" && cover.shown.endsWith("One.png") && cover.here.opacity === 1);
+                cover.limit = 60000;        // so only a loaded picture lets it go on
+                Motion.setSpeed(1.4);
+                MediaState.turned(false);
+                t.eq(pass(cover, title, "Two", () => media.player = track("Two")), [-1, 1, 1, -1], "the next comes from the right, its words from above");
+                MediaState.turned(true);
+                t.eq(pass(cover, title, "One", () => media.player = track("One")), [1, -1, 1, -1], "the one before from the left");
+                cover.limit = 100;
+                media.player = { trackTitle: "Lost", trackArtist: "Band", trackArtUrl: "file:///nowhere/lost.png" };
+                t.wait(() => cover.shown.endsWith("lost.png"), "a cover that doesn't load isn't waited for");
+                media.player = track("Two");
+                media.player = track("Three");
+                t.wait(() => title.text === "Three" && cover.shown.endsWith("Three.png") && cover.here.opacity === 1 && cover.spare.opacity === 0, "quick skips end on the last");
+                media.player = null;
+                t.wait(() => !title.visible && cover.shown === "" && cover.spare.opacity === 0, "no player, no old title or cover");
+                Motion.setSpeed(0);
+                island.close();
+
+                const small = inside(song, "hoverCover"), name = inside(song, "hoverTitle");
+                card.song = true;
+                small.source = "file://" + path("One");
+                song.title = "One";
+                island.hovered = true;
+                t.wait(() => island.view === "hover" && song.shown === 1 && name.text === "One" && small.here.opacity === 1);
+                small.limit = 60000;
+                Motion.setSpeed(1.4);
+                const turn = n => () => { small.source = "file://" + path(n); song.title = n; };
+                MediaState.turned(false);
+                t.eq(pass(small, name, "Two", turn("Two")), [-1, 1, -1, 1], "the next comes from below, words and all");
+                MediaState.turned(true);
+                t.eq(pass(small, name, "One", turn("One")), [1, -1, 1, -1], "the one before from above");
+                MediaState.next();
+                t.eq(MediaState.back, false);
+                MediaState.previous();
+                t.eq(MediaState.back, true, "the buttons say which way");
+            } finally {
+                Motion.setSpeed(0);
+                MediaState.turned(false);
+                MediaState.askedAt = 0;
+                island.hovered = false;
+                media.player = Qt.binding(() => MediaState.player);
+                card.song = Qt.binding(() => MediaState.hasMedia && MediaState.title !== "");
+                song.title = Qt.binding(() => MediaState.title);
+                inside(song, "hoverCover").source = Qt.binding(() => MediaState.artUrl);
+                for (const c of [inside(song, "hoverCover"), inside(media, "mediaCover")])
+                    c.limit = 600;
+                t.run("rm", "-f", ...names.map(path));
                 restore();
             }
         }

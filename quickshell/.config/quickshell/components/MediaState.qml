@@ -57,7 +57,10 @@ Singleton {
     // piece at a time, and a browser resuming names the title a moment before the artist: what
     // they say is let settle (settle ms) before it counts, and the same title with its artist
     // given or dropped is the same track.
-    signal trackChanged()
+    // `asked`: it came from a button here, pressed where the song shows, so it is no news.
+    signal trackChanged(bool asked)
+    property double askedAt: 0
+    readonly property int askedFor: 5000     // a player that streams can take seconds to answer
     property string lastTitle: ""
     property string lastArtist: ""
     readonly property int settle: 300
@@ -77,16 +80,33 @@ Singleton {
         }
         lastTitle = t;
         lastArtist = a;
-        trackChanged();
+        trackChanged(Date.now() - askedAt < askedFor);
     }
 
+    // Went back, with a button here: covers then pass the other way. Not for long, as "previous"
+    // may only start the same track again.
+    property bool back: false
+    function turned(toBack: bool): void {
+        back = toBack;
+        backEnds.restart();
+    }
+    Timer {
+        id: backEnds
+        interval: media.askedFor
+        onTriggered: media.back = false
+    }
     function previous(): void {
+        askedAt = Date.now();
+        turned(true);
         if (player && canPrevious) player.previous();
     }
     function next(): void {
+        askedAt = Date.now();
+        turned(false);
         if (player && canNext) player.next();
     }
     function togglePlaying(): void {
+        askedAt = Date.now();
         if (player) player.togglePlaying();
     }
 }

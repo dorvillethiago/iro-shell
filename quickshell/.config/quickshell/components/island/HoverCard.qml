@@ -121,29 +121,23 @@ Item {
         shown: Math.max(0, 2 * card.songIn - 1)
         title: MediaState.title
         line: MediaState.artist
+        passing: MediaState.back ? 8 : -8
         lined: MediaState.artist !== "" || !card.song
         clickable: true
         onClicked: card.mediaRequested()
-        picture: [
-            Rectangle {
-                anchors.fill: parent
-                radius: card.rr(12)
-                color: card.surface
-            },
-            SwapFade {
-                id: cover
-                anchors.fill: parent
-                value: MediaState.artUrl
-                instant: !card.active
-                RoundedPicture {
-                    anchors.fill: parent
-                    radius: card.rr(12)
-                    tint: card.accent
-                    source: cover.shown ?? ""
-                    sourceWidth: 160
-                }
-            }
-        ]
+        picture: PassingCover {
+            objectName: "hoverCover"
+            anchors.fill: parent
+            upright: true
+            travel: 14
+            radius: card.rr(12)
+            color: card.surface
+            tint: card.accent
+            source: MediaState.artUrl
+            back: MediaState.back
+            instant: !card.active
+            sourceWidth: 160
+        }
         MediaButtons {
             x: 6                      // the last icon, not its room, ends under the words
             size: 28

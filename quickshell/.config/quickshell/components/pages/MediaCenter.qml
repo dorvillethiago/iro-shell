@@ -26,7 +26,7 @@ Item {
     readonly property int coverRadius: square ? 0 : Math.max(8, Math.min(14, (theme.container_radius ?? 16) - 4))
 
     // The player that counts
-    readonly property var player: MediaState.player
+    property var player: MediaState.player
 
     function clock(seconds: real): string {
         const s = Math.max(0, Math.floor(seconds));
@@ -108,6 +108,8 @@ Item {
     function press(id: string): void {
         const p = player;
         if (!p) return;
+        if (id === "previous" || id === "next")
+            MediaState.turned(id === "previous");
         if (id === "shuffle" && p.shuffleSupported) p.shuffle = !p.shuffle;
         else if (id === "previous" && p.canGoPrevious) p.previous();
         else if (id === "next" && p.canGoNext) p.next();
@@ -152,15 +154,18 @@ Item {
         width: parent.width
         height: 112
 
-        RoundedPicture {
+        // Another track: the covers pass, then its title and artist drop in
+        PassingCover {
             id: cover
+            objectName: "mediaCover"
             width: body.height
             height: body.height
             radius: center.coverRadius
-            tint: center.accent
             color: Qt.rgba(center.muted.r, center.muted.g, center.muted.b, 0.25)
+            tint: center.accent
             source: center.player?.trackArtUrl ?? ""
-            sourceWidth: 256
+            back: MediaState.back
+            instant: !center.active
         }
 
         Item {
@@ -173,23 +178,30 @@ Item {
             Column {
                 width: parent.width
                 spacing: 2
-                Text {
-                    textFormat: Text.PlainText
+                SwapText {
+                    objectName: "mediaTitle"
                     width: parent.width
+                    visible: value !== ""
                     elide: Text.ElideRight
-                    text: center.player?.trackTitle ?? ""
+                    value: center.player?.trackTitle ?? ""
+                    delay: 40
+                    away: 8
+                    from: 12
+                    instant: !center.active
                     color: center.fg
-                    font.family: Type.sans
                     font.pixelSize: 17
                     font.weight: Type.strong
                 }
-                Text {
-                    textFormat: Text.PlainText
+                SwapText {
                     width: parent.width
+                    visible: value !== ""
                     elide: Text.ElideRight
-                    text: center.player?.trackArtist ?? ""
+                    value: center.player?.trackArtist ?? ""
+                    delay: 110
+                    away: 8
+                    from: 12
+                    instant: !center.active
                     color: center.muted
-                    font.family: Type.sans
                     font.pixelSize: Type.body
                 }
             }
@@ -285,7 +297,7 @@ Item {
                     glyph: "󰒮"
                     size: 19
                     enabled: center.player?.canGoPrevious ?? false
-                    onClicked: center.player.previous()
+                    onClicked: center.press("previous")
                 }
                 // Play or pause, the one that matters most: a filled round button
                 Rectangle {
@@ -319,7 +331,7 @@ Item {
                     glyph: "󰒭"
                     size: 19
                     enabled: center.player?.canGoNext ?? false
-                    onClicked: center.player.next()
+                    onClicked: center.press("next")
                 }
                 Control {
                     keyName: "loop"

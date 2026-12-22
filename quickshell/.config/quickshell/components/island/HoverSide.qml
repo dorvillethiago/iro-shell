@@ -17,6 +17,7 @@ Item {
     property real shown: 1
     property string title
     property string line
+    property real passing: 0         // the words pass with the picture, this far: down, or up below 0
     property bool lined: true
     property bool clickable: false
     default property alias under: underneath.data
@@ -52,6 +53,8 @@ Item {
                 elide: Text.ElideRight
                 value: side.title
                 instant: !side.active
+                from: side.passing || 4
+                away: side.passing
                 color: side.fg
                 font.pixelSize: Type.heading
                 font.weight: Type.strong
@@ -64,6 +67,9 @@ Item {
                 elide: Text.ElideRight
                 value: side.line
                 instant: !side.active
+                from: side.passing || 4
+                away: side.passing
+                delay: side.passing ? 50 : 0
                 color: side.muted
                 font.pixelSize: Type.caption
             }

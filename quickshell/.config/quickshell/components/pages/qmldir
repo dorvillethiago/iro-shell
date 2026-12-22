@@ -7,6 +7,8 @@ PageCard 1.0 PageCard.qml
 PageRow 1.0 PageRow.qml
 PagePill 1.0 PagePill.qml
 SwapText 1.0 SwapText.qml
+SwapFade 1.0 SwapFade.qml
+PassingCover 1.0 PassingCover.qml
 RoundedPicture 1.0 RoundedPicture.qml
 PageHost 1.0 PageHost.qml
 LevelPill 1.0 LevelPill.qml

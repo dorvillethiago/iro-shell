@@ -61,10 +61,11 @@ quickshell/.config/quickshell/
 │   ├── island/             # IslandWindow, IslandState, IslandShape, RestView, MomentView,
 │   │                       #   HoverCard, ControlPanel, LauncherView, PowerView, PasswordView,
 │   │                       #   WallpaperStrip, ThemeStrip, FadeText, IslandDots, Stagger,
-│   │                       #   HoverSide, DayStrip, MediaButtons, SwapFade
+│   │                       #   HoverSide, DayStrip, MediaButtons
 │   ├── pages/              # Panel detail & tab pages: SoundPage, BrightnessPage, NetworkPage,
 │   │                       #   BluetoothPage, MediaCenter, InboxPage, TrayMenu; shared cards,
-│   │                       #   rows, pills, LevelPill, RoundedPicture, KeyRing, SwapText, PageHost
+│   │                       #   rows, pills, LevelPill, RoundedPicture, KeyRing, SwapText, SwapFade,
+│   │                       #   PassingCover, PageHost
 │   ├── Spacers.qml         # Top/bottom transparent layer-shell exclusive zones
 │   ├── Backdrop.qml        # Blurred wallpaper backdrop for Niri overview
 │   ├── CardShadow.qml      # Floating card shadow
@@ -199,8 +200,8 @@ One island at the top or bottom edge of each screen, configured under **Settings
 - `IslandState.qml` decides what it shows (`view`: `rest`, `moment`, `hover`, `panel`, `launcher`, `power`, `password`).
 - `IslandShape.qml` draws the morphing bubble (a notch flush with the edge, or floating; moments and opened views always float). Each view centres itself in a full-width holder so content never jitters sideways while the card morphs.
 - `RestView`: at rest, one thing only — the time (Geist strong, breathing colon, hour/battery ring, short date) or, while music plays, its cover, title, artist, and reactive beat line (`Canvas` stroked with a gradient over a 0.7 s history driven by `AudioSpectrum` bass/mids/snare).
-- `MomentView`: from `Moments` — volume, brightness, notification, track (cover tinted with the theme's accent via `RoundedPicture.tint`), or Caps Lock.
-- `HoverCard`: large time (on laptops the battery beside it) over today and the six days after it (`DayStrip`). On the right, one `HoverSide`: with a song, playing or paused, its title, artist, cover and buttons (`MediaButtons`, the control panel's too); without one, the app in front on this screen (`Niri.apps`, named by `LauncherModel.appOf`), its workspace and the dots (`IslandDots`). One side fades out before the other comes, and pictures change with `SwapFade`. Seeking is in the media center.
+- `MomentView`: from `Moments` — volume, brightness, notification, track (cover tinted with the theme's accent via `RoundedPicture.tint`), or Caps Lock. A track changed with the island's own buttons isn't announced (`MediaState.askedAt`): the card already shows it.
+- `HoverCard`: large time (on laptops the battery beside it) over today and the six days after it (`DayStrip`). On the right, one `HoverSide`: with a song, playing or paused, its title, artist, cover and buttons (`MediaButtons`, the control panel's too); without one, the app in front on this screen (`Niri.apps`, named by `LauncherModel.appOf`), its workspace and the dots (`IslandDots`). One side fades out before the other comes, and the app's icon changes with `SwapFade`. Another track passes (`PassingCover`): old and new cover move together, the next from below and the one before from above (`MediaState.back`), and the words go the same way. In the media center the covers pass sideways and the words drop in. Seeking is in the media center.
 - `ControlPanel`: wheel/trackpad and keyboard navigable tabs (`theme`, `wallpaper`, `media`, `panel`, `inbox`):
   - Control center (`panel`): Wi-Fi/Ethernet, Bluetooth, Do Not Disturb, Night Light, brightness and sound levels, Settings, and Power. Details open in place (`SoundPage`, `BrightnessPage`, `NetworkPage`, `BluetoothPage`).
   - Themes (`ThemeStrip`), Wallpapers (`WallpaperStrip` over `WallpaperLibrary`), Music (`MediaCenter`), Inbox (`InboxPage` with notifications, Clear All, DND, and `SystemTray` apps + inline `TrayMenu`).

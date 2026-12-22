@@ -6,7 +6,6 @@ RestView 1.0 RestView.qml
 MomentView 1.0 MomentView.qml
 HoverCard 1.0 HoverCard.qml
 HoverSide 1.0 HoverSide.qml
-SwapFade 1.0 SwapFade.qml
 DayStrip 1.0 DayStrip.qml
 MediaButtons 1.0 MediaButtons.qml
 ControlPanel 1.0 ControlPanel.qml
