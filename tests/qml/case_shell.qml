@@ -1771,5 +1771,38 @@
                 t.run("rm", "-f", ...names.map(path));
                 restore();
             }
+        },
+        "the pickers draw every card in view, also as the row settles a little past its stop": function () {
+            const { win, island, restore } = root.islandTest();
+            let lib = null, listWas = null;
+            try {
+                for (const [tab, type] of [["theme", "ThemeStrip"], ["wallpaper", "WallpaperStrip"]]) {
+                    island.open("wallpaper", "");
+                    island.tab = tab;
+                    const strip = root.everything(win.contentItem).find(i => t.isType(i, type));
+                    const row = strip.wheelRow;
+                    t.wait(() => strip.active);
+                    if (tab === "wallpaper") {
+                        lib = strip.library;
+                        t.wait(() => !lib.isRefreshing);
+                        listWas = lib.wallpapersList;
+                        lib.wallpapersList = Array.from({ length: 12 }, (_, i) => ({ path: "/w/" + i + ".jpg", name: "w" + i, thumb: "" }));
+                    }
+                    t.wait(() => row.count >= 12 && row.width > 0);
+                    const spare = row.cacheBuffer;
+                    row.cacheBuffer = 0;        // no card kept ready out of sight: one that isn't drawn isn't there
+                    strip.centre(5);
+                    t.wait(() => Math.abs(row.contentX - row.wheelTo) < 0.5);
+                    for (const past of [0, 15, -15]) {
+                        row.contentX = row.wheelTo + past;
+                        t.wait(50);
+                        t.eq([3, 4, 5, 6, 7].filter(i => row.itemAtIndex(i) === null), [], type + ", " + past + " px past its stop");
+                    }
+                    row.cacheBuffer = spare;
+                }
+            } finally {
+                if (listWas !== null) lib.wallpapersList = listWas;
+                restore();
+            }
         }
     })

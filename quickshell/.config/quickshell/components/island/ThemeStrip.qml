@@ -301,6 +301,10 @@ Item {
             model: strip.count
             highlightRangeMode: ListView.NoHighlightRange
             boundsBehavior: Flickable.StopAtBounds
+            // The cards are drawn closer in than they stand: without a card's room more at each end, the
+            // outer ones would vanish while still in view, and blink as the row settles
+            displayMarginBeginning: slot
+            displayMarginEnd: slot
             layer.enabled: true
             layer.effect: ScrollFade {
                 view: row

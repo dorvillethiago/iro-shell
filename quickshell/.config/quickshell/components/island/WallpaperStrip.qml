@@ -130,6 +130,10 @@ Item {
         // wherever the wheel had taken it. The keys bring their choice into view themselves.
         highlightRangeMode: ListView.NoHighlightRange
         boundsBehavior: Flickable.StopAtBounds
+        // The cards are drawn closer in than they stand: without a card's room more at each end, the
+        // outer ones would vanish while still in view, and blink as the row settles
+        displayMarginBeginning: slot
+        displayMarginEnd: slot
         layer.enabled: true
         layer.effect: ScrollFade {
             view: row
