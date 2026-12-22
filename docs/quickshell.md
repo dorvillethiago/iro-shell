@@ -8,7 +8,7 @@
 
 Each monitor gets one `IslandWindow` (`components/island/IslandWindow.qml`) on `WlrLayer.Top` with `exclusionMode: ExclusionMode.Ignore`:
 - **At rest:** shows one thing only — the time (with an hour/battery ring and short date) or, while music plays, its cover, title, artist, and a reactive beat line. Only the island's bubble receives pointer input (`Region` mask on `mainShape.body`), so clicks everywhere else pass through to Niri windows with zero latency.
-- **Moments & hover:** incoming levels, notifications, tracks, or Caps Lock pop out briefly (`MomentView`); hovering shows `HoverCard` (battery, time, date, media seek, workspaces). Both grow over windows without moving them.
+- **Moments & hover:** incoming levels, notifications, tracks, or Caps Lock pop out briefly (`MomentView`); hovering shows `HoverCard` (time, coming days, and what plays or the app in front). Both grow over windows without moving them.
 - **Opened views:** clicking opens the tabbed `ControlPanel` (themes, wallpapers, music, control center, inbox & tray); shortcuts open `LauncherView`, `PowerView`, or `PasswordView` inside the same morphing bubble, with full-screen input masking so a click beside it closes it.
 
 ---
@@ -60,7 +60,8 @@ quickshell/.config/quickshell/
 │   ├── qmldir              # QML module export definitions
 │   ├── island/             # IslandWindow, IslandState, IslandShape, RestView, MomentView,
 │   │                       #   HoverCard, ControlPanel, LauncherView, PowerView, PasswordView,
-│   │                       #   WallpaperStrip, ThemeStrip, FadeText, IslandDots, Stagger
+│   │                       #   WallpaperStrip, ThemeStrip, FadeText, IslandDots, Stagger,
+│   │                       #   HoverSide, DayStrip, MediaButtons, SwapFade
 │   ├── pages/              # Panel detail & tab pages: SoundPage, BrightnessPage, NetworkPage,
 │   │                       #   BluetoothPage, MediaCenter, InboxPage, TrayMenu; shared cards,
 │   │                       #   rows, pills, LevelPill, RoundedPicture, KeyRing, SwapText, PageHost
@@ -82,7 +83,7 @@ quickshell/.config/quickshell/
 │   ├── DimOverlay.qml      # Darkens a screen without hardware brightness
 │   ├── Notifications.qml   # Singleton: D-Bus NotificationServer daemon & state
 │   ├── Passwords.qml       # Singleton: PolkitAgent + sudo askpass queue, one prompt at a time
-│   ├── Niri.qml            # Singleton: shared niri workspace state (one event stream)
+│   ├── Niri.qml            # Singleton: niri's workspaces and windows' apps (one event stream)
 │   ├── UserSettings.qml    # Singleton: choices kept by settings/settings.py
 │   ├── SystemServices.qml  # Singleton: swayidle and wlsunset, run by Service.qml
 │   ├── WallpaperLibrary.qml # Downloaded wallpapers, active wallpaper, and switching
@@ -199,7 +200,7 @@ One island at the top or bottom edge of each screen, configured under **Settings
 - `IslandShape.qml` draws the morphing bubble (a notch flush with the edge, or floating; moments and opened views always float). Each view centres itself in a full-width holder so content never jitters sideways while the card morphs.
 - `RestView`: at rest, one thing only — the time (Geist strong, breathing colon, hour/battery ring, short date) or, while music plays, its cover, title, artist, and reactive beat line (`Canvas` stroked with a gradient over a 0.7 s history driven by `AudioSpectrum` bass/mids/snare).
 - `MomentView`: from `Moments` — volume, brightness, notification, track (cover tinted with the theme's accent via `RoundedPicture.tint`), or Caps Lock.
-- `HoverCard`: battery (on laptops), large time, date, media with seek bar (`MediaState.timed`), and workspaces (`IslandDots`).
+- `HoverCard`: large time (on laptops the battery beside it) over today and the six days after it (`DayStrip`). On the right, one `HoverSide`: with a song, playing or paused, its title, artist, cover and buttons (`MediaButtons`, the control panel's too); without one, the app in front on this screen (`Niri.apps`, named by `LauncherModel.appOf`), its workspace and the dots (`IslandDots`). One side fades out before the other comes, and pictures change with `SwapFade`. Seeking is in the media center.
 - `ControlPanel`: wheel/trackpad and keyboard navigable tabs (`theme`, `wallpaper`, `media`, `panel`, `inbox`):
   - Control center (`panel`): Wi-Fi/Ethernet, Bluetooth, Do Not Disturb, Night Light, brightness and sound levels, Settings, and Power. Details open in place (`SoundPage`, `BrightnessPage`, `NetworkPage`, `BluetoothPage`).
   - Themes (`ThemeStrip`), Wallpapers (`WallpaperStrip` over `WallpaperLibrary`), Music (`MediaCenter`), Inbox (`InboxPage` with notifications, Clear All, DND, and `SystemTray` apps + inline `TrayMenu`).
@@ -238,7 +239,7 @@ Animations are standardized through the `Motion` singleton (`durInstant`, `durFa
 ## 5. Niri State & Notifications
 
 ### 5.1 Niri State (`components/Niri.qml`)
-Singleton reading one `niri msg --json event-stream` for the whole shell and mirroring `workspaces` by id (always reassigned, never mutated in place). Reconnects after 1 s if the stream ends.
+Singleton reading one `niri msg --json event-stream` for the whole shell and mirroring `workspaces` by id, and in `apps` each window's app id (always reassigned, never mutated in place). Reconnects after 1 s if the stream ends.
 
 ### 5.2 Notification Daemon (`components/Notifications.qml`)
 - Registers `org.freedesktop.Notifications` (Desktop Notifications Spec v1.2).

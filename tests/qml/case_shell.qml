@@ -979,10 +979,10 @@
 
             const card = root.everything(win.contentItem).find(i => t.isType(i, "HoverCard"));
             const row = root.everything(card).find(i => i.objectName === "hoverBattery");
-            t.ok(!BatteryState.present && row.visible === false, "nothing above the clock without a battery");
+            t.ok(!BatteryState.present && row.visible === false, "nothing beside the time without a battery");
             BatteryState.device = battery(0.64, 2);
             island.hovered = true;
-            t.wait(() => island.view === "hover" && row.visible, "on a laptop, the battery above the clock");
+            t.wait(() => island.view === "hover" && row.visible, "on a laptop, the battery beside the time");
             t.eq([row.children[0].text, row.children[1].text], ["󰁿", "64%"]);
             t.ok(row.children[1].font.pixelSize < 12, "small");
             BatteryState.device = battery(0.64, 1);
@@ -1604,6 +1604,67 @@
             } finally {
                 Motion.setSpeed(0);
                 LauncherModel.apps = apps;
+                restore();
+            }
+        },
+        "the island's hover card: the coming days, and a song with its buttons or else the app in front with the workspaces": function () {
+            const { win, island, restore } = root.islandTest();
+            const card = root.everything(win.contentItem).find(i => t.isType(i, "HoverCard"));
+            const song = card.song, workspaces = Niri.workspaces, apps = Niri.apps;
+            const all = (from, name) => root.everything(from).filter(i => i.objectName === name);
+            const side = name => all(card, name)[0];
+            try {
+                const strip = root.everything(card).find(i => t.isType(i, "DayStrip"));
+                strip.today = new Date(2026, 11, 29, 23, 59);
+                t.eq(all(strip, "dayNumber").map(i => i.text), ["29", "30", "31", "1", "2", "3", "4"], "over the end of a year");
+                t.eq(all(strip, "dayName").map(i => i.text), ["Tue", "W", "T", "F", "S", "S", "M"]);
+
+                Niri._handle({ WorkspacesChanged: { workspaces: [
+                    { id: 1, idx: 1, name: null, output: card.screenName, is_active: false, active_window_id: 7 },
+                    { id: 2, idx: 2, name: null, output: card.screenName, is_active: true, active_window_id: 8 }] } });
+                Niri._handle({ WindowsChanged: { windows: [{ id: 7, app_id: "org.test.Other" }, { id: 8, app_id: "org.test.Painter" }] } });
+                card.song = false;
+                island.hovered = true;
+                t.wait(() => island.view === "hover" && side("hoverApp").shown === 1);
+                const words = name => ["hoverTitle", "hoverLine"].map(n => all(side(name), n)[0].text);
+                t.wait(() => words("hoverApp").join() === "Painter,Workspace 2", "the app in front on this screen");
+                t.eq([side("hoverSong").visible, root.everything(side("hoverApp")).filter(i => t.isType(i, "IslandDots")).length], [false, 1]);
+                Niri._handle({ WindowOpenedOrChanged: { window: { id: 9, app_id: "org.test.Later" } } });
+                Niri._handle({ WorkspaceActiveWindowChanged: { workspace_id: 2, active_window_id: 9 } });
+                t.wait(() => words("hoverApp")[0] === "Later", "another one comes to the front");
+                const icon = side("hoverIcon"), named = () => root.everything(icon).find(i => t.isType(i, "AppIconTile")).name;
+                t.wait(() => named() === "Later", "with its icon");
+                Motion.setSpeed(1.4);
+                let least = 1, early = false;
+                Niri._handle({ WorkspaceActiveWindowChanged: { workspace_id: 2, active_window_id: 7 } });
+                t.wait(() => {
+                    least = Math.min(least, icon.opacity);
+                    if (named() === "Other" && least > 0.3) early = true;
+                    return named() === "Other" && icon.opacity === 1;
+                }, "the icon goes, and the next comes");
+                t.ok(least < 0.3 && !early, "faded out before it changed: " + least);
+                Motion.setSpeed(0);
+                Niri._handle({ WindowClosed: { id: 9 } });
+                Niri._handle({ WorkspaceActiveWindowChanged: { workspace_id: 2, active_window_id: null } });
+                t.wait(() => words("hoverApp")[0] === "Nothing open", "and none is left");
+                t.eq(Object.keys(Niri.apps), ["7", "8"], "a closed window is forgotten");
+
+                card.song = true;
+                t.wait(() => side("hoverSong").shown === 1 && !side("hoverApp").visible, "a song takes the side");
+                t.eq(["media-previous", "media-toggle", "media-next"].map(n => all(side("hoverSong"), n).length), [1, 1, 1]);
+                const middle = all(side("hoverSong"), "media-toggle")[0].mapToItem(card, 14, 14);
+                t.input.mouseClick(card, middle.x, middle.y);
+                t.wait(100);
+                t.eq(island.opened, "", "its buttons don't open the media center");
+                const cover = root.everything(side("hoverSong")).find(i => t.isType(i, "RoundedPicture")).mapToItem(card, 36, 36);
+                t.input.mouseClick(card, cover.x, cover.y);
+                t.wait(() => island.opened === "panel" && island.tab === "media", "a click on the cover does");
+            } finally {
+                Motion.setSpeed(0);
+                island.hovered = false;
+                card.song = Qt.binding(() => MediaState.hasMedia && MediaState.title !== "");
+                Niri.workspaces = workspaces;
+                Niri.apps = apps;
                 restore();
             }
         }

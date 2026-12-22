@@ -632,43 +632,13 @@ Item {
                     font.pixelSize: Type.caption
                 }
             }
-            Row {
+            MediaButtons {
                 id: buttons
                 anchors.right: parent.right
                 anchors.rightMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
-                Repeater {
-                    model: [["󰒮", "previous"], ["", "toggle"], ["󰒭", "next"]]
-                    Item {
-                        id: mediaButton
-                        required property var modelData
-                        width: 32
-                        height: 32
-                        Text {
-                            textFormat: Text.PlainText
-                            anchors.centerIn: parent
-                            text: mediaButton.modelData[1] === "toggle" ? (MediaState.isPlaying ? "󰏤" : "󰐊") : mediaButton.modelData[0]
-                            color: mediaArea.containsMouse ? panel.accent : panel.fg
-                            opacity: (mediaButton.modelData[1] === "previous" && !MediaState.canPrevious)
-                                     || (mediaButton.modelData[1] === "next" && !MediaState.canNext) ? 0.35 : 1
-                            font.family: Type.glyphs
-                            font.pixelSize: mediaButton.modelData[1] === "toggle" ? 24 : 18
-                            Behavior on color { ColorAnimation { duration: Motion.durFast } }
-                        }
-                        MouseArea {
-                            id: mediaArea
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                const what = mediaButton.modelData[1];
-                                if (what === "previous") MediaState.previous();
-                                else if (what === "next") MediaState.next();
-                                else MediaState.togglePlaying();
-                            }
-                        }
-                    }
-                }
+                fg: panel.fg
+                accent: panel.accent
             }
         }
     }

@@ -52,6 +52,20 @@ Singleton {
         }
     }
 
+    // The name and icon of the app a window belongs to, from the id the window gives itself
+    function appOf(windowId: string): var {
+        void apps;                   // read again when apps come or go
+        let entry = DesktopEntries.heuristicLookup(windowId);
+        if (!entry && windowId.startsWith("chrome-")) {
+            // a web app's window is named after its site, its entry after the app
+            const site = windowId.slice(7).split("__")[0].split(".");
+            entry = apps.find(a => a.id.startsWith("webapp-") && site.includes(a.id.slice(7)));
+        }
+        if (entry) return { name: entry.name, icon: entry.icon ?? "" };
+        const last = windowId.split(".").pop();
+        return { name: last.charAt(0).toUpperCase() + last.slice(1), icon: last.toLowerCase() };
+    }
+
     // The results for a query, best first: all apps for none; apps and Settings for one
     function search(query: string): var {
         if (!query || query.trim().length === 0)

@@ -4,7 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Shared, event-driven mirror of niri's workspace state.
+// Shared, event-driven mirror of niri's workspaces, and of which app each window is.
 // One `niri msg --json event-stream` for the whole shell (not per screen);
 // niri replays the full state on connect, so a restart is always safe.
 Singleton {
@@ -12,6 +12,8 @@ Singleton {
 
     // id -> niri Workspace objects (as sent by the event stream)
     property var workspaces: ({})
+    // window id -> its app's id. Titles change all the time and aren't kept.
+    property var apps: ({})
 
     function _handle(evt) {
         if (evt.WorkspacesChanged) {
@@ -36,6 +38,18 @@ Singleton {
             const ws = Object.assign({}, workspaces);
             ws[e.workspace_id] = Object.assign({}, ws[e.workspace_id], { active_window_id: e.active_window_id });
             workspaces = ws;
+        } else if (evt.WindowsChanged) {
+            const all = {};
+            for (const w of evt.WindowsChanged.windows) all[w.id] = w.app_id ?? "";
+            apps = all;
+        } else if (evt.WindowOpenedOrChanged) {
+            const w = evt.WindowOpenedOrChanged.window;
+            if (apps[w.id] !== (w.app_id ?? ""))
+                apps = Object.assign({}, apps, { [w.id]: w.app_id ?? "" });
+        } else if (evt.WindowClosed) {
+            const all = Object.assign({}, apps);
+            delete all[evt.WindowClosed.id];
+            apps = all;
         } else if (evt.WorkspaceUrgencyChanged) {
             const e = evt.WorkspaceUrgencyChanged;
             if (!workspaces[e.id]) return;

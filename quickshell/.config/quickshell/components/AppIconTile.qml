@@ -60,11 +60,12 @@ Item {
         width: tile.iconSize
         height: tile.iconSize
         source: tile.source
-        sourceSize.width: 44
-        sourceSize.height: 44
+        sourceSize.width: 2 * tile.iconSize
+        sourceSize.height: 2 * tile.iconSize
         smooth: true
         asynchronous: true
         fillMode: Image.PreserveAspectFit
+        readonly property bool coming: status === Image.Ready || status === Image.Loading   // here, or on its way
         visible: status === Image.Ready
         opacity: tile.selected ? 1 : 0
 
@@ -88,19 +89,19 @@ Item {
 
     Text {
         anchors.centerIn: parent
-        visible: image.status !== Image.Ready && tile.glyph !== ""
+        visible: !image.coming && tile.glyph !== ""
         text: tile.glyph
         font.family: Type.glyphs
-        font.pixelSize: 16
+        font.pixelSize: Math.max(16, Math.round(tile.iconSize * 0.7))
         color: tile.accentColor
     }
 
     Text {
         anchors.centerIn: parent
-        visible: image.status !== Image.Ready && tile.glyph === ""
+        visible: !image.coming && tile.glyph === ""
         text: tile.name.length > 0 ? tile.name.charAt(0).toUpperCase() : "?"
         font.family: Type.sans
-        font.pixelSize: Type.heading
+        font.pixelSize: Math.max(Type.heading, Math.round(tile.iconSize * 0.6))
         font.weight: Type.strong
         color: tile.accentColor
     }
