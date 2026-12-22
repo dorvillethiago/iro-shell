@@ -312,11 +312,11 @@
             t.wait(() => casts().length === 0);
             root.themeData = before;
         },
-        "the island shell is solid OLED black on dark themes and follows background on light themes": function () {
+        "the island shell takes the theme's background, dark or light": function () {
             const win = islandWindows[0];
             const before = root.themeData;
             root.themeData = Object.assign({}, before, { light: false, background: "#090c0e" });
-            t.wait(() => win.islandColor === Qt.color("#000000"));
+            t.wait(() => win.islandColor === Qt.color("#090c0e"));
             t.eq(win.islandColor.a, 1.0, "solid opaque shell");
             root.themeData = Object.assign({}, before, { light: true, background: "#ffffff" });
             t.wait(() => win.islandColor === Qt.color("#ffffff"));

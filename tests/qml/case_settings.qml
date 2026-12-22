@@ -99,7 +99,11 @@
             t.wait(400);
             const all = settingsDialog.contentItem, card = settingsDialog.pagesItem;
             t.eq([card.x, card.y, card.width, card.height], [Math.round(all.width / 2 - 300), 13, 600, 500], "told nothing: centred at the top");
-            t.ok(card.radius > 0 && card.color === Qt.color("#000000") && card.border.width === 1, "a solid OLED black card, rounded and outlined");
+            t.ok(card.radius > 0 && card.border.width === 1, "rounded and outlined");
+            const before = settingsDialog.themeData;
+            settingsDialog.themeData = Object.assign({}, before, { light: false, background: "#090c0e" });
+            t.wait(() => card.color === Qt.color("#090c0e"));    // the theme's background, dark themes too
+            settingsDialog.themeData = before;
             t.eq(t.find(all, i => t.isType(i, "Scrim") && i.visible).length, 0, "nothing dims the desktop");
             t.ok(settingsDialog.mask !== null && settingsDialog.mask.item === card, "the desktop around it stays usable");
         },

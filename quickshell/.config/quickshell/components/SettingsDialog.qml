@@ -330,7 +330,7 @@ PanelWindow {
             width: dialogRoot.area[2]
             height: dialogRoot.area[3]
             radius: dialogRoot.themeData.container_radius ?? 16
-            color: (dialogRoot.themeData.light ?? false) ? (dialogRoot.themeData.background ?? Defaults.background) : "#000000"
+            color: dialogRoot.themeData.background ?? Defaults.background
             border.width: 1
             border.color: dialogRoot.themeData.border ?? Defaults.border
             clip: true

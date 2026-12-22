@@ -47,7 +47,7 @@ PanelWindow {
     readonly property int gaps: Defaults.windowGaps
     readonly property int cornerR: themeData.container_radius ?? 16
     readonly property int islandRadius: cornerR === 0 ? 0 : Math.max(10, Math.min(28, cornerR + 6))   // square with the theme
-    readonly property color islandColor: (themeData.light ?? false) ? (themeData.background ?? Defaults.background) : "#000000"
+    readonly property color islandColor: themeData.background ?? Defaults.background
     readonly property color edgeColor: themeData.border ?? Defaults.border
     readonly property int margin: Math.round(gaps * 0.6)    // floating: from the screen's edge
     readonly property int restContent: 20

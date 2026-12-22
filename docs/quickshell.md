@@ -211,7 +211,7 @@ One island at the top or bottom edge of each screen, configured under **Settings
 A click opens the panel; Mod+S (`hub`) toggles the control center, Mod+Shift+W (`wallpapers`) toggles the wallpaper tab, launcher/power/audio/network/bluetooth/brightness/notifications IPC targets open their corresponding view or panel page directly in the focused screen's island. Windows keep clear of `restReach` via `Spacers.qml`. While Settings is open on a screen, the island fades away (`away`) and Settings opens as a floating card in its place (`settingsArea`).
 
 ### Shell surface styling
-The outer shell of the island and Settings uses solid OLED black (`#000000`) on dark themes (and `theme.background` on light themes) with `CardShadow` and `theme.border`, while inner cards, pills, borders, typography, and accents are tinted with the active curated theme.
+The outer shell of the island and Settings uses the theme's `background` (on dark themes the shell cap keeps it near black) with `CardShadow` and `theme.border`, while inner cards, pills, borders, typography, and accents are tinted with the active curated theme.
 
 ### 4.1 Audio Visualizer Architecture
 1. **GStreamer Spectrum Streamer (`scripts/audio-spectrum.py`)**: streams PipeWire `@DEFAULT_MONITOR@` bass/mids/snare energy for the island's beat line; prints nothing during silence.
