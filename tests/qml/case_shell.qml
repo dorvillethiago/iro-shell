@@ -1530,5 +1530,36 @@
             } finally {
                 restore();
             }
+        },
+        "on a laptop's battery the music line and its analyzer wait for the charger": function () {
+            const device = BatteryState.device;
+            const battery = state => ({ ready: true, isLaptopBattery: true, isPresent: true, percentage: 0.6,
+                                        state: state, timeToEmpty: 0, timeToFull: 0 });
+            const { win, island, restore } = root.islandTest();
+            t.wait(() => island.view === "rest");
+            const rest = root.everything(win.contentItem).find(i => t.isType(i, "RestView"));
+            const line = root.everything(rest).find(i => i.objectName === "restLine");
+            try {
+                t.wait(1200);   // a restart left from a case above would land here
+                BatteryState.device = battery(2);   // running on the battery
+                rest.playing = true;
+                const n = root.spectrumCalls().length;
+                AudioSpectrum.playing = true;
+                t.wait(1200);
+                t.eq([root.spectrumCalls().length, AudioSpectrum.running], [n, false], "on the battery nothing listens");
+                t.wait(() => root.everything(rest).find(i => i.objectName === "restMusic").visible && !line.visible,
+                       "and what plays shows without its line");
+                BatteryState.device = battery(1);   // on the charger
+                t.wait(() => AudioSpectrum.running && line.visible && line.opacity > 0, "on the charger: listening, and the line back");
+                t.eq(root.spectrumCalls().length, n + 1, "started once");
+                BatteryState.device = null;
+                t.wait(500);
+                t.ok(AudioSpectrum.running && line.visible, "without a battery, as before");
+            } finally {
+                AudioSpectrum.playing = false;
+                BatteryState.device = device;
+                rest.playing = Qt.binding(() => MediaState.isPlaying);
+                restore();
+            }
         }
     })

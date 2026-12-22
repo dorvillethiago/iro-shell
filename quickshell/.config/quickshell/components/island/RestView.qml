@@ -106,9 +106,14 @@ Item {
     // Nothing left to show: the history it draws is flat too, not only the signal now (a pause
     // stopped it while the last 0.7 s still held a fading wiggle, frozen on the screen)
     property bool flat: true
+    // On a laptop's battery the line goes: it redraws the island every frame. It fades out,
+    // then leaves the row, and comes back on the charger.
+    readonly property bool lineShown: !BatteryState.onBattery
+    property real lineIn: lineShown ? 1 : 0
+    Behavior on lineIn { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeInOut } }
     FrameAnimation {
         // runs on after a pause until the line has settled flat, and while it fades out
-        running: rest.visible && (rest.playing || music.visible || !rest.flat)
+        running: rest.visible && rest.lineIn > 0 && (rest.playing || music.visible || !rest.flat)
         onTriggered: {
             const dt = Math.min(frameTime, 0.05);
             // the pace, from the bass alone against its own recent peak
@@ -337,10 +342,12 @@ Item {
         // worked out again every frame, cost about three times as much
         Canvas {
             id: lineCanvas
+            objectName: "restLine"
             anchors.verticalCenter: parent.verticalCenter
             width: rest.waveWidth + rest.lineWidth
             height: rest.waveHeight
-            opacity: rest.lit
+            visible: rest.lineIn > 0
+            opacity: rest.lit * rest.lineIn
             renderStrategy: Canvas.Immediate
             onPaint: {
                 const ctx = getContext("2d"), pts = rest.wave, c = rest.accent, half = rest.lineWidth / 2;

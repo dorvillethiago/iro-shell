@@ -5,9 +5,9 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Pipewire
 
-// One audio analyzer for the whole shell, however many screens show the bars. It runs only
+// One audio analyzer for the whole shell, however many screens show the line. It runs only
 // while something plays into the default output, so when all is quiet nothing listens and
-// the output may sleep.
+// the output may sleep; and not on a laptop's battery, where the line doesn't show.
 Singleton {
     id: spectrum
 
@@ -20,6 +20,7 @@ Singleton {
     readonly property PwNode sink: Pipewire.defaultAudioSink
     // A stream that plays has an active link into the output; a paused one sits at init.
     property bool playing: links.linkGroups.some(g => g.target?.id === spectrum.sink?.id && g.state === PwLinkState.Active)
+    readonly property bool wanted: playing && !BatteryState.onBattery
 
     PwNodeLinkTracker {
         id: links
@@ -30,9 +31,9 @@ Singleton {
         objects: spectrum.sink ? [spectrum.sink, ...links.linkGroups] : []
     }
 
-    onPlayingChanged: {
+    onWantedChanged: {
         restartTimer.stop();
-        if (playing) {
+        if (wanted) {
             restartDelay = 1000;
             proc.running = true;
         } else {
@@ -40,7 +41,7 @@ Singleton {
             quiet();
         }
     }
-    Component.onCompleted: if (playing) proc.running = true
+    Component.onCompleted: if (wanted) proc.running = true
 
     function quiet(): void {
         bass = 0;
@@ -64,7 +65,7 @@ Singleton {
         // The analyzer exits if the audio server goes away, so start it again while sound plays.
         onExited: {
             spectrum.quiet();
-            if (!spectrum.playing) return;
+            if (!spectrum.wanted) return;
             restartTimer.interval = spectrum.restartDelay;
             spectrum.restartDelay = Math.min(spectrum.restartDelay * 2, 30000);
             restartTimer.start();
@@ -73,6 +74,6 @@ Singleton {
 
     Timer {
         id: restartTimer
-        onTriggered: if (spectrum.playing) proc.running = true
+        onTriggered: if (spectrum.wanted) proc.running = true
     }
 }
