@@ -209,6 +209,9 @@ def settable_audio(root):
     p = root / "components/pages/SoundPage.qml"
     replace_once(p, r"^    readonly property PwNode sink: [^\n]*$", "    property var sink: null")
     replace_once(p, r"^    PwObjectTracker \{.*?^    \}\n", "")
+    p = root / "components/AudioState.qml"
+    replace_once(p, r"^    property PwNode sink: [^\n]*$", "    property var sink: null")
+    replace_once(p, r"^    PwObjectTracker \{.*?^    \}\n", "")
     p = root / "components/MicMonitor.qml"
     replace_once(p, r"^    readonly property PwNode node: [^\n]*$", "    property var node: null")
     replace_once(p, r"^    PwObjectTracker \{.*?^    \}\n", "")

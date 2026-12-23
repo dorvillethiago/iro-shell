@@ -23,7 +23,8 @@ Singleton {
 
     signal levelChanged()
 
-    // The output last seen: a change of output is not a change of level
+    // The output last seen: a change of output is not a change of level. Nor is a new output's
+    // level arriving, just after the output itself: until then it reads 0 and isn't `ready`.
     property var seen: null
     Connections {
         target: audio.sink?.audio ?? null
@@ -36,7 +37,7 @@ Singleton {
     }
     onSinkChanged: seen = sink
     function changedBy(node): void {
-        if (node === seen) levelChanged();
+        if (node === seen && node.ready) levelChanged();
         seen = node;
     }
 

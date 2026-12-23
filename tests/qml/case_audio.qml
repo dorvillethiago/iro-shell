@@ -9,6 +9,7 @@ ShellRoot {
 
     component FakeNode: QtObject {
         property int id: 0
+        property bool ready: true
         property string name: "dev"
         property string description: "Device"
         property QtObject audio: QtObject {
@@ -22,6 +23,16 @@ ShellRoot {
     }
     FakeNode { id: speakers; description: "<img src='" + Quickshell.env("HTTP") + "/device.png'>" }
     FakeNode { id: monitorNode; name: "iro-mic-monitor" }
+    // As an output is when Pipewire has just named it: its level comes after it
+    component NewNode: FakeNode {
+        ready: false
+        audio: QtObject {
+            property real volume: 0
+            property bool muted: false
+        }
+    }
+    NewNode { id: first }
+    NewNode { id: second }
     FakeNode { id: mic; description: "Mic <img src='" + Quickshell.env("HTTP") + "/mic.png'>" }
 
     FloatingWindow {
@@ -244,6 +255,29 @@ ShellRoot {
             speakers.audio.muted = true;
             t.wait(() => Qt.colorEqual(fill.color, pop.host.idle), "gray when muted");
             speakers.audio.muted = false;
+        },
+        "a new output's level arriving is not a change of level; what changes it afterwards is": function () {
+            let told = 0;
+            const count = () => told++;
+            AudioState.levelChanged.connect(count);
+            try {
+                for (const [node, when] of [[first, "on start"], [second, "after a change of output"]]) {
+                    told = 0;
+                    AudioState.sink = node;
+                    node.audio.volume = 0.7;
+                    node.audio.muted = true;
+                    node.ready = true;
+                    t.eq(told, 0, "quiet " + when);
+                    t.eq([AudioState.volume, AudioState.muted], [0.7, true], "though the level is known");
+                    node.audio.volume = 0.8;
+                    t.eq(told, 1, "the volume, " + when);
+                    node.audio.muted = false;
+                    t.eq(told, 2, "the mute, " + when);
+                }
+            } finally {
+                AudioState.levelChanged.disconnect(count);
+                AudioState.sink = null;
+            }
         }
     })
 }
