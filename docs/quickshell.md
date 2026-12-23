@@ -70,6 +70,7 @@ quickshell/.config/quickshell/
 │   ├── Backdrop.qml        # Blurred wallpaper backdrop for Niri overview
 │   ├── CardShadow.qml      # Floating card shadow
 │   ├── Shadow.qml          # Singleton: shadow strength tokens
+│   ├── Caret.qml           # A text field's cursor that fades instead of blinking (the launcher's)
 │   ├── AppIconTile.qml     # Launcher icon tile (desaturated until selected)
 │   ├── LauncherModel.qml   # Apps, Settings entries, search, and launching
 │   ├── Moments.qml         # Singleton: transient events (volume, brightness, notification, track, Caps Lock)

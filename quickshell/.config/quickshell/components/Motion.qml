@@ -31,6 +31,8 @@ Singleton {
     readonly property int durShellFade: speedFactor === 0 ? 0 : Math.max(1, Math.round(450 * speedFactor))
     readonly property int durWallpaper: speedFactor === 0 ? 0 : Math.max(1, Math.round(1000 * speedFactor))   // one wallpaper fading into the next
 
+    readonly property int durCaret: speedFactor === 0 ? 0 : Math.max(1, Math.round(600 * speedFactor))   // a text cursor fading out, or in
+
     // Settings closing: its pages (another process) fade over settingsPagesOut; the island waits
     // that long before coming back.
     readonly property int settingsPagesOut: durFast

@@ -106,14 +106,17 @@ Item {
         }
         TextInput {
             id: input
-            x: 40
-            width: parent.width - 54
+            // What is typed lines up with the names below; the padding leaves room for the cursor
+            x: 48
+            leftPadding: 2
+            width: parent.width - 62
             anchors.verticalCenter: parent.verticalCenter
             color: view.fg
             font.family: Type.sans
             font.pixelSize: 14
             selectionColor: view.accent
             clip: true
+            cursorDelegate: Caret { field: input }
             // The search waits for a pause in the typing, so the list doesn't redo itself per
             // key; clearing it is at once
             onTextChanged: {
@@ -143,16 +146,6 @@ Item {
             Keys.onEnterPressed: { settleNow(); view.launch(view.results[view.selected]); }
             Keys.onEscapePressed: view.done()
         }
-        Text {
-            textFormat: Text.PlainText
-            x: 40
-            anchors.verticalCenter: parent.verticalCenter
-            visible: input.text === ""
-            text: "Search apps"
-            color: view.muted
-            font.family: Type.sans
-            font.pixelSize: 14
-        }
     }
 
     Text {
@@ -168,9 +161,9 @@ Item {
             Behavior on y { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
         }
         y: search.height + 2
-        x: 40
+        x: 50
         height: 30
-        width: view.width - 54
+        width: view.width - 64
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight
         text: view.query === "" ? "No apps" : "No apps match \u201c" + view.query + "\u201d"

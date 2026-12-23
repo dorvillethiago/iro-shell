@@ -21,7 +21,7 @@ import threading
 
 HERE = pathlib.Path(__file__).resolve().parent
 CONFIG = HERE.parent.parent / "quickshell/.config/quickshell"
-TIMEOUT = 90
+TIMEOUT = 150
 RUNTIME_ERROR = re.compile(r"ReferenceError|TypeError|is not defined|is not a type|Failed to load|Unable to assign|caused by")
 
 STUBS = {

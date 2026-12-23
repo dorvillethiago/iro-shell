@@ -1854,5 +1854,49 @@
                 Motion.setSpeed(pace);
                 restore();
             }
+        },
+        "the launcher's cursor: fades out and in, is solid again on typing, glides after the letters, and stops": function () {
+            const win = islandWindows[0], island = win.islandState, pace = Motion.speedFactor;
+            const carets = () => root.everything(win.contentItem).filter(i => t.isType(i, "Caret") && i.visible);
+            t.eq(carets().length, 0, "none while the launcher is closed");
+            try {
+                Motion.setSpeed(0.5);
+                island.open("launcher", "");
+                t.wait(() => carets().length === 1, "one in the search field");
+                const caret = carets()[0];
+                t.wait(() => caret.opacity > 0.1 && caret.opacity < 0.9, "it fades, not just on and off");
+                t.wait(() => caret.opacity < 0.05, "all the way out");
+                caret.field.text = "a";
+                t.ok(caret.opacity === 1, "solid at once on typing");
+                t.wait(() => caret.opacity < 0.05, "then it fades again");
+                t.wait(() => caret.opacity > 0.95, "and comes back");
+                Motion.setSpeed(3);
+                const bar = caret.children.find(c => c.objectName === "caretBar");
+                const at = () => caret.x + bar.x;
+                const from = at();
+                t.eq(from, caret.x - 1, "on its place");
+                caret.field.text = "mmmmmm";
+                t.ok(caret.x > from + 30, "the letters are there at once");
+                t.ok(Math.abs(at() - from) < 1, "the bar starts from where it was");
+                t.wait(() => at() > from + 2 && at() < caret.x - 3, "and glides");
+                t.wait(() => at() === caret.x - 1, "to its new place");
+                Motion.setSpeed(0.02);
+                caret.field.text = "";
+                t.wait(700);
+                const still = new Set();
+                for (let n = 0; n < 8; n++) {
+                    t.wait(17);
+                    still.add(caret.opacity);
+                }
+                t.eq([...still], [1], "after a while it stays solid");
+                Motion.setSpeed(0.5);
+                island.close();
+                t.wait(() => !caret.visible, "gone with the launcher");
+                t.wait(200);
+                t.eq(caret.opacity, 1, "and no longer fading");
+            } finally {
+                Motion.setSpeed(pace);
+                island.close();
+            }
         }
     })
