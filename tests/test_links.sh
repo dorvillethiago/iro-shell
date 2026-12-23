@@ -5,7 +5,7 @@ setup() {
     export HOME; HOME="$(mk_home)"
     with_stubs
     export DOTFILES_DIR="$HOME/dotfiles"; mkdir -p "$DOTFILES_DIR"
-    local p; for p in alacritty fastfetch gtk niri quickshell zsh iros apps webapps cursors yazi nvim; do
+    local p; for p in kitty fastfetch gtk niri quickshell zsh iros apps webapps cursors yazi nvim; do
         [ -d "$REPO_DIR/$p" ] && cp -R "$REPO_DIR/$p" "$DOTFILES_DIR/"
     done
     rm -f "$DOTFILES_DIR/niri/.config/niri/local.kdl" "$DOTFILES_DIR/gtk/.config/gtk-3.0/bookmarks"   # git-ignored, machine-local
@@ -23,7 +23,7 @@ all_linked() {
 test_fresh_home_links_everything_without_backups() {
     setup; plan_links; apply_links >/dev/null 2>&1; assert_status $? 0
     all_linked; assert_eq "$(backups)" 0
-    assert_eq "$(choices_get stowed)" "alacritty,fastfetch,gtk,niri,quickshell,zsh,iros,apps,cursors,yazi,nvim"
+    assert_eq "$(choices_get stowed)" "kitty,fastfetch,gtk,niri,quickshell,zsh,iros,apps,cursors,yazi,nvim"
 }
 test_existing_real_files_are_backed_up() {
     setup; echo "mine" > "$HOME/.zshrc"; mkdir -p "$HOME/.config/niri"; echo "my niri" > "$HOME/.config/niri/config.kdl"
@@ -45,10 +45,29 @@ test_absolute_handmade_link_is_relinked() {
     assert_contains "$(cat "$HOME"/.dotfiles-backup/*/MANIFEST)" $'relinked\t.config/quickshell'
 }
 test_link_to_elsewhere_is_backed_up() {
-    setup; mkdir -p "$HOME/.config" "$HOME/other"; ln -s "$HOME/other" "$HOME/.config/alacritty"
-    assert_eq "$(classify_target alacritty .config/alacritty/alacritty.toml)" "backup:.config/alacritty"
+    setup; mkdir -p "$HOME/.config" "$HOME/other"; ln -s "$HOME/other" "$HOME/.config/fastfetch"
+    assert_eq "$(classify_target fastfetch .config/fastfetch/config.jsonc)" "backup:.config/fastfetch"
     apply_links >/dev/null 2>&1; assert_status $? 0
-    assert_link "$HOME/.config/alacritty" "dotfiles/alacritty"; assert_eq "$(backups)" 1
+    assert_link "$HOME/.config/fastfetch" "dotfiles/fastfetch"; assert_eq "$(backups)" 1
+}
+test_kitty_linked_unfolded_so_its_own_files_stay_out_of_the_repo() {
+    setup; apply_links >/dev/null 2>&1; assert_status $? 0
+    assert_link "$HOME/.config/kitty/kitty.conf" "dotfiles/kitty"
+    [ ! -L "$HOME/.config/kitty" ] || _fail "the kitty folder should not be folded"
+}
+test_update_removes_the_old_alacritty_link() {
+    setup; mkdir -p "$HOME/.config"; ln -s ../dotfiles/alacritty/.config/alacritty "$HOME/.config/alacritty"
+    plan_links; assert_contains "${PLAN[*]}" "remove the old link .config/alacritty"
+    apply_links >/dev/null 2>&1; assert_status $? 0
+    [ ! -L "$HOME/.config/alacritty" ] || _fail "the old link is still there"
+    assert_eq "$(backups)" 0
+    PLAN=(); plan_links; assert_eq "${#PLAN[@]}" 0
+}
+test_an_alacritty_config_of_ones_own_stays() {
+    setup; mkdir -p "$HOME/.config/alacritty" "$HOME/mine"; echo mine > "$HOME/mine/alacritty.toml"
+    ln -s "$HOME/mine/alacritty.toml" "$HOME/.config/alacritty/alacritty.toml"
+    apply_links >/dev/null 2>&1; assert_status $? 0
+    assert_eq "$(cat "$HOME/.config/alacritty/alacritty.toml")" "mine"
 }
 test_second_run_is_noop() {
     setup; echo "mine" > "$HOME/.zshrc"

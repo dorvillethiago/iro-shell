@@ -13,7 +13,7 @@ Welcome to the internal engineering documentation for **Iro Shell**. This docume
 | **[quickshell.md](quickshell.md)** | **Desktop Island & Wayland Layer-Shell** | Dynamic island, Region masking, Layer-shell spacers, QML gotchas, Settings, lock & Niri state singleton |
 | **[niri-compositor.md](niri-compositor.md)** | **Niri Compositor & Multi-Monitor Setup** | Where monitor settings live, scaling stacked monitors, window rules, IPC |
 | **[fonts-and-glyphs.md](fonts-and-glyphs.md)** | **Typography, Fonts & Glyphs Guide** | Fedora Nerd Font trap, CJK font installation, variable `.ttc` handling in QML, Japanese kanji rendering |
-| **[zsh.md](zsh.md)** | **Zsh Shell Setup** | Bash login shell vs Alacritty zsh, stowing `.zshrc`, installers that only patch `.bashrc`, nvm/Node loading |
+| **[zsh.md](zsh.md)** | **Zsh Shell Setup** | Bash login shell vs kitty zsh, stowing `.zshrc`, installers that only patch `.bashrc`, nvm/Node loading |
 | **[webapps.md](webapps.md)** | **Web App Manager (`webapp`)** | Chromium `--app` windows, two-layer registry, Wayland app-id derivation, icon fetching, QuickShell JSON interface |
 | **[installer.md](installer.md)** | **Installer & `iros` command** | bootstrap → install.sh step contract, flags & exit codes, saved answers, backups/MANIFEST, machine-local files, tests & CI |
 
@@ -24,7 +24,7 @@ Welcome to the internal engineering documentation for **Iro Shell**. This docume
 ### Runtime state stays out of the repo
 Tracked files are templates and source. Theme switches, terminal launches and shell starts leave `git status` clean.
 - Generated and runtime files go in `~/.cache/theme/` (or the tool's own state folder), never into tracked files.
-- A tracked config that needs runtime values `include`s or `import`s them from the cache (Alacritty, Niri, Starship), watches them (QuickShell `FileView`), or gets them on the command line from a wrapper (`fastfetch()` in `zsh/.zshrc`).
+- A tracked config that needs runtime values `include`s or `import`s them from the cache (kitty, Niri, Starship), watches them (QuickShell `FileView`), or gets them on the command line from a wrapper (`fastfetch()` in `zsh/.zshrc`).
 - Don't turn a tracked file into a symlink: git sees a typechange.
 
 | Past bug | Fix |
@@ -56,7 +56,7 @@ flowchart TD
     end
 
     subgraph AppTier ["User Applications"]
-        Term["Alacritty (GPU Terminal)"]
+        Term["kitty (GPU Terminal)"]
         Launch["QuickShell App Launcher"]
         Prompt["Starship (Prompt)"]
     end
@@ -112,7 +112,8 @@ qs list
 ```bash
 # Link all modules to home directory
 cd ~/dotfiles
-stow --target="$HOME" alacritty fastfetch gtk niri quickshell zsh iros
+stow --target="$HOME" fastfetch gtk niri quickshell zsh iros
+stow --no-folding --target="$HOME" kitty       # terminal
 stow --no-folding --target="$HOME" yazi        # file manager colors
 stow --no-folding --target="$HOME" cursors     # dark & light cursor themes
 stow --no-folding --target="$HOME" apps        # default apps

@@ -1,6 +1,6 @@
 # Iro Shell
 
-A Niri + QuickShell + Alacritty desktop for Fedora, deployed with GNU Stow. The repo is public.
+A Niri + QuickShell + kitty desktop for Fedora, deployed with GNU Stow. The repo is public.
 
 ## Rules
 - **This folder is the running desktop.** `~/.config/quickshell` links here, so saving a file can change the desktop at once. Work here and let the owner look early; what can't be undone by undoing the edit is built in a copy (skill `iro-change`).

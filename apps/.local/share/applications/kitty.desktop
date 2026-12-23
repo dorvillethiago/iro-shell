@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Name=kitty
+GenericName=Terminal emulator
+Comment=Fast, feature-rich, GPU based terminal
+Icon=kitty
+TryExec=kitty
+# Fedora's entry, plus one process for all windows: less memory, and new ones open faster.
+Exec=kitty --single-instance
+StartupNotify=true
+Categories=System;TerminalEmulator;
+X-TerminalArgExec=--
+X-TerminalArgTitle=--title
+X-TerminalArgAppId=--class
+X-TerminalArgDir=--working-directory
+X-TerminalArgHold=--hold

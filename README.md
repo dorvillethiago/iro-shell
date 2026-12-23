@@ -1,7 +1,7 @@
 # Iro Shell
 <img width="1456" height="819" alt="image" src="https://github.com/user-attachments/assets/d5242d6c-e4ca-4e6a-9a4e-80d39408b955" />
 
-**Iro** (色, "color") is a polished desktop for **Fedora Linux** themed end-to-end—including a color grade for wallpapers—from curated color palettes. Built on **Niri** (scrollable tiling Wayland compositor), **QuickShell** and **Alacritty**.
+**Iro** (色, "color") is a polished desktop for **Fedora Linux** themed end-to-end—including a color grade for wallpapers—from curated color palettes. Built on **Niri** (scrollable tiling Wayland compositor), **QuickShell** and **kitty**.
 
 ---
 
@@ -30,7 +30,7 @@ Details: [docs/installer.md](docs/installer.md).
 - **OS:** Fedora Linux
 - **Compositor:** [Niri](https://github.com/YaLTeR/niri) (Scrollable tiling window manager)
 - **Desktop Shell:** [QuickShell](https://github.com/quickshell-mirror/quickshell) (Dynamic island at the screen edge)
-- **Terminal:** [Alacritty](https://github.com/alacritty/alacritty) (GPU-accelerated, borderless)
+- **Terminal:** [kitty](https://github.com/kovidgoyal/kitty) (GPU-accelerated, borderless, with a cursor that glides)
 - **App Launcher:** [QuickShell](https://github.com/quickshell-mirror/quickshell) (Custom modern application launcher)
 - **Wallpaper:** `swaybg`, with a fade between wallpapers drawn by the shell; wallpapers live in `~/Wallpapers` (a default is provided)
 
@@ -42,8 +42,8 @@ Managed with **GNU Stow**:
 
 ```text
 ~/dotfiles/
-├── alacritty/
-│   └── .config/alacritty/alacritty.toml
+├── kitty/
+│   └── .config/kitty/kitty.conf
 ├── bootstrap.sh               # curl | bash entry point: clones to ~/dotfiles, runs install.sh
 ├── install.sh                 # guided installer (see docs/installer.md)
 ├── lib/                       # installer UI, steps, and fileio.py (safe writes for the Python scripts)
@@ -101,10 +101,11 @@ The installer above does this for you. To link the configurations by hand instea
 
 ```bash
 cd ~/dotfiles
-stow --target="$HOME" niri alacritty fastfetch gtk quickshell zsh iros
+stow --target="$HOME" niri fastfetch gtk quickshell zsh iros
+stow --no-folding --target="$HOME" kitty       # terminal
 stow --no-folding --target="$HOME" yazi        # file manager colors (Yazi itself: see docs/installer.md)
 touch ~/.config/niri/local.kdl                 # required: niri refuses its config if this include is missing
-python3 theme/apply.py                         # generate theme files niri/alacritty/quickshell read
+python3 theme/apply.py                         # generate theme files niri/kitty/quickshell read
 stow --no-folding --target="$HOME" cursors     # dark & light cursor themes
 stow --no-folding --target="$HOME" apps        # default apps
 stow --no-folding --target="$HOME" nvim        # Neovim color scheme; pick it with :colorscheme iro
@@ -125,7 +126,7 @@ stow -D --target="$HOME" <package-name>
 | Keybinding | Action |
 | :--- | :--- |
 | **`Super`** or **`Super + Space`** | Open App Launcher (**QuickShell**) |
-| **`Super + Enter`** | Open Terminal (**Alacritty**, or the one you chose) |
+| **`Super + Enter`** | Open Terminal (**kitty**, or the one you chose) |
 | **`Super + B`** | Open Web Browser (**your default browser**) |
 | **`Super + E`** | Open File Manager (**your default file manager**) |
 | **`Super + Shift + T`** | Open Settings (**QuickShell**) |

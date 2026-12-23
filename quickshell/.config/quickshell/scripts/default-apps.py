@@ -31,10 +31,10 @@ KINDS = {
     "music": ("Music", "audio/mpeg", [], "", "audio/"),
 }
 NOT_PLAIN_TEXT = {"text/html", "text/calendar", "text/vcard", "text/x-vcard", "text/csv"}
-# What GLib starts terminal programs in; Alacritty isn't among them.
+# What GLib starts terminal programs in; kitty isn't among them.
 GLIB_TERMINALS = ("xdg-terminal-exec", "ptyxis", "kgx", "gnome-terminal", "mate-terminal", "xfce4-terminal",
                   "tilix", "konsole", "nxterm", "color-xterm", "rxvt", "dtterm", "xterm")
-DEFAULT_TERMINAL = "Alacritty.desktop"
+DEFAULT_TERMINAL = "kitty.desktop"
 
 
 def gio():
@@ -149,7 +149,7 @@ def launch(app):
 
 def complain(kind, title, body):
     print(f"{title}. {body}", file=sys.stderr)
-    if kind != "terminal":   # its shortcut opens Alacritty instead
+    if kind != "terminal":   # its shortcut opens kitty instead
         try:
             subprocess.run(["notify-send", title, body], check=False)
         except OSError:

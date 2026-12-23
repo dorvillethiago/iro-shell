@@ -7,7 +7,7 @@ quickshell              # COPR lionheartp/Hyprland
 swaybg                  # wallpaper: one still picture per screen; the shell fades between them
 matugen                 # COPR lionheartp/Hyprland; the Material You theme's colors, from the wallpaper
 xwayland-satellite
-alacritty
+kitty
 swaylock                # takes over if the lock screen fails, and its PAM file
 swayidle                # locks the screen and turns it off when idle
 gnome-keyring-pam       # the login password unlocks the keyring, so apps don't ask for it again

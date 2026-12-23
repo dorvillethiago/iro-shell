@@ -19,7 +19,7 @@ flowchart TD
     end
 
     subgraph GeneratedTier ["Generated Runtime Configs (~/.cache/theme/)"]
-        Alacritty["alacritty.toml"]
+        Kitty["kitty.conf"]
         Niri["niri.kdl"]
         Gtk["gtk-4.css"]
         Starship["starship.toml"]
@@ -34,7 +34,7 @@ flowchart TD
     StateJson --> ApplyPy
     ApplyPy --> GeneratedTier
     WallpaperPy --> GradedWall
-    GeneratedTier -->|import / include / FileView| Apps["Running Apps (Alacritty, Niri, QuickShell, GTK 4, Neovim, Starship, Fastfetch, btop, Yazi)"]
+    GeneratedTier -->|import / include / FileView| Apps["Running Apps (kitty, Niri, QuickShell, GTK 4, Neovim, Starship, Fastfetch, btop, Yazi)"]
 ```
 
 ### The Three Tiers:
@@ -108,11 +108,11 @@ When `theme_wallpaper` is enabled (opt-in; off by default), `theme/wallpaper.py`
 | :--- | :--- | :--- | :--- |
 | **QuickShell** | `quickshell/.config/quickshell/shell.qml` | `FileView` on `~/.cache/theme/theme.json` (the outer shell in `theme.background`, with theme-tinted cards, borders, and accents; `accent_text` adapts automatically) | `qs ipc call theme reload` |
 | **Niri** | `niri/.config/niri/config.kdl` | `include "~/.cache/theme/niri.kdl"` (cursor theme light/dark, focus border, border width, shadows, blur/grain, window animations) | `niri msg action load-config-file` |
-| **Alacritty** | `alacritty/.config/alacritty/alacritty.toml` | `import = ["~/.cache/theme/alacritty.toml"]` (curated primary + 16 ANSI colors + indexed 88–95 banner gradient) | Inotify touch & `alacritty msg config -r` |
+| **kitty** | `kitty/.config/kitty/kitty.conf` | `include ~/.cache/theme/kitty.conf` (opacity, curated primary + 16 ANSI colors + indexed 88–95 banner gradient, tabs and splits) | `pkill -USR1 kitty` (kitty watches `kitty.conf` itself, but not what it includes) |
 | **GTK 3/4 / libadwaita** | `gtk/.config/gtk-4.0/gtk.css` | `@import` of `~/.cache/theme/gtk-4.css`; switches `color-scheme` (`prefer-light` / `prefer-dark`), `gtk-theme` (`adw-gtk3` / `adw-gtk3-dark`), and `cursor-theme` (light/dark) | `reload_gtk()` via `gsettings` |
 | **Folder icons** | `theme/folder_icons.py` | Recolored copies of Papirus-Dark folder SVGs in `~/.local/share/icons/Papirus-Dark/.iro-folders` | Directory mtime touch |
 | **Neovim** | `nvim/.local/share/nvim/site/lua/iro/` | Reads curated UI + ANSI palette and `light` flag directly from `theme.json`, setting `vim.o.background` (`light`/`dark`) | `uv.new_fs_event` watcher on `~/.cache/theme` |
 | **Starship** | `zsh/.zshrc` | `export STARSHIP_CONFIG="$HOME/.cache/theme/starship.toml"` | Next prompt |
 | **Fastfetch** | `zsh/.zshrc` | Shell wrapper passes `-c ~/.cache/theme/fastfetch.jsonc` (`accent` → `support` gradient via ANSI 88–95) | Instant ANSI re-indexing |
 | **btop** | `~/.config/btop/themes/iro.theme` | Symlink to `~/.cache/theme/btop.theme` (CPU/temp/proc in `accent`, memory/network in `support`) | `pkill -USR2 btop` |
-| **Yazi** | `yazi/.config/yazi/theme.toml` | Uses terminal ANSI names filled in by Alacritty | Alacritty reload |
+| **Yazi** | `yazi/.config/yazi/theme.toml` | Uses terminal ANSI names filled in by kitty | kitty reload |

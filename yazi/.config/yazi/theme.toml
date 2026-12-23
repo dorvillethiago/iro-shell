@@ -1,5 +1,5 @@
 # Yazi in Iro's colors. Only terminal color names are used, never hex: the theme
-# engine writes them into Alacritty (cyan is the accent, darkgray the muted gray,
+# engine writes them into kitty (cyan is the accent, darkgray the muted gray,
 # black the raised surface), so Yazi follows every theme change without a restart.
 # Everything not set here keeps Yazi's own default.
 

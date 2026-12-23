@@ -9,19 +9,18 @@ How the shell is wired on this machine, and the traps that come with it.
 | Context | Shell | Config read |
 | :--- | :--- | :--- |
 | Login shell (`/etc/passwd`, `$SHELL`) | **bash** | `~/.bash_profile` → `~/.bashrc` |
-| Every Alacritty window | **zsh** | `~/.zshrc` (stowed from `zsh/.zshrc`) |
+| Every kitty window | **zsh** | `~/.zshrc` (stowed from `zsh/.zshrc`) |
 
-Alacritty starts zsh explicitly via `alacritty/.config/alacritty/alacritty.toml`:
+kitty starts zsh explicitly via `kitty/.config/kitty/kitty.conf`:
 
-```toml
-[terminal.shell]
-program = "/bin/zsh"
+```conf
+shell /bin/zsh
 ```
 
 The login shell was intentionally left as bash. Changing it isn't required for anything here.
 
 > [!WARNING]
-> **Installers only patch the login shell's rc file.** Tools such as nvm, pyenv, rustup or sdkman look at `$SHELL` (bash) and append their setup to `~/.bashrc`, not `~/.zshrc`. The tool then works in `bash` but is "command not found" in every Alacritty window.
+> **Installers only patch the login shell's rc file.** Tools such as nvm, pyenv, rustup or sdkman look at `$SHELL` (bash) and append their setup to `~/.bashrc`, not `~/.zshrc`. The tool then works in `bash` but is "command not found" in every kitty window.
 >
 > **Fix:** copy the installer's lines into `zsh/.zshrc` in this repo. Most snippets work unchanged in zsh. Guard them with an existence check so the config stays portable to machines without the tool.
 

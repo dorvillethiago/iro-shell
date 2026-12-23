@@ -148,7 +148,7 @@ General also turns on two programs, which `SystemServices.qml` runs while they a
 The Display page offers the modes the monitor reports. A new one goes through `display try`, which applies it live, prints `{"confirm": 15}` and saves only when it reads `keep`. Anything else puts mode, scale and positions back. `display apply` doesn't ask.
 
 ### Default apps
-`DefaultAppsPage.qml` shows what `scripts/default-apps.py list` reports and runs `set` for a choice; nothing is stored by the shell. The script asks GLib, writes `~/.config/mimeapps.list`, and handles `xdg-terminals.list` for terminals. Super+B, Super+E and Super+Return run `default-apps.py open` (Super+Return falls back to Alacritty whenever the script fails).
+`DefaultAppsPage.qml` shows what `scripts/default-apps.py list` reports and runs `set` for a choice; nothing is stored by the shell. The script asks GLib, writes `~/.config/mimeapps.list`, and handles `xdg-terminals.list` for terminals. Super+B, Super+E and Super+Return run `default-apps.py open` (Super+Return falls back to kitty whenever the script fails).
 
 ### Lock screen
 `scripts/lock.sh` (Super+Alt+L and auto-lock) locks the screen and returns once it is locked. It runs `lock.qml` as a process of its own, which uses the compositor's session lock and checks the password with PAM through swaylock's PAM file. Rules to keep:

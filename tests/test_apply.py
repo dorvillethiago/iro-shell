@@ -25,7 +25,8 @@ class ApplyStateTests(unittest.TestCase):
         os.symlink(REPO, self.home / "dotfiles")
         stubs = self.home / "stubs"
         stubs.mkdir()
-        scripts = {n: "exit 0" for n in ("qs", "niri", "alacritty", "pkill")}
+        scripts = {n: "exit 0" for n in ("qs", "niri")}
+        scripts["pkill"] = 'echo "$*" >> "$HOME/pkill.log"'
         scripts["swaybg"] = "trap 'exit 0' TERM\ni=0; while [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done"
         scripts["ffprobe"] = "echo 3840,2160"
         scripts["ffmpeg"] = """echo "$*" >> "$HOME/ffmpeg.log"
@@ -357,7 +358,7 @@ esac"""
         self.apply("--window-shadow", "off")
         self.assertRegex(niri(), r"shadow \{\s*off\s*\}")
 
-    def test_blur_grain_and_window_opacity_reach_niri_alacritty_and_files(self):
+    def test_blur_grain_and_window_opacity_reach_niri_kitty_and_files(self):
         def read(name):
             return (self.cache / name).read_text()
 
@@ -365,12 +366,12 @@ esac"""
         self.assertEqual([self.theme_json()["blur"], self.theme_json()["grain"], self.theme_json()["window_opacity"]], [50, 50, 0.95])
         self.assertRegex(read("niri.kdl"), r"blur \{\s*passes 3\s*offset 3.0\s*noise 0.05\s*\}")
         self.apply("--window-opacity", "0.65")
-        self.assertIn("opacity = 0.65\n", read("alacritty.toml"))
+        self.assertIn("background_opacity 0.65\n", read("kitty.conf"))
         self.assertIn(", 0.65);", read("gtk-4.css"))
         self.apply("--blur", "100", "--grain", "60")
         self.assertRegex(read("niri.kdl"), r"blur \{\s*passes 4\s*offset 3.0\s*noise 0.06\s*\}")
         self.assertEqual(self.theme_json()["window_opacity"], 0.65, "saved window opacity is preserved")
-        self.assertIn("opacity = 0.65\n", read("alacritty.toml"))
+        self.assertIn("background_opacity 0.65\n", read("kitty.conf"))
         self.apply("--blur", "0")
         self.assertRegex(read("niri.kdl"), r"blur \{\s*off\s*\}")
         for bad in (("--blur", "101"), ("--grain", "101"), ("--window-opacity", "0.3")):
@@ -404,8 +405,22 @@ esac"""
         starship = (self.cache / "starship.toml").read_text()
         self.assertIn("[→](bold #7aa2f7)", starship)
         self.assertIn('style = "bold #bb9af7"', starship)
-        indexed = dict(re.findall(r'index = (\d+)\ncolor = "(#[0-9a-f]{6})"', (self.cache / "alacritty.toml").read_text()))
-        self.assertEqual((indexed["88"], indexed["95"]), ("#7aa2f7", "#bb9af7"))
+        self.assertEqual((self.kitty()["color88"], self.kitty()["color95"]), ("#7aa2f7", "#bb9af7"))
+
+    def kitty(self):
+        lines = (self.cache / "kitty.conf").read_text().splitlines()
+        return dict(line.split(None, 1) for line in lines if line and not line.startswith("#"))
+
+    def test_kitty_gets_the_whole_palette_and_is_told_to_reload(self):
+        self.apply("--theme", "tokyo-dark")
+        theme = json.loads((REPO / "theme/colors.json").read_text())["themes"]["tokyo-dark"]
+        conf = self.kitty()
+        self.assertEqual([conf[k] for k in ("background", "foreground", "cursor", "selection_background")],
+                         [theme[k] for k in ("background", "foreground", "accent", "selection_bg")])
+        names = ("black", "red", "green", "yellow", "blue", "magenta", "cyan", "white")
+        self.assertEqual([conf[f"color{i}"] for i in range(16)],
+                         [theme["ansi"][kind][n] for kind in ("normal", "bright") for n in names])
+        self.assertIn(f"-USR1 -x -u {os.getuid()} kitty", (self.home / "pkill.log").read_text().splitlines())
 
     def test_more_blur_reaches_further_and_the_offset_stays_clean(self):
         spec = importlib.util.spec_from_file_location("iro_apply", APPLY)

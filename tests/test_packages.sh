@@ -25,12 +25,12 @@ test_all_installed_plans_nothing() {
 }
 test_two_missing_one_entry_one_dnf_call() {
     setup; all_installed; all_coprs
-    grep -vxE 'niri|alacritty' "$STUB_RPM_INSTALLED" > "$STUB_RPM_INSTALLED.n"; mv "$STUB_RPM_INSTALLED.n" "$STUB_RPM_INSTALLED"
+    grep -vxE 'niri|kitty' "$STUB_RPM_INSTALLED" > "$STUB_RPM_INSTALLED.n"; mv "$STUB_RPM_INSTALLED.n" "$STUB_RPM_INSTALLED"
     plan_packages; assert_eq "${#PLAN[@]}" 1
-    assert_contains "${PLAN[0]}" "niri"; assert_contains "${PLAN[0]}" "alacritty"
+    assert_contains "${PLAN[0]}" "niri"; assert_contains "${PLAN[0]}" "kitty"
     apply_packages >/dev/null 2>&1; assert_status $? 0
     assert_eq "$(grep -c '^dnf install' "$STUB_LOG")" 1
-    assert_contains "$(grep '^dnf install' "$STUB_LOG")" "niri alacritty"
+    assert_contains "$(grep '^dnf install' "$STUB_LOG")" "niri kitty"
 }
 test_dnf_failure_returns_nonzero() {
     setup; export STUB_DNF_EXIT=1

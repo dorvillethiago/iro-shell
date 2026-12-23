@@ -8,7 +8,7 @@ This document captures the font stack, glyph handling, and tricky pitfalls encou
 
 | Component | Font Family | Source | Purpose |
 | :--- | :--- | :--- | :--- |
-| **Terminal (Alacritty)** | `JetBrainsMono Nerd Font` | Manual GitHub release | Code editing, CLI icons, terminal glyphs |
+| **Terminal (kitty)** | `JetBrainsMono Nerd Font` | Manual GitHub release | Code editing, CLI icons, terminal glyphs |
 | **Desktop Shell UI (QuickShell)** | `Geist` | Variable font (`Type.sans`) | Labels, titles, notifications, Settings |
 | **Desktop Shell Mono & Icons (QuickShell)** | `JetBrainsMono Nerd Font` | User fonts (`Type.mono`, `Type.glyphs`) | Clock, values, Nerd Font icons |
 | **System Interface** | `Noto Sans` / `Cantarell` | Fedora base system | General desktop UI labels |
@@ -40,12 +40,10 @@ rm -f /tmp/JetBrainsMono.zip
 fc-cache -fv ~/.local/share/fonts/JetBrainsMonoNF/
 ```
 
-### Exact Font Family String for Alacritty:
-In `alacritty.toml`:
-```toml
-[font.normal]
-family = "JetBrainsMono Nerd Font"
-style = "Regular"
+### Exact Font Family String for kitty:
+In `kitty.conf`:
+```conf
+font_family JetBrainsMono Nerd Font
 ```
 *(Avoid "JetBrainsMonoNL" if you want programming ligatures enabled).*
 

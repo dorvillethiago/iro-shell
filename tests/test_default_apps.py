@@ -61,7 +61,7 @@ APPS = {
     "fox.desktop": {"name": "fox", "cat": "Network;WebBrowser;", "types": [HTTPS]},
     "meet.desktop": {"cat": "Network;", "types": [HTTPS]},
     "gone.desktop": {"cat": "WebBrowser;", "types": [HTTPS], "hidden": True},
-    "Alacritty.desktop": {"cat": "System;TerminalEmulator;"},
+    "kitty.desktop": {"cat": "System;TerminalEmulator;"},
     "foot.desktop": {"cat": "System;TerminalEmulator;"},
     "edit.desktop": {"cat": "Utility;", "types": ["text/plain", "text/x-python", "text/html", "image/png"]},
 }
@@ -148,25 +148,25 @@ class DefaultAppsTest(unittest.TestCase):
         self.assertEqual(self.run_script("open", "nope").returncode, 2)
         self.assertEqual(self.run_script().returncode, 2)
 
-    def test_the_terminal_is_alacritty_until_one_is_chosen(self):
-        self.assertEqual(self.kind("terminal"), ("Alacritty.desktop", ["Alacritty.desktop", "foot.desktop"]))
+    def test_the_terminal_is_kitty_until_one_is_chosen(self):
+        self.assertEqual(self.kind("terminal"), ("kitty.desktop", ["foot.desktop", "kitty.desktop"]))
         self.assertEqual(self.kind("terminal", "set", "terminal", "foot.desktop")[0], "foot.desktop")
         self.assertEqual(self.terminals.read_text(), "foot.desktop\n")
 
     def test_the_terminal_list_skips_what_is_not_an_installed_app(self):
         self.config.mkdir()
-        self.terminals.write_text("# mine\n-Alacritty.desktop\nuninstalled.desktop\nfoot.desktop:new-window\n")
+        self.terminals.write_text("# mine\n-kitty.desktop\nuninstalled.desktop\nfoot.desktop:new-window\n")
         self.assertEqual(self.kind("terminal")[0], "foot.desktop")
 
     def test_choosing_a_terminal_keeps_the_other_lines_and_a_link(self):
         self.config.mkdir()
         real = self.root / "real.list"
-        real.write_text("# mine\nAlacritty.desktop\nfoot.desktop:new-window\n")
+        real.write_text("# mine\nkitty.desktop\nfoot.desktop:new-window\n")
         real.chmod(0o640)
         self.terminals.symlink_to(real)
         self.run_script("set", "terminal", "foot.desktop")
         self.assertTrue(self.terminals.is_symlink())
-        self.assertEqual(real.read_text(), "foot.desktop\n# mine\nAlacritty.desktop\n")
+        self.assertEqual(real.read_text(), "foot.desktop\n# mine\nkitty.desktop\n")
         self.assertEqual(real.stat().st_mode & 0o777, 0o640)
         self.assertEqual(list(self.root.glob(".xdg-terminals*")), [])
 
@@ -184,7 +184,7 @@ class DefaultAppsTest(unittest.TestCase):
         self.assertEqual(self.log(), ["notified The web browser didn't open"])
 
     def test_a_terminal_that_does_not_start_fails_quietly_for_the_fallback(self):
-        self.change("Alacritty.desktop", broken=True)
+        self.change("kitty.desktop", broken=True)
         self.assertEqual(self.run_script("open", "terminal").returncode, 1)
         self.assertEqual(self.log(), [])
 
@@ -200,7 +200,7 @@ class DefaultAppsTest(unittest.TestCase):
         self.assertEqual(self.kind("browser", "set", "browser", "zen.desktop")[0], "zen.desktop")
 
     def test_the_shipped_yazi_is_a_files_choice_beside_nautilus_and_the_default(self):
-        """Super+E opens the Files choice. Yazi runs in Alacritty itself, so it is offered even without a GLib terminal."""
+        """Super+E opens the Files choice. Yazi runs in kitty itself, so it is offered even without a GLib terminal."""
         repo = Path(__file__).parent.parent
         entry = configparser.ConfigParser(interpolation=None)
         entry.read(repo / "apps/.local/share/applications/yazi.desktop")

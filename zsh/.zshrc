@@ -55,7 +55,7 @@ fi
 
 # Node Version Manager (nvm)
 # The nvm installer only patches ~/.bashrc (login shell is bash), but
-# Alacritty launches zsh, so nvm must be loaded here too. No-op if nvm
+# kitty launches zsh, so nvm must be loaded here too. No-op if nvm
 # isn't installed. See docs/zsh.md.
 export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"

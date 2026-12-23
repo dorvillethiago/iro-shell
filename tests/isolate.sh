@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Sourced by the test runners. Cuts the link to a running desktop: scripts under
-# test call `qs ipc`, `niri msg` and `alacritty msg`, which would reach it.
-unset NIRI_SOCKET ALACRITTY_SOCKET ALACRITTY_WINDOW_ID WAYLAND_DISPLAY DISPLAY
+# test call `qs ipc` and `niri msg`, which would reach it.
+unset NIRI_SOCKET KITTY_LISTEN_ON KITTY_WINDOW_ID KITTY_PID WAYLAND_DISPLAY DISPLAY
 export DBUS_SESSION_BUS_ADDRESS=disabled:   # or notify-send shows up on it
 # Everything a run creates goes into one folder, removed when it ends. The tests make
 # thousands of temp folders, enough to fill /tmp.

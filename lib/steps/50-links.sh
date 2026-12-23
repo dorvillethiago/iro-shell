@@ -4,11 +4,11 @@
 # MANIFEST that `iros uninstall` uses to restore). Hand-made links into this repo
 # (which stow refuses to adopt) are replaced by stow-owned ones.
 
-CORE_PACKAGES=(alacritty fastfetch gtk niri quickshell zsh iros apps cursors yazi nvim)
+CORE_PACKAGES=(kitty fastfetch gtk niri quickshell zsh iros apps cursors yazi nvim)
 # Optional: webapps, when the user picks web apps.
-# apps, webapps, cursors, yazi and nvim are stowed with --no-folding: other programs write to
+# kitty, apps, webapps, cursors, yazi and nvim are stowed with --no-folding: other programs write to
 # their folders (theme/folder_icons.py to ~/.local/share/icons, `ya pkg` to
-# ~/.config/yazi, Neovim plugins to ~/.local/share/nvim/site), and a folded one would put
+# ~/.config/yazi, `kitten themes` to ~/.config/kitty, Neovim plugins to ~/.local/share/nvim/site), and a folded one would put
 # those files in the repo.
 
 BACKUP_DIR=""
@@ -18,13 +18,28 @@ BACKUP_RELINKED=0   # hand-made links replaced this run
 # inside it, and moving it aside would hide every other app's files: refuse.
 SHARED_DIRS=(.config .local .local/bin .local/share .local/share/applications .local/share/nvim .local/share/nvim/site)
 
+# Links from packages Iro no longer has; an update takes away the ones it made.
+RETIRED_LINKS=(alacritty/.config/alacritty alacritty/.config/alacritty/alacritty.toml)
+
+# retired_links: those still there and pointing into this repo, relative to $HOME.
+retired_links() {
+    local entry rel
+    for entry in "${RETIRED_LINKS[@]}"; do
+        rel="${entry#*/}"
+        if [ -L "$HOME/$rel" ] && [ "$(readlink -m "$HOME/$rel")" = "$(readlink -m "$DOTFILES_DIR/$entry")" ]; then
+            printf '%s\n' "$rel"
+        fi
+    done
+    return 0
+}
+
 selected_packages() {
     printf '%s\n' "${CORE_PACKAGES[@]}"
     [ "$(choices_get opt_webapps no)" = yes ] && printf '%s\n' webapps
     return 0
 }
 
-stow_flags() { case "$1" in apps|webapps|cursors|yazi|nvim) printf '%s' --no-folding ;; esac; }
+stow_flags() { case "$1" in kitty|apps|webapps|cursors|yazi|nvim) printf '%s' --no-folding ;; esac; }
 
 # package_files PKG: files of a package, relative to the package root.
 package_files() {
@@ -102,6 +117,7 @@ plan_links() {
             stow)   plan_add links "link $arg" ;;
         esac
     done < <(link_actions)
+    while IFS= read -r arg; do plan_add links "remove the old link $arg"; done < <(retired_links)
     return $blocked
 }
 
@@ -154,6 +170,11 @@ apply_links() {
         ui_ok "Replaced $BACKUP_RELINKED hand-made link$([ "$BACKUP_RELINKED" = 1 ] || echo s) (recorded so 'iros uninstall' can restore them)"
     fi
     [ "${DOTS_TEST_STOP_AFTER_BACKUP:-0}" = 1 ] && return 0
+
+    while IFS= read -r arg; do
+        rm "$HOME/$arg" || return 1
+        ui_ok "Removed the old link ~/$arg"
+    done < <(retired_links)
 
     for pkg in "${to_stow[@]}"; do
         # shellcheck disable=SC2046
