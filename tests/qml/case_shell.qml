@@ -1597,6 +1597,29 @@
                 restore();
             }
         },
+        "the terminal's cursor: solid on a laptop's battery, fading on the charger, untouched without a battery": function () {
+            const device = BatteryState.device;
+            const battery = state => ({ ready: true, isLaptopBattery: true, isPresent: true, percentage: 0.6,
+                                        state: state, timeToEmpty: 0, timeToFull: 0 });
+            const conf = () => t.read(".cache/theme/kitty-cursor.conf");
+            const reloads = () => t.calls("pkill").filter(c => c.endsWith(" kitty")).length;
+            try {
+                BatteryState.device = battery(1);   // a case above may have left it on the battery
+                t.wait(1200);
+                t.ok(!conf().startsWith("cursor_blink"), "the fade on the charger");
+                const n = reloads();
+                BatteryState.device = battery(2);
+                t.wait(() => conf().trim() === "cursor_blink_interval 0", "solid on the battery");
+                t.wait(() => reloads() === n + 1, "and kitty told once");
+                BatteryState.device = battery(1);
+                t.wait(() => conf().startsWith("#") && reloads() === n + 2, "the fade back on the charger");
+                BatteryState.device = null;
+                t.wait(1200);
+                t.eq(reloads(), n + 2, "nothing more once the battery is gone");
+            } finally {
+                BatteryState.device = device;
+            }
+        },
         "the launcher's card glides from row to row, and the list follows it": function () {
             const { win, island, restore } = root.islandTest();
             const apps = LauncherModel.apps;

@@ -31,6 +31,7 @@ InputPage 1.0 InputPage.qml
 WindowsPage 1.0 WindowsPage.qml
 IslandPage 1.0 IslandPage.qml
 Service 1.0 Service.qml
+KittyCursor 1.0 KittyCursor.qml
 singleton SystemServices 1.0 SystemServices.qml
 GeneralPage 1.0 GeneralPage.qml
 singleton WallpaperFade 1.0 WallpaperFade.qml

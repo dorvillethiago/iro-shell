@@ -33,6 +33,8 @@ ShellRoot {
         }
     }
 
+    KittyCursor {}
+
     // Direct IPC endpoint for Backdrop reload
     IpcHandler {
         target: "backdrop"

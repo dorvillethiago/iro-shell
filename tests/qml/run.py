@@ -25,6 +25,7 @@ TIMEOUT = 150
 RUNTIME_ERROR = re.compile(r"ReferenceError|TypeError|is not defined|is not a type|Failed to load|Unable to assign|caused by")
 
 STUBS = {
+    "pkill": "log",   # never the real one: it would reach the desktop's programs
     "niri": r"""case "$*" in "msg --json event-stream") ;; "msg action quit"*) log; exit 0 ;; *) exit 0 ;; esac
 log
 if [ -e "$HOME/stop-niri" ]; then
