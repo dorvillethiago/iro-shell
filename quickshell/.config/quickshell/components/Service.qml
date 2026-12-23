@@ -13,18 +13,21 @@ Scope {
     property int retryDelay: 5000
 
     property bool busy: false      // Process.running turns true too late to tell
+    property bool up: false        // really started: stopped before that, it never says it ended
     property bool stopping: false
     property string started: ""    // the arguments it runs with
     readonly property string goal: wanted ? JSON.stringify(args) : ""
 
-    onGoalChanged: apply()
+    // Once all of a change is in: `wanted` can turn true before `args` has followed, and it
+    // would start with half of them
+    onGoalChanged: Qt.callLater(apply)
     Component.onCompleted: apply()
 
     function apply(): void {
         if (goal === "") error = "";
         if (!busy) {
             if (goal !== "") start();
-        } else if (goal !== started && !stopping) {
+        } else if (goal !== started && up && !stopping) {
             stopping = true;
             proc.running = false;
         }
@@ -41,11 +44,16 @@ Scope {
 
     Process {
         id: proc
-        onStarted: alive.restart()
+        onStarted: {
+            service.up = true;
+            alive.restart();
+            service.apply();   // what changed while it was starting
+        }
         onExited: code => {
             const asked = service.stopping;
             alive.stop();
             service.busy = false;
+            service.up = false;
             service.stopping = false;
             if (asked) {
                 Qt.callLater(service.start);   // once this process can be started again

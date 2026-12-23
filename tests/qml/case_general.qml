@@ -6,6 +6,21 @@ import "components/settings"
 ShellRoot {
     id: root
     property var themeData: ({})
+
+    // Starts, and is changed, while the shell itself is still loading
+    property int early: 0
+    Service {
+        id: earlyBird
+        program: "early-bird"
+        wanted: root.early > 0
+        args: root.early > 0 ? ["-t", String(root.early)] : ["-t"]
+    }
+    Component.onCompleted: {
+        early = 3;
+        earlyBird.apply();
+        early = 4;
+        earlyBird.apply();
+    }
     FloatingWindow {
         implicitWidth: 1100
         implicitHeight: 1500
@@ -37,7 +52,7 @@ ShellRoot {
             page.refresh();
             t.wait(() => UserSettings.ready);
             t.wait(200);
-            t.eq(t.calls("setpriv"), []);
+            t.eq(t.calls("setpriv").filter(c => !c.includes("early-bird")), []);
             t.eq(saves(), 0);
             t.textItem(page, "Everything is at its default");
         },
@@ -46,6 +61,34 @@ ShellRoot {
             t.eq(saved().lock_minutes, 10);
             t.wait(() => runs("swayidle").length === 1);
             t.eq(runs("swayidle")[0], "-w timeout 600 " + root.lock + " before-sleep " + root.lock + " --now");
+        },
+        "a service changed while the shell loads still runs, with the last arguments": function () {
+            t.wait(() => earlyBird.up && !earlyBird.stopping && runs("early-bird").slice(-1)[0] === "-t 4");
+            t.eq(earlyBird.started, '["-t","4"]');
+        },
+        "a service starts once per change, with all of its arguments": function () {
+            const made = Qt.createQmlObject(`import QtQuick; import "components"
+                Item {
+                    id: made
+                    property int minutes: 0
+                    property var starts: []
+                    property Service service: Service {
+                        program: "stand-in"   // not one the other cases count
+                        wanted: made.minutes > 0
+                        args: made.minutes > 0 ? ["-t", String(made.minutes)] : ["-t"]
+                        onStartedChanged: made.starts = made.starts.concat([started])
+                    }
+                }`, root);
+            try {
+                made.minutes = 5;
+                t.wait(() => made.starts.length > 0);
+                t.wait(100);
+                t.eq(made.starts, ['["-t","5"]']);
+            } finally {
+                made.minutes = 0;
+                t.wait(() => !made.service.busy);
+                made.destroy();
+            }
         },
         "turning the screen off is added, with one swayidle at a time": function () {
             pick("Turn the screen off after", "15 min");
