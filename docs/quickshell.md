@@ -212,7 +212,7 @@ One island at the top or bottom edge of each screen, configured under **Settings
 - `PowerView`: Lock, Log out, Restart, Shut down. Owns its choices and commands directly; destructive actions require a second confirmation click (ignoring double-clicks).
 - `PasswordView`: polkit and sudo prompts (`Passwords.qml`). Blocks other views until answered or cancelled; holds notifications briefly after a sudo answer in case of retry.
 
-A click opens the panel; Mod+S (`hub`) toggles the control center, Mod+Shift+W (`wallpapers`) toggles the wallpaper tab, launcher/power/audio/network/bluetooth/brightness/notifications IPC targets open their corresponding view or panel page directly in the focused screen's island. Windows keep clear of `restReach` via `Spacers.qml`. While Settings is open on a screen, the island fades away (`away`) and Settings opens as a floating card in its place (`settingsArea`).
+A click opens the panel; Mod+S (`hub`) toggles the control center, Mod+Shift+W (`wallpapers`) toggles the wallpaper tab, launcher/power/audio/network/bluetooth/brightness/notifications IPC targets open their corresponding view or panel page directly in the focused screen's island. Windows keep clear of `restReach` via `Spacers.qml`. While Settings is open on a screen, the island fades away (`away`) and Settings opens as a floating card in its place (`settingsArea`). When a window goes full screen, the island slides into its edge and fades while the window grows (`tuck`), and springs back out as it shrinks, a few pixels too far first (`Motion.overshootReturn`); niri alone would keep it over the video until the window settled, then cut.
 
 ### Shell surface styling
 The outer shell of the island and Settings uses the theme's `background` (on dark themes the shell cap keeps it near black) with `CardShadow` and `theme.border`, while inner cards, pills, borders, typography, and accents are tinted with the active curated theme.
@@ -242,7 +242,7 @@ Animations are standardized through the `Motion` singleton (`durInstant`, `durFa
 ## 5. Niri State & Notifications
 
 ### 5.1 Niri State (`components/Niri.qml`)
-Singleton reading one `niri msg --json event-stream` for the whole shell and mirroring `workspaces` by id, and in `apps` each window's app id (always reassigned, never mutated in place). Reconnects after 1 s if the stream ends.
+Singleton reading one `niri msg --json event-stream` for the whole shell and mirroring `workspaces` by id, and in `apps` each window's app id and in `sizes` its tile's size (always reassigned, never mutated in place). Reconnects after 1 s if the stream ends. `fullscreenOn(screen)`: niri has no full-screen flag in its IPC, so a window in front whose tile is as big as the screen counts, except in the overview; the size arrives as the window starts to grow.
 
 ### 5.2 Notification Daemon (`components/Notifications.qml`)
 - Registers `org.freedesktop.Notifications` (Desktop Notifications Spec v1.2).

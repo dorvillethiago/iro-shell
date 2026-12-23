@@ -53,5 +53,6 @@ Singleton {
     readonly property real overshootBounce: speedFactor === 0 ? 1.0 : 1.30             // Tactile energetic bounce for buttons/pills
     readonly property real overshootSubtle: speedFactor === 0 ? 1.0 : 1.12             // Elegant gentle pop for dialog windows
     readonly property real overshootShape: speedFactor === 0 ? 0 : 0.9                  // The island settling to a new size: a slight give
+    readonly property real overshootReturn: speedFactor === 0 ? 0 : 1.7                 // The island back from under a full-screen window: a tenth too far
     readonly property real scalePress: speedFactor === 0 ? 0 : 0.94                  // Standard tactile press depression
 }

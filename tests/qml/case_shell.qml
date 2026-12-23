@@ -1921,5 +1921,70 @@
                 Motion.setSpeed(pace);
                 island.close();
             }
+        },
+        "a full-screen window: the island slides into its edge and fades as the window grows, and comes back out": function () {
+            const { win, island, restore } = root.islandTest({ island_edge: "top" });
+            const pace = Motion.speedFactor, workspaces = Niri.workspaces, sizes = Niri.sizes, apps = Niri.apps;
+            const canvas = root.everything(win.contentItem).find(i => i.objectName === "islandCanvas");
+            const name = win.screen.name, full = [win.screen.width + 0.33, win.screen.height], tile = [win.screen.width - 44, win.screen.height - 78];
+            const top = () => canvas.mapToItem(null, 0, 0).y;
+            const resize = (id, size) => Niri._handle({ WindowLayoutsChanged: { changes: [[id, { tile_size: size }]] } });
+            const away = () => canvas.opacity === 0 && Math.abs(top() + win.restReach) < 0.01;
+            const back = () => canvas.opacity === 1 && top() === 0;
+            try {
+                Niri._handle({ WorkspacesChanged: { workspaces: [
+                    { id: 1, idx: 1, output: name, is_active: true, is_focused: true, active_window_id: 7 },
+                    { id: 2, idx: 2, output: name, is_active: false, is_focused: false, active_window_id: 8 },
+                    { id: 3, idx: 1, output: name + "-other", is_active: true, is_focused: false, active_window_id: 9 }] } });
+                Niri._handle({ WindowsChanged: { windows: [7, 8, 9].map(id => ({ id: id, app_id: "a", layout: { tile_size: tile } })) } });
+                t.wait(back);
+                resize(9, full);
+                resize(8, full);
+                t.ok(!win.tucked, "not for another screen, or a workspace that doesn't show");
+                const before = Niri.sizes;
+                resize(7, tile);
+                t.ok(Niri.sizes === before, "the same size again changes nothing");
+
+                Motion.setSpeed(1.4);
+                resize(7, full);
+                t.ok(canvas.opacity === 1 && top() === 0, "no cut");
+                t.wait(() => canvas.opacity > 0.1 && canvas.opacity < 0.9 && top() < -1 && top() > -win.restReach, "on its way");
+                t.wait(away, "into the edge");
+                resize(7, tile);
+                t.ok(canvas.opacity === 0, "no cut on the way back either");
+                t.wait(() => canvas.opacity > 0.1 && canvas.opacity < 0.9 && top() < -1, "on its way back");
+                let far = 0, faint = false;
+                t.wait(() => {
+                    far = Math.max(far, top());
+                    if (top() > 0 && canvas.opacity < 1) faint = true;
+                    return far > 0 && back();
+                }, "out again");
+                t.ok(far > 2 && far < 5 && !faint, "a little too far first, fully visible: " + far);
+
+                Motion.setSpeed(0);
+                Niri._handle({ WorkspaceActivated: { id: 2, focused: true } });
+                t.wait(away, "a workspace with a full-screen window");
+                Niri._handle({ OverviewOpenedOrClosed: { is_open: true } });
+                t.wait(back, "the overview shows the island");
+                Niri._handle({ OverviewOpenedOrClosed: { is_open: false } });
+                t.wait(away);
+                island.open("launcher", "");
+                t.wait(back, "what is opened keeps its place");
+                island.close();
+                t.wait(away);
+                UserSettings.values = Object.assign({}, UserSettings.values, { island_edge: "bottom" });
+                t.wait(() => Math.abs(top() - win.restReach) < 0.01, "at the bottom it goes down");
+                Niri._handle({ WindowClosed: { id: 8 } });
+                Niri._handle({ WorkspaceActiveWindowChanged: { workspace_id: 2, active_window_id: null } });
+                t.wait(back, "the window closed");
+                t.eq(Object.keys(Niri.sizes), ["7", "9"], "and is forgotten");
+            } finally {
+                Motion.setSpeed(pace);
+                Niri.overview = false;
+                Niri.workspaces = workspaces;
+                Niri.sizes = sizes;
+                Niri.apps = apps;
+                restore();
+            }
         }
     })

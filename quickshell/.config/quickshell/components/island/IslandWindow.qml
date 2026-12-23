@@ -125,6 +125,20 @@ PanelWindow {
             win.away = false;
         }
     }
+    // Under a full-screen window: the island slides into its edge and fades while the window
+    // grows, and springs back out as it shrinks, a few pixels too far first. Left to niri it would lie over the video until the
+    // window has settled, then be gone from one frame to the next. What is open stays.
+    readonly property bool tucked: Niri.fullscreenOn(win.screen) && island.opened === ""
+    property real tuck: tucked ? 1 : 0
+    Behavior on tuck {
+        id: tuckMove
+        NumberAnimation {
+            readonly property bool out: tuckMove.targetValue === 0
+            duration: out ? Motion.durSlow + 100 : Motion.durNormal
+            easing.type: out ? Motion.easeSpring : Motion.easeStandard
+            easing.overshoot: Motion.overshootReturn
+        }
+    }
     readonly property Item main: mainShape
 
     IslandState {
@@ -179,11 +193,13 @@ PanelWindow {
         objectName: "islandCanvas"
         property bool drawn: false
         anchors.fill: parent
-        opacity: drawn && !win.away ? 1.0 : 0.0
+        property real shown: drawn && !win.away ? 1.0 : 0.0
+        opacity: shown * Math.min(1, 1 - win.tuck)
+        transform: Translate { y: (win.edge === "top" ? -1 : 1) * win.restReach * win.tuck }
         enabled: !win.away
         Component.onCompleted: WallpaperFade.chassisArriving = true
         onDrawnChanged: arrived.start()
-        Behavior on opacity { NumberAnimation { duration: canvas.drawn && !arrived.running ? Motion.durFast : Motion.durShellFade; easing.type: Motion.easeStandard } }
+        Behavior on shown { NumberAnimation { duration: canvas.drawn && !arrived.running ? Motion.durFast : Motion.durShellFade; easing.type: Motion.easeStandard } }
         Timer {
             id: arrived
             interval: Motion.durShellFade

@@ -14,6 +14,19 @@ Singleton {
     property var workspaces: ({})
     // window id -> its app's id. Titles change all the time and aren't kept.
     property var apps: ({})
+    // window id -> [width, height] of its tile, borders included: a full-screen window's is the
+    // whole screen (niri doesn't say otherwise that a window is full screen)
+    property var sizes: ({})
+    property bool overview: false
+
+    // niri sends a window's layout again and again while it moves: only another size counts.
+    function _resized(changes: var): void {
+        const changed = changes.filter(([id, layout]) => layout?.tile_size && String(sizes[id]) !== String(layout.tile_size));
+        if (changed.length === 0) return;
+        const all = Object.assign({}, sizes);
+        for (const [id, layout] of changed) all[id] = layout.tile_size;
+        sizes = all;
+    }
 
     function _handle(evt) {
         if (evt.WorkspacesChanged) {
@@ -42,14 +55,24 @@ Singleton {
             const all = {};
             for (const w of evt.WindowsChanged.windows) all[w.id] = w.app_id ?? "";
             apps = all;
+            sizes = {};
+            _resized(evt.WindowsChanged.windows.map(w => [w.id, w.layout]));
         } else if (evt.WindowOpenedOrChanged) {
             const w = evt.WindowOpenedOrChanged.window;
+            _resized([[w.id, w.layout]]);
             if (apps[w.id] !== (w.app_id ?? ""))
                 apps = Object.assign({}, apps, { [w.id]: w.app_id ?? "" });
         } else if (evt.WindowClosed) {
             const all = Object.assign({}, apps);
             delete all[evt.WindowClosed.id];
             apps = all;
+            const left = Object.assign({}, sizes);
+            delete left[evt.WindowClosed.id];
+            sizes = left;
+        } else if (evt.WindowLayoutsChanged) {
+            _resized(evt.WindowLayoutsChanged.changes);
+        } else if (evt.OverviewOpenedOrClosed) {
+            overview = evt.OverviewOpenedOrClosed.is_open;
         } else if (evt.WorkspaceUrgencyChanged) {
             const e = evt.WorkspaceUrgencyChanged;
             if (!workspaces[e.id]) return;
@@ -66,6 +89,19 @@ Singleton {
             if (w.is_focused && w.output) return w.output;
         }
         return Quickshell.screens.length > 0 ? Quickshell.screens[0].name : "";
+    }
+
+    // Whether the window in front on this screen fills all of it. Known as soon as niri starts
+    // to grow the window (a fractional scale rounds the screen's size: within a pixel).
+    function fullscreenOn(screen: var): bool {
+        if (!screen || overview) return false;
+        for (const id in workspaces) {
+            const w = workspaces[id];
+            if (!w.is_active || w.output !== screen.name) continue;
+            const size = sizes[w.active_window_id];
+            return size !== undefined && Math.abs(size[0] - screen.width) <= 1 && Math.abs(size[1] - screen.height) <= 1;
+        }
+        return false;
     }
 
     Process {
