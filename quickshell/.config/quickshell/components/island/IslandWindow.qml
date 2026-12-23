@@ -318,6 +318,8 @@ PanelWindow {
                 moment: island.moment
                 theme: win.themeData
                 expanded: island.hovered && island.view === "moment"
+                timeLeft: island.timeLeft
+                counting: island.counting
                 onDismissed: island.endMoment()
             }
             HoverCard {

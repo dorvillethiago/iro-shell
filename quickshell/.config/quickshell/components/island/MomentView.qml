@@ -20,6 +20,9 @@ Item {
     // The island's corner: a picture 14 px in from it curves with it
     property real outerRadius: 24
     readonly property real innerRadius: square ? 0 : Math.max(4, outerRadius - 14)
+    // A notification's time left, 1 to 0, and whether it is running down (IslandState)
+    property real timeLeft: 1
+    property bool counting: false
     signal dismissed()
 
     // What shows: kept while it fades out, so the island doesn't empty as it shrinks
@@ -288,6 +291,21 @@ Item {
                     }
                 }
             }
+        }
+
+        // How long the notification still stays: a thin line in the room under it, gone while the
+        // pointer holds it
+        Rectangle {
+            objectName: "momentTime"
+            x: 10
+            y: note.implicitHeight + 8
+            width: (note.implicitWidth - 20) * view.timeLeft
+            height: 2
+            radius: view.rr(1)
+            color: view.muted
+            opacity: view.counting ? 0.5 : 0
+            visible: note.visible && opacity > 0.01
+            Behavior on opacity { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
         }
 
         // A new track: the cover, the title, the artist

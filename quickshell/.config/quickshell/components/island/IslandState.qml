@@ -12,8 +12,8 @@ import QtQuick
 // Moments: while something is open they are dropped (what is open shows the same), but a
 // notification waits and shows once it closes (unless the notifications were what showed); a
 // level or a key during a notification shows at once, and the notification comes back for the
-// rest of its time; a new one of the same kind replaces the one showing. A notification waits
-// while hovered.
+// rest of its time; a new one of the same kind replaces the one showing. A notification stays
+// while hovered, and a little after (hoverGrace).
 Item {
     id: state
     visible: false
@@ -30,7 +30,12 @@ Item {
     property var waiting: null      // a notification that came while something was open
     property var paused: null       // a notification put aside for a level or a key
     property int pausedLeft: 0
-    property double shownAt: 0
+    property double endsAt: 0       // when the moment showing has had its time
+    // How much of its time a notification has left, 1 to 0, and whether it is running down
+    // (not under the pointer)
+    property real timeLeft: 1
+    readonly property bool counting: moment?.kind === "notification" && !hovered
+    NumberAnimation { id: countdown; target: state; property: "timeLeft"; to: 0 }
     // Just after a sudo answer: notifications wait, in case sudo asks again (see hold())
     property bool holding: false
 
@@ -39,6 +44,8 @@ Item {
         : hoverShown ? "hover" : "rest"
 
     readonly property var durations: ({ volume: 1500, brightness: 1500, capslock: 1500, track: 2400, notification: 4000 })
+    // How long a notification stays at least once the pointer leaves it
+    readonly property int hoverGrace: 1500
 
     function show(kind: string, data: var): void {
         if (shows[kind] === false)
@@ -56,7 +63,7 @@ Item {
             return;     // the music shows beside the workspaces anyway
         if (moment?.kind === "notification" && kind !== "notification") {
             paused = moment;
-            pausedLeft = Math.max(1500, momentTimer.interval - (Date.now() - shownAt));
+            pausedLeft = Math.max(1500, endsAt - Date.now());
         } else if (kind === "notification") {
             paused = null;      // the newer one wins
         }
@@ -64,12 +71,26 @@ Item {
     }
     function present(what: var, time: int): void {
         moment = what;
-        shownAt = Date.now();
+        endsAt = Date.now() + time;
+        timeMoment(time);
+    }
+    // Ends the moment after this long; a notification under the pointer only once it leaves
+    function timeMoment(time: int): void {
+        momentTimer.stop();
+        countdown.stop();
+        if (hovered && moment?.kind === "notification")
+            return;
         momentTimer.interval = time;
-        momentTimer.restart();
+        momentTimer.start();
+        if (moment?.kind === "notification") {
+            timeLeft = Math.min(1, time / durations.notification);
+            countdown.duration = time;
+            countdown.start();
+        }
     }
     function endMoment(): void {
         momentTimer.stop();
+        countdown.stop();
         paused = null;
         moment = null;
     }
@@ -134,12 +155,8 @@ Item {
 
     Timer {
         id: momentTimer
-        // a notification waits while the pointer is on it
-        running: false
         onTriggered: {
-            if (state.hovered && state.moment?.kind === "notification") {
-                restart();
-            } else if (state.paused) {
+            if (state.paused) {
                 const back = state.paused;
                 state.paused = null;
                 state.present(back, state.pausedLeft);
@@ -151,7 +168,11 @@ Item {
 
     // The hover card comes at once (just long enough to ignore a pointer passing over), and goes
     // after a short grace. A new track matters little: the pointer on it ends it, for the card.
-    onHoveredChanged: hoverTimer.restart()
+    onHoveredChanged: {
+        hoverTimer.restart();
+        if (moment?.kind === "notification")
+            timeMoment(Math.max(hoverGrace, endsAt - Date.now()));
+    }
     Timer {
         id: hoverTimer
         interval: state.hovered ? 60 : 160
