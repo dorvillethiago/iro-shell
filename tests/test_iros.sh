@@ -45,6 +45,33 @@ test_update_reruns_interactively_when_consent_needed() {
     local out; out="$(bash "$DOTS" update 2>&1)"; assert_status $? 0 "$out"
     assert_contains "$out" "interactive-ok"
 }
+# A remote one commit ahead of ~/dotfiles, and a sudo that logs whether that commit was there yet.
+update_fixture() {   # update_fixture SUDO_EXIT
+    git_fixture
+    printf '#!/bin/sh\necho "install-called $*"\n' > "$DOTFILES_DIR/install.sh"
+    git -C "$DOTFILES_DIR" -c user.name=t -c user.email=t@t commit -q -am stub
+    OLD_HEAD="$(git -C "$DOTFILES_DIR" rev-parse HEAD)"
+    echo new > "$DOTFILES_DIR/new-file"; git -C "$DOTFILES_DIR" add new-file
+    git -C "$DOTFILES_DIR" -c user.name=t -c user.email=t@t commit -q -m new
+    git clone -q --bare "$DOTFILES_DIR" "$HOME/remote.git"; git -C "$DOTFILES_DIR" remote add origin "$HOME/remote.git"
+    git -C "$DOTFILES_DIR" fetch -q origin && git -C "$DOTFILES_DIR" branch -q -u origin/main
+    git -C "$DOTFILES_DIR" reset -q --hard "$OLD_HEAD"
+    mkdir "$HOME/bin"; export SUDO_SEEN="$HOME/sudo-seen"
+    printf '#!/bin/sh\n[ "$1" = -n ] && exit 1\n[ -e "$DOTFILES_DIR/new-file" ] && echo after >> "$SUDO_SEEN" || echo before >> "$SUDO_SEEN"\nexit %s\n' "$1" > "$HOME/bin/sudo"
+    chmod +x "$HOME/bin/sudo"; export PATH="$HOME/bin:$PATH"
+}
+test_update_asks_for_the_password_before_pulling() {
+    setup; update_fixture 0
+    local out; out="$(bash "$DOTS" update 2>&1)"; assert_status $? 0 "$out"
+    assert_eq "$(cat "$SUDO_SEEN")" before
+    assert_file "$DOTFILES_DIR/new-file"; assert_contains "$out" "install-called --yes"
+}
+test_update_changes_nothing_without_the_password() {
+    setup; update_fixture 1
+    local out; out="$(bash "$DOTS" update 2>&1)"; assert_status $? 1 "$out"
+    assert_eq "$(git -C "$DOTFILES_DIR" rev-parse HEAD)" "$OLD_HEAD"
+    assert_contains "$out" "Nothing was changed"; assert_not_contains "$out" "install-called"
+}
 test_doctor_reports_broken_link() {
     setup; install_links; rm "$HOME/.zshrc"; echo "not a link" > "$HOME/.zshrc"
     local out; out="$(bash "$DOTS" doctor --no-session 2>&1)"; assert_status $? 1

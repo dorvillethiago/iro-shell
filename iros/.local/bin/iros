@@ -39,6 +39,9 @@ cmd_update() {
         git -C "$DOTFILES_DIR" status --short --untracked-files=no >&2
         return 1
     fi
+    # Before the pull: ~/dotfiles is the running desktop, so new files are live at once.
+    # Without the password, nothing may change.
+    sudo_start || { ui_info "Nothing was changed."; return 1; }
     ui_spin "Downloading the latest version" git -C "$DOTFILES_DIR" pull --ff-only || {
         ui_error "Couldn't fast-forward ~/dotfiles. See $DOTS_LOG."; return 1; }
     local rc=0

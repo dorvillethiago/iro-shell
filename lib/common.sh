@@ -105,14 +105,20 @@ preflight() {
         return 1
     fi
     if [ "$DOTS_DRY_RUN" != 1 ]; then
-        ui_info "Some steps need administrator rights; sudo may ask for your password once."
-        if ! sudo -v; then
-            ui_error "sudo failed. Your user needs sudo rights to install packages."
-            return 1
-        fi
-        sudo_keepalive
+        sudo_start || return 1
     fi
     return 0
+}
+
+# Ask for the password (only if sudo needs it) and keep sudo ready until this shell exits.
+sudo_start() {
+    sudo -n true 2>/dev/null ||
+        ui_info "Some steps need administrator rights; sudo may ask for your password once."
+    if ! sudo -v; then
+        ui_error "sudo failed. Your user needs sudo rights to install packages."
+        return 1
+    fi
+    sudo_keepalive
 }
 
 # Refresh the sudo timestamp in the background until this shell exits.
