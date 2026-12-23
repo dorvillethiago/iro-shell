@@ -9,6 +9,9 @@ A Niri + QuickShell + Alacritty desktop for Fedora, deployed with GNU Stow. The 
 - Nothing personal in tracked files, or in requests to outside services: no names, addresses, home paths or screenshots. Facts about one machine don't belong here either.
 - End processes only by a PID you started or have read the command line of, never by name (`pkill qs`, `pkill -f`): the lock screen is a `qs` too.
 
+## Product judgment
+Before adding or removing a feature, setting, dependency or surface, read `docs/product.md` and judge the idea against it. If it fits, say so in one line with its main cost, and build it. If it doesn't, don't build it yet: say why, with evidence, and offer something better that solves the same problem. The owner decides, once. Bug fixes and changes of taste skip this.
+
 ## Skills
 - `iro-change`: any change to the shell, its scripts, settings or tests.
 - `iro-verify-live`: before saying that something is live, fixed or working.
@@ -24,13 +27,14 @@ python3 -B tests/qml/run.py quickshell/.config/quickshell case_lock    # one QML
 ```
 
 ## Where to read
+- `docs/product.md`: what Iro is, how to judge an idea, and what was decided.
 - `docs/README.md`: the index, and the rules for the tree (runtime state, stow, no polling).
 - `docs/quickshell.md`: the shell. Read the section on what you change (colors, fonts, settings pages, lock, motion, notifications).
 - `docs/theme-engine.md`, `docs/niri-compositor.md`, `docs/webapps.md`, `docs/installer.md` (also tests and CI), `docs/fonts-and-glyphs.md`, `docs/zsh.md`.
 
 ## How the owner likes to work
 - Short turns: report early and cap experiments. After two attempts that teach nothing new, stop and say where you are.
-- Do what was asked. Other findings are offered at the end, not built.
+- Once an idea is agreed on, do what was asked. Other findings are offered at the end, not built.
 - Say what was checked and what wasn't.
 - When something failed or was claimed wrongly, say it first.
 

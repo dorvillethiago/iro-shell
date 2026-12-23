@@ -6,7 +6,7 @@ description: How to make and test a change to Iro Shell (QML, scripts, settings,
 # Changing Iro Shell
 
 ## 1. Start
-`git status` (clean, or stop). Read the section of `docs/quickshell.md` on what you change.
+`git status` (clean, or stop). If the change adds or removes a feature, setting, dependency or surface, judge it with `docs/product.md` first. Read the section of `docs/quickshell.md` on what you change.
 
 ## 2. Edit in place, look early
 Edit here, reload (`iro-verify-live`), and let the user look **before** any long test: a change of taste then costs little. If the desktop breaks, put your own edits back, nothing else.
@@ -51,7 +51,7 @@ What has gone wrong in tests before:
 Copy new and shared files first, then the ones that use them, so no reload sees half of it. Check with `diff -r`. Then follow `iro-verify-live`.
 
 ## 5. Hand over
-Report what changed, what was checked, what wasn't, and what to look at. To commit: `git status --short` right before, stage your files by name (never `-u` or `-A`; another session may have left changes), and ask with the exact command. After a push, watch CI to the end and report each job: a red job is the next thing to solve, also when it looks unrelated.
+Report what changed, what was checked, what wasn't, and what to look at. If a new user would meet the change, say that it still needs a look on base Iro (`docs/product.md`), unless it had one. If the owner decided something about the product, add it to the table there. To commit: `git status --short` right before, stage your files by name (never `-u` or `-A`; another session may have left changes), and ask with the exact command. After a push, watch CI to the end and report each job: a red job is the next thing to solve, also when it looks unrelated.
 
 ## QML traps
 - `Process.running` turns true late: keep your own busy flag.
