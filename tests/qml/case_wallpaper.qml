@@ -301,7 +301,7 @@ ShellRoot {
             t.ok(first.includes("--sorting favorites --page 1") && !first.includes("--range"), first);
             t.ok(first.includes("--atleast screens"), "the biggest screen: " + first);
             t.ok(root.lastSearch().includes("--page 2"), "the first page didn't fill the view, so the next came");
-            t.eq(t.find(page, i => t.isType(i, "OnlineCard")).length, 3);
+            t.wait(() => t.find(page, i => t.isType(i, "OnlineCard")).length === 3, "a card each");
             t.eq(root.child("SearchView").total, 30, "counted; shown with the filters that narrow it");
             t.wait(300);
             t.eq(root.searches().length, 2, "no page after the last");

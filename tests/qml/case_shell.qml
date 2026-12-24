@@ -1366,9 +1366,10 @@
                     island.open("panel", "");
                     t.wait(() => win.main.resizing);
                     island.tab = "wallpaper";
-                    let outside = 0;
+                    // from when that tab shows: before, the island is still growing to its first width
+                    let outside = -999;
                     t.wait(() => {
-                        if (clock.opacity > 0.05) outside = Math.max(outside, card.mapToItem(win.contentItem, 0, 0).x - spot(clock)[0]);
+                        if (panel.shownTab === "wallpaper") outside = Math.max(outside, card.mapToItem(win.contentItem, 0, 0).x - spot(clock)[0]);
                         return panel.shownTab === "wallpaper" && !win.main.resizing;
                     });
                     t.ok(outside <= 0, edge + ": inside the island on a tab chosen early: " + outside);
