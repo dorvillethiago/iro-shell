@@ -80,7 +80,8 @@ PanelWindow {
     }
     readonly property var area: areas[screen?.name ?? ""] ?? [Math.round(contentItem.width / 2 - 300), 13, 600, 500]
 
-    // Fades in with a small drop, like the island's menus; leaving, it only fades.
+    // Fades in with a small drop, like the island's menus; leaving, it only fades: the island is under it,
+    // as the same empty card, and goes home from there (IslandWindow.takeOver).
     SequentialAnimation {
         id: openAnim
         PropertyAction { target: card; property: "opacity"; value: 0 }
@@ -100,7 +101,7 @@ PanelWindow {
             property: "opacity"
             to: 0.0
             duration: Motion.settingsPagesOut
-            easing.type: Motion.easeStandard
+            easing.type: Motion.easeExit
         }
 
         onFinished: {

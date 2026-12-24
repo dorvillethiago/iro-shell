@@ -20,20 +20,28 @@ Item {
     property color borderColor: Defaults.border
     property real centerX: 0             // where its middle sits, in the parent
     property bool shown: true
+    property string page: ""             // what is open in it, "" for nothing: another one has its own motion (goOpen)
+    property bool resting: false         // at rest: coming to it has its own motion (goHome)
     default property alias content: holder.data
     readonly property alias body: card
-    readonly property alias resizing: sizeW.running     // on the way to a new size
+    readonly property bool resizing: sizing.running || homing.running || opening.running     // on the way to a new size
     readonly property bool hovered: hover.hovered
     signal clicked(int button)
+    function snap(): void { card.snap(); }
 
-    // The part off the screen, on a notch
-    readonly property real lift: notch ? radius : 0
     // How far it has come away from the edge, 0 (a notch) to 1 (floating): it moves there through
     // Motion when it changes, while it takes its new size
-    property real detach: notch ? 0 : 1
-    Behavior on detach { NumberAnimation { duration: Motion.durSlow; easing.type: Motion.easeEmphasized } }
+    property real detach: 1
+    readonly property real detachTo: notch ? 0 : 1
+    onDetachToChanged: Qt.callLater(card.resize)
+    NumberAnimation { id: detaching; target: shape; property: "detach"; duration: Motion.durSlow; easing.type: Motion.easeEmphasized }
+    // The part off the screen, on a notch
     readonly property real liftNow: radius * (1 - detach)
     readonly property real visibleHeight: contentHeight + 2 * verticalPadding
+    // Coming home, what it held and what comes keep their place while the padding changes
+    property real paddingNow: verticalPadding
+    // Past its rest height, the bounce is shared above and below
+    readonly property real squeeze: homing.running ? Math.min(0, card.shows - visibleHeight) / 2 : 0
 
     width: parent ? parent.width : 0
     height: parent ? parent.height : 0
@@ -41,18 +49,48 @@ Item {
     Rectangle {
         id: card
         readonly property real targetW: shape.shown ? shape.contentWidth + 2 * shape.padding : 0
-        readonly property real targetH: shape.visibleHeight + shape.lift
+        readonly property real targetH: shape.visibleHeight
+        // The part that shows, of its height
+        property real shows: 0
+        height: shows + shape.liftNow
         // Sized only by `resize`, once what it holds has settled (a binding would put it at its
         // new size before the animation starts): width and height together, about its middle,
         // which never moves
         Component.onCompleted: {
             width = targetW;
-            height = targetH;
+            shows = targetH;
+            shape.detach = shape.detachTo;
+            wasResting = shape.resting;
+            lastPage = shape.page;
         }
+        property bool wasResting: false
+        property string lastPage: ""
         onTargetWChanged: Qt.callLater(card.resize)
         onTargetHChanged: Qt.callLater(card.resize)
         function resize(): void {
-            const growing = targetW * targetH > width * height;
+            const home = shape.resting && !wasResting;
+            const turned = shape.page !== "" && shape.page !== lastPage, first = lastPage === "";
+            wasResting = shape.resting;
+            lastPage = shape.page;
+            if (home) {
+                goHome();
+                return;
+            }
+            if (turned || (shape.page !== "" && opening.running)) {
+                goOpen(turned && first);
+                return;
+            }
+            opening.stop();
+            if (shape.detach === shape.detachTo) {
+                detaching.stop();
+            } else if (!detaching.running || detaching.to !== shape.detachTo) {
+                detaching.to = shape.detachTo;
+                detaching.restart();
+            }
+            homing.stop();
+            shape.paddingNow = shape.verticalPadding;
+            const growing = targetW * targetH > width * shows;
+            sizing.stop();
             for (const a of [sizeW, sizeH]) {
                 a.stop();
                 // a slight give past its size, and back: more when it grows than when it shrinks
@@ -62,18 +100,90 @@ Item {
             }
             sizeW.to = targetW;
             sizeH.to = targetH;
-            sizeW.start();
-            sizeH.start();
+            sizing.start();
         }
-        NumberAnimation { id: sizeW; target: card; property: "width" }
-        NumberAnimation { id: sizeH; target: card; property: "height" }
+        ParallelAnimation {
+            id: sizing
+            NumberAnimation { id: sizeW; target: card; property: "width" }
+            NumberAnimation { id: sizeH; target: card; property: "shows" }
+        }
+        // At its new size and place at once
+        function snap(): void {
+            opening.stop();
+            sizing.stop();
+            homing.stop();
+            detaching.stop();
+            width = targetW;
+            shows = targetH;
+            shape.paddingNow = shape.verticalPadding;
+            shape.detach = shape.detachTo;
+            wasResting = shape.resting;
+            lastPage = shape.page;
+        }
+        // To what was opened, or another tab: at once, the same few pixels too far as coming home
+        function goOpen(first: bool): void {
+            sizing.stop();
+            homing.stop();
+            detaching.stop();
+            opening.stop();
+            const way = (a, from, to, give) => {
+                a.to = to;
+                a.easing.bezierCurve = Motion.curveOpen(Math.abs(to - from) < 1 ? 0 : Math.min(0.06, give / Math.abs(to - from)));
+            };
+            // Getting narrower, its sides wait until what it held has nearly gone
+            openLean.duration = first && targetW < width ? Math.round(0.75 * Motion.durInstant) : 0;
+            openW.duration = Motion.durOpen - openLean.duration;
+            way(openW, width, targetW, giveW);
+            way(openH, shows, targetH, giveW);
+            way(openPadding, shape.paddingNow, shape.verticalPadding, 0);
+            way(openDetach, shape.detach, shape.detachTo, 0);
+            opening.start();
+        }
+        ParallelAnimation {
+            id: opening
+            SequentialAnimation {
+                PauseAnimation { id: openLean }
+                NumberAnimation { id: openW; target: card; property: "width"; easing.type: Easing.BezierSpline }
+            }
+            NumberAnimation { id: openH; target: card; property: "shows"; duration: Motion.durOpen; easing.type: Easing.BezierSpline }
+            NumberAnimation { id: openPadding; target: shape; property: "paddingNow"; duration: Motion.durOpen; easing.type: Easing.BezierSpline }
+            NumberAnimation { id: openDetach; target: shape; property: "detach"; duration: Motion.durOpen; easing.type: Easing.BezierSpline }
+        }
+        // To rest, in one move: once what it held is nearly gone, it shrinks and joins the edge
+        // together, goes a few pixels too far (its content staying in the middle), and settles
+        readonly property real giveW: 6
+        readonly property real giveH: 4
+        function goHome(): void {
+            opening.stop();
+            sizing.stop();
+            detaching.stop();
+            const way = (a, from, to, give) => {
+                a.to = to;
+                // only when it shrinks, and never more than a tenth of the way
+                a.easing.bezierCurve = Motion.curveHome(from > to ? Math.min(0.1, give / (from - to)) : 0);
+            };
+            way(homeW, width, targetW, giveW);
+            way(homeH, shows, targetH, giveH);
+            way(homePadding, shape.paddingNow, shape.verticalPadding, 0);
+            way(homeDetach, shape.detach, shape.detachTo, 0);
+            homing.restart();
+        }
+        SequentialAnimation {
+            id: homing
+            PauseAnimation { duration: Motion.homeLean }
+            ParallelAnimation {
+                NumberAnimation { id: homeW; target: card; property: "width"; duration: Motion.durHome; easing.type: Easing.BezierSpline }
+                NumberAnimation { id: homeH; target: card; property: "shows"; duration: Motion.durHome; easing.type: Easing.BezierSpline }
+                NumberAnimation { id: homePadding; target: shape; property: "paddingNow"; duration: Motion.durHome; easing.type: Easing.BezierSpline }
+                NumberAnimation { id: homeDetach; target: shape; property: "detach"; duration: Motion.durHome; easing.type: Easing.BezierSpline }
+            }
+        }
         // Both edges move smoothly while it resizes (one on whole pixels and one not made the
         // middle wobble by half a pixel a frame); on whole pixels once it rests, for a crisp border
-        x: sizeW.running ? shape.centerX - width / 2 : Math.round(shape.centerX - width / 2)
+        x: shape.resizing ? shape.centerX - width / 2 : Math.round(shape.centerX - width / 2)
         y: shape.edge === "top" ? -shape.liftNow + shape.margin * shape.detach
                                 : shape.height - height + shape.liftNow - shape.margin * shape.detach
         // Corners at most half the part that shows: a pill at most
-        readonly property real shows: height - shape.liftNow
         radius: Math.min(shape.radius, shows / 2)
         color: shape.color
         border.width: 1
@@ -100,9 +210,10 @@ Item {
             id: holder
             width: shape.width
             x: Math.round(shape.centerX - width / 2) - card.x
-            // against the screen's edge: the card grows away from it
-            y: shape.edge === "top" ? shape.liftNow + shape.verticalPadding
-                                    : card.height - shape.liftNow - shape.verticalPadding - height
+            // against the screen's edge: the card grows away from it. On the bottom edge its bottom
+            // stays put while its height changes at once, so views stand on it (IslandWindow.standing)
+            y: shape.edge === "top" ? shape.liftNow + shape.paddingNow + shape.squeeze
+                                    : card.shows - shape.paddingNow - shape.squeeze - height
             height: shape.contentHeight
         }
     }

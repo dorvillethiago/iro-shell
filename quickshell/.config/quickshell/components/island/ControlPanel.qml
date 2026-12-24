@@ -60,7 +60,9 @@ Item {
         settled = false;
         if (active) {
             Qt.callLater(() => panel.forceActiveFocus());
-            clockArrive.restart();
+            rode = fromHover;
+            clockFrom = hoverClock;
+            if (rode) riding.restart();
         } else {
             keyStop = "";
             switcher.stop();
@@ -161,12 +163,46 @@ Item {
         }
         event.accepted = true;
     }
-    // Arriving, it waits for what showed before (the hover card's clock) to be gone
+    // It leaves as a whole; what it holds arrives part by part
     Behavior on opacity {
-        SequentialAnimation {
-            PauseAnimation { duration: panel.active ? Motion.durInstant : 0 }
-            NumberAnimation { duration: Motion.durFast }
+        id: fade
+        NumberAnimation {
+            duration: fade.targetValue === 0 ? Motion.durLeave : 0
+            easing.type: Motion.easeExit
         }
+    }
+
+    // ---- Arriving. Opened, its parts wait for what the island held to go; on another tab, the
+    // page before has gone already. The rows come as the island's edge uncovers them: down from
+    // the header, or, on the bottom edge, up from the screen's edge
+    property bool atBottom: false
+    readonly property int lead: switcher.running ? 25 : 70
+    readonly property bool onCenter: active && shownTab === "panel"
+    Arrival { id: opened; shown: panel.active; lead: panel.lead }
+    Arrival { id: centerIn; shown: panel.onCenter; lead: panel.lead }
+    function rowAt(row: int): int {
+        return atBottom ? 38 * (4 - row) : centerIn.led === 70 ? 38 * row : 30 * (row - 1);
+    }
+    readonly property real headerIn: opened.at(atBottom ? 114 : 0, 210)
+
+    // The time: opened from the hover card, its clock goes on into this one, riding the island's
+    // edge as it opens and growing on the way; else it comes in with the header
+    property bool fromHover: false
+    property var hoverClock: ({ x: 0, y: 0, size: 30, width: 480, shown: 1 })
+    property var clockFrom: hoverClock
+    property bool rode: false
+    property real ride: 1
+    NumberAnimation { id: riding; target: panel; property: "ride"; from: 0; to: 1; duration: Motion.durRide; easing.type: Motion.easeStandard }
+    // The header keeps to the island's edge, which moves on the bottom edge of the screen while
+    // it changes size. Leaving, it stays where it is
+    property real edgeNow: 0
+    property real headerY: 0
+    Binding {
+        target: panel
+        property: "headerY"
+        value: panel.edgeNow
+        when: panel.active
+        restoreMode: Binding.RestoreNone
     }
 
     readonly property real halfWidth: (contentWidth - gap) / 2
@@ -199,10 +235,14 @@ Item {
     SequentialAnimation {
         id: switcher
         NumberAnimation { target: tabBody; property: "opacity"; to: 0; duration: Motion.durInstant; easing.type: Motion.easeExit }
-        ScriptAction { script: { panel.shownTab = panel.tab; tabDrop.y = -4; } }
-        ParallelAnimation {
-            NumberAnimation { target: tabBody; property: "opacity"; to: 1; duration: Motion.durNormal; easing.type: Motion.easeStandard }
-            NumberAnimation { target: tabDrop; property: "y"; to: 0; duration: Motion.durNormal; easing.type: Motion.easeStandard }
+        // The next one's parts then arrive on their own
+        ScriptAction {
+            script: {
+                panel.settled = true;      // changed while it still opened: the header goes with the island from here
+                panel.shownTab = panel.tab;
+                tabDrop.y = 0;
+                tabBody.opacity = 1;
+            }
         }
     }
     readonly property real bodyWidth: shownTab === "inbox" ? inbox.implicitWidth
@@ -217,7 +257,7 @@ Item {
         : page === "" ? main.implicitHeight : details.y + details.pageHeight
     implicitWidth: Math.max(contentWidth, bodyWidth)
     // The width the island has right now for what it holds, and whether it is changing.
-    // `settled`: it has opened fully (while it opens the header stands still; the time has its own drift)
+    // `settled`: it has opened fully (while it opens the header stands still; the time has its own way in)
     property real room: implicitWidth
     property bool resizing: false
     property bool settled: false
@@ -319,25 +359,32 @@ Item {
         objectName: "panelHeader"
         width: panel.settled ? panel.room : panel.implicitWidth
         x: (panel.implicitWidth - width) / 2    // not anchored: that rounds, and it would shake
+        y: panel.headerY
         height: 48
         SystemClock {
             id: clock
             precision: SystemClock.Minutes
         }
-        // The time and the date arrive drifting right, as the hover card's leave
-        SequentialAnimation {
-            id: clockArrive
-            PropertyAction { target: clockShift; property: "x"; value: -14 }
-            PauseAnimation { duration: Motion.durInstant }
-            NumberAnimation { target: clockShift; property: "x"; to: 0; duration: Motion.durNormal; easing.type: Motion.easeEmphasized }
-        }
         Row {
+            id: headerWords
             anchors.verticalCenter: parent.verticalCenter
             spacing: 12
-            transform: Translate { id: clockShift }
             Text {
                 textFormat: Text.PlainText
                 id: bigClock
+                objectName: "panelClock"
+                readonly property real still: panel.rode ? 1 - panel.ride : 0       // still the hover card's: 1 to 0
+                opacity: panel.rode ? panel.clockFrom.shown + (1 - panel.clockFrom.shown) * panel.ride : panel.headerIn
+                transform: [
+                    Scale {
+                        xScale: 1 + (panel.clockFrom.size / bigClock.font.pixelSize - 1) * bigClock.still
+                        yScale: xScale
+                    },
+                    Translate {
+                        x: (panel.implicitWidth - panel.clockFrom.width) / 2 * bigClock.still
+                        y: (panel.clockFrom.y - headerWords.y - bigClock.y) * bigClock.still + (panel.rode ? 0 : 6 * (1 - panel.headerIn))
+                    }
+                ]
                 anchors.verticalCenter: parent.verticalCenter
                 text: Qt.formatTime(clock.date, "hh:mm")
                 color: panel.fg
@@ -349,6 +396,8 @@ Item {
             Column {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 1
+                opacity: panel.headerIn
+                transform: Translate { y: 6 * (1 - panel.headerIn) }
                 Text {
                     textFormat: Text.PlainText
                     text: Qt.formatDate(clock.date, "dddd")
@@ -369,6 +418,8 @@ Item {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             spacing: 4
+            opacity: panel.headerIn
+            transform: Translate { y: 6 * (1 - panel.headerIn) }
             Repeater {
                 model: [["󰒓", "settings"], ["󰐥", "power"]]
                 GlyphButton {
@@ -404,6 +455,7 @@ Item {
         id: themes
         visible: panel.shownTab === "theme"
         active: panel.active && panel.shownTab === "theme"
+        lead: panel.lead
         theme: panel.theme
         onDone: panel.done()
     }
@@ -411,6 +463,7 @@ Item {
         id: strip
         visible: panel.shownTab === "wallpaper"
         active: panel.active && panel.shownTab === "wallpaper"
+        lead: panel.lead
         theme: panel.theme
         onDone: panel.done()
     }
@@ -418,6 +471,7 @@ Item {
         id: media
         visible: panel.shownTab === "media"
         active: panel.active && panel.shownTab === "media"
+        lead: panel.lead
         tabbed: true
         theme: panel.theme
     }
@@ -427,6 +481,8 @@ Item {
         id: inbox
         host: pageHost
         visible: panel.shownTab === "inbox"
+        active: panel.active && panel.shownTab === "inbox"
+        lead: panel.lead
     }
 
     // ---- The panel: its own page
@@ -448,6 +504,9 @@ Item {
                 radius: panel.tileRadius
                 color: panel.surface
                 border.color: panel.border
+                readonly property real k: centerIn.at(panel.rowAt(1), 210)
+                opacity: k
+                transform: Translate { y: 6 * (1 - centerIn.at(panel.rowAt(1), 210)) }
                 Column {
                     anchors.fill: parent
                     anchors.topMargin: 5
@@ -470,6 +529,9 @@ Item {
                     Rectangle {
                         id: card
                         required property string modelData
+                        readonly property real k: centerIn.at(panel.rowAt(1) + (modelData === "dnd" ? 22 : 44), 210)
+                        opacity: k
+                        transform: Translate { y: 6 * (1 - card.k) }
                         width: panel.halfWidth
                         height: panel.rowHeight
                         radius: panel.tileRadius
@@ -492,6 +554,8 @@ Item {
         Rectangle {
             width: panel.contentWidth
             height: levels.implicitHeight + 32
+            opacity: centerIn.at(panel.rowAt(2), 210)
+            transform: Translate { y: 6 * (1 - centerIn.at(panel.rowAt(2), 210)) }
             radius: panel.tileRadius
             color: panel.surface
             border.color: panel.border
@@ -523,11 +587,13 @@ Item {
                             Rectangle {
                                 id: fill
                                 // Never shorter than round: the icon sits in it
-                                width: Math.max(parent.height, parent.width * level.shown)
+                                // Arriving, it fills up to where it is
+                                readonly property real k: centerIn.at(panel.rowAt(2) + 30, 300)
+                                width: Math.max(parent.height, parent.width * level.shown * k)
                                 height: parent.height
                                 radius: parent.radius
                                 color: level.muted ? panel.idle : panel.fg
-                                Behavior on width { enabled: !levelArea.pressed; NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
+                                Behavior on width { enabled: !levelArea.pressed && fill.k === 1; NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
                                 Behavior on color { ColorAnimation { duration: Motion.durNormal } }
                             }
                             // Full volume, where the sound can go past it
@@ -596,6 +662,8 @@ Item {
             visible: MediaState.hasMedia
             width: panel.contentWidth
             height: 60
+            opacity: centerIn.at(panel.rowAt(3), 210)
+            transform: Translate { y: 6 * (1 - centerIn.at(panel.rowAt(3), 210)) }
             radius: panel.tileRadius
             color: mediaCardArea.containsMouse || panel.keyStop === "media" ? panel.cardHover : panel.surface
             border.color: panel.border
@@ -763,9 +831,10 @@ Item {
         y: -2
         width: panel.contentWidth
         height: 22
-        opacity: panel.page !== "" && panel.shownTab === "panel" ? 1 : 0
-        visible: opacity > 0.01
-        Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
+        property real on: panel.page !== "" && panel.shownTab === "panel" ? 1 : 0
+        opacity: on * centerIn.at(45, 210)
+        visible: on > 0.01
+        Behavior on on { NumberAnimation { duration: Motion.durFast } }
         Row {
             spacing: 8
             anchors.verticalCenter: parent.verticalCenter
@@ -799,9 +868,11 @@ Item {
         id: details
         y: back.y + back.height + 12
         active: panel.page !== "" && panel.shownTab === "panel"
-        opacity: active ? 1 : 0
-        visible: opacity > 0.01
-        Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
+        property real on: active ? 1 : 0
+        opacity: on * centerIn.at(80, 210)
+        visible: on > 0.01
+        Behavior on on { NumberAnimation { duration: Motion.durFast } }
+        transform: Translate { y: 6 * (1 - centerIn.at(80, 210)) }
         // Not sized here: a Loader given a size forces it on the page, which then can't grow
         // (Bluetooth's list, once switched on)
         readonly property real pageWidth: (item as Item)?.width ?? 0
@@ -816,6 +887,7 @@ Item {
         id: tabDots
         anchors.horizontalCenter: parent.horizontalCenter
         y: tabBody.y + panel.bodyHeight + 16
+        opacity: opened.at(panel.atBottom ? 0 : 152, 210)
         spacing: 5
         Repeater {
             model: panel.tabs

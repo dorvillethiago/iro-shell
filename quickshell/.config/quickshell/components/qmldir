@@ -11,6 +11,7 @@ DefaultAppsPage 1.0 DefaultAppsPage.qml
 CreateWebAppDialog 1.0 CreateWebAppDialog.qml
 singleton Niri 1.0 Niri.qml
 singleton Motion 1.0 Motion.qml
+Arrival 1.0 Arrival.qml
 singleton Defaults 1.0 Defaults.qml
 singleton Shadow 1.0 Shadow.qml
 Backdrop 1.0 Backdrop.qml

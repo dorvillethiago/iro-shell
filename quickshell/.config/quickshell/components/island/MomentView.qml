@@ -57,7 +57,13 @@ Item {
 
     opacity: active ? 1 : 0
     visible: opacity > 0.01
-    Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
+    Behavior on opacity {
+        id: fade
+        NumberAnimation {
+            duration: fade.targetValue === 0 ? Motion.durLeave : Motion.durFast
+            easing.type: fade.targetValue === 0 ? Motion.easeExit : Easing.Linear
+        }
+    }
 
     SequentialAnimation {
         id: swap

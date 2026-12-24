@@ -33,9 +33,33 @@ Singleton {
 
     readonly property int durCaret: speedFactor === 0 ? 0 : Math.max(1, Math.round(600 * speedFactor))   // a text cursor fading out, or in
 
-    // Settings closing: its pages (another process) fade over settingsPagesOut; the island waits
-    // that long before coming back.
-    readonly property int settingsPagesOut: durFast
+    // Settings closing: its pages (another process) fade over settingsPagesOut; the island is
+    // under them by then, as the same empty card, and goes home from there.
+    readonly property int settingsPagesOut: durLeave
+
+    // The island coming home to rest: what it held leaves (durLeave), and it gathers into the edge
+    // in one move (durHome, after homeLean), a few pixels too far first
+    readonly property int durLeave: speedFactor === 0 ? 0 : Math.max(1, Math.round(100 * speedFactor))
+    readonly property int homeLean: Math.round(40 * speedFactor)
+    readonly property int durHome: speedFactor === 0 ? 0 : Math.max(1, Math.round(420 * speedFactor))
+    // Its curve: a short lean, a long landing at two thirds of the time, then back from `over`
+    // (a share of the way) past the end. By share, since the way is long from the panel and short
+    // from the hover card, and the bounce is to be the same few pixels
+    function curveHome(over: real): list<real> {
+        const top = 1 + over, lean = 0.3846 * top;      // where the two parts meet at one speed
+        return [0.0667, 0, 0.1333, lean / 3, 0.2, lean,
+                0.36, top, 0.52, top, 0.68, top,
+                0.8, top, 0.88, 1, 1, 1];
+    }
+
+    // The island opening, or taking another tab's size: at once, a few pixels too far, and settles.
+    // What it holds arrives meanwhile (Arrival)
+    readonly property int durOpen: speedFactor === 0 ? 0 : Math.max(1, Math.round(420 * speedFactor))
+    readonly property int durRide: speedFactor === 0 ? 0 : Math.max(1, Math.round(260 * speedFactor))    // durOpen until its edge is there
+    function curveOpen(over: real): list<real> {
+        const top = 1 + over;
+        return [0.2067, top, 0.4133, top, 0.62, top, 0.772, top, 0.848, 1, 1, 1];
+    }
 
     // -------------------------------------------------------------
     // Easing Curves (Physics & Motion Profiles)

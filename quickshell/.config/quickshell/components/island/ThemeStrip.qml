@@ -33,7 +33,12 @@ Item {
 
     opacity: active ? 1 : 0
     visible: opacity > 0.01
-    Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
+    // It leaves as a whole and arrives part by part: the header once the island is wide enough for
+    // it, the cards from the middle outward
+    Behavior on opacity { id: fade; NumberAnimation { duration: fade.targetValue === 0 ? Motion.durFast : 0 } }
+    property int lead: 70
+    Arrival { id: arrival; shown: strip.active; lead: strip.lead }
+    readonly property real headerIn: arrival.at(120 - arrival.led, 210)
 
     implicitWidth: 680
     implicitHeight: headerRow.height + 14 + cardHeight + 16
@@ -189,6 +194,8 @@ Item {
         id: headerRow
         width: strip.width
         height: 20
+        opacity: strip.headerIn
+        transform: Translate { y: 6 * (1 - strip.headerIn) }
         Text {
             id: glass
             textFormat: Text.PlainText
@@ -284,6 +291,7 @@ Item {
             font.family: Type.sans
             font.pixelSize: Type.body
             visible: strip.count === 0
+            opacity: arrival.at(80, 210)
         }
 
         ListView {
@@ -387,6 +395,8 @@ Item {
                 Item {
                     id: face
                     x: (card.away > 0 ? -1 : 1) * row.slot * card.shrunk
+                    readonly property real late: 40 * Math.min(3, Math.abs(card.away))
+                    opacity: arrival.at(30 + late, 210)
                     scale: card.size
                     width: strip.cardWidth
                     height: strip.cardHeight
@@ -437,6 +447,9 @@ Item {
                                 model: card.modelData.colours ?? []
                                 Rectangle {
                                     required property string modelData
+                                    required property int index
+                                    // Arriving, the colours come up one after another
+                                    transform: Translate { y: band.height * (1 - arrival.at(80 + face.late + 26 * index, 220)) }
                                     width: band.width / Math.max(1, card.modelData.colours?.length ?? 1)
                                     height: band.height
                                     color: modelData

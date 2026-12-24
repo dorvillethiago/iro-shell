@@ -87,7 +87,8 @@ PanelWindow {
         return true;
     }
     // While Settings is out on this screen the island is away: it fades, then Settings comes in
-    // its place; once Settings' pages have faded, it is back
+    // its place. Closing, the island takes over: the same empty card under Settings while that
+    // fades, then home to rest as from the panel
     readonly property bool settingsHere: (win.settings?.panelOut ?? false) && win.settings?.panelScreen === (win.screen?.name ?? "")
     property bool settingsAsked: false      // from the panel, before Settings is out
     property bool away: false
@@ -95,12 +96,43 @@ PanelWindow {
         if (settingsHere) {
             settingsAsked = false;
             backTimer.stop();
+            handOver.stop();
+            settingsHold = fromSettings = false;
             away = true;
             // opened from elsewhere (the launcher, a key): what showed doesn't come back with it
             if (island.opened !== "" && island.opened !== "password") island.close();
         } else if (!settingsAsked) {
-            backTimer.restart();
+            if (island.view === "rest")
+                takeOver();
+            else
+                backTimer.restart();
         }
+    }
+    property bool settingsHold: false       // it is Settings' empty card
+    property bool fromSettings: false       // until it is home
+    readonly property bool landing: fromSettings && island.view === "rest"
+    onLandingChanged: island.hovered = mainShape.hovered && !landing
+    function takeOver(): void {
+        settingsHold = true;
+        mainShape.snap();
+        away = false;
+        fromSettings = true;
+        handOver.restart();
+    }
+    SequentialAnimation {
+        id: handOver
+        // Settings' own shadow goes as this one comes
+        NumberAnimation { target: islandShadow; property: "strengthIn"; from: 0; to: 1; duration: Motion.settingsPagesOut }
+        ScriptAction { script: win.settingsHold = false }
+        PauseAnimation { duration: Motion.homeLean + Motion.durHome + Motion.durInstant }    // landed, and a moment more
+        ScriptAction { script: win.fromSettings = false }
+        onStopped: islandShadow.strengthIn = 1
+    }
+    // Settings' corners are the theme's, the island's a little rounder
+    property real shapeRadius: settingsHold ? cornerR : islandRadius
+    Behavior on shapeRadius {
+        enabled: win.fromSettings
+        NumberAnimation { duration: Motion.durHome; easing.type: Motion.easeStandard }
     }
     Timer {
         id: backTimer
@@ -171,7 +203,12 @@ PanelWindow {
         id: openRegion
         item: canvas
     }
-    mask: island.opened !== "" ? openRegion : restRegion
+    // Coming home from Settings, nothing: the pointer is still where Settings was, over the card as
+    // it shrinks, and would count as resting on the island
+    Region {
+        id: noRegion
+    }
+    mask: island.opened !== "" ? openRegion : landing ? noRegion : restRegion
 
     // A password asked on this screen opens the island onto it; answered, it closes
     readonly property bool asksHere: Passwords.asking && Passwords.screenName === (win.screen?.name ?? "")
@@ -196,10 +233,10 @@ PanelWindow {
         property real shown: drawn && !win.away ? 1.0 : 0.0
         opacity: shown * Math.min(1, 1 - win.tuck)
         transform: Translate { y: (win.edge === "top" ? -1 : 1) * win.restReach * win.tuck }
-        enabled: !win.away
+        enabled: !win.away && !win.landing
         Component.onCompleted: WallpaperFade.chassisArriving = true
         onDrawnChanged: arrived.start()
-        Behavior on shown { NumberAnimation { duration: canvas.drawn && !arrived.running ? Motion.durFast : Motion.durShellFade; easing.type: Motion.easeStandard } }
+        Behavior on shown { enabled: !win.settingsHold; NumberAnimation { duration: canvas.drawn && !arrived.running ? Motion.durFast : Motion.durShellFade; easing.type: Motion.easeStandard } }
         Timer {
             id: arrived
             interval: Motion.durShellFade
@@ -277,33 +314,41 @@ PanelWindow {
             onClicked: island.opened === "password" ? Passwords.cancel() : island.close()
         }
 
-        CardShadow { target: mainShape.body }
+        CardShadow {
+            id: islandShadow
+            property real strengthIn: 1
+            target: mainShape.body
+            opacity: mainShape.body.opacity * strengthIn
+        }
         IslandShape {
             id: mainShape
+            readonly property bool held: win.settingsHold && island.view === "rest"
             edge: win.edge
             // the panel comes away from the edge: a card of its own
             // What opens (the panel, the launcher) leaves the edge and floats
             // and a moment pops out the same way, then goes back into the notch
-            notch: win.notch && island.opened === "" && island.view !== "moment"
+            notch: win.notch && island.opened === "" && island.view !== "moment" && !held
             margin: win.margin
-            radius: win.islandRadius
+            radius: win.shapeRadius
             color: win.islandColor
             borderColor: win.edgeColor
             readonly property Item current: ({ rest: restView, moment: momentView, hover: hoverView, panel: panelView,
                                                 launcher: launcherView, power: powerView, password: passwordView })[island.view] ?? restView
-            contentWidth: current.implicitWidth
+            contentWidth: held ? win.settingsWidth - 2 * padding : current.implicitWidth
             // At rest, the rest bubble's height always (the time and the music alike)
-            contentHeight: island.view === "rest" ? win.restContent : current.implicitHeight
+            contentHeight: held ? win.settingsHeight - 2 * verticalPadding : island.view === "rest" ? win.restContent : current.implicitHeight
             // A notification or a track has two lines: it gets a card's room; a level or a key, a pill's
             readonly property bool roomy: island.view === "moment" && ["notification", "track"].includes(island.moment?.kind ?? "")
             padding: roomy ? 14 : island.view === "rest" || island.view === "moment" ? win.restPadding : 24
             // a pill at rest, for a level and on hover; what opens is a card, as deep as it is wide
             verticalPadding: island.opened !== "" ? padding : roomy ? 14 : padding / 2
             centerX: win.width / 2
+            resting: island.view === "rest" && !held
+            page: island.opened === "panel" ? "panel " + panelView.shownTab : island.opened
 
             // A click opens the panel (a notification's moment: on the notifications); the
             // wallpapers and what plays are its tabs
-            onHoveredChanged: island.hovered = hovered
+            onHoveredChanged: island.hovered = hovered && !win.landing
             onClicked: button => {
                 if (button === Qt.RightButton || island.opened !== "")
                     return;
@@ -313,16 +358,23 @@ PanelWindow {
                     island.open("panel", "");
             }
 
+            // Each view keeps its own distance to the screen's edge, also one that leaves while the
+            // next has another height
+            function standing(view: Item): real {
+                return win.edge === "bottom" ? view.parent.height - view.height : 0;
+            }
+
             // At rest: one thing only, the time or what plays
             RestView {
                 id: restView
                 anchors.horizontalCenter: parent.horizontalCenter
-                readonly property bool active: island.view === "rest"
-                // Leaves at once, shrinking a little; comes back once the island is nearly its size
-                opacity: restIn.k
-                scale: 0.92 + 0.08 * restIn.k
+                y: mainShape.standing(this)
+                readonly property bool active: mainShape.resting
+                // Leaves at once, shrinking a little; comes back as the island lands
+                opacity: mainShape.held ? 0 : restIn.k     // Settings' empty card shows none of it
+                scale: 0.96 + 0.04 * restIn.k
                 visible: opacity > 0.01
-                Stagger { id: restIn; shown: restView.active; delay: 120 }
+                Stagger { id: restIn; shown: restView.active; delay: 200 }
                 height: win.restContent
                 theme: win.themeData
             }
@@ -330,6 +382,7 @@ PanelWindow {
                 id: momentView
                 outerRadius: win.islandRadius
                 anchors.horizontalCenter: parent.horizontalCenter
+                y: mainShape.standing(this)
                 active: island.view === "moment"
                 moment: island.moment
                 theme: win.themeData
@@ -341,7 +394,9 @@ PanelWindow {
             HoverCard {
                 id: hoverView
                 anchors.horizontalCenter: parent.horizontalCenter
+                y: mainShape.standing(this)
                 active: island.view === "hover"
+                toPanel: island.view === "panel"
                 theme: win.themeData
                 screenName: win.screen?.name ?? ""
                 onMediaRequested: island.open("panel", "media")
@@ -349,8 +404,14 @@ PanelWindow {
             ControlPanel {
                 id: panelView
                 anchors.horizontalCenter: parent.horizontalCenter
+                y: mainShape.standing(this)
                 active: island.view === "panel"
                 room: mainShape.body.width - 2 * mainShape.padding
+                atBottom: win.edge === "bottom"
+                // The island's own edge, for its header: at the bottom it moves, and the header with it
+                edgeNow: win.edge === "bottom" ? height + 2 * mainShape.paddingNow - mainShape.body.shows : 0
+                fromHover: island.fromHover
+                hoverClock: hoverView.clock
                 resizing: mainShape.resizing
                 page: island.page
                 tab: island.tab
@@ -371,6 +432,7 @@ PanelWindow {
             PowerView {
                 id: powerView
                 anchors.horizontalCenter: parent.horizontalCenter
+                y: mainShape.standing(this)
                 active: island.view === "power"
                 theme: win.themeData
                 onDone: island.close()
@@ -378,12 +440,14 @@ PanelWindow {
             PasswordView {
                 id: passwordView
                 anchors.horizontalCenter: parent.horizontalCenter
+                y: mainShape.standing(this)
                 active: island.view === "password"
                 theme: win.themeData
             }
             LauncherView {
                 id: launcherView
                 anchors.horizontalCenter: parent.horizontalCenter
+                y: mainShape.standing(this)
                 active: island.view === "launcher"
                 theme: win.themeData
                 screen: win.screen

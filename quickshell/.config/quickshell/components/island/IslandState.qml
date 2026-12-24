@@ -27,6 +27,7 @@ Item {
     property var moment: null       // { kind, data }
     property bool hovered: false
     property bool hoverShown: false
+    property bool fromHover: false  // what is open was opened from the hover card
     property var waiting: null      // a notification that came while something was open
     property var paused: null       // a notification put aside for a level or a key
     property int pausedLeft: 0
@@ -99,6 +100,7 @@ Item {
     function open(what: string, detail: string): void {
         if (opened === "password" && what !== "password")
             return;
+        fromHover = view === "hover";
         endMoment();
         hoverShown = false;
         const tabs = { media: "media", notifications: "inbox" };

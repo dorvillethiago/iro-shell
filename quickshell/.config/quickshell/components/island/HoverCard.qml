@@ -12,6 +12,8 @@ Item {
     id: card
 
     property bool active: false
+    property bool toPanel: false    // it leaves for the panel, whose clock goes on from this one
+    readonly property var clock: ({ x: 0, y: days.y, size: time.font.pixelSize, width: implicitWidth, shown: clockIn.k })
     signal mediaRequested()         // what plays was clicked: the media center
     property var theme: ({})
     // The theme's corners at 0: every corner here square, not only the big ones
@@ -53,27 +55,29 @@ Item {
     readonly property var app: windowApp !== "" ? LauncherModel.appOf(windowApp) : null
 
     Column {
+        id: days
         anchors.verticalCenter: parent.verticalCenter
         spacing: 2
         Item {
             width: time.width
             height: time.height
-            opacity: clockIn.k
-            // leaving, it drifts right, toward where the control center's time comes in
-            transform: Translate { x: card.active ? 0 : (1 - clockIn.k) * 14; y: clockIn.rise }
+            transform: Translate { y: clockIn.rise }
             Text {
                 id: time
+                opacity: card.toPanel ? 0 : clockIn.k
                 textFormat: Text.PlainText
                 text: Qt.formatTime(clock.date, "hh:mm")
                 color: card.fg
                 font.family: Type.sans
                 font.weight: Type.strong      // the owner's choice: Geist SemiBold for the large clock
                 font.pixelSize: 30
+                font.features: { "tnum": 1 }    // as the panel's
             }
             // On a laptop, the battery beside the time, small: the accent on the charger, red when low
             Row {
                 objectName: "hoverBattery"
                 visible: BatteryState.present
+                opacity: clockIn.k
                 anchors.left: time.right
                 anchors.leftMargin: 12
                 anchors.verticalCenter: time.verticalCenter
@@ -99,7 +103,7 @@ Item {
         }
         DayStrip {
             opacity: dateIn.k
-            transform: Translate { x: card.active ? 0 : (1 - dateIn.k) * 14; y: dateIn.rise }
+            transform: Translate { y: dateIn.rise }
             today: clock.date
             fg: card.fg
             muted: card.muted

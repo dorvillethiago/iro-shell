@@ -15,6 +15,12 @@ Item {
 
     required property var host       // the control panel: its colours, sizes and the tray's state
 
+    // Arriving: the header, the newest notification, the others sliding down out of a stack
+    // under it, then the tray's apps
+    property bool active: true
+    property int lead: 70
+    Arrival { id: arrival; shown: page.active; lead: page.lead }
+
     property var notes: Notifications.notificationList    // tests give stand-ins
     readonly property alias noteList: list // scrolls by the wheel itself, when it is long
 
@@ -180,6 +186,8 @@ Item {
     Item {
         id: head
         visible: !page.menuShown
+        opacity: arrival.at(45, 210)
+        transform: Translate { y: 6 * (1 - arrival.at(45, 210)) }
         width: parent.width
         height: 28
         Text {
@@ -248,9 +256,10 @@ Item {
         y: head.height + 10
         width: parent.width
         height: 64
-        opacity: shown ? 1 : 0
-        visible: opacity > 0.01
-        Behavior on opacity { NumberAnimation { duration: quiet.shown ? Motion.durNormal : Motion.durFast; easing.type: Motion.easeStandard } }
+        property real on: shown ? 1 : 0
+        opacity: on * arrival.at(80, 210)
+        visible: on > 0.01
+        Behavior on on { NumberAnimation { duration: quiet.shown ? Motion.durNormal : Motion.durFast; easing.type: Motion.easeStandard } }
         SwapText {
             anchors.fill: parent
             horizontalAlignment: Text.AlignHCenter
@@ -284,6 +293,12 @@ Item {
             // A picture it brings goes beside the text; without an app icon it is the icon
             readonly property bool thumb: image !== "" && appIcon !== ""
             readonly property var actions: (modelData?.actions ?? []).filter(a => a && (a.text ?? "") !== "" && a.identifier !== "default")
+            readonly property int late: Math.min(index, 4)
+            readonly property real down: arrival.at(130, 320)
+            z: -index       // stacked: the newest on top
+            opacity: index === 0 ? arrival.at(50, 110) : arrival.at(130 + 30 * late, 200)
+            scale: 1 - 0.05 * late * (1 - down)
+            transform: Translate { y: -0.9 * (1 - note.down) * Math.max(0, note.y - list.contentY) }
             width: list.width
             height: body.height + 24
             radius: page.host.tileRadius
@@ -449,6 +464,9 @@ Item {
     // with a dot. A click opens it, a middle click does its second thing, a right click its menu.
     Rectangle {
         id: tray
+        readonly property real k: arrival.at(120 + 50 * Math.min(3, page.notes.length), 210)
+        opacity: k
+        transform: Translate { y: 6 * (1 - tray.k) }
         visible: !page.menuShown && page.host.trayApps.length > 0
         anchors.horizontalCenter: parent.horizontalCenter
         y: list.y + list.height + 16
@@ -543,6 +561,7 @@ Item {
     // ---- An app's menu: its name with the way back, the menu in a card
     Item {
         id: menuHead
+        opacity: arrival.at(45, 210)
         visible: page.menuShown
         width: parent.width
         height: 24
@@ -577,6 +596,7 @@ Item {
     }
     Rectangle {
         id: menuView
+        opacity: arrival.at(80, 210)
         visible: page.menuShown
         y: menuHead.height + 12
         width: parent.width

@@ -30,7 +30,15 @@ Item {
 
     opacity: active ? 1 : 0
     visible: opacity > 0.01
-    Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
+    Behavior on opacity {
+        id: fade
+        NumberAnimation {
+            duration: fade.targetValue === 0 ? Motion.durLeave : 0
+            easing.type: Motion.easeExit
+        }
+    }
+    // Opening, the field comes first, then the apps down the list, each icon growing into place
+    Arrival { id: arrival; shown: view.active; lead: 40 }
 
     implicitWidth: 480
     implicitHeight: search.height + 6 + (results.length === 0 ? empty.height : frame.height)
@@ -95,6 +103,7 @@ Item {
         radius: view.rr(view.itemRadius + 2)
         color: "transparent"
         border.color: "transparent"
+        opacity: arrival.at(40, 190)
         Text {
             textFormat: Text.PlainText
             x: 14
@@ -194,6 +203,7 @@ Item {
             radius: view.itemRadius
             color: view.surface
             border.color: view.border
+            opacity: arrival.at(70, 190)
         }
 
         ListView {
@@ -239,6 +249,8 @@ Item {
                 Item {
                     id: face
                     objectName: "launcherRow"
+                    readonly property int late: 70 + 26 * Math.min(6, row.index)
+                    opacity: arrival.at(late, 190)
                     y: view.slack * Math.max(0, Math.min(1, row.index - view.at))
                     width: parent.width
                     height: view.rowHeight + view.slack * row.near
@@ -257,6 +269,7 @@ Item {
                         width: 20 + 12 * row.near
                         height: width
                         bare: true
+                        scale: 0.6 + 0.4 * arrival.spring(face.late, 260)
                         iconSize: row.chosen ? 22 : 20
                         icon: row.modelData.icon ?? ""
                         glyph: row.modelData.glyph ?? ""

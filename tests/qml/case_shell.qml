@@ -439,10 +439,10 @@
             BluetoothState.devices = [device("One"), device("Two"), device("Three")];
             island.open("panel", "bluetooth");
             t.wait(() => BluetoothState.open, "Bluetooth's page looks for devices");
-            t.wait(() => win.main.body.height === win.main.visibleHeight + win.main.lift);
+            t.wait(() => win.main.body.height === win.main.visibleHeight + win.main.liftNow);
             const offHeight = win.main.body.height;
             adapter.enabled = true;
-            t.wait(() => win.main.body.height > offHeight + 60 && win.main.body.height === win.main.visibleHeight + win.main.lift,
+            t.wait(() => win.main.body.height > offHeight + 60 && win.main.body.height === win.main.visibleHeight + win.main.liftNow,
                    "switched on, the page grows to its devices, and the island with it");
             island.close();
             t.wait(() => !BluetoothState.open, "and stops when it goes");
@@ -460,7 +460,7 @@
             const levels = t.find(panel, i => i.shown !== undefined && i.sound !== undefined);
             t.eq(levels.length, 2, "the screen's brightness and the sound");
             const soundArea = t.find(levels[1], i => t.isType(i, "QQuickMouseArea") && i.cursorShape === Qt.PointingHandCursor && i.parent.text !== undefined)[0];
-            t.wait(() => Math.abs(win.main.body.height - (win.main.visibleHeight + win.main.lift)) < 0.5, "grown into the panel");
+            t.wait(() => Math.abs(win.main.body.height - (win.main.visibleHeight + win.main.liftNow)) < 0.5, "grown into the panel");
             t.input.mouseClick(soundArea, soundArea.width / 2, soundArea.height / 2);
             t.eq(island.page, "audio", "a level's icon opens its details");
             panel.Window.window.requestActivate();
@@ -506,9 +506,9 @@
             Moments.happened("volume", { value: 0.3, muted: false });
             t.eq(island.view, "rest", "a moment switched off in Settings doesn't show");
             t.wait(() => win.insets.bottom === win.restReach && win.insets.top === 0, "at the bottom edge, windows keep clear below");
-            t.wait(() => Math.abs(win.main.body.height - (win.main.visibleHeight + win.main.lift)) < 0.5);
+            t.wait(() => Math.abs(win.main.body.height - (win.main.visibleHeight + win.main.liftNow)) < 0.5);
             t.wait(200);
-            t.eq(Math.round(win.main.body.height - win.main.lift), win.restReach, "at rest the island keeps its height");
+            t.eq(Math.round(win.main.body.height - win.main.liftNow), win.restReach, "at rest the island keeps its height");
             UserSettings.values = savedVals;
             restore();
         },
@@ -603,7 +603,7 @@
             const panel = t.find(win.contentItem, i => t.isType(i, "ControlPanel"))[0];
             t.eq(panel.tabs, ["theme", "wallpaper", "media", "panel", "inbox"]);
             t.eq(island.tab, "panel", "it opens on the control center");
-            t.wait(() => Math.abs(win.main.body.height - (win.main.visibleHeight + win.main.lift)) < 0.5);
+            t.wait(() => Math.abs(win.main.body.height - (win.main.visibleHeight + win.main.liftNow)) < 0.5);
             t.input.mouseWheel(panel, 40, 12, 0, -120);
             t.ok(panel.scrubbing && panel.scrubIndex === 4, "a slide down picks the next tab at once");
             t.eq(island.tab, "panel", "but shows it only once the slide rests");
@@ -877,7 +877,7 @@
             island.open("panel", "");
             const panel = root.everything(win.contentItem).find(i => t.isType(i, "ControlPanel"));
             const body = root.everything(panel).find(i => i.objectName === "tabBody");
-            t.wait(() => panel.opacity === 1 && body.opacity === 1);
+            t.wait(() => panel.opacity === 1 && body.opacity === 1 && win.main.body.height > 200 && !win.main.resizing);    // open: the wheel lands on it
             t.input.mouseWheel(panel, 40, 12, 0, -120);
             t.wait(() => island.tab === "inbox", "a slide down chooses the inbox");
             t.eq(panel.shownTab, "panel", "the control center is still leaving");
@@ -1274,6 +1274,156 @@
                 MediaState.lastArtist = was[1];
             }
         },
+        "closing, what it held stays where it was while it fades, on either edge": function () {
+            for (const edge of ["top", "bottom"]) {
+                const { win, island, restore } = root.islandTest({ island_edge: edge });
+                const pace = Motion.speedFactor;
+                try {
+                    island.endMoment();
+                    const all = root.everything(win.contentItem);
+                    const kinds = { panel: "ControlPanel", launcher: "LauncherView", hover: "HoverCard" };
+                    for (const what in kinds) {
+                        const view = all.find(i => t.isType(i, kinds[what])), rest = all.find(i => t.isType(i, "RestView"));
+                        const at = i => i.mapToItem(win.contentItem, 0, 0).y;
+                        Motion.setSpeed(0);
+                        if (what === "hover") island.hoverShown = true;
+                        else island.open(what, "");
+                        t.wait(() => !win.main.resizing && win.main.detach === win.main.detachTo && win.main.body.height > 60);
+                        t.wait(100);
+                        const before = at(view), out = edge === "top" ? -1 : 1;
+                        Motion.setSpeed(1);
+                        if (what === "hover") island.hoverShown = false;
+                        else island.close();
+                        t.ok(Math.abs(at(view) - before) < 0.5, edge + ", " + what + ": no jump as it starts: " + (at(view) - before));
+                        let far = 0, back = 0, seen = [];
+                        t.wait(() => {
+                            if (view.visible && (what !== "hover" || !win.main.resizing || rest.opacity === 0)) {
+                                const d = (at(view) - before) * out;
+                                far = Math.max(far, d);
+                                back = Math.min(back, d);
+                            }
+                            if (rest.opacity > 0.02) seen.push(at(rest));
+                            return !win.main.resizing && rest.opacity === 1;
+                        });
+                        t.ok(back > -0.5 && far < 32, edge + ", " + what + ": it only leans toward the edge: " + back + ", " + far);
+                        t.ok(Math.max(...seen) - Math.min(...seen) < 20, edge + ", " + what + ": the time comes in at its place: " + (Math.max(...seen) - Math.min(...seen)));
+                    }
+                } finally {
+                    Motion.setSpeed(pace);
+                    island.hoverShown = false;
+                    restore();
+                }
+            }
+        },
+        "opened from the hover card, its clock goes on into the panel's, on either edge, and the header keeps to the edge as tabs change": function () {
+            const pace = Motion.speedFactor;
+            for (const edge of ["top", "bottom"]) {
+                const { win, island, restore } = root.islandTest({ island_edge: edge });
+                try {
+                    island.endMoment();
+                    Motion.setSpeed(0);
+                    const all = root.everything(win.contentItem);
+                    const panel = all.find(i => t.isType(i, "ControlPanel")), hover = all.find(i => t.isType(i, "HoverCard"));
+                    const clock = root.everything(panel).find(i => i.objectName === "panelClock");
+                    const header = root.everything(panel).find(i => i.objectName === "panelHeader");
+                    const old = root.everything(hover).find(i => i.font?.pixelSize === hover.clock.size);
+                    const spot = i => { const p = i.mapToItem(win.contentItem, 0, 0), q = i.mapToItem(win.contentItem, i.width, i.height); return [p.x, p.y, q.y - p.y]; };
+                    const near = (a, b, by) => a.every((v, n) => Math.abs(v - b[n]) <= by);
+                    island.hoverShown = true;
+                    t.wait(() => !win.main.resizing && old.opacity === 1);
+                    t.wait(100);
+                    const from = spot(old);
+                    Motion.setSpeed(2);
+                    island.open("panel", "");
+                    t.eq([clock.opacity, old.opacity], [1, 0], edge + ": one clock, not two");
+                    t.ok(near(spot(clock), from, 1.5), edge + ": it starts where the hover card's was: " + from + " / " + spot(clock));
+                    let faint = false, turned = 0, last = from[1], out = 0;
+                    const card = win.main.body;
+                    t.wait(() => {
+                        const [, y, h] = spot(clock), top = card.mapToItem(win.contentItem, 0, 0).y;
+                        if (clock.opacity < 1) faint = true;
+                        if (y < top - 0.5 || y + h > top + card.height) out++;
+                        if (edge === "bottom" && y > last + 0.5 && panel.ride < 1) turned++;
+                        last = y;
+                        return !win.main.resizing && panel.ride === 1;
+                    });
+                    t.eq([faint, out, turned], [false, 0, 0], edge + ": it never fades, leaves the island or turns back");
+                    t.eq([panel.headerY, clock.scale, spot(clock)[0]], [0, 1, spot(header)[0]], edge + ": at home in the header");
+
+                    for (const tab of ["media", "panel"]) {
+                        island.tab = tab;
+                        let off = 0;
+                        t.wait(() => {
+                            const inner = card.mapToItem(win.contentItem, 0, 0).y + (edge === "top" ? win.main.liftNow : 0);
+                            off = Math.max(off, Math.abs(spot(header)[1] - inner - win.main.padding));
+                            return panel.shownTab === tab && !win.main.resizing;
+                        });
+                        t.ok(off < 1.5, edge + ", to " + tab + ": the header stays with the edge: " + off);
+                    }
+                    // A wider tab chosen while it still opens: the header isn't outside the island
+                    island.close();
+                    t.wait(() => !win.main.resizing && island.view !== "panel");
+                    island.open("panel", "");
+                    t.wait(() => win.main.resizing);
+                    island.tab = "wallpaper";
+                    let outside = 0;
+                    t.wait(() => {
+                        outside = Math.max(outside, card.mapToItem(win.contentItem, 0, 0).x - spot(clock)[0]);
+                        return panel.shownTab === "wallpaper" && !win.main.resizing;
+                    });
+                    t.ok(outside <= 0, edge + ": inside the island on a tab chosen early: " + outside);
+                } finally {
+                    Motion.setSpeed(pace);
+                    island.hoverShown = false;
+                    restore();
+                    t.wait(() => !win.main.resizing);
+                }
+            }
+        },
+        "each page of the open island arrives part by part and is whole after": function () {
+            const { win, island, restore } = root.islandTest();
+            const pace = Motion.speedFactor;
+            const all = root.everything(win.contentItem);
+            const panel = all.find(i => t.isType(i, "ControlPanel")), inbox = all.find(i => t.isType(i, "InboxPage"));
+            const clockOf = i => Array.from(i.resources ?? []).concat(Array.from(i.children)).find(c => t.isType(c, "Arrival") && c.shown);
+            const note = n => ({ id: "n" + n, summary: "N" + n, body: "b", appName: "T", appIcon: "", image: "", actions: [], urgency: 1 });
+            try {
+                island.endMoment();
+                inbox.notes = [note(1), note(2), note(3)];
+                Motion.setSpeed(1);
+                for (const [what, detail, type] of [["panel", "", "ControlPanel"], ["wallpaper", "", "WallpaperStrip"], ["panel", "media", "MediaCenter"],
+                                                    ["panel", "notifications", "InboxPage"], ["launcher", "", "LauncherView"]]) {
+                    island.open(what, detail);
+                    const page = all.find(i => t.isType(i, type)), clock = clockOf(page);
+                    t.ok(clock && clock.t < 60, type + " starts from its beginning");
+                    t.wait(() => clock.t > 60 && clock.t < 400);
+                    t.wait(() => clock.t === clock.length, type + " ends");
+                    island.close();
+                    t.wait(() => !win.main.resizing);
+                    t.eq(clock.t, clock.length, type + ": leaving, its parts stay");
+                }
+                island.open("panel", "notifications");
+                const list = inbox.noteList, notes = [0, 1, 2].map(i => list.itemAtIndex(i)), down = i => notes[i].mapToItem(inbox, 0, 0).y;
+                const inClock = clockOf(inbox);
+                let first = false, under = false;
+                t.wait(() => {
+                    if (notes[0].opacity > notes[2].opacity + 0.2) first = true;
+                    if (notes[2].opacity > 0.02 && down(2) < notes[2].y + list.y - 10) under = true;
+                    return inClock.t === inClock.length;
+                });
+                t.ok(first && under, "the newest first, the others out from under it: " + first + " " + under);
+                t.ok(notes.every((n, i) => n.opacity === 1 && n.scale === 1 && Math.abs(down(i) - n.y - list.y) < 0.5), "all in their places");
+                island.tab = "theme";
+                const themes = all.find(i => t.isType(i, "ThemeStrip"));
+                t.wait(() => panel.shownTab === "theme");
+                t.eq(clockOf(themes).led, 25, "another tab waits for nothing");
+                t.wait(() => clockOf(themes).t === clockOf(themes).length);
+            } finally {
+                Motion.setSpeed(pace);
+                inbox.notes = Qt.binding(() => Notifications.notificationList);
+                restore();
+            }
+        },
         "in the island Settings is a card in its place: the island fades away first, and is back once Settings has gone": function () {
             const { win, island, restore } = root.islandTest();
             const real = win.settings;
@@ -1299,10 +1449,44 @@
                 t.ok(canvas.opacity < 0.05, "by then the island has faded: " + canvas.opacity);
                 t.wait(() => canvas.opacity === 0);
                 t.ok(win.away, "away while Settings is out");
+                island.endMoment();     // one showing would come in its place
+                t.eq(island.view, "rest");
+                // Its close button was clicked: the pointer is where that was
+                t.input.mouseMove(canvas, win.width / 2 + 270, win.margin + 30);
                 fake.close();
-                t.wait(Motion.settingsPagesOut / 2);
-                t.ok(win.away, "still away while Settings' pages fade");
-                t.wait(() => !win.away && canvas.opacity === 1 && canvas.enabled, "then back");
+                t.input.mouseMove(canvas, win.width / 2 + 271, win.margin + 30);
+                const body = win.main.body, rest = root.everything(win.contentItem).find(i => t.isType(i, "RestView"));
+                const place = () => [body.x, body.y, body.width, body.height];
+                t.eq([canvas.opacity, place()], [1, win.settingsArea], "closing, the island is Settings' card at once, under it");
+                t.eq([body.radius, rest.opacity], [win.cornerR, 0], "with its corners, and empty");
+                let moved = false;
+                t.wait(() => {
+                    if (win.settingsHold && JSON.stringify(place()) !== JSON.stringify(win.settingsArea)) moved = true;
+                    return !win.settingsHold;
+                });
+                t.ok(!moved, "still so while Settings' pages fade");
+                let least = 999, hover = false, seen = [];
+                t.wait(() => {
+                    least = Math.min(least, win.main.visibleHeight === win.restReach ? body.y + body.height : 999);
+                    hover = hover || island.hovered || canvas.enabled && win.main.resizing;
+                    if (!seen.includes(island.view)) seen.push(island.view);
+                    return canvas.enabled && !win.main.resizing && rest.opacity === 1;
+                }, "then it goes home");
+                t.ok(body.y + body.height === win.restReach && body.radius === win.restReach / 2, "to its place at rest");
+                t.ok(least < win.restReach - 2, "with the bounce: " + least);
+                t.ok(!hover, "and takes no pointer on the way");
+                t.wait(400);
+                t.eq([seen, island.view], [["rest"], "rest"], "nor shows the hover card, the pointer left where the close button was");
+                fake.open(win.screen, "");
+                t.wait(() => canvas.opacity === 0);
+                fake.close();
+                fake.open(win.screen, "");
+                t.ok(win.away && !win.settingsHold, "opened again at once, it goes away again");
+                t.wait(() => canvas.opacity === 0);
+                t.wait(900);
+                t.eq(canvas.opacity, 0, "and stays away");
+                fake.close();
+                t.wait(() => canvas.enabled);
                 island.open("launcher", "");
                 fake.open(win.screen, "");
                 t.eq(island.opened, "", "opened from elsewhere (the launcher): what showed closes");

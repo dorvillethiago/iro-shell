@@ -17,6 +17,10 @@ Item {
     property bool active: false
     property bool tabbed: false      // a tab of the open island: no way back of its own
     signal backRequested()
+    // Arriving: the cover settles in, the words follow, the line runs up to where the song is, and
+    // the buttons come from play outward
+    property int lead: 70
+    Arrival { id: arrival; shown: center.active; lead: center.lead }
 
     readonly property color fg: theme.foreground ?? Defaults.foreground
     readonly property color muted: theme.foreground_muted ?? Defaults.foregroundMuted
@@ -167,6 +171,8 @@ Item {
             source: center.player?.trackArtUrl ?? ""
             back: MediaState.back
             instant: !center.active
+            opacity: arrival.at(25, 210)
+            scale: 0.92 + 0.08 * arrival.at(25, 260)
         }
 
         Item {
@@ -179,7 +185,14 @@ Item {
             Column {
                 width: parent.width
                 spacing: 2
+                Item {
+                    width: parent.width
+                    height: title.height
+                    visible: title.value !== ""
+                    opacity: arrival.at(40, 210)
+                    transform: Translate { y: 6 * (1 - arrival.at(40, 210)) }
                 SwapText {
+                    id: title
                     objectName: "mediaTitle"
                     width: parent.width
                     visible: value !== ""
@@ -193,7 +206,15 @@ Item {
                     font.pixelSize: 17
                     font.weight: Type.strong
                 }
+                }
+                Item {
+                    width: parent.width
+                    height: artist.height
+                    visible: artist.value !== ""
+                    opacity: arrival.at(60, 210)
+                    transform: Translate { y: 6 * (1 - arrival.at(60, 210)) }
                 SwapText {
+                    id: artist
                     width: parent.width
                     visible: value !== ""
                     elide: Text.ElideRight
@@ -205,6 +226,7 @@ Item {
                     color: center.muted
                     font.pixelSize: Type.body
                 }
+                }
             }
             // How far along, to seek in where the player allows it
             Item {
@@ -214,6 +236,8 @@ Item {
                 width: parent.width
                 height: 28
                 visible: center.length > 0
+                opacity: arrival.at(80, 210)
+                readonly property real k: arrival.at(90, 340)
                 readonly property real at: center.length > 0 ? Math.max(0, Math.min(1, center.position / center.length)) : 0
                 Rectangle {
                     width: parent.width
@@ -222,11 +246,11 @@ Item {
                     color: Qt.rgba(center.muted.r, center.muted.g, center.muted.b, 0.3)
                     KeyRing { shown: center.keyId === "seek"; around: 6; radius: center.rr(8); ringColor: center.accent }
                     Rectangle {
-                        width: parent.width * seek.at
+                        width: parent.width * seek.at * seek.k
                         height: parent.height
                         radius: center.rr(2)
                         color: center.fg
-                        Behavior on width { enabled: !seek.pressed; NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
+                        Behavior on width { enabled: !seek.pressed && seek.k === 1; NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
                     }
                 }
                 Text {
@@ -308,6 +332,13 @@ Item {
                     height: 36
                     radius: center.rr(18)
                     color: center.fg
+                    opacity: arrival.at(110, 210)
+                    transform: Scale {
+                        origin.x: 18
+                        origin.y: 18
+                        xScale: 0.8 + 0.2 * arrival.at(110, 210)
+                        yScale: xScale
+                    }
                     scale: playArea.pressed ? Motion.scalePress : 1
                     Behavior on scale { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
                     Text {
@@ -359,7 +390,10 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: 30
         height: 30
-        opacity: enabled ? 1 : 0.35
+        // the ones beside play first
+        readonly property real k: arrival.at(keyName === "previous" || keyName === "next" ? 148 : 186, 210)
+        opacity: (enabled ? 1 : 0.35) * k
+        scale: 0.8 + 0.2 * k
         Text {
             textFormat: Text.PlainText
             anchors.centerIn: parent

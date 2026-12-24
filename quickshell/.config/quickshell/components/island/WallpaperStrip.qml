@@ -37,7 +37,12 @@ Item {
 
     opacity: active ? 1 : 0
     visible: opacity > 0.01
-    Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
+    // It leaves as a whole and arrives part by part: the header once the island is wide enough for
+    // it, the cards from the middle outward
+    Behavior on opacity { id: fade; NumberAnimation { duration: fade.targetValue === 0 ? Motion.durFast : 0 } }
+    property int lead: 70
+    Arrival { id: arrival; shown: strip.active; lead: strip.lead }
+    readonly property real headerIn: arrival.at(120 - arrival.led, 210)
 
     implicitWidth: 680
     implicitHeight: headerRow.height + 14 + cardHeight + 16
@@ -87,6 +92,8 @@ Item {
         id: headerRow
         width: strip.width
         height: 20
+        opacity: strip.headerIn
+        transform: Translate { y: 6 * (1 - strip.headerIn) }
         Text {
             textFormat: Text.PlainText
             anchors.verticalCenter: parent.verticalCenter
@@ -204,7 +211,10 @@ Item {
             Rectangle {
                 id: face
                 x: (card.away > 0 ? -1 : 1) * row.slot * card.shrunk
-                scale: card.size
+                // Arriving, it comes forward from further back
+                readonly property real k: arrival.at(30 + 48 * Math.min(3, Math.abs(card.away)), 260)
+                scale: card.size * (0.84 + 0.16 * k)
+                opacity: k
                 width: parent.width
                 height: strip.cardHeight
                 radius: strip.cardRadius
