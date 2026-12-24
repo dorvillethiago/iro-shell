@@ -1443,6 +1443,8 @@
                 t.wait(() => inbox.folds && !win.main.resizing && list.count === 3, "open and still");
                 const [newest, middle, oldest] = [0, 1, 2].map(i => list.itemAtIndex(i));
                 const y = i => i.mapToItem(win.contentItem, 0, 0).y, full = card.height, stood = y(oldest);
+                t.eq([middle.y - newest.y - newest.height, oldest.y - middle.y - middle.height], [8, 8], "a gap between the cards");
+                t.eq([list.interactive, list.boundsBehavior], [false, Flickable.StopAtBounds], "a short list doesn't scroll, a long one stops at its ends");
                 Notifications.dismiss(Notifications.notificationList[1]);
                 let under = false, words = true, off = 0, heights = new Set(), moved = 0;
                 t.wait(() => {
@@ -1453,7 +1455,7 @@
                     heights.add(Math.round(card.height));
                     moved = Math.max(moved, Math.abs(y(oldest) - stood));
                     off = Math.max(off, Math.abs(card.height - 2 * win.main.padding - win.main.contentHeight));
-                    return card.height < full - 50 && !inbox.folding && !win.main.resizing;
+                    return card.height < full - 60 && !inbox.folding && !win.main.resizing;
                 });
                 t.eq([under, words, inbox.noteList.count], [true, true, 2], "under the newest, saying what it said");
                 t.ok(heights.size > 5, "over several heights: " + heights.size);

@@ -307,6 +307,9 @@ Item {
             id: list
             width: parent.width
             height: 380             // fixed: a change of it would cut short a card on its way out
+            spacing: 8
+            interactive: contentHeight > height
+            boundsBehavior: Flickable.StopAtBounds
             displaced: Transition { NumberAnimation { property: "y"; duration: page.folds ? Motion.durFold : 0; easing.type: Motion.easeEmphasized } }
             // Only keeps a dismissed card until it has gone; it goes by itself (`leave`), for now and
             // then the list forgets one, which would stay in view
