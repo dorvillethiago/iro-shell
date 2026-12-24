@@ -110,14 +110,17 @@ Item {
             page = "";
             opened = "panel";
         } else {
-            tab = "panel";
-            page = detail ?? "";
+            // Anything else leaves the panel as it is: it fades with the page it shows
+            if (what === "panel") {
+                tab = "panel";
+                page = detail ?? "";
+            }
             opened = what;
         }
     }
     function close(): void {
         const seen = opened === "panel" && tab === "inbox";
-        // The tab and the page stay as they were while it fades out (opening sets them again)
+        // The tab and the page stay as they were while it fades out (opening the panel sets them again)
         opened = "";
         if (holding)
             return;     // the waiting notification shows once the hold ends
@@ -128,9 +131,9 @@ Item {
     }
     // Opens it, or closes it if it is what shows (the same detail, for the panel)
     function toggle(what: string, detail: string): void {
-        const tabOf = what === "wallpaper" ? "wallpaper" : what !== "panel" ? "panel"
-            : ({ media: "media", notifications: "inbox" })[detail] ?? "panel";
-        if (opened === (what === "wallpaper" ? "panel" : what) && tab === tabOf && (tabOf !== "panel" || page === (detail ?? "")))
+        const tabOf = what === "wallpaper" ? "wallpaper" : ({ media: "media", notifications: "inbox" })[detail] ?? "panel";
+        const inPanel = what === "wallpaper" || what === "panel";
+        if (inPanel ? opened === "panel" && tab === tabOf && (tabOf !== "panel" || page === (detail ?? "")) : opened === what)
             close();
         else
             open(what, detail);

@@ -60,6 +60,7 @@ Item {
     onActiveChanged: {
         settled = false;
         if (active) {
+            catchUp();
             Qt.callLater(() => panel.forceActiveFocus());
             rode = fromHover;
             clockFrom = hoverClock;
@@ -70,11 +71,14 @@ Item {
             scrubOut.stop();
             scrubBack.stop();
             scrubbing = false;
-            shownTab = tab;
-            shownPage = page;
-            tabBody.opacity = 1;
-            tabDrop.y = 0;
         }
+    }
+    // A change of tab cut short by leaving: what showed left as it was, and it opens on the other
+    function catchUp(): void {
+        shownTab = tab;
+        shownPage = page;
+        tabBody.opacity = 1;
+        tabDrop.y = 0;
     }
     // ---- The keys. Ctrl+Tab and Ctrl+Shift+Tab go through the tabs, and Left and Right too
     // while no ring shows, on every tab (the themes and the wallpapers step through theirs with Up

@@ -2319,5 +2319,64 @@
                 Niri.apps = apps;
                 restore();
             }
+        },
+        "Power, the launcher or a password opened from any page: that page leaves as it is, never by the control center": function () {
+            const { win, island, restore } = root.islandTest();
+            const pace = Motion.speedFactor;
+            const panel = root.everything(win.contentItem).find(i => t.isType(i, "ControlPanel"));
+            const header = root.everything(panel).find(i => i.objectName === "panelHeader");
+            const looks = () => [panel.shownTab, panel.shownPage, Math.round(panel.width), Math.round(panel.height), Math.round(header.mapToItem(win.contentItem, 0, 0).x)].join(" ");
+            const wrong = [];
+            try {
+                island.endMoment();
+                for (const what of ["power", "launcher", "password"]) {
+                    for (const [tab, page] of [["wallpaper", ""], ["theme", ""], ["media", ""], ["inbox", ""], ["panel", ""], ["panel", "audio"]]) {
+                        Motion.setSpeed(0);
+                        island.open("panel", page);
+                        island.tab = tab;
+                        t.wait(() => panel.shownTab === tab && panel.shownPage === page && panel.opacity === 1 && !win.main.resizing);
+                        t.wait(60);
+                        const before = looks(), from = what + " from " + tab + page;
+                        Motion.setSpeed(2);
+                        island.open(what, "");
+                        let frames = 0;
+                        t.wait(() => {
+                            if (!panel.visible) return true;
+                            frames++;
+                            if (looks() !== before && !wrong.some(w => w.startsWith(from))) wrong.push(from + ": " + before + " > " + looks());
+                            return false;
+                        });
+                        t.ok(frames > 1, from + ": it fades");
+                        Motion.setSpeed(0);
+                        t.wait(() => !win.main.resizing);
+                        if (what === "power") {
+                            island.toggle("power", "");
+                            t.eq(island.opened, "", "the same key closes it again");
+                        }
+                        island.close();
+                        // and what opens next is what was asked for, at once
+                        island.open("panel", "");
+                        t.eq([panel.shownTab, panel.shownPage], ["panel", ""], "the panel opens on its own page after " + from);
+                        island.close();
+                    }
+                }
+                t.eq(wrong, [], "nothing changes in what leaves");
+                // Another tab was on its way: what shows leaves, and the next opening is whole
+                island.open("panel", "");
+                t.wait(() => panel.opacity === 1 && !win.main.resizing);
+                Motion.setSpeed(2);
+                island.tab = "wallpaper";
+                t.wait(30);
+                island.open("power", "");
+                t.eq(panel.shownTab, "panel", "a change cut short: what showed leaves");
+                t.wait(() => !panel.visible);
+                Motion.setSpeed(0);
+                island.open("wallpaper", "");
+                t.eq(panel.shownTab, "wallpaper");
+                t.eq(panel.children.filter(c => c.objectName === "tabBody").map(c => c.opacity), [1], "and it isn't left faded");
+            } finally {
+                Motion.setSpeed(pace);
+                restore();
+            }
         }
     })
