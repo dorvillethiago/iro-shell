@@ -124,9 +124,13 @@ PanelWindow {
         // Settings' own shadow goes as this one comes
         NumberAnimation { target: islandShadow; property: "strengthIn"; from: 0; to: 1; duration: Motion.settingsPagesOut }
         ScriptAction { script: win.settingsHold = false }
-        PauseAnimation { duration: Motion.homeLean + Motion.durHome + Motion.durInstant }    // landed, and a moment more
-        ScriptAction { script: win.fromSettings = false }
         onStopped: islandShadow.strengthIn = 1
+    }
+    // Landed, and a moment more
+    Timer {
+        running: win.fromSettings && !win.settingsHold && !mainShape.resizing
+        interval: Motion.durInstant
+        onTriggered: win.fromSettings = false
     }
     // Settings' corners are the theme's, the island's a little rounder
     property real shapeRadius: settingsHold ? cornerR : islandRadius
@@ -344,7 +348,9 @@ PanelWindow {
             verticalPadding: island.opened !== "" ? padding : roomy ? 14 : padding / 2
             centerX: win.width / 2
             resting: island.view === "rest" && !held
-            page: island.opened === "panel" ? "panel " + panelView.shownTab : island.opened
+            page: island.opened === "panel" ? "panel " + panelView.shownTab + " " + panelView.shownPage
+                : island.view === "moment" ? "moment " + momentView.kind : island.opened
+            follows: (panelView.active && panelView.folding) || (launcherView.active && launcherView.folding)
 
             // A click opens the panel (a notification's moment: on the notifications); the
             // wallpapers and what plays are its tabs

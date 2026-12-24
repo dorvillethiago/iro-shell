@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import Quickshell
 import ".."
 
 // The launcher in the island: search field, then a list of apps with what each is.
@@ -41,19 +42,33 @@ Item {
     Arrival { id: arrival; shown: view.active; lead: 40 }
 
     implicitWidth: 480
-    implicitHeight: search.height + 6 + (results.length === 0 ? empty.height : frame.height)
+    implicitHeight: search.height + 6 + frame.height
 
     // Each opening starts afresh, with the keys here
     onActiveChanged: {
         if (active) {
             input.text = "";
             query = "";
+            searched = false;
             selected = 0;
             LauncherModel.reload();
             Qt.callLater(() => input.forceActiveFocus());
         }
     }
-    onQueryChanged: selected = 0
+    onQueryChanged: {
+        if (active && query !== "") searched = true;
+        selected = 0;
+    }
+    // Since the first search: the apps that still match stay, the others go and the new ones come,
+    // and the island follows the list's height (`folding`). Before it, the list is just there.
+    property bool searched: false
+    readonly property bool folding: foldAnim.running
+    onResultsChanged: Qt.callLater(stand)
+    // Where the list starts can move as it changes: the card and what shows stay where they were
+    function stand(): void {
+        list.forceLayout();
+        if (!glide.running) place(false);
+    }
 
     function launch(app): void {
         if (!app) return;
@@ -73,9 +88,9 @@ Item {
     // Brings the card to the selected row and scrolls just enough to show it. Too far to glide
     // (from the last app round to the first), the list fades in there instead.
     function place(glides: bool): void {
-        const top = selected * rowStep, from = scroll.running ? scroll.to + slack : list.contentY + slack;
-        const most = Math.max(0, results.length * rowStep + slack - 2 - frame.height);
-        const to = Math.max(0, Math.min(most, top, Math.max(from, top + chosenHeight - frame.height)));
+        const top = selected * rowStep, from = (scroll.running ? scroll.to : list.contentY) - list.originY + slack;
+        const most = Math.max(0, results.length * rowStep + slack - 2 - frame.full);
+        const to = Math.max(0, Math.min(most, top, Math.max(from, top + chosenHeight - frame.full)));
         const far = selected !== placed && !glides;
         placed = selected;
         glide.stop();
@@ -83,12 +98,12 @@ Item {
         list.cancelFlick();
         if (glides) {
             glide.to = selected;
-            scroll.to = to - slack;
+            scroll.to = list.originY + to - slack;
             glide.start();
             scroll.start();
         } else {
             at = selected;
-            list.contentY = to - slack;
+            list.contentY = list.originY + to - slack;
             if (far) arrive.restart();
         }
     }
@@ -164,7 +179,12 @@ Item {
         readonly property bool shown: view.results.length === 0
         opacity: empty.shown ? 1 : 0
         visible: opacity > 0.01
-        Behavior on opacity { NumberAnimation { duration: empty.shown ? Motion.durNormal : Motion.durInstant; easing.type: Motion.easeStandard } }
+        Behavior on opacity {
+            SequentialAnimation {
+                PauseAnimation { duration: empty.shown ? 0.9 * Motion.durInstant : 0 }      // the last apps go first
+                NumberAnimation { duration: empty.shown ? Motion.durNormal : Motion.durInstant; easing.type: Motion.easeStandard }
+            }
+        }
         transform: Translate {
             y: empty.shown ? 0 : -4
             Behavior on y { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
@@ -192,17 +212,23 @@ Item {
         id: frame
         y: search.height + 6
         width: view.width
-        height: list.rows === 0 ? 0 : (list.rows - 1) * view.rowStep + view.chosenHeight
+        readonly property real full: list.rows === 0 ? empty.height : (list.rows - 1) * view.rowStep + view.chosenHeight
+        height: full
+        Behavior on height {
+            enabled: view.searched
+            NumberAnimation { id: foldAnim; duration: Motion.durFold; easing.type: Motion.easeEmphasized }
+        }
         clip: true
 
         Rectangle {
             objectName: "launcherCard"
-            y: view.at * view.rowStep - list.contentY - view.slack
+            y: view.at * view.rowStep - (list.contentY - list.originY) - view.slack
             width: parent.width
             height: view.chosenHeight
             radius: view.itemRadius
             color: view.surface
             border.color: view.border
+            visible: list.rows > 0
             opacity: arrival.at(70, 190)
         }
 
@@ -212,13 +238,17 @@ Item {
             // Starts above the frame: a row whose place has just left the top can still show
             y: -view.slack
             width: parent.width
-            height: parent.height + view.slack
+            height: 5 * view.rowStep + view.chosenHeight + view.slack       // fixed: a change of it would cut short a row on its way out
             topMargin: view.slack
             bottomMargin: view.slack
             spacing: view.rowStep - view.rowHeight
-            model: view.results
-            onModelChanged: Qt.callLater(() => view.place(false))
+            model: ScriptModel { values: view.results }
             currentIndex: -1
+            // Only keeps a removed row until it has faded; the row fades by itself, for now and then the
+            // list forgets one, which would stay in view
+            remove: Transition { NumberAnimation { property: "kept"; to: 1; duration: view.searched && view.active ? Motion.durInstant : 0 } }
+            // Its rows start here: a list that changes keeps what shows where it is, and moves this instead
+            onOriginYChanged: Qt.callLater(view.stand)
             boundsBehavior: Flickable.StopAtBounds
             delegate: Item {
                 id: row
@@ -226,24 +256,42 @@ Item {
                 required property int index
                 readonly property bool chosen: index === view.selected
                 // How far the card is on this row: 1 there, 0 a row or more away
-                readonly property real near: Math.max(0, 1 - Math.abs(index - view.at))
+                readonly property real near: Math.max(0, 1 - Math.abs(spot - view.at))
+                // Its place: to a new one after a search it moves (its own row is there at once)
+                property int place: 0
+                property real spot: place
+                Behavior on spot { enabled: view.searched && row.there > 0; NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
+                property real kept: 0
+                onIndexChanged: {
+                    if (index >= 0) {
+                        place = index;
+                        return;
+                    }
+                    come.stop();
+                    if (view.searched && view.active) go.start();
+                    else there = 0;
+                }
+                NumberAnimation { id: go; target: row; property: "there"; to: 0; duration: 0.9 * Motion.durInstant; easing.type: Motion.easeExit }
+                transform: Translate { y: list.originY + row.spot * view.rowStep - row.y }
                 readonly property string about: modelData.genericName || modelData.comment || ""
                 width: list.width
                 height: view.rowHeight
 
-                // Each search builds the rows afresh: they fade in, one after another from the top
-                opacity: 0
-                Component.onCompleted: fadeIn.start()
-                SequentialAnimation {
-                    id: fadeIn
-                    PauseAnimation { duration: view.active ? Math.min(row.index, 6) * 18 : 0 }
-                    NumberAnimation {
-                        target: row
-                        property: "opacity"
-                        to: 1
-                        duration: view.active ? Motion.durFast : 0
-                        easing.type: Motion.easeStandard
+                // A search's new ones fade in, one after another, once those that don't match have gone
+                property real there: 1
+                opacity: there
+                Component.onCompleted: {
+                    place = index;
+                    if (view.searched && view.active) {
+                        there = 0;
+                        come.start();
                     }
+                }
+                enabled: index >= 0
+                SequentialAnimation {
+                    id: come
+                    PauseAnimation { duration: 0.9 * Motion.durInstant + Math.min(row.index, 6) * 26 * Motion.speedFactor }
+                    NumberAnimation { target: row; property: "there"; to: 1; duration: Motion.durFast; easing.type: Motion.easeStandard }
                 }
 
                 Item {
@@ -251,7 +299,7 @@ Item {
                     objectName: "launcherRow"
                     readonly property int late: 70 + 26 * Math.min(6, row.index)
                     opacity: arrival.at(late, 190)
-                    y: view.slack * Math.max(0, Math.min(1, row.index - view.at))
+                    y: view.slack * Math.max(0, Math.min(1, row.spot - view.at))
                     width: parent.width
                     height: view.rowHeight + view.slack * row.near
 

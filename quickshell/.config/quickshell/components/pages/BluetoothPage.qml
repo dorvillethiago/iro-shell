@@ -160,7 +160,7 @@ Item {
                 id: devList
                 width: devFlick.width
                 spacing: 2
-                add: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Motion.durNormal; easing.type: Motion.easeStandard } }
+                add: Transition { NumberAnimation { property: "fresh"; from: 0; to: 1; duration: Motion.durNormal; easing.type: Motion.easeStandard } }
                 move: Transition { NumberAnimation { property: "y"; duration: Motion.durNormal; easing.type: Motion.easeStandard } }
                 Repeater {
                     model: devs.devices
@@ -183,8 +183,11 @@ Item {
         property bool removing: false
         onKnownChanged: if (!known) removing = false
         Timer { running: dev.removing; interval: 10000; onTriggered: dev.removing = false }
-        opacity: removing ? 0.55 : 1
-        Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
+        required property int index
+        property real fresh: 1          // one found later fades in
+        opacity: dim * fresh * page.host.arrive(60 + 30 * Math.min(6, index))
+        property real dim: removing ? 0.55 : 1
+        Behavior on dim { NumberAnimation { duration: Motion.durFast } }
         host: page.host
         glyph: BluetoothState.icon(modelData?.icon ?? "")
         lit: linked

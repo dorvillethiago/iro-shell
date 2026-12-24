@@ -38,7 +38,6 @@ Item {
         if (!replaces) {
             swap.stop()
             body.opacity = 1
-            drop.y = 0
             shown = moment
             return
         }
@@ -60,20 +59,20 @@ Item {
     Behavior on opacity {
         id: fade
         NumberAnimation {
-            duration: fade.targetValue === 0 ? Motion.durLeave : Motion.durFast
-            easing.type: fade.targetValue === 0 ? Motion.easeExit : Easing.Linear
+            duration: fade.targetValue === 0 ? Motion.durLeave : 0
+            easing.type: Motion.easeExit
         }
     }
+    // Arriving: its picture lands as the island opens, and the words follow
+    Arrival { id: arrival; shown: view.active && !view.swapping; lead: 50 }
+    property bool swapping: false
+    function words(start: real): real { return arrival.at(start, 210); }
 
     SequentialAnimation {
         id: swap
         NumberAnimation { target: body; property: "opacity"; to: 0; duration: Motion.durInstant; easing.type: Motion.easeExit }
-        ScriptAction { script: view.shown = view.pending }
-        PropertyAction { target: drop; property: "y"; value: -4 }
-        ParallelAnimation {
-            NumberAnimation { target: body; property: "opacity"; to: 1; duration: Motion.durNormal; easing.type: Motion.easeStandard }
-            NumberAnimation { target: drop; property: "y"; to: 0; duration: Motion.durNormal; easing.type: Motion.easeStandard }
-        }
+        // The next one arrives as the first did
+        ScriptAction { script: { view.swapping = true; view.shown = view.pending; view.swapping = false; body.opacity = 1; } }
     }
 
     readonly property Item current: ({ volume: level, brightness: level, notification: note, track: track, capslock: caps })[kind] ?? level
@@ -83,7 +82,6 @@ Item {
     Item {
         id: body
         objectName: "momentBody"
-        transform: Translate { id: drop }
 
         // Volume or brightness: an icon, the level, the number
         Row {
@@ -96,6 +94,8 @@ Item {
             Text {
                 textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
+                opacity: arrival.at(0, 150)
+                scale: 0.6 + 0.4 * arrival.spring(0, 280)
                 text: view.kind === "brightness" ? "󰃠" : level.muted ? "󰝟" : "󰕾"
                 color: view.fg
                 font.family: Type.glyphs
@@ -105,6 +105,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 140
                 height: 4
+                opacity: view.words(45)
                 radius: view.rr(2)
                 color: Qt.rgba(view.muted.r, view.muted.g, view.muted.b, 0.3)
                 Rectangle {
@@ -119,6 +120,7 @@ Item {
                 textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
                 width: 26
+                opacity: view.words(80)
                 horizontalAlignment: Text.AlignRight
                 text: level.muted ? "off" : String(Math.round(level.value * 100))
                 color: view.muted
@@ -139,6 +141,8 @@ Item {
             spacing: 14
             RoundedPicture {
                 id: noteIcon
+                opacity: arrival.at(0, 150)
+                scale: 0.6 + 0.4 * arrival.spring(0, 280)
                 width: 40
                 height: 40
                 radius: view.innerRadius
@@ -170,6 +174,8 @@ Item {
                 Item {
                     width: noteText.w
                     height: head.implicitHeight
+                    opacity: view.words(60)
+                    transform: Translate { y: 6 * (1 - view.words(60)) }
                     Row {
                         id: head
                         spacing: 6
@@ -223,6 +229,8 @@ Item {
                 // room grows downwards
                 Item {
                     visible: note.text !== ""
+                    opacity: view.words(95)
+                    transform: Translate { y: 6 * (1 - view.words(95)) }
                     width: noteText.w
                     height: noteLine.height + Math.max(0, noteFull.height - noteLine.height) * noteText.reveal
                     clip: true
@@ -309,9 +317,10 @@ Item {
             height: 2
             radius: view.rr(1)
             color: view.muted
-            opacity: view.counting ? 0.5 : 0
+            property real on: view.counting ? 0.5 : 0
+            opacity: on * view.words(95)
             visible: note.visible && opacity > 0.01
-            Behavior on opacity { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
+            Behavior on on { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
         }
 
         // A new track: the cover, the title, the artist
@@ -320,6 +329,8 @@ Item {
             visible: view.kind === "track"
             spacing: 14
             RoundedPicture {
+                opacity: arrival.at(0, 150)
+                scale: 0.6 + 0.4 * arrival.spring(0, 280)
                 width: 40
                 height: 40
                 radius: view.innerRadius
@@ -335,6 +346,8 @@ Item {
                 Text {
                     textFormat: Text.PlainText
                     text: view.info.title ?? ""
+                    opacity: view.words(60)
+                    transform: Translate { y: 6 * (1 - view.words(60)) }
                     color: view.fg
                     font.family: Type.sans
                     font.pixelSize: Type.body
@@ -344,6 +357,8 @@ Item {
                 Text {
                     textFormat: Text.PlainText
                     text: view.info.artist ?? ""
+                    opacity: view.words(95)
+                    transform: Translate { y: 6 * (1 - view.words(95)) }
                     visible: text !== ""
                     color: view.muted
                     font.family: Type.sans
@@ -379,6 +394,7 @@ Item {
             Rectangle {
                 id: key
                 anchors.verticalCenter: parent.verticalCenter
+                opacity: arrival.at(0, 150)
                 width: 22
                 height: 22
                 radius: view.rr(6)
@@ -418,6 +434,7 @@ Item {
                 textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
                 text: "Caps Lock"
+                opacity: view.words(45)
                 color: view.fg
                 font.family: Type.sans
                 font.pixelSize: Type.body
@@ -425,6 +442,7 @@ Item {
             // On and Off cross over with the key: the new one drops in, the old one fades
             Item {
                 anchors.verticalCenter: parent.verticalCenter
+                opacity: view.words(80)
                 width: Math.max(onWord.implicitWidth, offWord.implicitWidth)
                 height: onWord.implicitHeight
                 Text {

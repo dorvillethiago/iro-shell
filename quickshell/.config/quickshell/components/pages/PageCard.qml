@@ -22,8 +22,11 @@ Rectangle {
     // Unfolds and folds, and eases to a new height when what it holds changes
     height: shown ? inner.implicitHeight + 24 : 0
     Behavior on height { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
-    opacity: shown ? 1 : 0
-    Behavior on opacity { NumberAnimation { duration: shown ? Motion.durNormal : Motion.durFast; easing.type: Motion.easeStandard } }
+    // As the page opens, one card after another
+    opacity: folds * host.arrive(30 + 45 * Math.min(3, y / 90))
+    transform: Translate { y: 6 * (1 - card.host.arrive(30 + 45 * Math.min(3, card.y / 90))) }
+    property real folds: shown ? 1 : 0
+    Behavior on folds { NumberAnimation { duration: shown ? Motion.durNormal : Motion.durFast; easing.type: Motion.easeStandard } }
     visible: height > 0.5
     clip: true
     radius: host.tileRadius

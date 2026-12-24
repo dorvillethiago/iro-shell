@@ -20,6 +20,10 @@ Item {
     property bool active: true
     property int lead: 70
     Arrival { id: arrival; shown: page.active; lead: page.lead }
+    // Open and all there: what comes and goes now moves. While `folding`, the island follows
+    readonly property bool folds: active && visible && !menuShown && arrival.t === arrival.length && Motion.speedFactor > 0
+    readonly property bool folding: foldAnim.running
+    onNotesChanged: quietWait.duration = folds && notes.length === 0 ? 1.4 * Motion.durNormal : 0
 
     property var notes: Notifications.notificationList    // tests give stand-ins
     readonly property alias noteList: list // scrolls by the wheel itself, when it is long
@@ -164,7 +168,7 @@ Item {
     readonly property color faint: Qt.rgba(host.fg.r, host.fg.g, host.fg.b, 0.1)
 
     implicitWidth: 380      // a little wider than the control center, like the music
-    implicitHeight: menuShown ? menuView.y + menuView.height : list.y + list.height + (tray.visible ? 16 + tray.height : 0)
+    implicitHeight: menuShown ? menuView.y + menuView.height : fold.y + fold.height + (tray.visible ? 16 + tray.height : 0)
     width: implicitWidth
     height: implicitHeight
 
@@ -252,14 +256,20 @@ Item {
     Item {
         id: quiet
         objectName: "inboxQuiet"
-        readonly property bool shown: !page.menuShown && page.notes.length === 0
+        readonly property bool shown: !page.menuShown && list.count === 0       // the list's count: after onNotesChanged
         y: head.height + 10
         width: parent.width
         height: 64
         property real on: shown ? 1 : 0
         opacity: on * arrival.at(80, 210)
         visible: on > 0.01
-        Behavior on on { NumberAnimation { duration: quiet.shown ? Motion.durNormal : Motion.durFast; easing.type: Motion.easeStandard } }
+        // Set as it starts: after a Clear All the cards go first
+        Behavior on on {
+            SequentialAnimation {
+                PauseAnimation { id: quietWait }
+                NumberAnimation { duration: quiet.shown ? Motion.durNormal : Motion.durFast; easing.type: Motion.easeStandard }
+            }
+        }
         SwapText {
             anchors.fill: parent
             horizontalAlignment: Text.AlignHCenter
@@ -269,193 +279,246 @@ Item {
             font.pixelSize: Type.caption
         }
     }
-    ListView {
-        id: list
+    // The list in its frame, which takes the height
+    Item {
+        id: fold
         visible: !page.menuShown
         y: head.height + 10
         width: parent.width
-        height: page.notes.length === 0 ? 64 : Math.min(contentHeight, 380)
-        spacing: 8
         clip: true
-        interactive: contentHeight > height
-        boundsBehavior: Flickable.StopAtBounds
-        model: page.notes
-        layer.enabled: contentHeight > height
-        layer.effect: ScrollFade { view: list }
-
-        delegate: Rectangle {
-            id: note
-            required property var modelData
-            required property int index
-            readonly property bool keyed: page.keyId === "note:" + index
-            readonly property string image: modelData?.image ?? ""
-            readonly property string appIcon: modelData?.appIcon ?? ""
-            // A picture it brings goes beside the text; without an app icon it is the icon
-            readonly property bool thumb: image !== "" && appIcon !== ""
-            readonly property var actions: (modelData?.actions ?? []).filter(a => a && (a.text ?? "") !== "" && a.identifier !== "default")
-            readonly property int late: Math.min(index, 4)
-            readonly property real down: arrival.at(130, 320)
-            z: -index       // stacked: the newest on top
-            opacity: index === 0 ? arrival.at(50, 110) : arrival.at(130 + 30 * late, 200)
-            scale: 1 - 0.05 * late * (1 - down)
-            transform: Translate { y: -0.9 * (1 - note.down) * Math.max(0, note.y - list.contentY) }
-            width: list.width
-            height: body.height + 24
-            radius: page.host.tileRadius
-            color: noteArea.containsMouse || keyed ? page.host.cardHover : page.host.surface
-            border.color: modelData?.urgency === 2 ? page.urgent : page.host.border
-            Behavior on color { ColorAnimation { duration: Motion.durFast } }
-            KeyRing { shown: note.keyed; around: 0; radius: parent.radius; ringColor: page.host.accent }
-
-            MouseArea {
-                id: noteArea
-                anchors.fill: parent
-                hoverEnabled: true
-                acceptedButtons: Qt.NoButton
+        // One less, or one more: it closes the gap, and the island with it (`folding`)
+        readonly property real full: page.notes.length === 0 ? 64 : Math.min(list.contentHeight, list.height)
+        height: 64
+        Component.onCompleted: height = full
+        onFullChanged: {
+            if (foldAnim.running && foldAnim.to === full) return;
+            foldAnim.stop();
+            if (!page.folds) {
+                height = full;
+                return;
             }
+            foldAnim.to = full;
+            foldAnim.easing.type = page.notes.length === 0 ? Motion.easeInOut : Motion.easeEmphasized;
+            foldAnim.start();
+        }
+        NumberAnimation { id: foldAnim; target: fold; property: "height"; duration: Motion.durFold }
 
-            RoundedPicture {
-                id: icon
-                x: 12
-                y: 12
-                width: 32
-                height: 32
-                radius: page.host.rr(Math.max(6, page.host.tileRadius - 8))
-                color: page.faint
-                inset: note.thumb || note.image === "" ? 5 : 0
-                source: Notifications.resolveIcon(note.appIcon, note.thumb ? "" : note.image)
-                Text {
-                    textFormat: Text.PlainText
-                    visible: icon.status !== Image.Ready
-                    anchors.centerIn: parent
-                    text: "󰂚"
-                    color: page.host.muted
-                    font.family: Type.glyphs
-                    font.pixelSize: 14
+        ListView {
+            id: list
+            width: parent.width
+            height: 380             // fixed: a change of it would cut short a card on its way out
+            displaced: Transition { NumberAnimation { property: "y"; duration: page.folds ? Motion.durFold : 0; easing.type: Motion.easeEmphasized } }
+            // Only keeps a dismissed card until it has gone; it goes by itself (`leave`), for now and
+            // then the list forgets one, which would stay in view
+            remove: Transition { NumberAnimation { property: "kept"; to: 1; duration: page.folds ? 1.4 * Motion.durFold : 0 } }
+            model: ScriptModel { values: page.notes }     // by which: the cards that stay keep their places
+            layer.enabled: contentHeight > height
+            layer.effect: ScrollFade { view: list }
+
+            delegate: Rectangle {
+                id: note
+                required property var modelData
+                required property int index
+                readonly property bool keyed: page.keyId === "note:" + index
+                readonly property string image: modelData?.image ?? ""
+                readonly property string appIcon: modelData?.appIcon ?? ""
+                // A picture it brings goes beside the text; without an app icon it is the icon
+                readonly property bool thumb: image !== "" && appIcon !== ""
+                readonly property var actions: (modelData?.actions ?? []).filter(a => a && (a.text ?? "") !== "" && a.identifier !== "default")
+                property int place: 0       // where it stands, or stood when it was dismissed
+                onIndexChanged: if (index >= 0) place = index
+                Component.onCompleted: place = index
+                readonly property int late: Math.min(place, 4)
+                readonly property real down: arrival.at(130, 320)
+                z: leaving && !together ? -100 : -place  // stacked: the newest on top
+                opacity: (place === 0 ? arrival.at(50, 110) : arrival.at(130 + 30 * late, 200)) * there
+                scale: 1 - 0.05 * (late * (1 - down) + (together ? late : place > 0 ? 1 : 0) * gone)
+                transform: Translate { y: -0.9 * (1 - note.down) * Math.max(0, note.y - list.contentY) - note.back * note.gone }
+
+                // Dismissed, it slides back under the one above while it fades; all at once, they
+                // gather under the newest, which goes last.
+                property real kept: 0
+                property bool leaving: false
+                property bool together: false
+                property real gone: 0
+                property real there: 1
+                property real back: 0
+                enabled: !leaving
+                ListView.onRemove: {
+                    together = page.notes.length === 0;
+                    back = together ? Math.max(0, y - list.contentY) : place === 0 ? 0 : height - 6;
+                    leaving = true;
+                    if (page.folds) leave.start();
+                    else there = 0;
                 }
-            }
-
-            Column {
-                id: body
-                x: icon.x + icon.width + 12
-                y: 12
-                width: note.width - x - 12 - (note.thumb ? shot.width + 12 : 0)
-                spacing: 2
-                Item {
-                    width: parent.width
-                    height: title.height
-                    Text {
-                        id: title
-                        width: parent.width - when.width - 8
-                        text: note.modelData?.summary || note.modelData?.appName || ""
-                        textFormat: Text.PlainText   // a sender's markup could fetch pictures from the web
-                        color: page.host.fg
-                        font.family: Type.sans
-                        font.pixelSize: Type.body
-                        font.weight: Type.strong
-                        elide: Text.ElideRight
+                ListView.onAdd: if (page.folds) come.start()
+                ParallelAnimation {
+                    id: leave
+                    NumberAnimation { target: note; property: "gone"; to: 1; duration: Motion.durFold; easing.type: note.together ? Motion.easeInOut : Motion.easeEmphasized }
+                    SequentialAnimation {
+                        PauseAnimation { duration: !note.together ? 0 : note.place === 0 ? 1.6 * Motion.durInstant : Motion.durInstant }
+                        NumberAnimation { target: note; property: "there"; to: 0; duration: 0.8 * Motion.durNormal; easing.type: Motion.easeExit }
                     }
-                    // The time; on hover, the × that dismisses it
+                }
+                NumberAnimation { id: come; target: note; property: "there"; from: 0; to: 1; duration: Motion.durNormal; easing.type: Motion.easeStandard }
+                width: list.width
+                height: body.height + 24
+                radius: page.host.tileRadius
+                color: noteArea.containsMouse || keyed ? page.host.cardHover : page.host.surface
+                border.color: modelData?.urgency === 2 ? page.urgent : page.host.border
+                Behavior on color { ColorAnimation { duration: Motion.durFast } }
+                KeyRing { shown: note.keyed; around: 0; radius: parent.radius; ringColor: page.host.accent }
+
+                MouseArea {
+                    id: noteArea
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    acceptedButtons: Qt.NoButton
+                }
+
+                RoundedPicture {
+                    id: icon
+                    x: 12
+                    y: 12
+                    width: 32
+                    height: 32
+                    radius: page.host.rr(Math.max(6, page.host.tileRadius - 8))
+                    color: page.faint
+                    inset: note.thumb || note.image === "" ? 5 : 0
+                    source: Notifications.resolveIcon(note.appIcon, note.thumb ? "" : note.image)
+                    Text {
+                        textFormat: Text.PlainText
+                        visible: icon.status !== Image.Ready
+                        anchors.centerIn: parent
+                        text: "󰂚"
+                        color: page.host.muted
+                        font.family: Type.glyphs
+                        font.pixelSize: 14
+                    }
+                }
+
+                Column {
+                    id: body
+                    x: icon.x + icon.width + 12
+                    y: 12
+                    width: note.width - x - 12 - (note.thumb ? shot.width + 12 : 0)
+                    spacing: 2
                     Item {
-                        id: when
-                        anchors.right: parent.right
-                        width: Math.max(stamp.implicitWidth, 16)
+                        width: parent.width
                         height: title.height
                         Text {
-                            textFormat: Text.PlainText
-                            id: stamp
-                            anchors.right: parent.right
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: page.since(note.modelData)
-                            color: page.host.muted
+                            id: title
+                            width: parent.width - when.width - 8
+                            text: note.modelData?.summary || note.modelData?.appName || ""
+                            textFormat: Text.PlainText   // a sender's markup could fetch pictures from the web
+                            color: page.host.fg
                             font.family: Type.sans
-                            font.pixelSize: Type.caption
-                            opacity: noteArea.containsMouse || closeArea.containsMouse ? 0 : 1
-                            Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
+                            font.pixelSize: Type.body
+                            font.weight: Type.strong
+                            elide: Text.ElideRight
                         }
-                        Text {
-                            textFormat: Text.PlainText
+                        // The time; on hover, the × that dismisses it
+                        Item {
+                            id: when
                             anchors.right: parent.right
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: "󰅖"
-                            color: closeArea.containsMouse ? page.host.fg : page.host.muted
-                            font.family: Type.glyphs
-                            font.pixelSize: 14
-                            opacity: 1 - stamp.opacity
-                        }
-                        MouseArea {
-                            id: closeArea
-                            anchors.fill: parent
-                            anchors.margins: -6
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: Notifications.dismiss(note.modelData)
-                        }
-                    }
-                }
-                Text {
-                    width: parent.width
-                    visible: text !== ""
-                    text: Notifications.safeMarkup(note.modelData?.body ?? "")
-                    textFormat: Text.StyledText
-                    color: page.host.muted
-                    font.family: Type.sans
-                    font.pixelSize: Type.caption
-                    wrapMode: Text.Wrap
-                    maximumLineCount: 2
-                    elide: Text.ElideRight
-                    lineHeight: 1.1
-                }
-                Row {
-                    visible: note.actions.length > 0
-                    topPadding: 8
-                    spacing: 6
-                    Repeater {
-                        model: note.actions.slice(0, 3)
-                        Rectangle {
-                            id: pill
-                            required property var modelData
-                            required property int index
-                            width: label.implicitWidth + 24
-                            height: 28
-                            radius: page.host.rr(14)
-                            color: pillArea.containsMouse ? Qt.rgba(page.host.fg.r, page.host.fg.g, page.host.fg.b, 0.16) : page.faint
-                            Behavior on color { ColorAnimation { duration: Motion.durFast } }
+                            width: Math.max(stamp.implicitWidth, 16)
+                            height: title.height
                             Text {
-                                id: label
-                                anchors.centerIn: parent
-                                text: pill.modelData.text
-                                textFormat: Text.PlainText   // a sender's markup could fetch pictures from the web
-                                color: page.host.fg
+                                textFormat: Text.PlainText
+                                id: stamp
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: page.since(note.modelData)
+                                color: page.host.muted
                                 font.family: Type.sans
                                 font.pixelSize: Type.caption
-                                font.weight: Type.strong
+                                opacity: noteArea.containsMouse || closeArea.containsMouse ? 0 : 1
+                                Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
                             }
-                            KeyRing { shown: page.keyId === "note:" + note.index + ":" + pill.index; radius: page.host.rr(17); ringColor: page.host.accent }
+                            Text {
+                                textFormat: Text.PlainText
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "󰅖"
+                                color: closeArea.containsMouse ? page.host.fg : page.host.muted
+                                font.family: Type.glyphs
+                                font.pixelSize: 14
+                                opacity: 1 - stamp.opacity
+                            }
                             MouseArea {
-                                id: pillArea
+                                id: closeArea
                                 anchors.fill: parent
+                                anchors.margins: -6
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: Notifications.invokeAction(note.modelData, pill.modelData)
+                                onClicked: Notifications.dismiss(note.modelData)
+                            }
+                        }
+                    }
+                    Text {
+                        width: parent.width
+                        visible: text !== ""
+                        text: Notifications.safeMarkup(note.modelData?.body ?? "")
+                        textFormat: Text.StyledText
+                        color: page.host.muted
+                        font.family: Type.sans
+                        font.pixelSize: Type.caption
+                        wrapMode: Text.Wrap
+                        maximumLineCount: 2
+                        elide: Text.ElideRight
+                        lineHeight: 1.1
+                    }
+                    Row {
+                        visible: note.actions.length > 0
+                        topPadding: 8
+                        spacing: 6
+                        Repeater {
+                            model: note.actions.slice(0, 3)
+                            Rectangle {
+                                id: pill
+                                required property var modelData
+                                required property int index
+                                width: label.implicitWidth + 24
+                                height: 28
+                                radius: page.host.rr(14)
+                                color: pillArea.containsMouse ? Qt.rgba(page.host.fg.r, page.host.fg.g, page.host.fg.b, 0.16) : page.faint
+                                Behavior on color { ColorAnimation { duration: Motion.durFast } }
+                                Text {
+                                    id: label
+                                    anchors.centerIn: parent
+                                    text: pill.modelData.text
+                                    textFormat: Text.PlainText   // a sender's markup could fetch pictures from the web
+                                    color: page.host.fg
+                                    font.family: Type.sans
+                                    font.pixelSize: Type.caption
+                                    font.weight: Type.strong
+                                }
+                                KeyRing { shown: page.keyId === "note:" + note.index + ":" + pill.index; radius: page.host.rr(17); ringColor: page.host.accent }
+                                MouseArea {
+                                    id: pillArea
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: Notifications.invokeAction(note.modelData, pill.modelData)
+                                }
                             }
                         }
                     }
                 }
-            }
 
-            RoundedPicture {
-                id: shot
-                visible: note.thumb
-                anchors.right: parent.right
-                anchors.rightMargin: 12
-                y: 12
-                width: 58
-                height: 40
-                radius: page.host.rr(Math.max(4, page.host.tileRadius - 10))
-                color: page.faint
-                source: note.thumb ? Notifications.resolveIcon("", note.image) : ""
-                sourceWidth: 128
+                RoundedPicture {
+                    id: shot
+                    visible: note.thumb
+                    anchors.right: parent.right
+                    anchors.rightMargin: 12
+                    y: 12
+                    width: 58
+                    height: 40
+                    radius: page.host.rr(Math.max(4, page.host.tileRadius - 10))
+                    color: page.faint
+                    source: note.thumb ? Notifications.resolveIcon("", note.image) : ""
+                    sourceWidth: 128
+                }
             }
         }
     }
@@ -469,7 +532,7 @@ Item {
         transform: Translate { y: 6 * (1 - tray.k) }
         visible: !page.menuShown && page.host.trayApps.length > 0
         anchors.horizontalCenter: parent.horizontalCenter
-        y: list.y + list.height + 16
+        y: fold.y + fold.height + 16
         width: apps.implicitWidth + 12
         height: 40
         radius: page.host.rr(20)

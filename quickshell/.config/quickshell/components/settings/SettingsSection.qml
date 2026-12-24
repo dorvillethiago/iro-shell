@@ -16,6 +16,17 @@ Column {
     width: parent?.width ?? 0
     spacing: 10
 
+    // Its turn as its page comes, by how far down it stands (-1: just there)
+    property real turn: -1
+    Connections {
+        target: PageClock
+        function onStarted(): void {
+            section.turn = section.visible ? 32 * Math.max(0, Math.min(6, (section.mapToItem(null, 0, 0).y - PageClock.top) / 72)) : -1;
+        }
+    }
+    opacity: turn < 0 ? 1 : PageClock.at(turn)
+    transform: Translate { y: 6 * (1 - section.opacity) }
+
     Item {
         width: parent.width
         height: Math.max(heads.implicitHeight, actionSlot.childrenRect.height)

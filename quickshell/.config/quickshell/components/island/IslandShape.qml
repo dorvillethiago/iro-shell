@@ -21,6 +21,7 @@ Item {
     property real centerX: 0             // where its middle sits, in the parent
     property bool shown: true
     property string page: ""             // what is open in it, "" for nothing: another one has its own motion (goOpen)
+    property bool follows: false         // what it holds folds or unfolds by itself: the island keeps to it
     property bool resting: false         // at rest: coming to it has its own motion (goHome)
     default property alias content: holder.data
     readonly property alias body: card
@@ -78,6 +79,13 @@ Item {
             }
             if (turned || (shape.page !== "" && opening.running)) {
                 goOpen(turned && first);
+                return;
+            }
+            const there = Math.abs(targetW - width) < 0.5 && Math.abs(targetH - shows) < 0.5;     // the end of a fold
+            if ((shape.follows || there) && !sizing.running && !homing.running && !opening.running && !detaching.running) {
+                width = targetW;
+                shows = targetH;
+                shape.paddingNow = shape.verticalPadding;
                 return;
             }
             opening.stop();

@@ -15,6 +15,29 @@ PanelWindow {
 
     readonly property var tabs: SettingsTabs.list
     property string currentTab: ""   // set by open(): a tab's page is built when it's first current
+    // From one page to another: the old one goes, then the next one's sections come (PageClock)
+    property string shownTab: ""
+    onCurrentTabChanged: {
+        if (dialogState.isOpen && Motion.speedFactor > 0) {
+            turn.restart();
+            return;
+        }
+        turn.stop();
+        shownTab = currentTab;
+        pageContainer.opacity = 1;
+    }
+    SequentialAnimation {
+        id: turn
+        NumberAnimation { target: pageContainer; property: "opacity"; to: 0; duration: Motion.durInstant; easing.type: Motion.easeExit }
+        ScriptAction {
+            script: {
+                if (dialogRoot.shownTab === dialogRoot.currentTab) return;     // back to it before it had gone
+                dialogRoot.shownTab = dialogRoot.currentTab;
+                PageClock.start(pageContainer.mapToItem(null, 0, 0).y);
+            }
+        }
+        NumberAnimation { target: pageContainer; property: "opacity"; to: 1; duration: Motion.durNormal; easing.type: Motion.easeStandard }
+    }
 
     // Each page is built when it's first shown, so opening builds one page, not nine; the rest
     // are built in the background once the dialog is open (`warm`), so changing tabs stays quick.
@@ -432,25 +455,10 @@ PanelWindow {
                             id: themesPageWrapper
                             anchors.fill: parent
                             readonly property bool isCurrent: dialogRoot.currentTab === "themes"
+                            readonly property bool isShown: dialogRoot.shownTab === "themes"
                             visible: opacity > 0.001
                             enabled: isCurrent
-                            opacity: isCurrent ? 1.0 : 0.0
-
-                            property real yShift: isCurrent ? 0 : 8
-                            transform: Translate { y: themesPageWrapper.yShift }
-
-                            Behavior on opacity {
-                                NumberAnimation {
-                                    duration: themesPageWrapper.isCurrent ? Motion.durNormal : Motion.durFast
-                                    easing.type: Motion.easeStandard
-                                }
-                            }
-                            Behavior on yShift {
-                                NumberAnimation {
-                                    duration: Motion.durNormal
-                                    easing.type: Motion.easeStandard
-                                }
-                            }
+                            opacity: isShown ? 1 : 0
 
                             Loader {
                                 id: themesLoader
@@ -480,25 +488,10 @@ PanelWindow {
                             id: appearancePageWrapper
                             anchors.fill: parent
                             readonly property bool isCurrent: dialogRoot.currentTab === "appearance"
+                            readonly property bool isShown: dialogRoot.shownTab === "appearance"
                             visible: opacity > 0.001
                             enabled: isCurrent
-                            opacity: isCurrent ? 1.0 : 0.0
-
-                            property real yShift: isCurrent ? 0 : 8
-                            transform: Translate { y: appearancePageWrapper.yShift }
-
-                            Behavior on opacity {
-                                NumberAnimation {
-                                    duration: appearancePageWrapper.isCurrent ? Motion.durNormal : Motion.durFast
-                                    easing.type: Motion.easeStandard
-                                }
-                            }
-                            Behavior on yShift {
-                                NumberAnimation {
-                                    duration: Motion.durNormal
-                                    easing.type: Motion.easeStandard
-                                }
-                            }
+                            opacity: isShown ? 1 : 0
 
                             Loader {
                                 id: appearanceLoader
@@ -528,25 +521,10 @@ PanelWindow {
                             id: wallpaperPageWrapper
                             anchors.fill: parent
                             readonly property bool isCurrent: dialogRoot.currentTab === "wallpaper"
+                            readonly property bool isShown: dialogRoot.shownTab === "wallpaper"
                             visible: opacity > 0.001
                             enabled: isCurrent
-                            opacity: isCurrent ? 1.0 : 0.0
-
-                            property real yShift: isCurrent ? 0 : 8
-                            transform: Translate { y: wallpaperPageWrapper.yShift }
-
-                            Behavior on opacity {
-                                NumberAnimation {
-                                    duration: wallpaperPageWrapper.isCurrent ? Motion.durNormal : Motion.durFast
-                                    easing.type: Motion.easeStandard
-                                }
-                            }
-                            Behavior on yShift {
-                                NumberAnimation {
-                                    duration: Motion.durNormal
-                                    easing.type: Motion.easeStandard
-                                }
-                            }
+                            opacity: isShown ? 1 : 0
 
                             Loader {
                                 id: wallpaperLoader
@@ -576,25 +554,10 @@ PanelWindow {
                             id: webappsPageWrapper
                             anchors.fill: parent
                             readonly property bool isCurrent: dialogRoot.currentTab === "webapps"
+                            readonly property bool isShown: dialogRoot.shownTab === "webapps"
                             visible: opacity > 0.001
                             enabled: isCurrent
-                            opacity: isCurrent ? 1.0 : 0.0
-
-                            property real yShift: isCurrent ? 0 : 8
-                            transform: Translate { y: webappsPageWrapper.yShift }
-
-                            Behavior on opacity {
-                                NumberAnimation {
-                                    duration: webappsPageWrapper.isCurrent ? Motion.durNormal : Motion.durFast
-                                    easing.type: Motion.easeStandard
-                                }
-                            }
-                            Behavior on yShift {
-                                NumberAnimation {
-                                    duration: Motion.durNormal
-                                    easing.type: Motion.easeStandard
-                                }
-                            }
+                            opacity: isShown ? 1 : 0
 
                             Loader {
                                 id: webappsLoader
@@ -623,25 +586,10 @@ PanelWindow {
                             id: defaultAppsPageWrapper
                             anchors.fill: parent
                             readonly property bool isCurrent: dialogRoot.currentTab === "apps"
+                            readonly property bool isShown: dialogRoot.shownTab === "apps"
                             visible: opacity > 0.001
                             enabled: isCurrent
-                            opacity: isCurrent ? 1.0 : 0.0
-
-                            property real yShift: isCurrent ? 0 : 8
-                            transform: Translate { y: defaultAppsPageWrapper.yShift }
-
-                            Behavior on opacity {
-                                NumberAnimation {
-                                    duration: defaultAppsPageWrapper.isCurrent ? Motion.durNormal : Motion.durFast
-                                    easing.type: Motion.easeStandard
-                                }
-                            }
-                            Behavior on yShift {
-                                NumberAnimation {
-                                    duration: Motion.durNormal
-                                    easing.type: Motion.easeStandard
-                                }
-                            }
+                            opacity: isShown ? 1 : 0
 
                             Loader {
                                 id: defaultAppsLoader
@@ -668,25 +616,10 @@ PanelWindow {
                             id: displayPageWrapper
                             anchors.fill: parent
                             readonly property bool isCurrent: dialogRoot.currentTab === "display"
+                            readonly property bool isShown: dialogRoot.shownTab === "display"
                             visible: opacity > 0.001
                             enabled: isCurrent
-                            opacity: isCurrent ? 1.0 : 0.0
-
-                            property real yShift: isCurrent ? 0 : 8
-                            transform: Translate { y: displayPageWrapper.yShift }
-
-                            Behavior on opacity {
-                                NumberAnimation {
-                                    duration: displayPageWrapper.isCurrent ? Motion.durNormal : Motion.durFast
-                                    easing.type: Motion.easeStandard
-                                }
-                            }
-                            Behavior on yShift {
-                                NumberAnimation {
-                                    duration: Motion.durNormal
-                                    easing.type: Motion.easeStandard
-                                }
-                            }
+                            opacity: isShown ? 1 : 0
 
                             Loader {
                                 id: displayLoader
@@ -713,25 +646,10 @@ PanelWindow {
                             id: inputPageWrapper
                             anchors.fill: parent
                             readonly property bool isCurrent: dialogRoot.currentTab === "input"
+                            readonly property bool isShown: dialogRoot.shownTab === "input"
                             visible: opacity > 0.001
                             enabled: isCurrent
-                            opacity: isCurrent ? 1.0 : 0.0
-
-                            property real yShift: isCurrent ? 0 : 8
-                            transform: Translate { y: inputPageWrapper.yShift }
-
-                            Behavior on opacity {
-                                NumberAnimation {
-                                    duration: inputPageWrapper.isCurrent ? Motion.durNormal : Motion.durFast
-                                    easing.type: Motion.easeStandard
-                                }
-                            }
-                            Behavior on yShift {
-                                NumberAnimation {
-                                    duration: Motion.durNormal
-                                    easing.type: Motion.easeStandard
-                                }
-                            }
+                            opacity: isShown ? 1 : 0
 
                             Loader {
                                 id: inputLoader
@@ -759,25 +677,10 @@ PanelWindow {
                             id: windowsPageWrapper
                             anchors.fill: parent
                             readonly property bool isCurrent: dialogRoot.currentTab === "windows"
+                            readonly property bool isShown: dialogRoot.shownTab === "windows"
                             visible: opacity > 0.001
                             enabled: isCurrent
-                            opacity: isCurrent ? 1.0 : 0.0
-
-                            property real yShift: isCurrent ? 0 : 8
-                            transform: Translate { y: windowsPageWrapper.yShift }
-
-                            Behavior on opacity {
-                                NumberAnimation {
-                                    duration: windowsPageWrapper.isCurrent ? Motion.durNormal : Motion.durFast
-                                    easing.type: Motion.easeStandard
-                                }
-                            }
-                            Behavior on yShift {
-                                NumberAnimation {
-                                    duration: Motion.durNormal
-                                    easing.type: Motion.easeStandard
-                                }
-                            }
+                            opacity: isShown ? 1 : 0
 
                             Loader {
                                 id: windowsLoader
@@ -805,25 +708,10 @@ PanelWindow {
                             id: islandPageWrapper
                             anchors.fill: parent
                             readonly property bool isCurrent: dialogRoot.currentTab === "island"
+                            readonly property bool isShown: dialogRoot.shownTab === "island"
                             visible: opacity > 0.001
                             enabled: isCurrent
-                            opacity: isCurrent ? 1.0 : 0.0
-
-                            property real yShift: isCurrent ? 0 : 8
-                            transform: Translate { y: islandPageWrapper.yShift }
-
-                            Behavior on opacity {
-                                NumberAnimation {
-                                    duration: islandPageWrapper.isCurrent ? Motion.durNormal : Motion.durFast
-                                    easing.type: Motion.easeStandard
-                                }
-                            }
-                            Behavior on yShift {
-                                NumberAnimation {
-                                    duration: Motion.durNormal
-                                    easing.type: Motion.easeStandard
-                                }
-                            }
+                            opacity: isShown ? 1 : 0
 
                             Loader {
                                 id: islandLoader
@@ -851,25 +739,10 @@ PanelWindow {
                             id: generalPageWrapper
                             anchors.fill: parent
                             readonly property bool isCurrent: dialogRoot.currentTab === "general"
+                            readonly property bool isShown: dialogRoot.shownTab === "general"
                             visible: opacity > 0.001
                             enabled: isCurrent
-                            opacity: isCurrent ? 1.0 : 0.0
-
-                            property real yShift: isCurrent ? 0 : 8
-                            transform: Translate { y: generalPageWrapper.yShift }
-
-                            Behavior on opacity {
-                                NumberAnimation {
-                                    duration: generalPageWrapper.isCurrent ? Motion.durNormal : Motion.durFast
-                                    easing.type: Motion.easeStandard
-                                }
-                            }
-                            Behavior on yShift {
-                                NumberAnimation {
-                                    duration: Motion.durNormal
-                                    easing.type: Motion.easeStandard
-                                }
-                            }
+                            opacity: isShown ? 1 : 0
 
                             Loader {
                                 id: generalLoader

@@ -18,11 +18,14 @@ Item {
     implicitWidth: 400
     implicitHeight: column.implicitHeight
 
-    // Comes once the island has nearly grown; leaves at once
-    opacity: shown.k
+    // It leaves as a whole; who asks arrives first, then the field and the hint, once the island is wide enough
+    opacity: active ? 1 : 0
     visible: opacity > 0.01
-    Stagger { id: shown; shown: view.active; delay: 120 }
-    transform: Translate { y: -4 * (1 - shown.k) }
+    Behavior on opacity {
+        id: fade
+        NumberAnimation { duration: fade.targetValue === 0 ? Motion.durInstant : 0; easing.type: Motion.easeExit }
+    }
+    Arrival { id: arrival; shown: view.active; lead: 115 }
 
     onActiveChanged: if (active) input.forceActiveFocus()
     Connections {
@@ -61,6 +64,8 @@ Item {
             // The app's icon when it names one that exists, else a shield
             Item {
                 id: icon
+                opacity: arrival.at(0, 210)
+                transform: Translate { y: 6 * (1 - arrival.at(0, 210)) }
                 readonly property string source: Passwords.iconName !== "" ? Quickshell.iconPath(Passwords.iconName, true) : ""
                 width: 36
                 height: 36
@@ -84,6 +89,8 @@ Item {
             }
             Column {
                 width: parent.width - icon.width - parent.spacing
+                opacity: arrival.at(30, 210)
+                transform: Translate { y: 6 * (1 - arrival.at(30, 210)) }
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 3
                 Text {
@@ -114,6 +121,8 @@ Item {
 
         PasswordField {
             width: parent.width
+            opacity: arrival.at(60, 210)
+            transform: Translate { y: 6 * (1 - arrival.at(60, 210)) }
             themeData: view.theme
             auth: view.typing
         }
@@ -121,6 +130,8 @@ Item {
         Text {
             textFormat: Text.PlainText
             anchors.horizontalCenter: parent.horizontalCenter
+            opacity: arrival.at(90, 210)
+            transform: Translate { y: 6 * (1 - arrival.at(90, 210)) }
             text: "Enter to allow, Escape to cancel"
             color: view.muted
             font.family: Type.sans

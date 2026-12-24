@@ -35,6 +35,7 @@ Item {
         // The apps in the tray, as the tray shows them (not the passive ones)
         trayApps: SystemTray.items.values.filter(i => i && i.status !== Status.Passive)
         onDone: panel.done()
+        arrival: detailIn
     }
     readonly property alias square: pageHost.square   // the theme's corners at 0: every corner here square
     function rr(r: real): real { return pageHost.rr(r); }
@@ -70,6 +71,7 @@ Item {
             scrubBack.stop();
             scrubbing = false;
             shownTab = tab;
+            shownPage = page;
             tabBody.opacity = 1;
             tabDrop.y = 0;
         }
@@ -87,6 +89,9 @@ Item {
     onPageChanged: {
         keyStop = "";
         if (page === "" && active) forceActiveFocus();
+        // A detail and the control center: one goes, then the other comes, as the tabs do
+        if (!active || shownTab !== "panel") shownPage = page;
+        else switcher.restart();
     }
     onShownTabChanged: {
         keyStop = "";
@@ -179,7 +184,10 @@ Item {
     readonly property int lead: switcher.running ? 25 : 70
     readonly property bool onCenter: active && shownTab === "panel"
     Arrival { id: opened; shown: panel.active; lead: panel.lead }
-    Arrival { id: centerIn; shown: panel.onCenter; lead: panel.lead }
+    Arrival { id: centerIn; shown: panel.onCenter && panel.shownPage === ""; lead: panel.lead }
+    Arrival { id: detailIn; shown: panel.onCenter && panel.shownPage !== ""; lead: panel.lead }
+    // The inbox closes the gap of what was dismissed: the island goes with it
+    readonly property bool folding: shownTab === "inbox" && inbox.folding
     function rowAt(row: int): int {
         return atBottom ? 38 * (4 - row) : centerIn.led === 70 ? 38 * row : 30 * (row - 1);
     }
@@ -211,7 +219,8 @@ Item {
     // takes the new one's size between the two. Set, never bound: bound, it followed the tab at once,
     // with no fade, until the panel had closed once
     property string shownTab
-    Component.onCompleted: shownTab = tab
+    property string shownPage       // the same, for a detail of the control center
+    Component.onCompleted: { shownTab = tab; shownPage = page; }
     onTabChanged: {
         if (tab !== "inbox")
             trayMenu = false;
@@ -239,6 +248,14 @@ Item {
         ScriptAction {
             script: {
                 panel.settled = true;      // changed while it still opened: the header goes with the island from here
+                // Back to what showed, before it had gone: it comes back as it was
+                if (panel.shownTab === panel.tab && panel.shownPage === panel.page) {
+                    scrubBack.restart();
+                    return;
+                }
+                // From one detail to another, its clock starts over too
+                if (panel.shownPage !== "" && panel.page !== "") panel.shownPage = "";
+                panel.shownPage = panel.page;
                 panel.shownTab = panel.tab;
                 tabDrop.y = 0;
                 tabBody.opacity = 1;
@@ -249,12 +266,12 @@ Item {
         : shownTab === "wallpaper" ? strip.implicitWidth
         : shownTab === "theme" ? themes.implicitWidth
         : shownTab === "media" ? media.implicitWidth
-        : page === "" ? contentWidth : Math.max(contentWidth, details.pageWidth)
+        : shownPage === "" ? contentWidth : Math.max(contentWidth, details.pageWidth)
     readonly property real bodyHeight: shownTab === "inbox" ? inbox.implicitHeight
         : shownTab === "wallpaper" ? strip.implicitHeight
         : shownTab === "theme" ? themes.implicitHeight
         : shownTab === "media" ? media.implicitHeight
-        : page === "" ? main.implicitHeight : details.y + details.pageHeight
+        : shownPage === "" ? main.implicitHeight : details.y + details.pageHeight
     implicitWidth: Math.max(contentWidth, bodyWidth)
     // The width the island has right now for what it holds, and whether it is changing.
     // `settled`: it has opened fully (while it opens the header stands still; the time has its own way in)
@@ -490,9 +507,7 @@ Item {
         id: main
         width: panel.contentWidth
         spacing: 16
-        visible: panel.shownTab === "panel" && opacity > 0.01
-        opacity: panel.page === "" ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
+        visible: panel.shownTab === "panel" && panel.shownPage === ""
 
         // Wi-Fi and Bluetooth in one card; Do Not Disturb and Night Light beside it. The round
         // button switches; the rest of a Wi-Fi or Bluetooth row opens its details
@@ -831,10 +846,9 @@ Item {
         y: -2
         width: panel.contentWidth
         height: 22
-        property real on: panel.page !== "" && panel.shownTab === "panel" ? 1 : 0
-        opacity: on * centerIn.at(45, 210)
-        visible: on > 0.01
-        Behavior on on { NumberAnimation { duration: Motion.durFast } }
+        visible: panel.shownPage !== "" && panel.shownTab === "panel"
+        opacity: detailIn.at(0, 210)
+        transform: Translate { y: 6 * (1 - detailIn.at(0, 210)) }
         Row {
             spacing: 8
             anchors.verticalCenter: parent.verticalCenter
@@ -849,7 +863,7 @@ Item {
             Text {
                 textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
-                text: ({ audio: "Sound", brightness: "Display", network: "Wi-Fi", bluetooth: "Bluetooth" })[panel.page] ?? ""
+                text: ({ audio: "Sound", brightness: "Display", network: "Wi-Fi", bluetooth: "Bluetooth" })[panel.shownPage] ?? ""
                 color: panel.fg
                 font.family: Type.sans
                 font.pixelSize: Type.body
@@ -867,18 +881,14 @@ Item {
     Loader {
         id: details
         y: back.y + back.height + 12
-        active: panel.page !== "" && panel.shownTab === "panel"
-        property real on: active ? 1 : 0
-        opacity: on * centerIn.at(80, 210)
-        visible: on > 0.01
-        Behavior on on { NumberAnimation { duration: Motion.durFast } }
-        transform: Translate { y: 6 * (1 - centerIn.at(80, 210)) }
+        // Its cards arrive by themselves (PageHost.arrive)
+        active: panel.shownPage !== "" && panel.shownTab === "panel"
         // Not sized here: a Loader given a size forces it on the page, which then can't grow
         // (Bluetooth's list, once switched on)
         readonly property real pageWidth: (item as Item)?.width ?? 0
         readonly property real pageHeight: (item as Item)?.height ?? 0
         sourceComponent: ({ audio: audioPage, brightness: brightnessPage, network: networkPage,
-                            bluetooth: bluetoothPage })[panel.page] ?? null
+                            bluetooth: bluetoothPage })[panel.shownPage] ?? null
     }
     }   // tabBody
 

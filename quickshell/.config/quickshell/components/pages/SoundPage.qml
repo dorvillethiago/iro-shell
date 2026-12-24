@@ -147,6 +147,9 @@ Item {
         default property alias content: inner.data
         width: page.width
         height: inner.implicitHeight + 24
+        // As the page opens, one card after another
+        opacity: page.host.arrive(30 + 45 * Math.min(3, y / 90))
+        transform: Translate { y: 6 * (1 - page.host.arrive(30 + 45 * Math.min(3, card.y / 90))) }
         radius: page.host.tileRadius
         color: page.host.surface
         border.color: page.host.border
@@ -219,6 +222,8 @@ Item {
     component DeviceRow: Item {
         id: row
         required property var modelData
+        required property int index
+        opacity: page.host.arrive((output ? 60 : 105) + 30 * Math.min(4, index))
         property bool output: true
         property var current: null
         readonly property bool chosen: current !== null && current?.id === modelData?.id

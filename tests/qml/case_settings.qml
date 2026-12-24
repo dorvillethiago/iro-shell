@@ -53,6 +53,37 @@
                 t.eq(settingsDialog.currentTab, tab.id);
             }
         },
+        "another page comes once the old one has gone, section by section": function () {
+            const pace = Motion.speedFactor;
+            try {
+                settingsDialog.open(Quickshell.screens[0], "general");
+                t.wait(300);
+                Motion.setSpeed(3);
+                const wrap = i => { while (i && i.isCurrent === undefined) i = i.parent; return i; };
+                const old = root.dialog("GeneralPage"), seen = i => i ? wrap(i).opacity * wrap(i).parent.opacity : 0;
+                let low = 1;
+                settingsDialog.currentTab = "windows";
+                let both = "";
+                t.wait(() => {
+                    const now = root.dialog("WindowsPage");
+                    if (seen(old) > 0.02 && seen(now) > 0.02) both = seen(old) + " / " + seen(now);
+                    if (seen(old) > 0) low = seen(old);
+                    return seen(now) > 0.02;
+                });
+                t.eq(both, "", "never one over the other");
+                t.ok(low < 0.4, "the old one fades, it isn't cut: " + low);
+                const all = [], walk = i => { all.push(i); for (const c of i.children) walk(c); };
+                walk(root.dialog("WindowsPage"));
+                const sections = all.filter(i => i.turn !== undefined && i.turn >= 0);
+                t.ok(sections.length > 2, "sections: " + sections.length);
+                let order = false;
+                t.wait(() => { if (sections[0].opacity > sections[sections.length - 1].opacity + 0.1) order = true; return sections.every(i => i.opacity === 1); });
+                t.ok(order, "from the top down");
+                t.wait(() => seen(sections[0]) === 1);
+            } finally {
+                Motion.setSpeed(pace);
+            }
+        },
         "scroll markers never cover page content": function () {
             for (const [tab, type] of [["themes", "ThemesPage"], ["appearance", "AppearancePage"], ["island", "IslandPage"], ["wallpaper", "WallpaperPage"], ["webapps", "WebAppsPage"], ["apps", "DefaultAppsPage"], ["display", "DisplayPage"], ["input", "InputPage"], ["windows", "WindowsPage"], ["general", "GeneralPage"]]) {
                 settingsDialog.open(Quickshell.screens[0], tab);

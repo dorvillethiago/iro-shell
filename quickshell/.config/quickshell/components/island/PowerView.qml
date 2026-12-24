@@ -38,11 +38,14 @@ Item {
     implicitWidth: tiles.width
     implicitHeight: tiles.height + 12 + hint.height
 
-    // Comes once the island has nearly grown; leaves at once
-    opacity: shown.k
+    // It leaves as a whole; what it holds arrives part by part, once the island is wide enough
+    opacity: active ? 1 : 0
     visible: opacity > 0.01
-    Stagger { id: shown; shown: view.active; delay: 120 }
-    transform: Translate { y: -4 * (1 - shown.k) }
+    Behavior on opacity {
+        id: fade
+        NumberAnimation { duration: fade.targetValue === 0 ? Motion.durInstant : 0; easing.type: Motion.easeExit }
+    }
+    Arrival { id: arrival; shown: view.active; lead: 115 }
 
     // Each opening starts on Lock, with nothing asked
     onActiveChanged: {
@@ -145,6 +148,10 @@ Item {
                 readonly property color ink: armed ? view.urgent : current ? view.accent : view.muted
                 width: view.tileWidth
                 height: 84
+                // From Lock to Shut Down, each icon growing into place; no click before it can be seen
+                readonly property real k: arrival.at(32 * index, 190)
+                opacity: k
+                enabled: k > 0.5
                 scale: mouse.pressed ? 0.96 : 1
                 Behavior on scale { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeSnappy } }
 
@@ -166,6 +173,7 @@ Item {
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: 17
                     text: tile.modelData.icon
+                    scale: 0.6 + 0.4 * arrival.spring(32 * tile.index, 280)
                     color: tile.ink
                     font.family: Type.glyphs
                     font.pixelSize: 26
@@ -202,6 +210,7 @@ Item {
         anchors.topMargin: 12
         width: parent.width
         height: hintText.implicitHeight
+        opacity: arrival.at(128, 190)
         Text {
             textFormat: Text.PlainText
             id: hintText

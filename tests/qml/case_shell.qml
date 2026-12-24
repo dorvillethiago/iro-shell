@@ -1362,13 +1362,13 @@
                     }
                     // A wider tab chosen while it still opens: the header isn't outside the island
                     island.close();
-                    t.wait(() => !win.main.resizing && island.view !== "panel");
+                    t.wait(() => !win.main.resizing && win.main.body.height < 60);
                     island.open("panel", "");
                     t.wait(() => win.main.resizing);
                     island.tab = "wallpaper";
                     let outside = 0;
                     t.wait(() => {
-                        outside = Math.max(outside, card.mapToItem(win.contentItem, 0, 0).x - spot(clock)[0]);
+                        if (clock.opacity > 0.05) outside = Math.max(outside, card.mapToItem(win.contentItem, 0, 0).x - spot(clock)[0]);
                         return panel.shownTab === "wallpaper" && !win.main.resizing;
                     });
                     t.ok(outside <= 0, edge + ": inside the island on a tab chosen early: " + outside);
@@ -1408,11 +1408,11 @@
                 let first = false, under = false;
                 t.wait(() => {
                     if (notes[0].opacity > notes[2].opacity + 0.2) first = true;
-                    if (notes[2].opacity > 0.02 && down(2) < notes[2].y + list.y - 10) under = true;
+                    if (notes[2].opacity > 0.02 && down(2) < notes[2].y + list.mapToItem(inbox, 0, 0).y - 10) under = true;
                     return inClock.t === inClock.length;
                 });
                 t.ok(first && under, "the newest first, the others out from under it: " + first + " " + under);
-                t.ok(notes.every((n, i) => n.opacity === 1 && n.scale === 1 && Math.abs(down(i) - n.y - list.y) < 0.5), "all in their places");
+                t.ok(notes.every((n, i) => n.opacity === 1 && n.scale === 1 && Math.abs(down(i) - n.y - list.mapToItem(inbox, 0, 0).y) < 0.5), "all in their places");
                 island.tab = "theme";
                 const themes = all.find(i => t.isType(i, "ThemeStrip"));
                 t.wait(() => panel.shownTab === "theme");
@@ -1421,6 +1421,149 @@
             } finally {
                 Motion.setSpeed(pace);
                 inbox.notes = Qt.binding(() => Notifications.notificationList);
+                restore();
+            }
+        },
+        "dismissing a real notification: it goes under the one above with its words, the others and the island close the gap, and Clear All gathers them": function () {
+            const pace = Motion.speedFactor;
+            const { win, island, restore } = root.islandTest({ island_edge: "bottom" });
+            const all = root.everything(win.contentItem), inbox = all.find(i => t.isType(i, "InboxPage"));
+            const card = win.main.body, list = inbox.noteList;
+            try {
+                Motion.setSpeed(0);
+                Notifications.dismissAll();
+                for (const n of ["One", "Two", "Three"]) {
+                    t.run("gdbus", "call", "--session", "--dest", "org.freedesktop.Notifications", "--object-path", "/org/freedesktop/Notifications",
+                          "--method", "org.freedesktop.Notifications.Notify", "Test", "0", "", n, "Body of " + n, "[]", "{}", "0");
+                    t.wait(() => Notifications.notificationList[0]?.summary === n, "sent: " + n);
+                }
+                island.endMoment();
+                island.open("panel", "notifications");
+                Motion.setSpeed(2);
+                t.wait(() => inbox.folds && !win.main.resizing && list.count === 3, "open and still");
+                const [newest, middle, oldest] = [0, 1, 2].map(i => list.itemAtIndex(i));
+                const y = i => i.mapToItem(win.contentItem, 0, 0).y, full = card.height, stood = y(oldest);
+                Notifications.dismiss(Notifications.notificationList[1]);
+                let under = false, words = true, off = 0, heights = new Set(), moved = 0;
+                t.wait(() => {
+                    if (list.count === 2 && middle?.leaving) {
+                        if (middle.there > 0.2 && middle.gone > 0.3 && middle.z < newest.z) under = true;
+                        if (middle.there > 0.05 && !t.find(middle, i => i.text === "Two").length) words = false;
+                    }
+                    heights.add(Math.round(card.height));
+                    moved = Math.max(moved, Math.abs(y(oldest) - stood));
+                    off = Math.max(off, Math.abs(card.height - 2 * win.main.padding - win.main.contentHeight));
+                    return card.height < full - 50 && !inbox.folding && !win.main.resizing;
+                });
+                t.eq([under, words, inbox.noteList.count], [true, true, 2], "under the newest, saying what it said");
+                t.ok(heights.size > 5, "over several heights: " + heights.size);
+                t.ok(moved < 2 && off < 1, "on the bottom edge the one below stands still, the island keeps to the list: " + moved + ", " + off);
+                t.ok(list.itemAtIndex(0) === newest && list.itemAtIndex(1) === oldest, "the others are the same cards");
+
+                Notifications.dismissAll();
+                let gathered = false;
+                const quiet = all.find(i => i.objectName === "inboxQuiet");
+                let early = false;
+                t.wait(() => {
+                    if (oldest?.together && oldest.gone > 0.5 && oldest.there > 0) gathered = true;
+                    if (quiet.opacity > 0.05 && newest?.there > 0.5) early = true;
+                    return quiet.opacity === 1 && !inbox.folding && !win.main.resizing;
+                });
+                t.eq([gathered, early, list.count], [true, false, 0], "all gather first, then the empty inbox says so");
+            } finally {
+                Motion.setSpeed(pace);
+                Notifications.dismissAll();
+                restore();
+            }
+        },
+        "a detail of the control center comes once the tiles have gone, and the tiles once it has": function () {
+            const pace = Motion.speedFactor;
+            const { win, island, restore } = root.islandTest();
+            try {
+                const panel = root.everything(win.contentItem).find(i => t.isType(i, "ControlPanel"));
+                const body = root.everything(panel).find(i => i.objectName === "tabBody");
+                Motion.setSpeed(0);
+                island.open("panel", "");
+                t.wait(() => !win.main.resizing && win.main.body.height > 200);
+                Motion.setSpeed(2);
+                for (const [from, to] of [["", "audio"], ["audio", "brightness"], ["brightness", ""]]) {
+                    island.page = to;
+                    t.eq(panel.shownPage, from, "not at once");
+                    let low = 1;
+                    t.wait(() => { low = Math.min(low, body.opacity); return panel.shownPage === to; });
+                    t.ok(low < 0.4, from + " has gone first: " + low);
+                    t.wait(() => body.opacity === 1 && !win.main.resizing);
+                }
+                island.page = "audio";
+                t.wait(() => body.opacity < 0.8);
+                island.page = "";
+                let blink = false, last = body.opacity;
+                t.wait(() => { if (body.opacity - last > 0.6) blink = true; last = body.opacity; return panel.shownPage === "" && last === 1; });
+                t.ok(!blink, "changed back on the way, it fades back in");
+            } finally {
+                Motion.setSpeed(pace);
+                restore();
+            }
+        },
+        "searching: the apps that still match stay, the others go, and the island follows": function () {
+            const pace = Motion.speedFactor;
+            const { win, island, restore } = root.islandTest();
+            try {
+                Motion.setSpeed(0);
+                launcherIpc.open();
+                const view = root.everything(win.contentItem).find(i => t.isType(i, "LauncherView"));
+                t.wait(() => view.results.length === 3 && !win.main.resizing);
+                const rows = () => root.everything(view).filter(i => i.objectName === "launcherRow").map(i => i.parent);
+                const named = n => rows().find(i => i.modelData?.name === n && i.index >= 0);
+                t.wait(() => named("Files") && named("Terminal") && named("Editor"));
+                const stays = named("Terminal"), goes = named("Files"), before = stays.mapToItem(view, 0, 0).y;
+                Motion.setSpeed(3);
+                view.query = "term";
+                t.wait(() => view.folding);
+                let least = 1, faded = false, back = 0, y = before;
+                t.wait(() => {
+                    least = Math.min(least, stays.opacity);
+                    if (goes && goes.there > 0.05 && goes.there < 0.95) faded = true;
+                    const now = stays.mapToItem(view, 0, 0).y;
+                    back = Math.max(back, now - y);
+                    y = now;
+                    return !view.folding && !win.main.resizing && stays.spot === 0;
+                });
+                t.eq([least, faded, named("Terminal") === stays], [1, true, true], "the same row, never faded; the others fade");
+                t.ok(back < 0.5, "it moves up to its place, once: " + back);
+                view.query = "zzzz";
+                t.wait(() => t.find(view, i => String(i.text ?? "").startsWith("No apps match")).length === 1 && !view.folding && !win.main.resizing);
+                view.query = "e";
+                t.wait(() => !view.folding && !win.main.resizing && view.results.every(a => named(a.name)?.there === 1), "and new ones come");
+                t.eq(rows().filter(i => i.index >= 0 ? i.there < 1 || i.spot !== i.index : i.opacity > 0).length, 0, "all whole and in place");
+                for (const q of ["a", "", "s", "te", "e", "x", ""]) { view.query = q; t.wait(40); }     // typed faster than it moves
+                t.wait(() => !view.folding && !win.main.resizing && named("Editor")?.there === 1);
+                launcherIpc.close();
+                launcherIpc.open();
+                t.wait(300);
+                t.eq(rows().filter(i => i.index < 0 && i.opacity > 0).map(i => i.modelData?.name), [], "none that has gone stays in view");
+            } finally {
+                Motion.setSpeed(pace);
+                launcherIpc.close();
+                restore();
+            }
+        },
+        "Power's buttons take no click before they can be seen, and all end whole": function () {
+            const pace = Motion.speedFactor;
+            const { win, island, restore } = root.islandTest();
+            try {
+                Motion.setSpeed(2);
+                island.open("power", "");
+                const view = root.everything(win.contentItem).find(i => t.isType(i, "PowerView"));
+                const tiles = root.everything(view).filter(i => i.modelData?.asks !== undefined && i.armed !== undefined);
+                t.eq(tiles.length, 4);
+                t.ok(tiles.every(i => !i.enabled && i.opacity === 0), "none at first");
+                let order = true;
+                t.wait(() => { for (let i = 1; i < 4; i++) if (tiles[i].opacity > tiles[i - 1].opacity) order = false; return tiles.every(i => i.opacity === 1); });
+                t.ok(order && tiles.every(i => i.enabled), "one after another, then all there");
+                t.eq(view.armed, "", "and nothing asked");
+            } finally {
+                Motion.setSpeed(pace);
                 restore();
             }
         },
@@ -1459,11 +1602,15 @@
                 const place = () => [body.x, body.y, body.width, body.height];
                 t.eq([canvas.opacity, place()], [1, win.settingsArea], "closing, the island is Settings' card at once, under it");
                 t.eq([body.radius, rest.opacity], [win.cornerR, 0], "with its corners, and empty");
+                // a stutter just as it sets off: it still waits until it has landed
+                const stutter = () => { const until = Date.now() + 500; while (Date.now() < until); };
+                win.settingsHoldChanged.connect(stutter);
                 let moved = false;
                 t.wait(() => {
                     if (win.settingsHold && JSON.stringify(place()) !== JSON.stringify(win.settingsArea)) moved = true;
                     return !win.settingsHold;
                 });
+                win.settingsHoldChanged.disconnect(stutter);
                 t.ok(!moved, "still so while Settings' pages fade");
                 let least = 999, hover = false, seen = [];
                 t.wait(() => {
@@ -1731,8 +1878,7 @@
                 const themeWas = view.theme;
                 view.theme = Object.assign({}, themeWas, { support_color: "#ff00aa", accent: "#00aaff" });
                 try {
-                    const fill = root.everything(view).find(i => t.isType(i, "QQuickRectangle") && i.width > 0 && i.color.toString() === "#ff00aa");
-                    t.ok(fill, "a level's fill is an amount: the support color, not the accent");
+                    t.wait(() => root.everything(view).find(i => t.isType(i, "QQuickRectangle") && i.width > 0 && i.color.toString() === "#ff00aa"), "a level's fill is an amount: the support color, not the accent");
                 } finally {
                     view.theme = Qt.binding(() => win.themeData);   // as IslandWindow binds it
                 }
@@ -1816,7 +1962,7 @@
                 t.wait(() => view.results.length === 20);
                 t.wait(100);
                 const card = root.everything(view).find(i => i.objectName === "launcherCard"), frame = card.parent;
-                const rows = () => root.everything(frame).filter(i => i.objectName === "launcherRow" && i.parent.visible);
+                const rows = () => root.everything(frame).filter(i => i.objectName === "launcherRow" && i.parent.visible && i.parent.index >= 0);
                 const chosen = () => rows().find(i => i.parent.index === view.selected);
                 const top = i => i.mapToItem(frame, 0, 0).y;
                 const settled = what => {

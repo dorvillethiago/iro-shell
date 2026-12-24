@@ -6,6 +6,8 @@ import ".."
 QtObject {
     property var theme: ({})
     property bool active: false
+    property var arrival: null      // the clock its parts arrive by; none: they are just there
+    function arrive(start: real): real { return arrival ? arrival.at(start, 210) : 1; }
     signal done()                   // something ran that ends it (a tray menu's entry)
 
     readonly property bool square: (theme.container_radius ?? 16) === 0

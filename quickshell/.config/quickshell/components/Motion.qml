@@ -55,6 +55,7 @@ Singleton {
     // The island opening, or taking another tab's size: at once, a few pixels too far, and settles.
     // What it holds arrives meanwhile (Arrival)
     readonly property int durOpen: speedFactor === 0 ? 0 : Math.max(1, Math.round(420 * speedFactor))
+    readonly property int durFold: speedFactor === 0 ? 0 : Math.max(1, Math.round(300 * speedFactor))    // a list closing the gap of what left it
     readonly property int durRide: speedFactor === 0 ? 0 : Math.max(1, Math.round(260 * speedFactor))    // durOpen until its edge is there
     function curveOpen(over: real): list<real> {
         const top = 1 + over;
