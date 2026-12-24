@@ -8,11 +8,15 @@ Scope {
     property string password: ""     // what is being typed, shared by every monitor
     property string message: ""
     property bool checking: false
+    property bool passed: false      // the right one: what shows stays as it is while it leaves
     property int failures: 0
     signal succeeded()
     signal failed()
 
-    onPasswordChanged: if (password !== "") message = ""
+    onPasswordChanged: if (password !== "") {
+        message = "";
+        passed = false;
+    }
 
     function submit(): void {
         if (checking || password === "") return;
@@ -25,6 +29,7 @@ Scope {
         if (checking) return;
         password = "";
         message = "";
+        passed = false;
     }
 
     function fail(why): void {
@@ -45,6 +50,7 @@ Scope {
         }
         onCompleted: result => {
             if (result === PamResult.Success) {
+                auth.passed = true;
                 auth.checking = false;
                 auth.password = "";
                 auth.succeeded();

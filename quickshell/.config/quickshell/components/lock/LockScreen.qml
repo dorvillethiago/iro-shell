@@ -4,8 +4,8 @@ import QtQuick
 import ".."
 
 // What one monitor shows while locked: the wallpaper and the island, nothing of the desktop. The
-// island comes as the desktop left it, at rest, and grows to hold the time; typing blurs the
-// wallpaper and turns the island into the password's. Unlocked, it goes home to rest first.
+// island comes in from its edge holding the time, once the desktop's has gone with the windows;
+// typing blurs the wallpaper and turns it into the password's. Unlocked, it leaves as it came.
 Item {
     id: screen
     required property var themeData
@@ -16,7 +16,7 @@ Item {
     property url blurred
     property bool leaving: false
     property bool shown: false
-    readonly property bool asking: auth.password !== "" || auth.checking || auth.message !== ""
+    readonly property bool asking: auth.password !== "" || auth.checking || auth.message !== "" || auth.passed
     property string hour: ""
     property string minute: ""
     property string half: ""
@@ -26,7 +26,7 @@ Item {
     readonly property alias island: island      // for the tests
 
     Component.onCompleted: input.forceActiveFocus()
-    // Its first frame is the cover's last, with the island at rest; it grows from there
+    // Its first frame is the cover's last, the wallpaper alone; the island comes in after it
     Connections {
         target: screen.Window.window
         enabled: !screen.shown
@@ -74,7 +74,7 @@ Item {
         wallpaper: screen.wallpaper
         original: screen.original
         blurred: screen.blurred
-        asking: screen.asking
+        asking: screen.asking && !screen.leaving
     }
     MouseArea {
         anchors.fill: parent
@@ -89,7 +89,8 @@ Item {
         auth: screen.auth
         info: screen.info
         roomy: screen.roomy
-        stage: !screen.shown || screen.leaving ? "rest" : screen.asking ? "typing" : "locked"
+        here: screen.shown && !screen.leaving
+        asking: screen.asking
         time: screen.hour + ":" + screen.minute
         half: screen.half
         date: screen.date

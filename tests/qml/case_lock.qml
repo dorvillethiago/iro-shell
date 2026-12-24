@@ -229,12 +229,12 @@ ShellRoot {
             auth.forget();
             t.wait(50);
             const fields = () => t.find(screen, i => t.isType(i, "PasswordField"));
-            t.eq([screen.island.stage, fields().length], ["locked", 0]);
+            t.eq([screen.island.asking, fields().length], [false, 0]);
             const before = root.card();
             root.focus();
             root.type("a");
             t.wait(50);
-            t.eq([screen.asking, screen.island.stage, fields().length], [true, "typing", 1]);
+            t.eq([screen.asking, screen.island.asking, fields().length], [true, true, 1]);
             t.ok(root.card().w !== before.w, "it takes the field's size");
             root.inside(fields()[0], "the field");
             t.eq(t.find(screen, i => t.isType(i, "LockFace")).length, 0, "and the large time has gone");
@@ -242,54 +242,65 @@ ShellRoot {
             t.wait(50);
             t.eq([root.card(), screen.asking, fields().length], [before, false, 0]);
         },
-        "it starts at rest, as the desktop left it, and goes home before it unlocks": function () {
-            const rest = () => t.find(screen, i => t.isType(i, "RestTime")).length;
-            t.eq([shape.resting, rest()], [false, 0]);
-            const large = root.card();
-            screen.leaving = true;
-            t.wait(50);
-            t.eq([screen.island.stage, shape.resting, rest()], ["rest", true, 1]);
-            t.eq([t.find(screen, i => t.isType(i, "LockFace")).length, shape.body.shows], [0, 34]);
-            t.ok(root.card().w < large.w && root.card().y < 0, "a notch, its corners off the screen");
-            screen.leaving = false;
-            screen.shown = false;
-            t.eq(screen.island.stage, "rest", "nor before its first frame");
-            t.wait(() => screen.shown);
-            t.wait(50);
-            t.eq([screen.island.stage, root.card()], ["locked", large]);
-        },
-        "it is home before the screen unlocks": function () {
-            for (const speed of [0.6, 1, 1.4]) {
-                Motion.setSpeed(speed);
-                const s = root.steps({ instant: true });
-                s.leave();
-                screen.leaving = true;
-                t.wait(() => !s.locked);
-                t.eq([shape.resizing, shape.body.shows], [false, 34], "at " + speed);
-                screen.leaving = false;
-                s.destroy();
-                t.wait(() => !shape.resizing);
+        "it comes in whole after the first frame, and is gone before the screen unlocks": function () {
+            const isle = screen.island, faces = () => t.find(screen, i => t.isType(i, "LockFace")).length;
+            const there = root.card();
+            for (const edge of ["top", "bottom"]) {
+                UserSettings.values = { island_edge: edge };
+                t.wait(60);
+                const size = [root.card().w, root.card().h], y = root.card().y;
+                for (const speed of [0.6, 1, 1.4]) {
+                    Motion.setSpeed(speed);
+                    const s = root.steps({ instant: true }), at = edge + " at " + speed;
+                    s.leave();
+                    screen.leaving = true;
+                    t.eq(isle.enabled, false, "nothing in it can be clicked any more");
+                    t.wait(() => isle.come < 0.9);
+                    t.ok(edge === "top" ? root.card().y < y : root.card().y > y, at + ": into its edge");
+                    t.eq([shape.body.width, shape.body.shows], size, at + ": as it is, without shrinking");
+                    t.wait(() => !s.locked);
+                    t.eq([isle.come, faces()], [0, 0], at + ": gone before it unlocks");
+                    s.destroy();
+                    screen.leaving = screen.shown = false;
+                    t.eq(isle.come, 0, "not before the first frame");
+                    t.wait(() => isle.come > 0.05);
+                    t.eq([shape.body.width, shape.body.shows, faces()], [...size, 1], at + ": whole from the start");
+                    t.wait(() => isle.come === 1);
+                }
+                Motion.setSpeed(0);
             }
-            Motion.setSpeed(0);
-            t.wait(60);
-        },
-        "the island is where Settings puts it": function () {
-            UserSettings.values = { island_edge: "bottom" };
-            t.wait(60);
-            const c = root.card();
-            t.eq(Math.round(c.y + c.h), screen.height - Math.round(Defaults.windowGaps * 0.6));
-            for (const i of t.find(screen, i => t.isType(i, "LockFace"))) root.inside(i);
-            screen.leaving = true;
-            t.wait(60);
-            t.ok(root.card().y + root.card().h > screen.height, "the notch, at the bottom");
-            screen.leaving = false;
-            t.wait(60);
-            UserSettings.values = { island_edge: "bottom", island_shape: "floating" };
-            screen.leaving = true;
-            t.wait(60);
-            t.ok(root.card().y + root.card().h < screen.height, "floating");
             UserSettings.values = {};
+            t.wait(60);
+            t.eq(root.card(), there);
+        },
+        "after the right password it leaves as it is: the dots stay, the wallpaper clears": function () {
+            root.attempt("secret");
+            t.wait(50);
+            const field = () => t.find(screen, i => t.isType(i, "PasswordField"))[0];
+            Motion.setSpeed(1.4);
+            auth.pam.completed(LockAuth.Success);
+            screen.leaving = true;
+            t.wait(60);
+            t.ok(screen.island.come > 0 && screen.island.come < 1, "on its way");
+            t.eq([auth.password, dots(screen), screen.island.asking], ["", 6, true]);
+            t.ok(!texts(field()).includes("Password"), "not an empty field again");
+            const scene = Array.from(screen.children).find(i => t.isType(i, "LockScene"));
+            t.eq(scene.asking, false);
+            Motion.setSpeed(0);
             screen.leaving = false;
+            auth.forget();
+            t.wait(60);
+            t.eq([auth.passed, screen.asking, dots(screen)], [false, false, 0]);
+        },
+        "the island is on the edge Settings puts it, floating": function () {
+            for (const island_shape of ["notch", "floating"]) {
+                UserSettings.values = { island_edge: "bottom", island_shape };
+                t.wait(60);
+                const c = root.card();
+                t.eq(Math.round(c.y + c.h), screen.height - Math.round(Defaults.windowGaps * 0.6));
+                for (const i of t.find(screen, i => t.isType(i, "LockFace"))) root.inside(i);
+            }
+            UserSettings.values = {};
             t.wait(60);
             t.eq(root.card().y, Math.round(Defaults.windowGaps * 0.6));
         },
@@ -607,11 +618,10 @@ ShellRoot {
             lock.destroy();
             Motion.setSpeed(0);
         },
-        "leaving, only the resting island is left": function () {
+        "leaving, only the wallpaper is left": function () {
             screen.leaving = true;
             t.wait(50);
-            t.eq(t.find(screen, i => ["LockFace", "LockTyping", "PasswordField"].some(n => t.isType(i, n))).length, 0);
-            t.eq(t.find(screen, i => t.isType(i, "RestTime")).length, 1, "only the island at rest is left");
+            t.eq(t.find(screen, i => ["LockFace", "LockTyping", "PasswordField", "IslandShape"].some(n => t.isType(i, n))).length, 0);
         }
     })
 }

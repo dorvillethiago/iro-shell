@@ -8,12 +8,13 @@ import ".."
 Rectangle {
     id: field
     required property var themeData
-    required property var auth    // LockAuth, or anything with its password, message, checking and failed()
+    required property var auth    // LockAuth, or anything with its password, message, checking and failed() (and passed)
     property bool capsLock: false
     readonly property color accent: themeData.accent ?? Defaults.accent
     readonly property color urgent: themeData.urgent ?? Defaults.urgent
     readonly property color fg: themeData.foreground ?? Defaults.foreground
     readonly property bool square: (themeData.border_radius ?? 16) === 0
+    readonly property bool passed: auth.passed ?? false     // its dots stay while it leaves
     readonly property bool wrong: auth.message !== "" && !auth.checking
     readonly property int pitch: 16    // from one dot to the next
 
@@ -27,6 +28,7 @@ Rectangle {
     transform: Translate { id: shake }
 
     function countDots(): void {
+        if (passed) return;
         while (dots.count > auth.password.length) dots.remove(dots.count - 1);
         while (dots.count < auth.password.length) dots.append({});
     }
@@ -66,7 +68,7 @@ Rectangle {
         anchors.right: parent.right
         anchors.rightMargin: 18
         anchors.verticalCenter: parent.verticalCenter
-        visible: field.auth.password === ""
+        visible: field.auth.password === "" && !field.passed
         text: field.auth.message !== "" ? field.auth.message : "Password"
         textFormat: Text.PlainText
         elide: Text.ElideRight

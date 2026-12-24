@@ -58,7 +58,7 @@ quickshell/.config/quickshell/
 ├── lock.qml                # Standalone lock screen process (started by scripts/lock.sh)
 ├── components/             # Shared UI & subsystem components
 │   ├── qmldir              # QML module export definitions
-│   ├── island/             # IslandWindow, IslandState, IslandShape, RestView, RestTime, MomentView,
+│   ├── island/             # IslandWindow, IslandState, IslandShape, RestView, MomentView,
 │   │                       #   HoverCard, ControlPanel, LauncherView, PowerView, PasswordView,
 │   │                       #   WallpaperStrip, ThemeStrip, FadeText, IslandDots, Stagger,
 │   │                       #   HoverSide, DayStrip, MediaButtons
@@ -156,9 +156,9 @@ The Display page offers the modes the monitor reports. A new one goes through `d
 `scripts/lock.sh` (Super+Alt+L and auto-lock) locks the screen and returns once it is locked. It runs `lock.qml` as a process of its own, which uses the compositor's session lock and checks the password with PAM through swaylock's PAM file. Rules to keep:
 - Only a correct password may make it end with status 42. After any other ending, `lock.sh` starts swaylock; the compositor shows nothing of the desktop in between.
 - Anyone can see and click it: notifications show as app names and counts, nothing is fetched from the network, and there are no power actions.
-- It is the island (`LockIsland.qml`) over the wallpaper as the desktop shows it. At rest it is the desktop's own to the pixel (`RestTime.qml` is shared, and `case_shell` compares the two), so the windows fade and the island seems to stay; then it grows to hold the time over the hover card's `DayStrip`, what plays and who sent notifications (`LockFace.qml`), or the password (`LockTyping.qml`). It is home at rest again before the screen unlocks.
+- It is the island (`LockIsland.qml`) over the wallpaper as the desktop shows it. The desktop's island goes with the windows, and the lock's comes in whole from the same edge, holding the time over the hover card's `DayStrip`, what plays and who sent notifications (`LockFace.qml`), or the password (`LockTyping.qml`). Unlocked, it leaves as it is into its edge, and the desktop comes back with its own. The two never turn into each other: going home to rest first was tried, and felt like a step too many.
 - The wallpaper is `~/.cache/theme/shown-wallpaper`, a link `wallpaper.py` keeps to the picture on the desktop, tinted or not; `theme.json` names only the original, which is used when the link can't be read.
-- `LockCover.qml` fades in before locking and out after unlocking, as one picture (a layer): each part fading on its own, the wallpaper would show through the island; `LockSteps.qml` decides when to lock with timers, never by waiting for an animation. Auto-lock fades too; only locking before sleep uses `lock.sh --now`.
+- `LockCover.qml` fades in before locking and out after unlocking; `LockSteps.qml` decides when to lock with timers, never by waiting for an animation. Auto-lock fades too; only locking before sleep uses `lock.sh --now`.
 - It doesn't reload while locked, and doesn't depend on the running shell.
 - Try every change against a real compositor with a real password before using it.
 

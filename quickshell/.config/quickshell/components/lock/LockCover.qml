@@ -3,8 +3,8 @@ import Quickshell
 import Quickshell.Wayland
 import ".."
 
-// Covers one monitor with the lock screen's picture and its island at rest, to fade in before the
-// screen locks and out after it unlocks: the windows go and come back, the island seems to stay. A lock can't be see-through, an ordinary window can. It stays behind
+// Covers one monitor with the lock screen's picture, to fade in before the screen locks and out
+// after it unlocks: the desktop goes and comes back, its island with it. A lock can't be see-through, an ordinary window can. It stays behind
 // the lock meanwhile, so it is already there when the lock ends.
 PanelWindow {
     id: cover
@@ -36,26 +36,15 @@ PanelWindow {
     mask: letThrough ? nothing : null
     Region { id: nothing }
 
-    Item {
-        id: both
+    LockScene {
+        id: scene
         anchors.fill: parent
+        themeData: cover.themeData
+        wallpaper: cover.wallpaper
+        original: cover.original
+        blurred: cover.blurred
         opacity: cover.opaque ? 1 : 0
-        // As one picture: each fading on its own, the wallpaper would show through the island
-        layer.enabled: opacity < 1
         Behavior on opacity { NumberAnimation { duration: cover.duration; easing.type: Motion.easeInOut } }
-        LockScene {
-            id: scene
-            anchors.fill: parent
-            themeData: cover.themeData
-            wallpaper: cover.wallpaper
-            original: cover.original
-            blurred: cover.blurred
-        }
-        LockIsland {
-            anchors.fill: parent
-            themeData: cover.themeData
-            auth: cover.auth
-        }
     }
     // While the screen is locked nobody sees this window and it stops drawing. It has to be
     // awake before it can fade.
