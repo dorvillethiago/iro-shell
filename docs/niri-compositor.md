@@ -52,9 +52,9 @@ The generated file dynamically supplies:
 ## 3. Window Layout & Exclusive Zones
 
 - **`gaps 22`:** Clean separation between columns and windows; fixed, with no setting (the shell's layouts line up with it through `Defaults.windowGaps`).
-- **`center-focused-column "never"`:** Prevents window columns from jumping to the center of the display when cycling focus.
+- **`center-focused-column "on-overflow"`:** A focused column is centered when it doesn't fit on the screen together with the one focused before it. Settings > Windows can change it (`center`).
 - **`always-center-single-column`:** A window alone on a workspace sits in the middle instead of at the left edge. Settings > Windows can turn it off (`center_single`).
-- **Preset Column Widths:** `0.33333` (1/3), `0.5` (1/2), `0.66667` (2/3), `0.8665` (wide). Toggled via `Mod+R`.
+- **Preset Column Widths:** `0.33333` (1/3), `0.5` (1/2), `0.66667` (2/3), `0.8665` (wide). `Mod+Shift+R` goes through all of them, from wide to narrow. `Mod+R` switches between wide and half: niri has one preset list for every key, so it runs `scripts/column-width.py`, which makes a wide column half and any other wide.
 - **No Struts:** As documented in the QuickShell guide, static struts are omitted so Niri respects QuickShell's dynamic layer-shell exclusive zones.
 
 ---

@@ -263,9 +263,9 @@ class SettingsTest(unittest.TestCase):
 
     def test_windows(self):
         header = self.mod.niri_config(self.mod.DEFAULTS)
-        self.set("center=on-overflow", "column_width=two-thirds")
+        self.set("center=never", "column_width=two-thirds")
         self.assertEqual(self.kdl, header + """layout {
-    center-focused-column "on-overflow"
+    center-focused-column "never"
     default-column-width { proportion 0.66667; }
 }
 """)

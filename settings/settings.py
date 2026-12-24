@@ -114,7 +114,7 @@ KEYS = {
     "repeat_rate": (25, number(5, 80)),
     "numlock": (True, switch),
     "column_width": ("wide", one_of(*COLUMN_WIDTHS)),
-    "center": ("never", one_of("never", "on-overflow", "always")),
+    "center": ("on-overflow", one_of("never", "on-overflow", "always")),
     "center_single": (True, switch),
     "focus_follows": (False, switch),
     "pointer_follows": (False, switch),

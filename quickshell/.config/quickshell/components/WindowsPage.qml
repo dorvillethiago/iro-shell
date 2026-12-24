@@ -39,7 +39,7 @@ Item {
                 theme: page.themeData
                 gaps: Defaults.windowGaps
                 columnWidth: UserSettings.values.column_width ?? "wide"
-                center: UserSettings.values.center ?? "never"
+                center: UserSettings.values.center ?? "on-overflow"
             }
             ChoiceSection {
                 theme: page.themeData

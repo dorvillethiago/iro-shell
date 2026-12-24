@@ -11,7 +11,7 @@ Rectangle {
     required property var theme
     property real gaps: Defaults.windowGaps
     property string columnWidth: "wide"
-    property string center: "never"
+    property string center: "on-overflow"
 
     readonly property real shrink: screen.width / 1920   // of a 1920 wide screen
     readonly property real gap: gaps * shrink

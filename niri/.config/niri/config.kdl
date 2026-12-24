@@ -111,17 +111,18 @@ layout {
     gaps 22
 
     // When to center a column when changing focus, options are:
-    // - "never", default behavior, focusing an off-screen column will keep at the left
+    // - "never", focusing an off-screen column will keep at the left
     //   or right edge of the screen.
     // - "always", the focused column will always be centered.
     // - "on-overflow", focusing a column will center it if it doesn't fit
     //   together with the previously focused column.
-    center-focused-column "never"
+    center-focused-column "on-overflow"
 
     // A window alone on a workspace sits in the middle, not at the left edge.
     always-center-single-column
 
-    // You can customize the widths that "switch-preset-column-width" (Mod+R) toggles between.
+    // You can customize the widths that "switch-preset-column-width-back" (Mod+Shift+R)
+    // goes through. Mod+R only uses half and wide (scripts/column-width.py).
     preset-column-widths {
         // Proportion sets the width as a fraction of the output width, taking gaps into account.
         // For example, you can perfectly fit four windows sized "proportion 0.25" on an output.
@@ -435,9 +436,9 @@ binds {
     // Expel the bottom window from the focused column to the right.
     Mod+Period { expel-window-from-column; }
 
-    // Cycle through widths set in preset-column-widths.
-    Mod+R { switch-preset-column-width; }
-    // Cycling through the presets in reverse order is also possible.
+    // Switch between wide and half.
+    Mod+R repeat=false hotkey-overlay-title="Column Width: Wide or Half" { spawn-sh "exec \"$HOME/dotfiles/quickshell/.config/quickshell/scripts/column-width.py\""; }
+    // Go through all the widths in preset-column-widths, from wide to narrow.
     Mod+Shift+R { switch-preset-column-width-back; }
 
     Mod+Ctrl+Shift+R { switch-preset-window-height; }
