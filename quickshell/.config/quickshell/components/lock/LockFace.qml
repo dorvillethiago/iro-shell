@@ -2,7 +2,7 @@ import QtQuick
 import ".."
 import "../island"
 
-// The locked island: the time large over the date, and on the other side what plays over who sent
+// The locked island: the time large over the coming days, and on the other side what plays over who sent
 // notifications. With neither, it is only as wide as the time. Laid out like the hover card.
 Item {
     id: face
@@ -10,15 +10,15 @@ Item {
     property var theme: ({})
     property string time: ""
     property string half: ""
-    property string date: ""
+    property date today
     property var player: null
     property var notices: []
     readonly property color fg: theme.foreground ?? Defaults.foreground
     readonly property color muted: theme.foreground_muted ?? Defaults.foregroundMuted
     readonly property bool sided: player !== null || notices.length > 0
 
-    implicitWidth: sided ? 520 : Math.max(digits.implicitWidth, day.implicitWidth)
-    implicitHeight: player !== null && notices.length > 0 ? 106 : 88
+    implicitWidth: sided ? 520 : Math.max(digits.implicitWidth, days.implicitWidth)
+    implicitHeight: player !== null && notices.length > 0 ? 108 : 102
     width: implicitWidth
     height: implicitHeight
 
@@ -60,16 +60,17 @@ Item {
             font.pixelSize: 16
         }
     }
-    Text {
-        id: day
+    DayStrip {
+        id: days
         anchors.bottom: parent.bottom
         opacity: dateIn.k
         transform: Translate { y: dateIn.rise }
-        text: face.date
-        textFormat: Text.PlainText
-        color: face.muted
-        font.family: Type.sans
-        font.pixelSize: 14
+        today: face.today
+        fg: face.fg
+        muted: face.muted
+        accent: face.theme.accent ?? Defaults.accent
+        surface: face.theme.surface_variant ?? Defaults.surfaceVariant
+        radius: (face.theme.container_radius ?? 16) === 0 ? 0 : 9
     }
 
     LockMedia {
@@ -87,11 +88,12 @@ Item {
     LockNotices {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
+        anchors.bottomMargin: 4      // in line with the days' numbers
         visible: list.length > 0
         opacity: pictureCome.k
         transform: Translate { y: pictureCome.rise }
         themeData: face.theme
         list: face.notices
-        maxWidth: parent.width - day.width - 28
+        maxWidth: parent.width - days.width - 28
     }
 }

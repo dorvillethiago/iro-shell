@@ -96,7 +96,18 @@ ShellRoot {
         "shows the time, the date and the field": function () {
             screen.tick(new Date(2026, 0, 5, 9, 7));
             t.wait(() => screen.shown);
-            t.eq(["09:07", "Monday, 5 January"].filter(x => !texts(screen).includes(x)), []);
+            t.ok(texts(screen).includes("09:07"));
+            const numbers = () => t.find(screen, i => i.objectName === "dayNumber").map(i => Number(i.text));
+            t.eq(numbers(), [5, 6, 7, 8, 9, 10, 11], "today and the six days after it");
+            screen.tick(new Date(2026, 0, 31, 0, 0));
+            t.eq(numbers(), [31, 1, 2, 3, 4, 5, 6], "a new day, at midnight");
+            screen.tick(new Date(2026, 0, 5, 9, 7));
+            root.focus();
+            root.type("a");
+            t.wait(50);
+            t.ok(texts(screen).includes("Monday, 5 January"), "the date in words, by the password");
+            t.input.keyClick(Qt.Key_Escape);
+            t.wait(50);
             UserSettings.values = { clock_24h: false };
             const at = h => { screen.tick(new Date(2026, 0, 5, h, 7)); return screen.hour + ":" + screen.minute + screen.half; };
             t.eq([0, 9, 12, 23].map(at), ["12:07AM", "09:07AM", "12:07PM", "11:07PM"]);
@@ -346,7 +357,7 @@ ShellRoot {
                 screen.height = h;
                 t.wait(60);
                 const at = w + "x" + h;
-                for (const i of t.find(screen, i => i.text === screen.date || i.text === screen.hour + ":" + screen.minute)) root.inside(i, at);
+                for (const i of t.find(screen, i => t.isType(i, "DayStrip") || i.text === screen.hour + ":" + screen.minute)) root.inside(i, at);
                 root.focus();
                 root.type("a");
                 t.wait(60);
@@ -406,9 +417,9 @@ ShellRoot {
             player.trackArtist = "M".repeat(300);
             fake.notices = Array.from({ length: 4 }, () => ({ app: "W".repeat(200), count: 9999 }));
             t.wait(80);
-            const n = t.find(screen, i => t.isType(i, "LockNotices"))[0], day = t.textItem(screen, screen.date);
+            const n = t.find(screen, i => t.isType(i, "LockNotices"))[0], day = t.find(screen, i => t.isType(i, "DayStrip"))[0];
             for (const i of [n].concat(t.find(screen, i => i.text !== undefined && i.sends === undefined && i.text !== ""))) root.inside(i);
-            t.ok(n.mapToItem(day, 0, 0).x >= day.width, "clear of the date");
+            t.ok(n.mapToItem(day, 0, 0).x >= day.width, "clear of the days");
             const digits = t.textItem(screen, screen.hour + ":" + screen.minute);
             for (const i of t.find(screen, i => /^[WM]{9}/.test(i.text ?? "") && !n.children.includes(i.parent)))
                 t.ok(i.mapToItem(digits, 0, 0).x >= digits.width, "clear of the time");

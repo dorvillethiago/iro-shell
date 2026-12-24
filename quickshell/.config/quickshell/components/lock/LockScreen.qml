@@ -21,6 +21,7 @@ Item {
     property string minute: ""
     property string half: ""
     property string date: ""
+    property date today             // changes with the day, not every second
     readonly property bool roomy: width >= 800 && height >= 400     // for what plays and notifications
     readonly property alias island: island      // for the tests
 
@@ -44,6 +45,8 @@ Item {
         minute = Qt.formatDateTime(now, "mm");
         half = UserSettings.clock24 ? "" : h < 12 ? "AM" : "PM";
         date = Qt.formatDateTime(now, "dddd, d MMMM");
+        if (today.toDateString() !== now.toDateString())
+            today = now;
     }
     Connections {
         target: UserSettings
@@ -90,6 +93,7 @@ Item {
         time: screen.hour + ":" + screen.minute
         half: screen.half
         date: screen.date
+        today: screen.today
     }
 
     LockInput {

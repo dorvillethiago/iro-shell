@@ -17,6 +17,7 @@ Item {
     property string time: ""
     property string half: ""
     property string date: ""
+    property date today
     readonly property alias shape: shape    // for the tests
 
     // As in Settings > Island
@@ -76,7 +77,7 @@ Item {
             theme: lockIsland.themeData
             time: lockIsland.time
             half: lockIsland.half
-            date: lockIsland.date
+            today: lockIsland.today
             player: lockIsland.roomy ? lockIsland.info?.player ?? null : null
             notices: lockIsland.roomy ? lockIsland.info?.notices ?? [] : []
         }
