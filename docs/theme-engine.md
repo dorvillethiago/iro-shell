@@ -9,7 +9,7 @@ The theme engine provides a centralized, single-command system for theming the e
 ```mermaid
 flowchart TD
     subgraph RepoTier ["Git Repository (Read-Only Catalog)"]
-        Catalog["theme/colors.json\n(17 curated themes, Material You, geometry defaults)"]
+        Catalog["theme/colors.json\n(17 curated themes, Chameleon, geometry defaults)"]
         ApplyPy["theme/apply.py\n(Theme compiler & generator)"]
         WallpaperPy["theme/wallpaper.py\n(swaybg + wallpaper grading, grade.py)"]
     end
@@ -40,8 +40,8 @@ flowchart TD
 ### The Three Tiers:
 1. **Catalog Template (`~/dotfiles/theme/colors.json`)**:
    - Git-tracked single source of truth read by `theme/apply.py`, `theme/wallpaper.py`, and `ThemesPage.qml`.
-   - Defines **17 curated themes** and **Material You**, made from the wallpaper (section 3b) (`catppuccin`, `cyberpunk`, `dracula`, `everforest`, `github-light`, `gruvbox`, `iro`, `night-owl`, `noir`, `nord`, `oceanic-next`, `onedark`, `shades-of-purple`, `solarized`, `sunset-aurant`, `synthwave-84`, `tokyo-dark`; `iro` is the default), each with surfaces, foregrounds, `accent`, `support`, `light` flag, and full 16-color `ansi` palette. Each dark theme keeps its own depth and tint: its background sits between 0.13 and 0.25 OKLab lightness, in the order of its original palette (`noir`, neutral and the darkest, and `iro`, neutral with one vivid accent for any wallpaper, were made here), so they don't all read as the same near-black on the shell's black frame. The shell itself (`theme.json`) and niri's window borders don't take that depth: `apply.py` keeps their background, surfaces and border no lighter than `SHELL_SURFACE_MAX` (OKLab 0.15 / 0.19 / 0.23 / 0.32), with the theme's tint, so cards and rims look alike on the black frame whatever the theme. Apps (terminal, GTK, Neovim, btop) keep the theme's own depth.
-   - Themes taken out as near-copies of another (`material`, `tokyo-moon`, `tokyo-storm`, `arcdark`, `atomdark`, `sunset-saffron`, `sunset-tangerine`) are listed in `RETIRED_THEMES` in `theme/apply.py`: a saved choice of one moves to the theme that replaced it.
+   - Defines **17 curated themes** and **Chameleon**, made from the wallpaper (section 3b) (`catppuccin`, `cyberpunk`, `dracula`, `everforest`, `github-light`, `gruvbox`, `iro`, `night-owl`, `noir`, `nord`, `oceanic-next`, `onedark`, `shades-of-purple`, `solarized`, `sunset-aurant`, `synthwave-84`, `tokyo-dark`; `iro` is the default), each with surfaces, foregrounds, `accent`, `support`, `light` flag, and full 16-color `ansi` palette. Each dark theme keeps its own depth and tint: its background sits between 0.13 and 0.25 OKLab lightness, in the order of its original palette (`noir`, neutral and the darkest, and `iro`, neutral with one vivid accent for any wallpaper, were made here), so they don't all read as the same near-black on the shell's black frame. The shell itself (`theme.json`) and niri's window borders don't take that depth: `apply.py` keeps their background, surfaces and border no lighter than `SHELL_SURFACE_MAX` (OKLab 0.15 / 0.19 / 0.23 / 0.32), with the theme's tint, so cards and rims look alike on the black frame whatever the theme. Apps (terminal, GTK, Neovim, btop) keep the theme's own depth.
+   - Themes taken out as near-copies of another (`material`, `tokyo-moon`, `tokyo-storm`, `arcdark`, `atomdark`, `sunset-saffron`, `sunset-tangerine`) are listed in `RETIRED_THEMES` in `theme/apply.py`: a saved choice of one moves to the theme that replaced it. `material-you` moves to `chameleon` the same way.
    - **Never mutated at runtime.**
 2. **Runtime State (`~/.cache/theme/state.json`)**:
    - Stores active overrides (`theme`, `theme_wallpaper`, `theme_wallpaper_strength`, `folder_icons`, `border_radius`, `frame_shadow`, `window_shadow`, `focus_border`, `border_width`, `blur`, `grain`, `window_opacity`, `anim_style`, `wallpaper`).
@@ -54,7 +54,7 @@ flowchart TD
 ## 2. CLI Usage (`apply.py`)
 
 ```bash
-# View active settings and all 17 curated themes and Material You
+# View active settings and all 17 curated themes and Chameleon
 python3 ~/dotfiles/theme/apply.py --list
 
 # Switch curated theme (default: iro; includes github-light)
@@ -92,15 +92,17 @@ When `theme_wallpaper` is enabled (opt-in; off by default), `theme/wallpaper.py`
 
 ---
 
-## 3b. Material You (from the wallpaper)
+## 3b. Chameleon (from the wallpaper)
 
-`material-you` in `colors.json` is marked `"dynamic": true`: `apply.py` makes its colors from the current wallpaper with `theme/material.py` and [matugen](https://github.com/InioX/matugen) (a dnf package, COPR `lionheartp/Hyprland`, the one Quickshell comes from):
+`chameleon` in `colors.json` is marked `"dynamic": true`: `apply.py` makes its colors from the current wallpaper with `theme/chameleon.py` and [matugen](https://github.com/InioX/matugen) (a dnf package, COPR `lionheartp/Hyprland`, the one Quickshell comes from). It was called Material You before; Iro now picks the hue with more care.
 
-- Iro picks the seed itself, from the picture scaled to 64×36 in OKLab: the leading hue, each area counted by its color strength squared, so vivid areas lead and a few specks don't (matugen's own pick follows small details, or asks). Then `matugen color hex <seed> -t scheme-tonal-spot -m dark`: accents about equally strong for every seed, where `content` followed the picture down to a near-grey and `vibrant` turns greens neon.
-- A picture with next to no color (mean color strength under 0.008) gets no theme, and the entry's own colors (Iro's) stay, rather than Material's invented blue.
-- Material's dark roles become the theme: `surface` the background, `surface_container`/`_high` the surfaces, `outline_variant` the border, all four held to a nearly grey tint (`TINT`: a tinted window looks like a mistake next to apps that don't follow the theme), `on_surface`/`on_surface_variant` the text, `secondary_container` the selection, `primary` the accent, `tertiary` the support color. Terminal colors are the usual hues, each turned up to 15° toward the primary.
+- **The hue is Iro's pick**, from the picture scaled to 64×36 in OKLab: the leading one. Each area counts by its color strength squared, so vivid areas lead, and less the darker it is, so amber trees win over the nearly black forest around them. A hue covering under 0.5% of the picture is a speck and doesn't count.
+- **Orange, not red:** a leading hue within 30° of red gives way to a clear orange when 4% of the picture's color is orange. A light beam from red to orange averages to red, and red made as light as an accent is a salmon that looks like an error. A picture that is only red keeps its red.
+- **The palette is matugen's** (`matugen color hex <seed> -t scheme-tonal-spot -m dark`). Its support color is always about 60° from the accent, softer and as light, so the two look like one set on every wallpaper. Taking support from the picture's second hue was tried: the pairs landed anywhere from the same hue to opposite ones, and competed.
+- **Black and white:** when the leading color itself is almost grey (strength under 0.02), Material would invent a blue, so Iro makes the theme: accent near white, support grey, terminal colors about half as strong.
+- Material's dark roles become the theme: `surface` the background, `surface_container`/`_high` the surfaces, `outline_variant` the border, all held to a nearly grey tint (`TINT`: a tinted window looks like a mistake next to apps that don't follow the theme), `on_surface`/`on_surface_variant` the text, `secondary_container` the selection, `primary` the accent, `tertiary` the support color. Terminal colors are the usual hues, each turned up to 15° toward the accent, but red steps away from a warm one.
 - It is `"neutral"`: the wallpaper is never tinted toward a theme made from it.
-- The result is kept in `~/.cache/theme/material.json`, per picture; a failed or missing matugen isn't kept, so it is tried again. Setting a wallpaper (`wallpaper.py --set`) with Material You active applies the theme again (`apply.py`, which sets the wallpaper itself, doesn't ask). The Themes page and the island's themes show its card in the colors last made.
+- The result is kept in `~/.cache/theme/chameleon.json`, per picture. When the picture can't be read, or matugen is missing or fails, the entry's own colors (Iro's) stay, and nothing is remembered. After changing the rules, raise `VERSION`. Setting a wallpaper (`wallpaper.py --set`) with Chameleon active applies the theme again (`apply.py`, which sets the wallpaper itself, doesn't ask). The Themes page and the island's themes show its card in the colors last made.
 
 ## 4. Application Integration Matrix
 

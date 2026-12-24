@@ -9,7 +9,7 @@ Welcome to the internal engineering documentation for **Iro Shell**. This docume
 | Guide | Description | Key Topics |
 | :--- | :--- | :--- |
 | **[product.md](product.md)** | **What Iro Is** | Principles, judging a new idea, what was decided and why |
-| **[theme-engine.md](theme-engine.md)** | **Central Dynamic Theme System** | Three-tier architecture, curated palettes, Material You, OKLab wallpaper grading, light/dark sync |
+| **[theme-engine.md](theme-engine.md)** | **Central Dynamic Theme System** | Three-tier architecture, curated palettes, Chameleon, OKLab wallpaper grading, light/dark sync |
 | **[quickshell.md](quickshell.md)** | **Desktop Island & Wayland Layer-Shell** | Dynamic island, Region masking, Layer-shell spacers, QML gotchas, Settings, lock & Niri state singleton |
 | **[niri-compositor.md](niri-compositor.md)** | **Niri Compositor & Multi-Monitor Setup** | Where monitor settings live, scaling stacked monitors, window rules, IPC |
 | **[fonts-and-glyphs.md](fonts-and-glyphs.md)** | **Typography, Fonts & Glyphs Guide** | Fedora Nerd Font trap, CJK font installation, variable `.ttc` handling in QML, Japanese kanji rendering |

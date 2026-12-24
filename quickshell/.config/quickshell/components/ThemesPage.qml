@@ -29,10 +29,10 @@ Item {
     property var themesById: ({})
     property string defaultTheme: "iro"
 
-    // Material You's colors as last made from the wallpaper (theme/material.py), for its card
+    // Chameleon's colors as last made from the wallpaper (theme/chameleon.py), for its card
     FileView {
-        id: materialFile
-        path: Quickshell.env("HOME") + "/.cache/theme/material.json"
+        id: madeFile
+        path: Quickshell.env("HOME") + "/.cache/theme/chameleon.json"
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
@@ -40,7 +40,7 @@ Item {
     }
     function madeFromWallpaper(entry: var): var {
         let made = null;
-        try { made = JSON.parse(materialFile.text() || "{}").theme; } catch (e) {}
+        try { made = JSON.parse(madeFile.text() || "{}").theme; } catch (e) {}
         return entry.dynamic && made ? Object.assign({}, entry, made, { name: entry.name, dynamic: true }) : entry;
     }
     function parseCatalog(): void {
@@ -58,7 +58,7 @@ Item {
             }
             const byId = {};
             for (const t of list)
-                byId[t.id] = t;          // Material You: as made from the wallpaper
+                byId[t.id] = t;          // Chameleon: as made from the wallpaper
             themesById = byId;
             themeList = list;
             if (parsed.default?.theme) defaultTheme = parsed.default.theme;

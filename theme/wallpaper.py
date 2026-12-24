@@ -701,7 +701,7 @@ def set_wallpaper(path: str, shown: bool = False, follow_theme: bool = True) -> 
     """Sets the active wallpaper, saves state, and updates the live display.
 
     shown=True: the shell is already fading to it (the Wallpaper page asks it first).
-    follow_theme: with a theme made from the wallpaper (Material You) active, apply it again for
+    follow_theme: with a theme made from the wallpaper (Chameleon) active, apply it again for
     the new picture; apply.py, which sets the wallpaper itself and then makes the theme, passes False.
     """
     ensure_dirs()

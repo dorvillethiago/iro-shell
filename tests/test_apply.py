@@ -13,7 +13,7 @@ import unittest
 REPO = pathlib.Path(__file__).resolve().parent.parent
 APPLY = REPO / "theme/apply.py"
 EXPECTED_THEMES = {
-    "catppuccin", "cyberpunk", "dracula", "everforest", "github-light", "gruvbox", "iro", "material-you",
+    "catppuccin", "cyberpunk", "dracula", "everforest", "github-light", "gruvbox", "iro", "chameleon",
     "night-owl", "noir", "nord", "oceanic-next", "onedark", "shades-of-purple", "solarized",
     "sunset-aurant", "synthwave-84", "tokyo-dark",
 }
@@ -114,26 +114,36 @@ esac"""
         self.apply("--theme", "github-light")
         self.assertEqual(self.theme_json()["background"], catalog["github-light"]["background"], "light themes are left alone")
 
-    def test_material_you_follows_the_wallpaper_and_falls_back_to_iros_colors(self):
+    def test_chameleon_follows_the_wallpaper_and_falls_back_to_iros_colors(self):
         sys.path.insert(0, str(REPO / "theme"))
-        import material
+        import chameleon
         catalog = json.loads((REPO / "theme/colors.json").read_text())["themes"]
-        self.assertTrue(catalog["material-you"]["dynamic"] and catalog["material-you"]["neutral"])
+        self.assertTrue(catalog["chameleon"]["dynamic"] and catalog["chameleon"]["neutral"])
         pic = self.picture("wall.png")
-        made = dict(catalog["iro"], accent="#83d5c4", support="#d1bcfe", name="Material You")
+        made = dict(catalog["iro"], accent="#83d5c4", support="#d1bcfe", name="Chameleon")
         self.cache.mkdir(parents=True, exist_ok=True)
-        (self.cache / "material.json").write_text(json.dumps({"key": material._key(pic), "theme": made}))
-        self.apply("--theme", "material-you", "--wallpaper", pic, "--theme-wallpaper", "on")
+        (self.cache / "chameleon.json").write_text(json.dumps({"key": chameleon._key(pic), "theme": made}))
+        self.apply("--theme", "chameleon", "--wallpaper", pic, "--theme-wallpaper", "on")
         t = self.theme_json()
-        self.assertEqual((t["theme"], t["accent"], t["support_color"]), ("material-you", "#83d5c4", "#d1bcfe"), "made from the wallpaper")
+        self.assertEqual((t["theme"], t["accent"], t["support_color"]), ("chameleon", "#83d5c4", "#d1bcfe"), "made from the wallpaper")
         log = self.home / "ffmpeg.log"
         self.assertFalse(log.exists() and "lut3d" in log.read_text(), "never tinted toward itself")
-        (self.cache / "material.json").unlink()
-        stub = self.home / "stubs/matugen"
+        (self.cache / "chameleon.json").unlink()
+        stub = self.home / "stubs/ffmpeg"
+        stub.write_text("#!/bin/sh\nhead -c 6912 /dev/zero\n")
+        self.apply("--theme", "chameleon")
+        accent = self.theme_json()["accent"]
+        self.assertEqual({accent[1:3], accent[3:5]}, {accent[5:7]}, "a picture without color: black and white")
+        (self.cache / "chameleon.json").unlink()
         stub.write_text("#!/bin/sh\nexit 1\n")
-        stub.chmod(0o755)
-        self.apply("--theme", "material-you")
-        self.assertEqual(self.theme_json()["accent"], catalog["material-you"]["accent"], "no theme made: Iro's colors")
+        self.apply("--theme", "chameleon")
+        self.assertEqual(self.theme_json()["accent"], catalog["chameleon"]["accent"], "it can't be read: Iro's colors")
+
+    def test_a_saved_material_you_becomes_chameleon(self):
+        self.cache.mkdir(parents=True, exist_ok=True)
+        (self.cache / "state.json").write_text(json.dumps({"theme": "material-you"}))
+        self.apply()
+        self.assertEqual(self.theme_json()["theme"], "chameleon")
 
     def test_catalog_has_the_18_themes_and_iro_default(self):
         catalog = json.loads((REPO / "theme/colors.json").read_text())

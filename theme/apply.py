@@ -284,6 +284,7 @@ def _window_opacity(val) -> float:
 # a saved choice of one moves there instead of to the default.
 RETIRED_THEMES = {
     "material": "tokyo-dark",
+    "material-you": "chameleon",
     "tokyo-moon": "tokyo-dark",
     "tokyo-storm": "tokyo-dark",
     "arcdark": "oceanic-next",
@@ -623,12 +624,12 @@ def apply_locked(args, data, themes):
                 strength=theme_wp_strength,
             )
 
-    # 5. Extract curated theme palette. A dynamic theme (Material You) is made from the wallpaper,
-    # and keeps its catalog colors (Iro's) when it can't be: a picture without color, no matugen.
+    # 5. Extract curated theme palette. A dynamic theme (Chameleon) is made from the wallpaper,
+    # and keeps its catalog colors (Iro's) when it can't be: a picture that can't be read, no matugen.
     theme = themes[current_theme_key]
     if theme.get("dynamic"):
-        import material
-        theme = material.theme_for(active.get("wallpaper") or DEFAULT_WALLPAPER, theme.get("name", "")) or theme
+        import chameleon
+        theme = chameleon.theme_for(active.get("wallpaper") or DEFAULT_WALLPAPER, theme.get("name", "")) or theme
     is_light = bool(theme.get("light", False))
     accent = normalize_hex(theme["accent"])
     support_color = normalize_hex(theme.get("support", accent))

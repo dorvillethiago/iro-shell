@@ -86,7 +86,7 @@ Managed with **GNU Stow**:
 
 Comprehensive architecture guides, tricky gotchas, and guidelines for maintainers and AI agents are located in [`docs/`](docs/README.md):
 
-- 🎨 **[Theme Engine](docs/theme-engine.md):** Curated color palettes, Material You, OKLab wallpaper grading, and light/dark cursor sync.
+- 🎨 **[Theme Engine](docs/theme-engine.md):** Curated color palettes, Chameleon, OKLab wallpaper grading, and light/dark cursor sync.
 - 🖥️ **[QuickShell Island](docs/quickshell.md):** Dynamic island, input mask click-through, and layer-shell spacers.
 - 🪟 **[Niri Compositor](docs/niri-compositor.md):** Monitor settings, scaling and window layout rules.
 - 🔤 **[Fonts & Glyphs](docs/fonts-and-glyphs.md):** Fedora Nerd Font installation, CJK `.ttc` handling, and Japanese kanji rendering.
