@@ -9,3 +9,6 @@ LockScene 1.0 LockScene.qml
 LockInput 1.0 LockInput.qml
 LockCover 1.0 LockCover.qml
 LockSteps 1.0 LockSteps.qml
+LockIsland 1.0 LockIsland.qml
+LockFace 1.0 LockFace.qml
+LockTyping 1.0 LockTyping.qml

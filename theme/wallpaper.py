@@ -32,6 +32,7 @@ WALLPAPERS_JSON = os.path.join(CACHE_DIR, "wallpapers.json")
 SIZES_JSON = os.path.join(CACHE_DIR, "wallpaper-sizes.json")   # asking ffprobe takes ~0.1 s a picture
 SYMLINK_PATH = os.path.join(CACHE_DIR, "active-wallpaper")
 BLUR_WALLPAPER = os.path.join(CACHE_DIR, "wallpaper_blur.jpg")
+SHOWN_LINK = os.path.join(CACHE_DIR, "shown-wallpaper")   # the picture on the desktop, tinted or not: the lock screen's
 # Wallhaven/Bing pictures tried without downloading: the last few, to go back to.
 TRY_DIR = os.path.join(CACHE_DIR, "wallhaven-try")
 TRIED_KEPT = 6   # also in WallpaperPage.qml
@@ -684,6 +685,16 @@ def _stop_awww() -> None:
             pass
 
 
+def _link(target: str, link: str) -> None:
+    """Points `link` at `target`, in one step."""
+    tmp = f"{link}.tmp.{os.getpid()}"
+    try:
+        os.symlink(target, tmp)
+        os.replace(tmp, link)
+    except OSError as e:
+        print(f"Warning updating {os.path.basename(link)}: {e}", file=sys.stderr)
+
+
 def reapply_for_theme(path: str = None, theme_id: str = None, enabled: bool = None,
                       strength: int = None) -> str:
     """Recolors the active wallpaper for the chosen theme (when enabled) and refreshes the overview
@@ -693,6 +704,7 @@ def reapply_for_theme(path: str = None, theme_id: str = None, enabled: bool = No
     if not target or not os.path.isfile(target):
         return ""
     shown_pic = themed_image(target, theme_id=theme_id, enabled=enabled, strength=strength)
+    _link(shown_pic, SHOWN_LINK)
     generate_blurred_backdrop(shown_pic, pre_resolved=True)
     return shown_pic
 
@@ -734,12 +746,8 @@ def _show_wallpaper(path: str, shown: bool = False) -> bool:
     if not shown and not _fade_to(new) and not show_wallpaper(new, pre_resolved=True):
         return False
 
-    try:
-        tmp_link = f"{SYMLINK_PATH}.tmp.{os.getpid()}"
-        os.symlink(path, tmp_link)
-        os.replace(tmp_link, SYMLINK_PATH)
-    except Exception as e:
-        print(f"Warning updating symlink: {e}", file=sys.stderr)
+    _link(path, SYMLINK_PATH)
+    _link(new, SHOWN_LINK)
 
     state = _load_json(STATE_JSON)
     state["wallpaper"] = path
@@ -767,6 +775,8 @@ def start_daemon(wait: float = 3.0):
     _stop_awww()
     active = get_active_wallpaper()
     picture = themed_image(active)
+    if picture:
+        _link(picture, SHOWN_LINK)
     faded = False
     if picture and not _swaybg_pid():
         give_up = time.monotonic() + wait

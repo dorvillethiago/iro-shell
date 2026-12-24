@@ -162,6 +162,26 @@ class GradeTests(FolderCase):
         left = [p.name for p in pathlib.Path(self.mod.WALLPAPER_CACHE).rglob("*") if p.is_file()]
         self.assertTrue(all(n.endswith(".cube") for n in left), left)
 
+    def test_the_lock_screen_gets_the_picture_on_the_desktop(self):
+        pic, other = self.put("scene.png"), self.put("other.png")
+        pathlib.Path(self.mod.STATE_JSON).write_text(json.dumps({"theme": "nord", "theme_wallpaper": True, "wallpaper": pic}))
+
+        def shown():
+            return os.readlink(self.mod.SHOWN_LINK)
+
+        with mock.patch.object(self.mod, "_ffmpeg_to_file", side_effect=self.fake), \
+             mock.patch.object(self.mod, "_screens", return_value=[]), \
+             mock.patch.object(self.mod, "_tell_shell_blurred"):
+            self.assertTrue(self.mod.set_wallpaper(pic, shown=True))
+            self.assertIn("scene.png", shown())
+            self.assertIn(".nord.", shown(), "tinted, not the original")
+            self.assertTrue(self.mod.set_wallpaper(other, shown=True))
+            self.assertIn("other.png", shown(), "another wallpaper")
+            self.assertEqual(self.mod.reapply_for_theme(other, theme_id="gruvbox", enabled=True), shown(), "another theme")
+            self.assertIn(".gruvbox.", shown())
+            self.mod.reapply_for_theme(other, theme_id="gruvbox", enabled=False)
+            self.assertEqual(shown(), other, "tinting off")
+
     def test_a_cache_name_follows_the_themes_colors(self):
         pic = self.put("scene.png")
         before = self.mod.themed_copy_name(pic, "nord", 50)
@@ -528,6 +548,7 @@ echo "$*" >> "$HOME/qs.log"
         self.mod.start_daemon()
         self.assertEqual(self.asked(), [f"ipc call wallpaper start {self.picture}"] * 4)
         self.assertEqual(self.shown(), [], "the shell starts swaybg after its fade")
+        self.assertEqual(os.readlink(self.mod.SHOWN_LINK), self.picture, "the lock screen's, from the first login on")
 
     def test_without_a_shell_swaybg_shows_it(self):
         self.shell(answers_after=1000)

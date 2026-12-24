@@ -58,7 +58,7 @@ quickshell/.config/quickshell/
 ├── lock.qml                # Standalone lock screen process (started by scripts/lock.sh)
 ├── components/             # Shared UI & subsystem components
 │   ├── qmldir              # QML module export definitions
-│   ├── island/             # IslandWindow, IslandState, IslandShape, RestView, MomentView,
+│   ├── island/             # IslandWindow, IslandState, IslandShape, RestView, RestTime, MomentView,
 │   │                       #   HoverCard, ControlPanel, LauncherView, PowerView, PasswordView,
 │   │                       #   WallpaperStrip, ThemeStrip, FadeText, IslandDots, Stagger,
 │   │                       #   HoverSide, DayStrip, MediaButtons
@@ -105,7 +105,7 @@ quickshell/.config/quickshell/
 │   ├── WindowsPage.qml     # Settings > Windows (+ components/windows/)
 │   ├── DefaultAppsPage.qml # Settings > Default Apps
 │   ├── GeneralPage.qml     # Settings > General (+ components/general/)
-│   ├── lock/               # Lock screen components (LockScene, LockCover, PasswordField, ...)
+│   ├── lock/               # Lock screen components (LockIsland, LockScene, LockCover, PasswordField, ...)
 │   ├── Motion.qml          # Singleton: centralized motion tokens & animation physics
 │   ├── Type.qml            # Singleton: typography families, weights, and scale
 │   └── Defaults.qml        # Singleton: hard-coded fallback and fixed colors (see 4.0)
@@ -156,7 +156,9 @@ The Display page offers the modes the monitor reports. A new one goes through `d
 `scripts/lock.sh` (Super+Alt+L and auto-lock) locks the screen and returns once it is locked. It runs `lock.qml` as a process of its own, which uses the compositor's session lock and checks the password with PAM through swaylock's PAM file. Rules to keep:
 - Only a correct password may make it end with status 42. After any other ending, `lock.sh` starts swaylock; the compositor shows nothing of the desktop in between.
 - Anyone can see and click it: notifications show as app names and counts, nothing is fetched from the network, and there are no power actions.
-- `LockCover.qml` fades in before locking and out after unlocking; `LockSteps.qml` decides when to lock with timers, never by waiting for an animation. Auto-lock fades too; only locking before sleep uses `lock.sh --now`.
+- It is the island (`LockIsland.qml`) over the wallpaper as the desktop shows it. At rest it is the desktop's own to the pixel (`RestTime.qml` is shared, and `case_shell` compares the two), so the windows fade and the island seems to stay; then it grows to hold the time, what plays and who sent notifications (`LockFace.qml`), or the password (`LockTyping.qml`). It is home at rest again before the screen unlocks.
+- The wallpaper is `~/.cache/theme/shown-wallpaper`, a link `wallpaper.py` keeps to the picture on the desktop, tinted or not; `theme.json` names only the original, which is used when the link can't be read.
+- `LockCover.qml` fades in before locking and out after unlocking, as one picture (a layer): each part fading on its own, the wallpaper would show through the island; `LockSteps.qml` decides when to lock with timers, never by waiting for an animation. Auto-lock fades too; only locking before sleep uses `lock.sh --now`.
 - It doesn't reload while locked, and doesn't depend on the running shell.
 - Try every change against a real compositor with a real password before using it.
 
@@ -236,7 +238,7 @@ Lists that lose or gain rows while open (the inbox, the launcher's search) keep 
 **Floating card.** `SettingsDialog.qml` is always a `600 × 500` floating card (`CardShadow`) positioned at the active screen's `IslandWindow.settingsArea` (passed via `IRO_SETTINGS_AREAS` and updated live via `area` messages). Navigation uses a 72 px icon rail (`SettingsSidebar.qml`) with hover tooltips; the card drops in slightly and fades without dimming the desktop (`mask` restricts input to the card, expanding to `fullInput` only for the full-screen wallpaper preview or web-app dialog). It reports `["opening"]` and `["closing"]` on its socket so the island coordinates its fade-away and return.
 
 ### 4.4 Wallpaper Layer Architecture (`theme/wallpaper.py` & `WallpaperPage.qml`)
-- **Backend (`theme/wallpaper.py`)**: discovers images/videos in `~/Wallpapers`, extracts still frames and thumbnails into `~/.cache/theme/wallpapers/`, recolors displayable wallpapers to the active curated theme with a color grade (`theme/grade.py`) when `theme_wallpaper` is enabled (cached per wallpaper + theme), manages `swaybg` via `niri msg action spawn` (`$XDG_RUNTIME_DIR/iro-wallpaper.pid`), generates `wallpaper_blur.jpg`, and writes runtime state to `~/.cache/theme/state.json`.
+- **Backend (`theme/wallpaper.py`)**: discovers images/videos in `~/Wallpapers`, extracts still frames and thumbnails into `~/.cache/theme/wallpapers/`, recolors displayable wallpapers to the active curated theme with a color grade (`theme/grade.py`) when `theme_wallpaper` is enabled (cached per wallpaper + theme), manages `swaybg` via `niri msg action spawn` (`$XDG_RUNTIME_DIR/iro-wallpaper.pid`), generates `wallpaper_blur.jpg`, points `shown-wallpaper` at the picture on the desktop (the lock screen's), and writes runtime state to `~/.cache/theme/state.json`.
 - **Fade (`WallpaperFade.qml`)**: opens a background-layer cover with the new picture, fades it in over `Motion.durWallpaper`, spawns `swaybg` with the same picture, then removes the cover.
 - **Backdrop (`Backdrop.qml`)**: double-buffered blurred overview backdrop (`place-within-backdrop`) so reloads never flash blank.
 - **Gallery (`WallpaperPage.qml` & `WallpaperLibrary.qml`)**: tabs for Downloaded, Find (Wallhaven via `theme/wallhaven.py`, Bing Picture of the Day via `theme/bing.py`), Seen, and Favorites; supports Try, Download, full-screen preview, and persisting search/scroll state across closes (`~/.cache/theme/wallpaper-page.json`).

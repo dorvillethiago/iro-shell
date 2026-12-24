@@ -8,42 +8,35 @@ Row {
     id: notices
     required property var themeData
     property var list: []
-    readonly property color fg: themeData.foreground ?? Defaults.foreground
-    spacing: 8
+    property real maxWidth: 320
+    readonly property real share: (maxWidth - spacing * (list.length - 1)) / Math.max(1, list.length)   // of each
+    spacing: 16
     layoutDirection: Qt.RightToLeft
 
     Repeater {
         model: notices.list
-        Rectangle {
+        Row {
             id: chip
             required property var modelData
-            width: line.width + 28
-            height: 36
-            radius: (notices.themeData.border_radius ?? 16) === 0 ? 0 : 12
-            color: Qt.rgba(0, 0, 0, 0.42)
-            border.width: 1
-            border.color: Qt.alpha(notices.fg, 0.16)
-            Row {
-                id: line
-                anchors.centerIn: parent
-                spacing: 10
-                Text {
-                    width: Math.min(implicitWidth, 140)
-                    text: chip.modelData.app
-                    textFormat: Text.PlainText
-                    elide: Text.ElideRight
-                    color: notices.fg
-                    font.family: Type.sans
-                    font.pixelSize: 14
-                    font.weight: Font.Medium
-                }
-                Text {
-                    text: chip.modelData.count
-                    color: notices.themeData.accent ?? Defaults.accent
-                    font.family: Type.mono
-                    font.pixelSize: 14
-                    font.bold: true
-                }
+            spacing: 6
+            Text {
+                width: Math.min(implicitWidth, Math.max(0, notices.share - count.width - chip.spacing))
+                text: chip.modelData.app
+                textFormat: Text.PlainText
+                elide: Text.ElideRight
+                color: notices.themeData.foreground_muted ?? Defaults.foregroundMuted
+                font.family: Type.sans
+                font.pixelSize: Type.heading
+            }
+            Text {
+                id: count
+                text: chip.modelData.count
+                textFormat: Text.PlainText
+                color: notices.themeData.foreground ?? Defaults.foreground
+                font.family: Type.sans
+                font.pixelSize: Type.heading
+                font.weight: Type.strong
+                font.features: { "tnum": 1 }
             }
         }
     }

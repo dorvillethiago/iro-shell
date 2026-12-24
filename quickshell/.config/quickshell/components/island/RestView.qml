@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
-import QtQuick.Shapes
 import ".."
 import "../pages"
 
@@ -20,10 +19,8 @@ Item {
     property bool playing: MediaState.isPlaying     // set by the tests
     readonly property color fg: theme.foreground ?? Defaults.foreground
     readonly property color muted: theme.foreground_muted ?? Defaults.foregroundMuted
-    // The theme's own accent: the music's line, the cover's tint, the hour ring
+    // The theme's own accent: the music's line, the cover's tint
     readonly property color accent: theme.accent ?? Defaults.accent
-    readonly property color urgent: theme.urgent ?? Defaults.urgent
-    readonly property color warning: theme.warning ?? Defaults.warning
     readonly property Item current: playing ? music : time
 
     // The line: a short, scrolling history of one smooth signal. The right end is now, the left
@@ -199,103 +196,15 @@ Item {
     implicitWidth: current.implicitWidth
     implicitHeight: 20
 
-    SystemClock {
-        id: clock
-        precision: SystemClock.Minutes
-    }
-
     // The time: the hour filling a ring, the time, the day
-    Row {
+    RestTime {
         id: time
         objectName: "restTime"
+        theme: rest.theme
         anchors.centerIn: parent
         opacity: timeIn.k
         visible: opacity > 0.01
         Stagger { id: timeIn; shown: !rest.playing; delay: 120 }
-        spacing: 9
-
-        Shape {
-            id: hourRing
-            anchors.verticalCenter: parent.verticalCenter
-            width: 14
-            height: 14
-            preferredRendererType: Shape.CurveRenderer
-            // On a laptop the ring is the battery: plain on battery, the urgent colour when low,
-            // the accent breathing slowly on the charger.
-            // Elsewhere, how far through the hour; back to empty at its turn without running backwards
-            readonly property bool battery: BatteryState.present
-            readonly property color tone: !battery ? rest.accent
-                : BatteryState.plugged ? rest.accent : BatteryState.low ? rest.urgent : BatteryState.runningLow ? rest.warning : rest.fg
-            readonly property color track: battery && BatteryState.low ? rest.urgent : rest.fg
-            property real sweep: battery ? BatteryState.percent / 100 * 360 : clock.date.getMinutes() / 60 * 360
-            Behavior on sweep {
-                enabled: hourRing.battery || hourRing.sweep > 0
-                NumberAnimation { duration: Motion.durSlow; easing.type: Motion.easeStandard }
-            }
-            ShapePath {
-                strokeColor: Qt.rgba(hourRing.track.r, hourRing.track.g, hourRing.track.b, hourRing.battery && BatteryState.low ? 0.3 : 0.15)
-                strokeWidth: 2
-                fillColor: "transparent"
-                PathAngleArc { centerX: 7; centerY: 7; radiusX: 6; radiusY: 6; startAngle: 0; sweepAngle: 360 }
-            }
-            ShapePath {
-                id: arc
-                property real breath: 1
-                // the colour fades on its own; the breath dims it on top (a fade on the stroke
-                // itself restarted with every breath and never arrived)
-                property color shown: hourRing.tone
-                Behavior on shown { ColorAnimation { duration: Motion.durNormal } }
-                strokeColor: Qt.rgba(shown.r, shown.g, shown.b, breath)
-                strokeWidth: 2
-                fillColor: "transparent"
-                capStyle: ShapePath.RoundCap
-                PathAngleArc { centerX: 7; centerY: 7; radiusX: 6; radiusY: 6; startAngle: -90; sweepAngle: Math.max(0.01, hourRing.sweep) }
-            }
-            SequentialAnimation {
-                running: hourRing.battery && BatteryState.charging && rest.visible && Motion.speedFactor > 0
-                loops: Animation.Infinite
-                NumberAnimation { target: arc; property: "breath"; to: 0.35; duration: 1300; easing.type: Easing.InOutSine }
-                NumberAnimation { target: arc; property: "breath"; to: 1; duration: 1300; easing.type: Easing.InOutSine }
-                onRunningChanged: if (!running) arc.breath = 1
-            }
-        }
-
-        Row {
-            id: hm
-            anchors.verticalCenter: parent.verticalCenter
-            baselineOffset: hours.baselineOffset
-            Text {
-                textFormat: Text.PlainText
-                id: hours
-                text: Qt.formatTime(clock.date, "hh")
-                color: rest.fg
-                font.family: Type.sans
-                font.pixelSize: Type.body
-                font.weight: Type.strong
-                font.features: { "tnum": 1 }
-            }
-            Text {
-                textFormat: Text.PlainText
-                text: ":"
-                color: rest.fg
-                font: hours.font
-            }
-            Text {
-                textFormat: Text.PlainText
-                text: Qt.formatTime(clock.date, "mm")
-                color: rest.fg
-                font: hours.font
-            }
-        }
-
-        Text {
-            textFormat: Text.PlainText
-            anchors.baseline: hm.baseline
-            text: Qt.formatDate(clock.date, "ddd d")
-            color: rest.muted
-            font.family: Type.sans
-            font.pixelSize: Type.body
-        }
     }
 
     Row {

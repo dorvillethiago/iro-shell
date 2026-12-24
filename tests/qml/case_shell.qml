@@ -961,24 +961,24 @@
             const ring = root.everything(rest).find(i => i.sweep !== undefined && i.battery !== undefined);
             BatteryState.device = battery(0.64, 2);
             t.wait(() => Math.abs(ring.sweep - 0.64 * 360) < 1, "as far round as the charge");
-            t.ok(Qt.colorEqual(ring.tone, rest.fg), "plain on battery");
+            t.ok(Qt.colorEqual(ring.tone, ring.parent.fg), "plain on battery");
             BatteryState.device = battery(0.25, 2);
-            t.wait(() => Qt.colorEqual(ring.tone, rest.warning), "the warning color, running low");
-            t.ok(!Qt.colorEqual(rest.warning, rest.urgent), "not yet red");
+            t.wait(() => Qt.colorEqual(ring.tone, ring.parent.warning), "the warning color, running low");
+            t.ok(!Qt.colorEqual(ring.parent.warning, ring.parent.urgent), "not yet red");
             BatteryState.device = battery(0.1, 2);
-            t.wait(() => Qt.colorEqual(ring.tone, rest.urgent), "red when low");
+            t.wait(() => Qt.colorEqual(ring.tone, ring.parent.urgent), "red when low");
             BatteryState.device = battery(0.5, 1);
-            t.wait(() => Qt.colorEqual(ring.tone, rest.accent), "the accent on the charger");
+            t.wait(() => Qt.colorEqual(ring.tone, ring.parent.accent), "the accent on the charger");
             const arc = ring.data.find(d => d.breath !== undefined);
             const pace = Motion.speedFactor;
             Motion.setSpeed(1.4);
             let least = 1;
             t.wait(() => { least = Math.min(least, arc.breath); return least < 0.8; }, "breathing while it charges");
             BatteryState.device = battery(1, 4);
-            t.wait(() => arc.breath === 1 && Qt.colorEqual(ring.tone, rest.accent), "full on the charger: the accent, still");
+            t.wait(() => arc.breath === 1 && Qt.colorEqual(ring.tone, ring.parent.accent), "full on the charger: the accent, still");
             Motion.setSpeed(pace);
             BatteryState.device = null;
-            t.wait(() => Math.abs(ring.sweep - new Date().getMinutes() / 60 * 360) <= 6 && Qt.colorEqual(ring.tone, rest.accent),
+            t.wait(() => Math.abs(ring.sweep - new Date().getMinutes() / 60 * 360) <= 6 && Qt.colorEqual(ring.tone, ring.parent.accent),
                    "without a battery, the hour's minutes again");
 
             const card = root.everything(win.contentItem).find(i => t.isType(i, "HoverCard"));
@@ -2377,6 +2377,29 @@
             } finally {
                 Motion.setSpeed(pace);
                 restore();
+            }
+        },
+        "the lock screen's island at rest is the desktop's, to the pixel": function () {
+            const maker = Qt.createComponent("components/lock/LockIsland.qml");
+            t.eq(maker.errorString(), "");
+            for (const extra of [{}, { island_edge: "bottom" }, { island_shape: "floating" }]) {
+                const { win, island, restore } = root.islandTest(extra);
+                const copy = maker.createObject(win.contentItem, { width: win.width, height: win.height, themeData: win.themeData, auth: Passwords.typing });
+                try {
+                    island.open("power", "");     // coming home, it takes the shape set just now
+                    t.wait(60);
+                    island.close();
+                    t.wait(() => island.view === "rest" && !win.main.resizing);
+                    t.wait(100);
+                    const look = shape => {
+                        const b = shape.body;
+                        return [b.x, b.y, b.width, b.height, b.radius, String(b.color), String(b.border.color)];
+                    };
+                    t.eq(look(copy.shape), look(win.main), JSON.stringify(extra));
+                } finally {
+                    copy.destroy();
+                    restore();
+                }
             }
         }
     })

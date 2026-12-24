@@ -54,6 +54,8 @@ lock; pkill -9 -f 'lock.sh --hold'; sleep 1; is "supervisor killed" "$iro"; out 
 cp $C/lock.qml /tmp/q; echo 'broken {' >>$C/lock.qml; lock; is "broken lock.qml: swaylock" "$sway"; out broken; cp /tmp/q $C/lock.qml
 mv .cache/theme/theme.json /tmp/t; mv .cache/theme/wallpaper_blur.jpg /tmp/w; lock; is "no theme, no wallpaper" "$iro"; out "no theme"
 mv /tmp/t .cache/theme/theme.json; mv /tmp/w .cache/theme/wallpaper_blur.jpg
+ln -s gone .cache/theme/shown-wallpaper; lock; is "a tinted wallpaper that is gone" "$iro"; out "wallpaper gone"
+rm .cache/theme/shown-wallpaper
 lock; for _ in 1 2 3; do pkill -9 -f '^qs -p'; sleep .4; pkill -9 -x swaylock; sleep 1.2; done; is "both killed over and over" "$sway"; out "both killed"
 swaymsg create_output >/dev/null; sleep 1; lock; is "two monitors" "$iro"
 swaymsg create_output >/dev/null; sleep 1.5; is "a monitor plugged in" "$iro"

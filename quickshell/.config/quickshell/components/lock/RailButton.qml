@@ -1,7 +1,7 @@
 import QtQuick
 import ".."
 
-// An icon to click in the lock screen's side bar.
+// An icon to click on the lock screen.
 Item {
     id: button
     property string icon: ""

@@ -68,8 +68,8 @@ Scope {
         onTriggered: steps.lockNow()
     }
     Timer {
-        id: parting     // the words leave, and the wallpaper is sharp again
-        interval: Math.max(1, Math.min(Motion.durSlow + 30, 1200))
+        id: parting     // the island goes home to rest, and the wallpaper is sharp again
+        interval: Math.max(1, Math.min(Motion.homeLean + Motion.durHome + 30, 1200))
         onTriggered: {
             steps.revealing = true;
             steps.locked = false;

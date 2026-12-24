@@ -3,33 +3,39 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import ".."
 
-// What one monitor shows while locked: the wallpaper and nothing of the desktop. It is sharp
-// and the clock sits in the corner; typing blurs the one and lifts the other for the password.
+// What one monitor shows while locked: the wallpaper and the island, nothing of the desktop. The
+// island comes as the desktop left it, at rest, and grows to hold the time; typing blurs the
+// wallpaper and turns the island into the password's. Unlocked, it goes home to rest first.
 Item {
     id: screen
     required property var themeData
     required property LockAuth auth
     required property var info
     property url wallpaper
+    property url original
     property url blurred
     property bool leaving: false
     property bool shown: false
-    readonly property color accent: themeData.accent ?? Defaults.accent
-    readonly property color fg: themeData.foreground ?? Defaults.foreground
     readonly property bool asking: auth.password !== "" || auth.checking || auth.message !== ""
     property string hour: ""
     property string minute: ""
     property string half: ""
     property string date: ""
-    readonly property bool roomy: width >= 1100 && height >= 620    // for the right side
+    readonly property bool roomy: width >= 800 && height >= 400     // for what plays and notifications
+    readonly property alias island: island      // for the tests
 
-    readonly property int pad: themeData.outer_padding ?? 14
-    readonly property int inset: Math.round(Math.max(36, Math.min(72, height * 0.06)))
-    readonly property int digits: Math.round(Math.max(96, Math.min(240, height * 0.19)))
-
-    Component.onCompleted: {
-        shown = true;
-        input.forceActiveFocus();
+    Component.onCompleted: input.forceActiveFocus()
+    // Its first frame is the cover's last, with the island at rest; it grows from there
+    Connections {
+        target: screen.Window.window
+        enabled: !screen.shown
+        ignoreUnknownSignals: true
+        function onFrameSwapped(): void { screen.shown = true; }
+    }
+    Timer {
+        interval: 250
+        running: !screen.shown
+        onTriggered: screen.shown = true
     }
 
     function tick(now): void {
@@ -63,6 +69,7 @@ Item {
         anchors.fill: parent
         themeData: screen.themeData
         wallpaper: screen.wallpaper
+        original: screen.original
         blurred: screen.blurred
         asking: screen.asking
     }
@@ -72,101 +79,17 @@ Item {
         onPressed: input.forceActiveFocus()
     }
 
-    Column {
-        id: corner
-        x: screen.pad + screen.inset
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: screen.pad + screen.inset + (screen.shown && !screen.leaving ? 0 : -24)
-        opacity: screen.shown && !screen.leaving ? 1 : 0
-        Behavior on anchors.bottomMargin { NumberAnimation { duration: Motion.durSlow; easing.type: Motion.easeEmphasized } }
-        Behavior on opacity { NumberAnimation { duration: Motion.durSlow; easing.type: Motion.easeStandard } }
-
-        component Digits: Text {
-            font.family: Type.mono
-            font.pixelSize: screen.digits
-            font.weight: Font.ExtraBold
-            font.letterSpacing: -screen.digits * 0.05
-            lineHeight: 0.82
-            leftPadding: -screen.digits * 0.075   // the digits have air around them; this lines them up
-        }
-        Digits {
-            text: screen.hour
-            color: screen.fg
-            height: Math.round(screen.digits * 0.82)
-        }
-        Row {
-            height: Math.round(screen.digits * 0.98)
-            spacing: 14
-            Digits {
-                id: minutes
-                text: screen.minute
-                color: screen.accent
-            }
-            Text {
-                anchors.baseline: minutes.baseline
-                visible: text !== ""
-                text: screen.half
-                color: Qt.alpha(screen.fg, 0.7)
-                font.family: Type.mono
-                font.pixelSize: 22
-                font.bold: true
-            }
-        }
-        Text {
-            topPadding: 24
-            text: screen.date
-            color: Qt.alpha(screen.fg, 0.85)
-            font.family: Type.sans
-            font.pixelSize: 20
-            font.weight: Font.Medium
-        }
-
-        // Room for the password, made when it is needed
-        Item {
-            width: field.width
-            height: screen.asking ? field.height + 28 : 0
-            opacity: screen.asking ? 1 : 0
-            Behavior on height { NumberAnimation { duration: Motion.durSlow; easing.type: Motion.easeEmphasized } }
-            Behavior on opacity { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
-
-            PasswordField {
-                id: field
-                themeData: screen.themeData
-                auth: screen.auth
-                capsLock: screen.info.capsLock
-                anchors.bottom: parent.bottom
-            }
-        }
-    }
-
-    // The other corner: notifications over what is playing. Typing a password puts it aside.
-    Column {
-        id: aside
-        readonly property bool shown: screen.shown && !screen.leaving && !screen.asking
-        visible: screen.roomy && opacity > 0.001
-        enabled: shown
-        anchors.right: parent.right
-        anchors.rightMargin: screen.pad + screen.inset
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: screen.pad + screen.inset + (shown ? 0 : -24)
-        spacing: 28
-        opacity: shown ? 1 : 0
-        Behavior on anchors.bottomMargin { NumberAnimation { duration: Motion.durSlow; easing.type: Motion.easeEmphasized } }
-        Behavior on opacity { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
-
-        LockNotices {
-            anchors.right: parent.right
-            visible: list.length > 0
-            themeData: screen.themeData
-            list: screen.info.notices
-        }
-        LockMedia {
-            anchors.right: parent.right
-            visible: player !== null
-            themeData: screen.themeData
-            player: screen.info.player
-            maxWidth: Math.min(620, screen.width * 0.42)
-        }
+    LockIsland {
+        id: island
+        anchors.fill: parent
+        themeData: screen.themeData
+        auth: screen.auth
+        info: screen.info
+        roomy: screen.roomy
+        stage: !screen.shown || screen.leaving ? "rest" : screen.asking ? "typing" : "locked"
+        time: screen.hour + ":" + screen.minute
+        half: screen.half
+        date: screen.date
     }
 
     LockInput {

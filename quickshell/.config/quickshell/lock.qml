@@ -13,7 +13,10 @@ import "components/lock"
 ShellRoot {
     id: root
     property var themeData: ({})
-    readonly property url wallpaper: themeData.wallpaper ? "file://" + themeData.wallpaper : ""
+    // The picture the desktop shows, tinted to the theme or not (a link wallpaper.py keeps), and
+    // the file it was made from
+    readonly property url wallpaper: "file://" + Quickshell.env("HOME") + "/.cache/theme/shown-wallpaper"
+    readonly property url original: themeData.wallpaper ? "file://" + themeData.wallpaper : ""
     readonly property url blurred: "file://" + Quickshell.env("HOME") + "/.cache/theme/wallpaper_blur.jpg"
     readonly property string marker: Quickshell.env("IRO_LOCK_READY") ?? ""
 
@@ -29,6 +32,9 @@ ShellRoot {
             try { root.themeData = JSON.parse(text()); } catch (e) {}
         }
     }
+
+    // The island's shadow, as the desktop has it
+    Binding { target: Shadow; property: "chosen"; value: root.themeData.frame_shadow ?? "off" }
 
     LockAuth {
         id: lockAuth
@@ -67,6 +73,7 @@ ShellRoot {
                 info: lockInfo
                 leaving: steps.leaving
                 wallpaper: root.wallpaper
+                original: root.original
                 blurred: root.blurred
             }
         }
@@ -81,6 +88,7 @@ ShellRoot {
             themeData: root.themeData
             auth: lockAuth
             wallpaper: root.wallpaper
+            original: root.original
             blurred: root.blurred
             duration: steps.fade
             locked: steps.secure

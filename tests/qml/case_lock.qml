@@ -76,12 +76,16 @@ ShellRoot {
         function togglePlaying(): void { did.push("toggle"); }
     }
     Player { id: player }
-    // The big clock's and date's texts
-    function clockTexts(): var {
-        return t.find(screen, i => i.text === screen.hour || i.text === screen.date);
+    readonly property var shape: screen.island.shape
+    // The part of the island that shows, on the screen
+    function card(): var {
+        const b = shape.body, p = b.mapToItem(screen, 0, 0);
+        return { x: p.x, y: p.y, w: b.width, h: b.height };
     }
-    function hourText(): var {
-        return clockTexts().find(i => i.text === screen.hour);
+    function inside(i, what): void {
+        const c = card(), p = i.mapToItem(screen, 0, 0);
+        t.ok(p.x >= c.x && p.y >= c.y && p.x + i.width <= c.x + c.w && p.y + i.height <= c.y + c.h,
+             (what ?? "") + " " + i + " at " + p.x + "," + p.y + " " + i.width + "x" + i.height + " in " + JSON.stringify(c));
     }
     function big(): void { screen.width = 1400; screen.height = 700; auth.forget(); second.visible = false; t.wait(60); }
     function small(): void { screen.width = 700; second.visible = true; t.wait(60); }
@@ -91,7 +95,8 @@ ShellRoot {
     property var cases: ({
         "shows the time, the date and the field": function () {
             screen.tick(new Date(2026, 0, 5, 9, 7));
-            t.eq(["09", "07", "Monday, 5 January"].filter(x => !texts(screen).includes(x)), []);
+            t.wait(() => screen.shown);
+            t.eq(["09:07", "Monday, 5 January"].filter(x => !texts(screen).includes(x)), []);
             UserSettings.values = { clock_24h: false };
             const at = h => { screen.tick(new Date(2026, 0, 5, h, 7)); return screen.hour + ":" + screen.minute + screen.half; };
             t.eq([0, 9, 12, 23].map(at), ["12:07AM", "09:07AM", "12:07PM", "11:07PM"]);
@@ -209,21 +214,73 @@ ShellRoot {
             auth.pam.completed(LockAuth.Success);
             t.eq([root.successes, auth.password, auth.checking, auth.message], [1, "", false, ""]);
         },
-        "the password field is there only when needed, and lifts the clock": function () {
+        "typing turns the island into the password's, and back": function () {
             auth.forget();
             t.wait(50);
-            const field = t.find(screen, i => t.isType(i, "PasswordField"));
-            t.eq(field.length === 0 || field[0].parent.opacity, 0);
-            const clock = () => root.hourText().mapToItem(screen, 0, 0).y;
-            const rest = clock();
+            const fields = () => t.find(screen, i => t.isType(i, "PasswordField"));
+            t.eq([screen.island.stage, fields().length], ["locked", 0]);
+            const before = root.card();
             root.focus();
             root.type("a");
             t.wait(50);
-            t.eq(screen.asking, true);
-            t.ok(rest - clock() >= 52, "lifted by " + (rest - clock()));
+            t.eq([screen.asking, screen.island.stage, fields().length], [true, "typing", 1]);
+            t.ok(root.card().w !== before.w, "it takes the field's size");
+            root.inside(fields()[0], "the field");
+            t.eq(t.find(screen, i => t.isType(i, "LockFace")).length, 0, "and the large time has gone");
             t.input.keyClick(Qt.Key_Escape);
             t.wait(50);
-            t.eq([clock(), screen.asking], [rest, false]);
+            t.eq([root.card(), screen.asking, fields().length], [before, false, 0]);
+        },
+        "it starts at rest, as the desktop left it, and goes home before it unlocks": function () {
+            const rest = () => t.find(screen, i => t.isType(i, "RestTime")).length;
+            t.eq([shape.resting, rest()], [false, 0]);
+            const large = root.card();
+            screen.leaving = true;
+            t.wait(50);
+            t.eq([screen.island.stage, shape.resting, rest()], ["rest", true, 1]);
+            t.eq([t.find(screen, i => t.isType(i, "LockFace")).length, shape.body.shows], [0, 34]);
+            t.ok(root.card().w < large.w && root.card().y < 0, "a notch, its corners off the screen");
+            screen.leaving = false;
+            screen.shown = false;
+            t.eq(screen.island.stage, "rest", "nor before its first frame");
+            t.wait(() => screen.shown);
+            t.wait(50);
+            t.eq([screen.island.stage, root.card()], ["locked", large]);
+        },
+        "it is home before the screen unlocks": function () {
+            for (const speed of [0.6, 1, 1.4]) {
+                Motion.setSpeed(speed);
+                const s = root.steps({ instant: true });
+                s.leave();
+                screen.leaving = true;
+                t.wait(() => !s.locked);
+                t.eq([shape.resizing, shape.body.shows], [false, 34], "at " + speed);
+                screen.leaving = false;
+                s.destroy();
+                t.wait(() => !shape.resizing);
+            }
+            Motion.setSpeed(0);
+            t.wait(60);
+        },
+        "the island is where Settings puts it": function () {
+            UserSettings.values = { island_edge: "bottom" };
+            t.wait(60);
+            const c = root.card();
+            t.eq(Math.round(c.y + c.h), screen.height - Math.round(Defaults.windowGaps * 0.6));
+            for (const i of t.find(screen, i => t.isType(i, "LockFace"))) root.inside(i);
+            screen.leaving = true;
+            t.wait(60);
+            t.ok(root.card().y + root.card().h > screen.height, "the notch, at the bottom");
+            screen.leaving = false;
+            t.wait(60);
+            UserSettings.values = { island_edge: "bottom", island_shape: "floating" };
+            screen.leaving = true;
+            t.wait(60);
+            t.ok(root.card().y + root.card().h < screen.height, "floating");
+            UserSettings.values = {};
+            screen.leaving = false;
+            t.wait(60);
+            t.eq(root.card().y, Math.round(Defaults.windowGaps * 0.6));
         },
         "the wallpaper is sharp until you type": function () {
             const sharp = () => t.find(screen, i => t.isType(i, "QQuickImage") && i.source == screen.wallpaper)[0]?.opacity ?? 0;
@@ -241,6 +298,21 @@ ShellRoot {
             screen.wallpaper = "file:///missing.png";
             t.wait(200);
             t.eq(sharp(), 0, "a missing one leaves the blurred one");
+        },
+        "the tinted wallpaper it can't read leaves the picture itself, not the blurred one": function () {
+            t.run("sh", "-c", "printf 'P3 1 1 1 1 0 0' >$HOME/plain.ppm; ln -s gone $HOME/shown");
+            t.wait(200);
+            const plain = "file://" + t.home + "/plain.ppm";
+            const shows = s => Array.from(s.children).filter(i => t.isType(i, "QQuickImage") && i.opacity === 1 && i.source == plain).length;
+            const scene = sceneMaker.createObject(stage, { wallpaper: "file://" + t.home + "/shown", original: plain });
+            t.wait(() => scene.ready);
+            t.eq([scene.unreadable, shows(scene)], [true, 1]);
+            const none = sceneMaker.createObject(stage, { original: plain });
+            t.wait(() => none.ready);
+            t.eq(shows(none), 1, "nothing recorded yet");
+            const neither = sceneMaker.createObject(stage, { wallpaper: "file:///a.png", original: "file:///b.png" });
+            t.wait(() => neither.ready);
+            for (const s of [scene, none, neither]) s.destroy();
         },
         "nothing can be forgotten while it checks": function () {
             root.attempt("secret");
@@ -266,32 +338,35 @@ ShellRoot {
             t.eq(auth.password, "");
             timer.interval = 15000;
         },
-        "nothing of the desktop: the wallpaper with the clock in its corner": function () {
+        "nothing of the desktop, and all of it inside the island on any monitor": function () {
             t.eq(["ChassisCutout", "FrameShadow", "KanjiMark"].filter(root.has), []);
             t.eq(t.calls("systemctl"), [], "no power action");
-            t.eq(Math.round(root.hourText().mapToItem(screen, 0, 0).x), 14 + screen.inset, "the clock as far from the left edge as the other corner from the right");
-            for (const [w, h] of [[2560, 1080], [1280, 720], [800, 600]]) {
+            for (const [w, h] of [[2560, 1080], [1280, 720], [800, 600], [640, 360]]) {
                 screen.width = w;
                 screen.height = h;
                 t.wait(60);
+                const at = w + "x" + h;
+                for (const i of t.find(screen, i => i.text === screen.date || i.text === screen.hour + ":" + screen.minute)) root.inside(i, at);
                 root.focus();
                 root.type("a");
                 t.wait(60);
-                for (const i of root.clockTexts().concat(t.find(screen, i => t.isType(i, "PasswordField")))) {
-                    const p = i.mapToItem(screen, 0, 0);
-                    t.ok(p.x >= 40 && p.y >= 14 && p.x + i.width <= w - 14 && p.y + i.height <= h - 14, w + "x" + h + ": " + i + " at " + p.x + "," + p.y);
-                }
+                for (const i of t.find(screen, i => t.isType(i, "PasswordField") || i.text === screen.date)) root.inside(i, at);
+                const c = root.card();
+                t.ok(c.x >= 0 && c.y >= 0 && c.x + c.w <= w && c.y + c.h <= h, at + ": the island is on the screen: " + JSON.stringify(c));
+                t.ok(Math.abs(c.x + c.w / 2 - w / 2) <= 1, at + ": and in the middle");
                 t.input.keyClick(Qt.Key_Escape);
             }
             screen.width = 700;
             screen.height = 700;
         },
-        "with nothing playing and no notifications the right side is empty": function () {
+        "with nothing playing and no notifications it is only as wide as the time": function () {
             root.big();
             t.eq([root.has("LockMedia"), root.has("LockNotices")], [false, false]);
+            const narrow = root.card().w;
             fake.player = player;
             t.wait(60);
             t.eq(root.has("LockMedia"), true);
+            t.ok(root.card().w > narrow);
         },
         "the player's controls work, and typing still goes to the password": function () {
             for (const [glyph, what] of [["󰒮", "previous"], ["󰏤", "toggle"], ["󰒭", "next"]]) {
@@ -331,12 +406,14 @@ ShellRoot {
             player.trackArtist = "M".repeat(300);
             fake.notices = Array.from({ length: 4 }, () => ({ app: "W".repeat(200), count: 9999 }));
             t.wait(80);
-            for (const i of t.find(screen, i => t.isType(i, "LockMedia") || t.isType(i, "LockNotices"))) {
-                const x = i.mapToItem(screen, 0, 0).x;
-                t.ok(x > 420 && x + i.width <= 1400 - 14, i + " at " + x + " width " + i.width);
-            }
+            const n = t.find(screen, i => t.isType(i, "LockNotices"))[0], day = t.textItem(screen, screen.date);
+            for (const i of [n].concat(t.find(screen, i => i.text !== undefined && i.sends === undefined && i.text !== ""))) root.inside(i);
+            t.ok(n.mapToItem(day, 0, 0).x >= day.width, "clear of the date");
+            const digits = t.textItem(screen, screen.hour + ":" + screen.minute);
+            for (const i of t.find(screen, i => /^[WM]{9}/.test(i.text ?? "") && !n.children.includes(i.parent)))
+                t.ok(i.mapToItem(digits, 0, 0).x >= digits.width, "clear of the time");
         },
-        "typing puts the right side aside, and it can't be clicked": function () {
+        "typing puts what plays aside, and it can't be clicked": function () {
             t.ok(root.has("LockMedia"));
             root.focus();
             root.type("a");
@@ -346,7 +423,7 @@ ShellRoot {
             t.wait(60);
             t.ok(root.has("LockMedia"));
         },
-        "a small monitor leaves the right side out": function () {
+        "a small monitor leaves what plays and notifications out": function () {
             root.small();
             t.ok(!root.has("LockMedia") && !root.has("LockNotices"));
             root.big();
@@ -519,11 +596,11 @@ ShellRoot {
             lock.destroy();
             Motion.setSpeed(0);
         },
-        "leaving fades everything out": function () {
+        "leaving, only the resting island is left": function () {
             screen.leaving = true;
             t.wait(50);
-            const shown = root.clockTexts().filter(i => { for (let p = i; p; p = p.parent) if (p.opacity === 0) return false; return true; });
-            t.eq(shown.length, 0);
+            t.eq(t.find(screen, i => ["LockFace", "LockTyping", "PasswordField"].some(n => t.isType(i, n))).length, 0);
+            t.eq(t.find(screen, i => t.isType(i, "RestTime")).length, 1, "only the island at rest is left");
         }
     })
 }
