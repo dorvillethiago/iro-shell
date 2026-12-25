@@ -15,6 +15,7 @@ Arrival 1.0 Arrival.qml
 singleton Defaults 1.0 Defaults.qml
 singleton Shadow 1.0 Shadow.qml
 Backdrop 1.0 Backdrop.qml
+KeyGuide 1.0 KeyGuide.qml
 CardShadow 1.0 CardShadow.qml
 singleton BluetoothState 1.0 BluetoothState.qml
 singleton BatteryState 1.0 BatteryState.qml

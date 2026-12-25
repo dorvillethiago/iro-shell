@@ -4,7 +4,7 @@ import "."
 import "general"
 import "settings"
 
-// Clock, notifications, screenshots, locking and night light. Every change applies at once.
+// Locking, night light, clock, keyboard guide and screenshots. Every change applies at once.
 Item {
     id: page
     property var themeData: ({})
@@ -87,6 +87,13 @@ Item {
                 choices: [{ label: "24-hour", value: true }, { label: "12-hour", value: false }]
                 current: UserSettings.values.clock_24h
                 onChosen: v => UserSettings.set("clock_24h", v)
+            }
+            ToggleSection {
+                theme: page.themeData
+                title: "Keyboard guide"
+                description: "The main shortcuts, shown on the wallpaper behind your windows"
+                on: UserSettings.values.key_guide ?? true
+                onToggled: on => UserSettings.set("key_guide", on)
             }
             FolderSection {
                 id: folder

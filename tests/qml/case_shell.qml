@@ -62,8 +62,8 @@
         },
         "the settings are read when the shell starts": function () {
             t.wait(() => UserSettings.ready);
-            t.eq([UserSettings.values.lock_minutes, UserSettings.values.night_mode], [0, "off"]);
-            t.eq(t.calls("setpriv").filter(c => !c.includes(" qs -p ")), [], "nothing runs by default, but Settings waiting");
+            t.eq([UserSettings.values.lock_minutes, UserSettings.values.night_mode], [5, "off"]);
+            t.eq(t.calls("setpriv").filter(c => !c.includes(" qs -p ") && !c.includes(" swayidle -w timeout 300 ")), [], "by default only the idle lock runs, and Settings waiting");
         },
         "every theme change reaches the shell, including the last; a speed in it changes nothing": function () {
             const pace = Motion.speedFactor;
@@ -2483,6 +2483,38 @@
                 if (listWas !== null) strip.library.wallpapersList = listWas;
                 fake.destroy();
                 restore();
+            }
+        },
+        "the keyboard guide lies on the wallpaper after login's fade, clear of the island, fits a narrow screen, and goes when turned off": function () {
+            const guide = keyGuides.instances[0], content = guide.contentItem.children[0];
+            const was = UserSettings.values, choose = v => UserSettings.values = Object.assign({}, UserSettings.values, v);
+            const table = () => root.everything(content).find(i => t.isType(i, "QQuickRow"));
+            const words = text => root.everything(content).find(i => i.text === text);
+            const bottom = i => i.mapToItem(content, 0, i.height).y;
+            const right = i => i.mapToItem(content, i.width, 0).x;
+            try {
+                t.wait(() => guide.visible && content.opacity === 1, "on by default");
+                t.eq(keyGuides.instances.length, Quickshell.screens.length, "one on each screen");
+                WallpaperFade.loginFade = true;
+                t.wait(() => !guide.visible, "not before login's wallpaper is there");
+                WallpaperFade.loginFade = false;
+                t.wait(() => guide.visible);
+                t.eq(content.fit, 1, "1100 px holds it at full size");
+                content.anchors.rightMargin = content.width - 800;
+                t.wait(() => content.width === 800);
+                t.ok(content.fit < 1 && right(table()) <= content.width - guide.side + 1, "800 px: smaller, whole: " + [content.fit, right(table()), content.width]);
+                t.ok(!content.hintBeside && bottom(table()) < words("Turn this guide off in Settings, General").y, "how to turn it off goes under the shortcuts");
+                const low = bottom(words("Turn this guide off in Settings, General"));
+                choose({ island_edge: "bottom" });
+                t.wait(() => guide.lift > 0);
+                t.eq(guide.lift, islandWindows[0].restReach, "above an island at the bottom");
+                t.wait(() => Math.abs(low - bottom(words("Turn this guide off in Settings, General")) - guide.lift) < 1.5);
+                choose({ key_guide: false });
+                t.wait(() => !guide.visible, "turned off: no window left");
+            } finally {
+                content.anchors.rightMargin = 0;
+                WallpaperFade.loginFade = false;
+                UserSettings.values = was;
             }
         }
     })

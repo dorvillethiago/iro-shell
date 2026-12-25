@@ -174,6 +174,7 @@ def windows_to_plain(root):
         s = p.read_text()
         if "PanelWindow" not in s and "WlrLayershell" not in s:
             continue
+        tall = re.search(r"^PanelWindow \{.*?^    implicitHeight:", s, re.M | re.S)   # sets its own height
         out, stack, skip = [], [], 0
         for line in re.sub(r"\bPanelWindow\b(?=\s*\{)", "FloatingWindow", s).split("\n"):
             t = line.strip()
@@ -194,7 +195,7 @@ def windows_to_plain(root):
                     stack.pop()
             out.append(line)
             if sized:
-                out.append("implicitWidth: 1100; implicitHeight: 800")
+                out.append("implicitWidth: 1100" if tall else "implicitWidth: 1100; implicitHeight: 800")
         p.write_text("\n".join(out))
 
 

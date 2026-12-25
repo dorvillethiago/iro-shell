@@ -68,6 +68,7 @@ quickshell/.config/quickshell/
 │   │                       #   PassingCover, PageHost
 │   ├── Spacers.qml         # Top/bottom transparent layer-shell exclusive zones
 │   ├── Backdrop.qml        # Blurred wallpaper backdrop for Niri overview
+│   ├── KeyGuide.qml        # The main shortcuts on the wallpaper, until turned off in General
 │   ├── CardShadow.qml      # Floating card shadow
 │   ├── Shadow.qml          # Singleton: shadow strength tokens
 │   ├── KittyCursor.qml     # The terminal's cursor: solid on a laptop's battery
@@ -144,7 +145,7 @@ The same lists fade their edges with `settings/ScrollFade.qml`, enabled only whi
 
 The defaults in the script repeat what `config.kdl` sets; `tests/test_settings.py` fails if they differ.
 
-General also turns on two programs, which `SystemServices.qml` runs while they are wanted: `swayidle` locks the screen and turns it off, `wlsunset` is the night light. Both are off by default. `Service.qml` starts a program again when its arguments change or when it ends by itself, and `setpriv --pdeathsig` ends it with the shell. The lock isn't ended that way: a shell that crashes must not unlock the screen.
+General also turns on two programs, which `SystemServices.qml` runs while they are wanted: `swayidle` locks the screen and turns it off, `wlsunset` is the night light. By default the screen locks after 5 minutes and turns off after 10, and the night light is off. `Service.qml` starts a program again when its arguments change or when it ends by itself, and `setpriv --pdeathsig` ends it with the shell. The lock isn't ended that way: a shell that crashes must not unlock the screen.
 
 ### Display modes
 The Display page offers the modes the monitor reports. A new one goes through `display try`, which applies it live, prints `{"confirm": 15}` and saves only when it reads `keep`. Anything else puts mode, scale and positions back. `display apply` doesn't ask.

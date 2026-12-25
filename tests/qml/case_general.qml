@@ -45,22 +45,30 @@ ShellRoot {
     function pick(title, label): void { t.clickText(section(title), label); idle(); }
     function put(field, text): void { field.forceActiveFocus(); field.text = text; }   // keyClick can not type every character
     function area(item): var { return t.find(item, i => t.isType(i, "QQuickMouseArea"))[0]; }
+    property int before: 0    // swayidles run by the first case
     readonly property string lock: "$HOME/dotfiles/quickshell/.config/quickshell/scripts/lock.sh"
     property var cases: ({
-        "nothing runs and nothing is saved by default": function () {
+        "by default it locks after 5 minutes and turns the screen off after 10, with nothing saved": function () {
             SystemServices.begin();
             page.refresh();
             t.wait(() => UserSettings.ready);
             t.wait(200);
-            t.eq(t.calls("setpriv").filter(c => !c.includes("early-bird")), []);
+            t.eq(t.calls("setpriv").filter(c => !c.includes("early-bird") && !c.includes("swayidle")), []);
+            t.eq(runs("swayidle"), ["-w timeout 300 " + root.lock + " before-sleep " + root.lock + " --now"
+                 + " timeout 600 niri msg action power-off-monitors resume niri msg action power-on-monitors"]);
             t.eq(saves(), 0);
             t.textItem(page, "Everything is at its default");
+            // The cases below start from neither
+            pick("Lock the screen after", "Never");
+            pick("Turn the screen off after", "Never");
+            t.wait(() => runs("swayidle").length === ends("swayidle"));
+            root.before = runs("swayidle").length;
         },
         "locking starts swayidle, before sleep too": function () {
             pick("Lock the screen after", "10 min");
             t.eq(saved().lock_minutes, 10);
-            t.wait(() => runs("swayidle").length === 1);
-            t.eq(runs("swayidle")[0], "-w timeout 600 " + root.lock + " before-sleep " + root.lock + " --now");
+            t.wait(() => runs("swayidle").length === root.before + 1);
+            t.eq(runs("swayidle")[root.before], "-w timeout 600 " + root.lock + " before-sleep " + root.lock + " --now");
         },
         "a service changed while the shell loads still runs, with the last arguments": function () {
             t.wait(() => earlyBird.up && !earlyBird.stopping && runs("early-bird").slice(-1)[0] === "-t 4");
@@ -92,19 +100,19 @@ ShellRoot {
         },
         "turning the screen off is added, with one swayidle at a time": function () {
             pick("Turn the screen off after", "15 min");
-            t.wait(() => runs("swayidle").length === 2);
-            t.eq(runs("swayidle")[1], "-w timeout 600 " + root.lock + " before-sleep " + root.lock + " --now"
+            t.wait(() => runs("swayidle").length === root.before + 2);
+            t.eq(runs("swayidle")[root.before + 1], "-w timeout 600 " + root.lock + " before-sleep " + root.lock + " --now"
                  + " timeout 900 niri msg action power-off-monitors resume niri msg action power-on-monitors");
-            t.eq(ends("swayidle"), 1, "the first one ended");
+            t.eq(ends("swayidle"), root.before + 1, "the first one ended");
             pick("Lock the screen after", "Never");
-            t.wait(() => runs("swayidle").length === 3);
-            t.eq(runs("swayidle")[2], "-w timeout 900 niri msg action power-off-monitors resume niri msg action power-on-monitors");
+            t.wait(() => runs("swayidle").length === root.before + 3);
+            t.eq(runs("swayidle")[root.before + 2], "-w timeout 900 niri msg action power-off-monitors resume niri msg action power-on-monitors");
         },
         "with both at never it ends": function () {
             pick("Turn the screen off after", "Never");
-            t.wait(() => ends("swayidle") === 3);
+            t.wait(() => ends("swayidle") === root.before + 3);
             t.wait(200);
-            t.eq(runs("swayidle").length, 3);
+            t.eq(runs("swayidle").length, root.before + 3);
             t.eq(page.statusMessage, "");
         },
         "quick changes end with the last one": function () {
@@ -247,6 +255,13 @@ ShellRoot {
             t.ok(t.calls("qs ipc").includes("qs ipc call services error"), "asked of the shell, which runs them");
             t.run("rm", t.home + "/services.error");
             t.wait(() => page.statusMessage === "");
+        },
+        "the keyboard guide is on until it is turned off": function () {
+            const toggle = () => t.find(section("Keyboard guide"), i => t.isType(i, "Toggle") && !t.isType(i, "ToggleSection"))[0];
+            t.eq(toggle().on, true);
+            t.click(toggle());
+            idle();
+            t.eq([saved().key_guide, toggle().on], [false, false]);
         }
     })
 }

@@ -325,6 +325,19 @@ ShellRoot {
         }
     }
 
+    // The shortcuts on the wallpaper, until turned off (Settings > General)
+    Variants {
+        id: keyGuides
+        model: Quickshell.screens
+
+        KeyGuide {
+            required property var modelData
+            screenTarget: modelData
+            themeData: root.themeData
+            lift: root.islandFor(modelData?.name ?? "")?.insets.bottom ?? 0
+        }
+    }
+
     // One island per screen
     Variants {
         id: islands

@@ -292,9 +292,10 @@ class SettingsTest(unittest.TestCase):
         self.assertEqual(self.saved, {"lock_minutes": 10, "screen_off_minutes": 15, "night_mode": "scheduled",
                                       "night_start": 1080, "night_end": 360, "night_temp": 3500, "clock_24h": False})
 
-    def test_nothing_locks_or_changes_color_by_default(self):
+    def test_locks_after_5_minutes_and_turns_the_screen_off_after_10_by_default(self):
         d = self.mod.DEFAULTS
-        self.assertEqual((d["lock_minutes"], d["screen_off_minutes"], d["night_mode"]), (0, 0, "off"))
+        self.assertEqual((d["lock_minutes"], d["screen_off_minutes"], d["night_mode"]), (5, 10, "off"))
+        self.assertIs(d["key_guide"], True)
 
     def test_bad_general_values(self):
         for bad in ("lock_minutes=1", "lock_minutes=7", "lock_minutes=-5", "lock_minutes=60", "screen_off_minutes=3",
