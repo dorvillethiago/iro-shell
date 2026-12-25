@@ -97,6 +97,14 @@ test_app_defaults_linked_unfolded_on_a_fresh_home() {
     echo x > "$dir/other.desktop"   # what another app would write
     assert_no_file "$DOTFILES_DIR/apps/.local/share/applications/other.desktop"
 }
+test_kdes_video_bridge_stays_out_of_niri_and_systemd_hears_of_it() {
+    setup; apply_links >/dev/null 2>&1; assert_status $? 0
+    local dir="$HOME/.config/systemd/user" conf='app-org.kde.xwaylandvideobridge@autostart.service.d/iro.conf'
+    assert_link "$dir/$conf" "dotfiles/apps"
+    assert_contains "$(cat "$dir/$conf")" "ConditionEnvironment=!XDG_CURRENT_DESKTOP=niri"
+    [ ! -L "$HOME/.config/systemd" ] && [ ! -L "$dir" ] || _fail "systemd's folder should not be folded"
+    assert_contains "$(cat "$STUB_LOG")" "systemctl --user daemon-reload"
+}
 test_yazi_linked_unfolded_so_its_plugins_stay_out_of_the_repo() {
     setup; apply_links >/dev/null 2>&1; assert_status $? 0
     assert_link "$HOME/.config/yazi/theme.toml" "dotfiles/yazi"

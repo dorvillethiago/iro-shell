@@ -175,6 +175,8 @@ apply_links() {
         # shellcheck disable=SC2046
         ui_spin "Linking $pkg" stow $(stow_flags "$pkg") -d "$DOTFILES_DIR" -t "$HOME" "$pkg" || return 1
     done
+    # systemd can outlive a logout, and `apps` has a setting for it: have it read that now.
+    if [ ${#to_stow[@]} -gt 0 ]; then systemctl --user daemon-reload >>"$DOTS_LOG" 2>&1 || true; fi
     # Verify: every selected package is now fully linked.
     while IFS= read -r pkg; do
         # shellcheck disable=SC2046
