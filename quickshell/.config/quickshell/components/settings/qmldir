@@ -15,4 +15,6 @@ SliderSection 1.0 SliderSection.qml
 ToggleSection 1.0 ToggleSection.qml
 Unfold 1.0 Unfold.qml
 ResetFooter 1.0 ResetFooter.qml
+KeyNav 1.0 KeyNav.qml
+singleton KeyStop 1.0 KeyStop.qml
 singleton PageClock 1.0 PageClock.qml

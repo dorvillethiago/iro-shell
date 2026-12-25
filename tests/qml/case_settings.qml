@@ -584,5 +584,241 @@
             t.eq(settingsDialog.applying, true, "still busy: c is next");
             t.wait(() => !settingsDialog.applying);
             t.eq(done().map(c => c.split(" ").pop()), ["a", "c"]);
+        },
+        "with no ring the arrows go through the pages, and Ctrl+Tab from anywhere": function () {
+            Motion.setSpeed(0);   // the cases before leave it on
+            settingsDialog.open(Quickshell.screens[0], "themes");
+            t.wait(200);
+            const key = (k, m) => { t.input.keyClick(k, m ?? Qt.NoModifier); t.wait(80); };
+            key(Qt.Key_Up);
+            t.eq(settingsDialog.currentTab, "themes", "the first stays");
+            key(Qt.Key_Down);
+            t.eq([settingsDialog.currentTab, settingsDialog.keyStop.shown], ["appearance", false]);
+            key(Qt.Key_Right);
+            t.eq([settingsDialog.currentTab, settingsDialog.keyStop.shown], ["appearance", true]);
+            key(Qt.Key_Down);
+            t.eq(settingsDialog.currentTab, "appearance", "with a ring they move it");
+            key(Qt.Key_Tab, Qt.ControlModifier);
+            t.eq([settingsDialog.currentTab, settingsDialog.keyStop.shown], ["island", false]);
+            key(Qt.Key_Tab, Qt.ControlModifier | Qt.ShiftModifier);
+            t.eq(settingsDialog.currentTab, "appearance");
+        },
+        "Right pressed while the next page still comes goes into that page": function () {
+            const pace = Motion.speedFactor;
+            Motion.setSpeed(1.4);
+            try {
+                settingsDialog.open(Quickshell.screens[0], "themes");
+                t.wait(400);
+                t.input.keyClick(Qt.Key_Down);
+                t.input.keyClick(Qt.Key_Right);
+                t.wait(() => settingsDialog.keyStop.shown);
+                t.ok(settingsDialog.keyStop.within(root.dialog("AppearancePage")));
+            } finally {
+                Motion.setSpeed(pace);
+            }
+        },
+        "the ring goes to the nearest control, Enter presses it, and Left leads back to the pages": function () {
+            settingsDialog.open(Quickshell.screens[0], "appearance");
+            t.wait(200);
+            const page = root.dialog("AppearancePage"), key = k => { t.input.keyClick(k); t.wait(60); };
+            const on = () => settingsDialog.keyStop.target.parent.text;
+            page.resetDraft();
+            key(Qt.Key_Return);
+            t.eq([on(), page.hasChanges], ["Off", false], "the first Enter only goes in");
+            key(Qt.Key_Right);
+            t.eq(on(), "Faint");
+            key(Qt.Key_Down);
+            t.eq(on(), "Faint", "the one under it, in Window shadow");
+            key(Qt.Key_Return);
+            t.eq([page.draftWindowShadow, page.draftFrameShadow === "faint"], ["faint", false]);
+            key(Qt.Key_Right);
+            key(Qt.Key_Space);
+            t.eq(page.draftWindowShadow, "soft");
+            key(Qt.Key_Left);
+            key(Qt.Key_Left);
+            t.eq([on(), settingsDialog.keyStop.shown], ["Off", true]);
+            key(Qt.Key_Left);
+            t.eq([settingsDialog.keyStop.shown, settingsDialog.keyStop.target], [false, null]);
+            key(Qt.Key_Down);
+            t.eq(settingsDialog.currentTab, "island");
+            page.resetDraft();
+        },
+        "Tab reaches everything on every page and scrolls to it, and comes round": function () {
+            for (const tab of settingsDialog.tabs) {
+                settingsDialog.open(Quickshell.screens[0], tab.id);
+                t.wait(250);
+                t.input.keyClick(Qt.Key_Tab);
+                const first = settingsDialog.keyStop.target;
+                t.ok(first, tab.id + " has nothing to go to");
+                let n = 0;
+                do {
+                    const box = t.isType(settingsDialog.keyStop.target, "QQuickTextInput") ? settingsDialog.keyStop.target : settingsDialog.keyStop.target.parent;
+                    const y = box.mapToItem(settingsDialog.pagesItem, 0, 0).y;
+                    t.ok(y >= 0 && y + box.height <= 500, tab.id + ": out of sight at " + y);
+                    t.input.keyClick(Qt.Key_Tab);
+                    n++;
+                } while (settingsDialog.keyStop.target !== first && n < 200);
+                t.ok(n > 1 && n < 200, tab.id + ": " + n);
+            }
+        },
+        "Left and Right change a slider by a step": function () {
+            settingsDialog.open(Quickshell.screens[0], "appearance");
+            t.wait(200);
+            const page = root.dialog("AppearancePage");
+            page.resetDraft();
+            t.input.keyClick(Qt.Key_Tab);
+            for (let i = 0; i < 60 && !t.isType(settingsDialog.keyStop.target.parent, "Slider"); i++) t.input.keyClick(Qt.Key_Tab);
+            const was = page.draftBlur;
+            t.eq(settingsDialog.keyStop.target.parent.value, was, "on Blur " + settingsDialog.keyStop.target.parent);
+            t.input.keyClick(Qt.Key_Left);
+            t.eq(page.draftBlur, was - 10);
+            t.input.keyClick(Qt.Key_Right);
+            t.input.keyClick(Qt.Key_Right);
+            t.eq(page.draftBlur, Math.min(100, was + 10));
+            page.resetDraft();
+        },
+        "the pointer hides the ring, and the next key brings it back where it was": function () {
+            settingsDialog.open(Quickshell.screens[0], "appearance");
+            t.wait(200);
+            t.input.keyClick(Qt.Key_Tab);
+            t.input.keyClick(Qt.Key_Tab);
+            const was = settingsDialog.keyStop.target;
+            t.input.mouseMove(settingsDialog.pagesItem, 300, 300);
+            t.input.mouseMove(settingsDialog.pagesItem, 340, 340);
+            t.wait(() => !settingsDialog.keyStop.shown);
+            t.input.keyClick(Qt.Key_Right);
+            t.eq([settingsDialog.keyStop.shown, settingsDialog.keyStop.target === was], [true, true]);
+        },
+        "the keys keep working after a field that had them folds away, and Escape closes from any field or ring": function () {
+            settingsDialog.open(Quickshell.screens[0], "input");
+            t.wait(300);
+            const section = root.dialog("LayoutSection");
+            section.show();
+            t.wait(100);
+            section.open = false;
+            t.wait(100);
+            settingsDialog.contentItem.forceActiveFocus();   // held by nobody, as when an item goes with its page
+            t.wait(50);
+            t.input.keyClick(Qt.Key_Tab, Qt.ControlModifier);
+            t.eq(settingsDialog.currentTab, "windows");
+            t.input.keyClick(Qt.Key_Tab);
+            t.ok(settingsDialog.keyStop.shown);
+            root.pressEscape();
+            t.wait(() => !settingsDialog.visible);
+            settingsDialog.open(Quickshell.screens[0], "wallpaper");
+            root.dialog("WallpaperPage").tab = "find";
+            t.wait(200);
+            t.eq(settingsDialog.keyStop.shown, false, "opened again without the old ring");
+            t.input.keyClick(Qt.Key_Tab);
+            for (let i = 0; i < 20 && !t.isType(settingsDialog.keyStop.target, "QQuickTextInput"); i++) t.input.keyClick(Qt.Key_Tab);
+            t.ok(settingsDialog.keyStop.target.activeFocus, "the search has the keys");
+            root.pressEscape();
+            t.wait(() => !settingsDialog.visible);
+        },
+        "in the web app dialog the keys stay in it": function () {
+            settingsDialog.openCreateWebApp(Quickshell.screens[0]);
+            t.wait(300);
+            const modal = root.dialog("CreateWebAppDialog");
+            for (let i = 0; i < 12; i++) {
+                t.input.keyClick(Qt.Key_Tab);
+                t.ok(settingsDialog.keyStop.within(modal), "step " + i);
+            }
+            t.input.keyClick(Qt.Key_Tab, Qt.ControlModifier);
+            t.eq(settingsDialog.currentTab, "webapps");
+            root.pressEscape();
+            t.wait(() => !modal.isOpen);
+            root.pressEscape();
+            t.wait(() => !settingsDialog.visible);
+        },
+        "Escape closes Settings while a picture downloads, which it waits for": function () {
+            settingsDialog.open(Quickshell.screens[0], "wallpaper");
+            t.wait(200);
+            const page = root.dialog("WallpaperPage");
+            settingsDialog.wallpaperPreview.open({ id: "zzz999", thumb: "", picture: "", resolution: "1x1", size: 1 });
+            page.install(settingsDialog.wallpaperPreview.item, false);
+            t.ok(settingsDialog.wallpaperPreview.installing);
+            root.pressEscape();
+            t.wait(() => !settingsDialog.visible);
+            t.ok(settingsDialog.busy, "still downloading");
+            t.wait(() => !settingsDialog.busy);
+        },
+        "the ring goes evenly around a Wallpaper tab's words, and nothing cuts it off": function () {
+            settingsDialog.open(Quickshell.screens[0], "wallpaper");
+            t.wait(300);
+            const page = root.dialog("WallpaperPage");
+            settingsDialog.wallpaperPreview.close();   // the case before leaves it open
+            page.tab = "downloaded";
+            t.wait(300);
+            for (const name of ["Downloaded", "Find"]) {
+                t.input.keyClick(name === "Find" ? Qt.Key_Right : Qt.Key_Tab);
+                t.wait(50);
+                const box = settingsDialog.keyStop.target.parent, words = t.textItem(page, name);
+                const at = words.mapToItem(box, 0, 0);
+                t.eq(at.x, 9, name + ": room on the left");
+                if (name === "Find") t.ok(Math.abs(box.width - at.x - words.width - 9) < 1, "and as much on the right, to the pixel");
+                for (let i = box.parent; i && i !== settingsDialog.pagesItem; i = i.parent)
+                    t.ok(!i.clip || box.mapToItem(i, 0, 0).x >= 0, name + ": cut by " + i);
+            }
+            // Chosen, its name gets bolder and the tab grows: the ring stays whole meanwhile
+            const pace = Motion.speedFactor, box = settingsDialog.keyStop.target.parent, was = box.width;
+            Motion.setSpeed(1.4);
+            try {
+                t.input.keyClick(Qt.Key_Return);
+                t.eq(page.tab, "find");
+                let grew = false;
+                for (let n = 0; n < 25; n++) {
+                    grew = grew || (box.width > was && box.parent.width < box.parent.full);
+                    t.ok(!box.parent.clip, "cut while it grows, at " + n);
+                    t.wait(10);
+                }
+                t.ok(grew, "it was seen growing");
+            } finally {
+                Motion.setSpeed(pace);
+            }
+            root.pressEscape();
+            t.wait(() => !settingsDialog.visible);
+        },
+        "going back to the pages, the ring fades where it was, never around the whole screen": function () {
+            const pace = Motion.speedFactor;
+            settingsDialog.open(Quickshell.screens[0], "appearance");
+            t.wait(300);
+            t.input.keyClick(Qt.Key_Right);
+            t.wait(50);
+            const box = settingsDialog.keyStop.target.parent;
+            const ring = Array.from(box.children).find(c => t.isType(c, "KeyRing"));
+            t.eq([ring.visible, ring.width], [true, box.width]);
+            Motion.setSpeed(1.4);
+            try {
+                t.input.keyClick(Qt.Key_Left);
+                t.eq(settingsDialog.keyStop.target, null, "back at the pages");
+                let faded = false;
+                for (let n = 0; n < 40 && ring.visible; n++) {
+                    faded = faded || (ring.opacity > 0.01 && ring.opacity < 1);
+                    t.eq([ring.parent === box, ring.width], [true, box.width], "at " + n);
+                    t.wait(10);
+                }
+                t.eq([faded, ring.visible], [true, false], "it fades out");
+            } finally {
+                Motion.setSpeed(pace);
+            }
+            root.pressEscape();
+            t.wait(() => !settingsDialog.visible);
+        },
+        "the ring has the corners of what it is on, a wallpaper's card too, as the theme rounds them": function () {
+            settingsDialog.open(Quickshell.screens[0], "wallpaper");
+            const page = root.dialog("WallpaperPage"), before = settingsDialog.themeData;
+            page.tab = "downloaded";
+            t.wait(300);
+            t.input.keyClick(Qt.Key_Tab);
+            for (let i = 0; i < 20 && !t.isType(settingsDialog.keyStop.target.parent, "WallpaperCard"); i++) t.input.keyClick(Qt.Key_Tab);
+            const card = settingsDialog.keyStop.target.parent;
+            const ring = Array.from(card.children).find(c => t.isType(c, "KeyRing"));
+            settingsDialog.themeData = Object.assign({}, before, { border_radius: 24 });
+            t.eq([page.cardRadius, ring.radius], [17, 17]);
+            settingsDialog.themeData = Object.assign({}, before, { border_radius: 0 });
+            t.eq(ring.radius, 0, "square with a square theme");
+            settingsDialog.themeData = before;
+            root.pressEscape();
+            t.wait(() => !settingsDialog.visible);
         }
     })

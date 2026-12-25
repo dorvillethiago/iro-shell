@@ -10,6 +10,7 @@ Item {
 
     required property WallpaperPage page
     required property var modelData
+    readonly property real radius: page.cardRadius   // for the keys' ring too (KeyNav)
     property int thumbWidth: 540   // the size its picture is decoded at
     signal picked(var item)
 
@@ -18,7 +19,7 @@ Item {
     readonly property bool inUse: page.inUse(modelData.id)
     readonly property color accent: page.themeData.accent ?? Defaults.accent
 
-    property real hoverOpacity: mouse.containsMouse || star.containsMouse ? 1 : 0
+    property real hoverOpacity: mouse.containsMouse || star.containsMouse || KeyStop.within(card) ? 1 : 0
     Behavior on hoverOpacity { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
 
     Rectangle {
@@ -115,6 +116,6 @@ Item {
         id: star
         page: card.page // qmllint disable incompatible-type
         path: card.installedPath
-        cardHovered: mouse.containsMouse || star.containsMouse
+        cardHovered: mouse.containsMouse || star.containsMouse || KeyStop.within(card)
     }
 }

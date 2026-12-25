@@ -40,6 +40,14 @@ Item {
         return (width - knobSize) * Math.max(0, Math.min(1, (v - from) / (to - from))) + knobSize / 2;
     }
 
+    // One step by the keys (KeyNav), chosen at once
+    function nudge(by: int): void {
+        const v = snap(value + by * step);
+        if (v === value) return;
+        moved(v);
+        chosen(v);
+    }
+
     Rectangle {
         id: track
         anchors.verticalCenter: parent.verticalCenter

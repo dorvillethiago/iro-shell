@@ -2378,5 +2378,16 @@
                 Motion.setSpeed(pace);
                 restore();
             }
+        },
+        "what opens in the island over Settings closes Settings, and shows": function () {
+            const { win, island, restore } = root.islandTest();
+            settingsDialog.open(win.screen, "input");
+            t.wait(() => win.settingsHere && win.away);
+            launcherIpc.open();
+            t.wait(() => !win.settingsHere && !win.away);
+            t.eq(island.opened, "launcher");
+            island.close();
+            t.wait(() => !settingsDialog.visible);
+            restore();
         }
     })

@@ -285,6 +285,13 @@ ShellRoot {
             const tabs = t.find(page, i => t.isType(i, "Tabs"))[0];
             t.eq(tabs.model.map(m => [m.name, m.count, m.hidden === true]), [["Downloaded", page.wallpapersList.length, false], ["Find", -1, false], ["Seen", 0, true], ["Favorites", 0, false]]);
             t.eq(page.tab, "downloaded");
+            // Room for the counts also while the page is hidden: once a tab came back without, its count over the next name
+            const all = [].concat(...Array.from(tabs.children).map(c => Array.from(c.children))).filter(i => i.full !== undefined);
+            const shown = all.map(i => i.full);
+            t.eq(shown.length, 4);
+            tabs.visible = false;
+            t.eq(all.map(i => i.full), shown);
+            tabs.visible = true;
             t.clickText(tabs, "Favorites");
             t.eq(page.tab, "favorites");
             t.textItem(page, "No favorites yet");

@@ -141,6 +141,8 @@ Item {
         searchView.moreLike(item);
     }
 
+    readonly property Item menuShown: searchView.menuShown
+
     // Escape closes an open filter menu first.
     function dismiss(): bool {
         return searchView.closeMenu();

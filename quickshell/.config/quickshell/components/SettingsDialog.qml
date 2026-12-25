@@ -61,7 +61,10 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.namespace: "shell-settings-dialog"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+    // All keys while open, so Escape always closes it. OnDemand isn't enough: niri takes the focus away
+    // when a window is clicked, opens or is moved to by a key, and gives it back only for a click on the
+    // card. Until it closes nothing else can be typed in; niri's own shortcuts still work.
+    WlrLayershell.keyboardFocus: dialogState.isOpen && !closeAnim.running ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
     anchors {
         top: true
@@ -86,6 +89,7 @@ PanelWindow {
         item: card
     }
     readonly property alias pagesItem: card       // for the tests
+    readonly property var keyStop: KeyStop         // for the tests
 
     // Where the card opens on each screen (IslandWindow.settingsArea), by screen name, as
     // [x, y, width, height]. The shell passes them at start and sends each change.
@@ -184,6 +188,7 @@ PanelWindow {
         if (!built && wallpaperPage !== null) back = wallpaperBack;
         closeAnim.stop();
         peeking = false;
+        if (!dialogState.isOpen) veil.leave();
         dialogState.isOpen = true;
         opening();
         if (currentTab === "wallpaper" && back?.onPage && back.preview) wallpaperPreview?.open(back.preview);
@@ -301,12 +306,9 @@ PanelWindow {
     readonly property string tabSubtitle: tabStatus !== "" ? tabStatus
         : (dialogRoot.tabs.find(t => t.id === dialogRoot.currentTab)?.about ?? "")
 
-    // Dismiss on Escape key. A Shortcut works whatever has keyboard focus; a Keys
+    // Dismiss on Escape key. A Shortcut works whatever has the focus inside; a Keys
     // handler here never saw the key once a text input had been focused.
     Item {
-        anchors.fill: parent
-        focus: dialogState.isOpen
-
         Shortcut {
             sequence: "Escape"
             enabled: dialogState.isOpen
@@ -315,7 +317,8 @@ PanelWindow {
                     dialogRoot.unpeek();
                 } else if (createWebAppModal.isOpen) {
                     createWebAppModal.close();
-                } else if (dialogRoot.wallpaperPreview?.isOpen) {
+                } else if (dialogRoot.wallpaperPreview?.isOpen && !dialogRoot.wallpaperPreview.installing) {
+                    // (one downloading stays: Settings closes, and exits once it has come)
                     dialogRoot.wallpaperPreview.close();
                 } else if (dialogRoot.currentTab === "wallpaper" && dialogRoot.wallpaperPage?.dismiss()) {
                     // a filter menu closed
@@ -334,9 +337,31 @@ PanelWindow {
     function peek(item): void { peekItem = item; peeking = true; }
     function unpeek(): void { peeking = false; }
 
-    Item {
+    function stepPage(by: int): void {
+        const i = tabs.findIndex(t => t.id === currentTab);
+        currentTab = tabs[Math.max(0, Math.min(tabs.length - 1, i + by))].id;
+    }
+
+    KeyNav {
         id: veil
         anchors.fill: parent
+        focus: true
+        theme: dialogRoot.themeData
+        readonly property Item page: Array.from(pageContainer.children).find(c => c.isCurrent) ?? null
+        readonly property Item over: createWebAppModal.isOpen ? createWebAppModal
+            : dialogRoot.wallpaperPreview?.isOpen ? dialogRoot.wallpaperPreview
+            : dialogRoot.currentTab === "wallpaper" ? (dialogRoot.wallpaperPage?.menuShown ?? null) : null
+        area: dialogRoot.peeking ? null : over ?? page
+        modal: dialogRoot.peeking || over !== null
+        onPageAsked: by => dialogRoot.stepPage(by)
+        // What held the focus has gone or folded away: the keys come back here, not to nobody
+        readonly property Item holder: Window.activeFocusItem
+        onHolderChanged: Qt.callLater(veil.takeBack)
+        function takeBack(): void {
+            for (let i = holder; i; i = i.parent)
+                if (i === veil) return;
+            if (dialogState.isOpen && Window.active) forceActiveFocus();
+        }
         opacity: dialogRoot.peeking ? 0 : 1
         visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
@@ -446,7 +471,6 @@ PanelWindow {
                         anchors.right: parent.right
                         anchors.margins: dialogRoot.internalPad + 4
                         anchors.rightMargin: dialogRoot.internalPad - 8
-                        clip: true
 
                         // =========================================================
                         // Colors Page Wrapper

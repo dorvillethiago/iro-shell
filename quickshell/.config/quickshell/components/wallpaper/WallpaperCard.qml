@@ -10,9 +10,10 @@ Item {
 
     required property WallpaperPage page
     required property var modelData
+    readonly property real radius: page.cardRadius   // for the keys' ring too (KeyNav)
 
     // The name and the shade under it come together, on hover only.
-    readonly property bool hovered: cardMouse.containsMouse || star.containsMouse || trash.containsMouse
+    readonly property bool hovered: cardMouse.containsMouse || star.containsMouse || trash.containsMouse || KeyStop.within(wpCard)
     property real nameOpacity: hovered ? 1 : 0
     Behavior on nameOpacity { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
 

@@ -133,6 +133,7 @@ Item {
         return found.join(",");
     }
 
+    readonly property Item menuShown: openMenu !== "" ? menu : null   // what the keys move in then
     function closeMenu(): bool {
         if (openMenu === "") return false;
         openMenu = "";

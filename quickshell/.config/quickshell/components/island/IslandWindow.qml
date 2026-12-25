@@ -108,6 +108,10 @@ PanelWindow {
                 backTimer.restart();
         }
     }
+    // Something opened here while Settings is out (the launcher's key, a password asked): Settings lies
+    // over the island and has the keys, so it goes, and the island comes back with what opened
+    readonly property bool opensOver: settingsHere && island.opened !== ""
+    onOpensOverChanged: Qt.callLater(() => { if (win.opensOver) win.settings.close(); })
     property bool settingsHold: false       // it is Settings' empty card
     property bool fromSettings: false       // until it is home
     readonly property bool landing: fromSettings && island.view === "rest"
