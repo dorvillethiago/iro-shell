@@ -37,7 +37,7 @@ SHOWN_LINK = os.path.join(CACHE_DIR, "shown-wallpaper")   # the picture on the d
 TRY_DIR = os.path.join(CACHE_DIR, "wallhaven-try")
 TRIED_KEPT = 6   # also in WallpaperPage.qml
 # Shipped fallback, used when ~/Wallpapers is empty.
-DEFAULT_WALLPAPER = os.path.join(os.path.dirname(os.path.realpath(__file__)), "default-wallpaper.png")
+DEFAULT_WALLPAPER = os.path.join(os.path.dirname(os.path.realpath(__file__)), "wallpapers", "night-clouds.jpg")
 
 # swaybg draws one still picture per screen. Its PID is kept so the next one can replace it.
 WALL_BIN = "swaybg"

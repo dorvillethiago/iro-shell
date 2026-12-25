@@ -154,7 +154,13 @@ esac"""
         self.apply()
         t = self.theme_json()
         self.assertEqual((t["theme"], t["light"], t["theme_wallpaper"], t["theme_wallpaper_strength"]), ("iro", False, False, 50))
-        self.assertEqual(os.path.realpath(t["wallpaper"]), str(REPO / "theme/default-wallpaper.png"))
+        self.assertEqual(os.path.realpath(t["wallpaper"]), str(REPO / "theme/wallpapers/night-clouds.jpg"))
+
+    def test_a_saved_wallpaper_that_is_gone_becomes_the_default(self):
+        self.cache.mkdir(parents=True, exist_ok=True)
+        (self.cache / "state.json").write_text(json.dumps({"wallpaper": str(REPO / "theme/default-wallpaper.png")}))
+        self.apply()
+        self.assertEqual(os.path.realpath(self.theme_json()["wallpaper"]), str(REPO / "theme/wallpapers/night-clouds.jpg"))
 
     def test_every_curated_theme_applies_cleanly_and_keeps_readable_contrast(self):
         def lum(color):

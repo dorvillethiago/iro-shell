@@ -30,7 +30,13 @@ class WallpaperDefaultTests(unittest.TestCase):
     def test_default_wallpaper_is_shipped(self):
         self.assertTrue(os.path.isfile(self.mod.DEFAULT_WALLPAPER))
         self.assertEqual(self.mod.DEFAULT_WALLPAPER,
-                         str(SCRIPT.parent.resolve() / "default-wallpaper.png"))
+                         str(SCRIPT.parent.resolve() / "wallpapers/night-clouds.jpg"))
+
+    def test_every_shipped_wallpaper_is_credited(self):
+        folder = SCRIPT.parent / "wallpapers"
+        credits = (folder / "README.md").read_text()
+        for picture in folder.glob("*.jpg"):
+            self.assertIn(f"`{picture.name}`", credits)
 
     def test_empty_wallpaper_dir_falls_back_to_default(self):
         os.makedirs(os.path.join(self.home, "Wallpapers"))

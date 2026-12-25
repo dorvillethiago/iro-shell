@@ -48,6 +48,7 @@ Not closed forever: a line reopens when what is in its last column happens, or w
 | Theme from the wallpaper | Chameleon: matugen makes the palette, Iro picks the hue; black and white for a picture without color | Support taken from the picture as well was tried: the pairs clashed, and matugen's fixed relation between colors looks like one set | |
 | Web apps in the installer | Not asked: Chromium always comes along, with no web apps made | One question less, and one install to test instead of two | |
 | Keyboard guide on the wallpaper | On until turned off in General | A first login shows only a wallpaper: nothing says how to open an app | |
+| Wallpapers it comes with | Four NASA pictures, blue night clouds first | The plain gray one said nothing, and gave Chameleon no color. Free to share, with credit | |
 | Sound effects | Fits, not designed yet | Quiet, well-made sounds are part of the polish | |
 
 Add a line when the owner decides something about the product that the code doesn't show. Nothing about one person or machine.

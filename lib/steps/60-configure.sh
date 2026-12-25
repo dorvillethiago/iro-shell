@@ -66,7 +66,7 @@ wallpapers_empty() {
 plan_configure() {
     [ -f "$NIRI_LOCAL" ] || plan_add configure "create ~/.config/niri/local.kdl (your monitor settings)"
     [ -f "$HOME/.cache/theme/niri.kdl" ] || plan_add configure "generate theme files"
-    wallpapers_empty && plan_add configure "add the default wallpaper to ~/Wallpapers"
+    wallpapers_empty && plan_add configure "add Iro's wallpapers to ~/Wallpapers"
     apps_dark || plan_add configure "open apps in dark mode"
     apps_cursor || plan_add configure "use the Iro cursor in apps"
     apps_icons || plan_add configure "use the Papirus icons in apps"
@@ -94,8 +94,8 @@ apply_configure() {
     ui_spin "Generating theme files" python3 "$DOTFILES_DIR/theme/apply.py" || return 1
     if wallpapers_empty; then
         mkdir -p "$HOME/Wallpapers"
-        cp "$DOTFILES_DIR/theme/default-wallpaper.png" "$HOME/Wallpapers/"
-        ui_ok "Added the default wallpaper to ~/Wallpapers"
+        cp "$DOTFILES_DIR"/theme/wallpapers/*.jpg "$HOME/Wallpapers/"
+        ui_ok "Added Iro's wallpapers to ~/Wallpapers"
     fi
     if [ ! -f "$BTOP_CONF" ]; then
         mkdir -p "$(dirname "$BTOP_CONF")"

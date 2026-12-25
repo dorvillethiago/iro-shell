@@ -32,7 +32,7 @@ Details: [docs/installer.md](docs/installer.md).
 - **Desktop Shell:** [QuickShell](https://github.com/quickshell-mirror/quickshell) (Dynamic island at the screen edge)
 - **Terminal:** [kitty](https://github.com/kovidgoyal/kitty) (GPU-accelerated, borderless, with a cursor that glides)
 - **App Launcher:** [QuickShell](https://github.com/quickshell-mirror/quickshell) (Custom modern application launcher)
-- **Wallpaper:** `swaybg`, with a fade between wallpapers drawn by the shell; wallpapers live in `~/Wallpapers` (a default is provided)
+- **Wallpaper:** `swaybg`, with a fade between wallpapers drawn by the shell; wallpapers live in `~/Wallpapers` (four NASA pictures are provided)
 
 ---
 
@@ -153,4 +153,4 @@ To report a security problem, see [SECURITY.md](SECURITY.md).
 
 ## 📄 License
 
-[MIT](LICENSE), with one exception: [`niri/.config/niri/config.kdl`](niri/.config/niri/config.kdl) is adapted from [niri](https://github.com/niri-wm/niri)'s default configuration and stays under [GPL-3.0-or-later](LICENSES/GPL-3.0-or-later.txt). The cursors in [`cursors/`](cursors/.local/share/icons/Windows-11-Cursors-Concept-Dark/README.txt) are Windows 11 Cursors Concept by [JepriCreations](https://www.deviantart.com/jepricreations), shared under the author's terms (free, credited, not renamed).
+[MIT](LICENSE), with these exceptions: [`niri/.config/niri/config.kdl`](niri/.config/niri/config.kdl) is adapted from [niri](https://github.com/niri-wm/niri)'s default configuration and stays under [GPL-3.0-or-later](LICENSES/GPL-3.0-or-later.txt). The cursors in [`cursors/`](cursors/.local/share/icons/Windows-11-Cursors-Concept-Dark/README.txt) are Windows 11 Cursors Concept by [JepriCreations](https://www.deviantart.com/jepricreations), shared under the author's terms (free, credited, not renamed). The wallpapers in [`theme/wallpapers/`](theme/wallpapers/README.md) are NASA pictures with their own credits.

@@ -24,7 +24,7 @@ from fileio import atomic_write_text, load_json_object, locked  # noqa: E402
 THEME_JSON = os.path.join(os.path.dirname(os.path.realpath(__file__)), "colors.json")
 CACHE_DIR = os.path.expanduser("~/.cache/theme")
 STATE_JSON = os.path.join(CACHE_DIR, "state.json")
-DEFAULT_WALLPAPER = os.path.join(os.path.dirname(os.path.realpath(__file__)), "default-wallpaper.png")
+DEFAULT_WALLPAPER = os.path.join(os.path.dirname(os.path.realpath(__file__)), "wallpapers", "night-clouds.jpg")
 BTOP_THEME_LINK = os.path.expanduser("~/.config/btop/themes/iro.theme")
 
 
