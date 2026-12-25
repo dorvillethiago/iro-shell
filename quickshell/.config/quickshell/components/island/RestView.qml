@@ -267,7 +267,7 @@ Item {
             Text {
                 textFormat: Text.PlainText
                 id: hours
-                text: Qt.formatTime(clock.date, "hh")
+                text: UserSettings.clockTime(clock.date).split(":")[0]
                 color: rest.fg
                 font.family: Type.sans
                 font.pixelSize: Type.body
@@ -285,6 +285,17 @@ Item {
                 text: Qt.formatTime(clock.date, "mm")
                 color: rest.fg
                 font: hours.font
+            }
+            Text {
+                textFormat: Text.PlainText
+                objectName: "restHalf"
+                anchors.baseline: hours.baseline
+                leftPadding: 4
+                visible: text !== ""
+                text: UserSettings.clockHalf(clock.date)
+                color: rest.muted
+                font.family: Type.sans
+                font.pixelSize: Type.body
             }
         }
 

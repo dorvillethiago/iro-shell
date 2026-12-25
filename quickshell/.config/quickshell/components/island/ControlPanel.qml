@@ -407,15 +407,29 @@ Item {
                     }
                 ]
                 anchors.verticalCenter: parent.verticalCenter
-                text: Qt.formatTime(clock.date, "hh:mm")
+                text: UserSettings.clockTime(clock.date)
                 color: panel.fg
                 font.family: Type.sans
                 font.pixelSize: 42
                 font.weight: Type.strong
                 font.features: { "tnum": 1 }
+                Text {
+                    id: bigHalf
+                    objectName: "panelHalf"
+                    anchors.left: parent.right
+                    anchors.leftMargin: 6
+                    anchors.baseline: parent.baseline
+                    visible: text !== ""
+                    textFormat: Text.PlainText
+                    text: UserSettings.clockHalf(clock.date)
+                    color: panel.muted
+                    font.family: Type.sans
+                    font.pixelSize: Type.title
+                }
             }
             Column {
                 anchors.verticalCenter: parent.verticalCenter
+                leftPadding: bigHalf.visible ? bigHalf.width + 6 : 0
                 spacing: 1
                 opacity: panel.headerIn
                 transform: Translate { y: 6 * (1 - panel.headerIn) }

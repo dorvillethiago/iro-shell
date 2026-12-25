@@ -2517,4 +2517,35 @@
                 UserSettings.values = was;
             }
         }
+,
+        "every clock in the island follows the 12- or 24-hour setting": function () {
+            const { win, restore } = root.islandTest();
+            const was = UserSettings.values, all = root.everything(win.contentItem);
+            const view = type => all.find(i => t.isType(i, type));
+            const words = item => root.everything(item).filter(i => t.isType(i, "QQuickText")).map(i => i.text);
+            const at = (h, m) => new Date(2026, 0, 5, h, m);
+            try {
+                const read = () => [[0, 5], [9, 7], [12, 0], [23, 59]].map(([h, m]) => UserSettings.clockTime(at(h, m)) + "|" + UserSettings.clockHalf(at(h, m)));
+                UserSettings.values = Object.assign({}, was, { clock_24h: true });
+                t.eq(read(), ["00:05|", "09:07|", "12:00|", "23:59|"]);
+                for (const on of [true, false]) {
+                    UserSettings.values = Object.assign({}, was, { clock_24h: on });
+                    t.wait(50);
+                    if (new Date().getSeconds() > 57) t.wait(3500);     // not across a minute
+                    const now = new Date(), time = UserSettings.clockTime(now), half = UserSettings.clockHalf(now);
+                    const what = on ? "24-hour" : "12-hour";
+                    t.eq(half === "", on, what);
+                    const rest = words(all.find(i => i.objectName === "restTime"));
+                    t.eq(rest.slice(0, 4), [time.split(":")[0], ":", time.split(":")[1], half], what + ", at rest");
+                    t.ok(words(view("HoverCard")).includes(time), what + ", the hover card: " + time);
+                    t.eq(all.find(i => i.objectName === "hoverHalf").text, half);
+                    t.eq(all.find(i => i.objectName === "panelClock").text, time, what + ", the panel");
+                    t.eq(all.find(i => i.objectName === "panelHalf").text, half);
+                }
+                t.eq(read(), ["12:05|AM", "9:07|AM", "12:00|PM", "11:59|PM"]);
+            } finally {
+                UserSettings.values = was;
+                restore();
+            }
+        }
     })

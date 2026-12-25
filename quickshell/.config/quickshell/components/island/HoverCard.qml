@@ -66,19 +66,32 @@ Item {
                 id: time
                 opacity: card.toPanel ? 0 : clockIn.k
                 textFormat: Text.PlainText
-                text: Qt.formatTime(clock.date, "hh:mm")
+                text: UserSettings.clockTime(clock.date)
                 color: card.fg
                 font.family: Type.sans
                 font.weight: Type.strong      // the owner's choice: Geist SemiBold for the large clock
                 font.pixelSize: 30
                 font.features: { "tnum": 1 }    // as the panel's
             }
+            Text {
+                id: half
+                objectName: "hoverHalf"
+                anchors.left: time.right
+                anchors.baseline: time.baseline
+                leftPadding: text === "" ? 0 : 5
+                opacity: clockIn.k
+                textFormat: Text.PlainText
+                text: UserSettings.clockHalf(clock.date)
+                color: card.muted
+                font.family: Type.sans
+                font.pixelSize: Type.body
+            }
             // On a laptop, the battery beside the time, small: the accent on the charger, red when low
             Row {
                 objectName: "hoverBattery"
                 visible: BatteryState.present
                 opacity: clockIn.k
-                anchors.left: time.right
+                anchors.left: half.right
                 anchors.leftMargin: 12
                 anchors.verticalCenter: time.verticalCenter
                 spacing: 4

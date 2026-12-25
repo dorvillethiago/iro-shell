@@ -83,6 +83,14 @@ Singleton {
         return clock24 ? String(h).padStart(2, "0") + ":" + mm : (h % 12 || 12) + ":" + mm + (h < 12 ? " AM" : " PM");
     }
 
+    // The same for a clock that sets AM or PM apart, smaller: "14:30" and "", or "2:30" and "PM".
+    function clockTime(date: date): string {
+        return formatTime(date.getHours() * 60 + date.getMinutes()).split(" ")[0];
+    }
+    function clockHalf(date: date): string {
+        return formatTime(date.getHours() * 60 + date.getMinutes()).split(" ")[1] ?? "";
+    }
+
     function layoutName(id): string {
         return layouts.find(l => l.id === id)?.name ?? id;
     }
