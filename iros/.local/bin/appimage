@@ -83,7 +83,7 @@ cmd_install() {
         # The same file under another name ("App (1).AppImage") is the same app
         local other
         while IFS= read -r -d '' other; do
-            cmp -s -- "$src" "$other" && die "already installed, as $(basename -- "$other")"
+            [[ $(sha256sum < "$src") == "$(sha256sum < "$other")" ]] && die "already installed, as $(basename -- "$other")"
         done < <(find "$APP_DIR/" -maxdepth 1 -type f -iname '*.appimage' -size "$(stat -Lc %s -- "$src")c" -print0)
         [[ ! -e $app ]] || die "$app already exists: remove it first, or rename the new file"
         mv -- "$src" "$app"

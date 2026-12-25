@@ -6,7 +6,7 @@ setup() {
     with_stubs
     export DOTS_TTY; DOTS_TTY="$(mktemp)"
     export DOTFILES_DIR="$HOME/dotfiles"; mkdir -p "$DOTFILES_DIR/theme"
-    cp -r "$REPO_DIR/theme/wallpapers" "$DOTFILES_DIR/theme/"
+    cp -R "$REPO_DIR/theme/wallpapers" "$DOTFILES_DIR/theme/"
     printf 'import os\nd=os.path.expanduser("~/.cache/theme"); os.makedirs(d, exist_ok=True)\nopen(os.path.join(d,"niri.kdl"),"w").write("layout {}\\n")\n' > "$DOTFILES_DIR/theme/apply.py"
     source "$REPO_DIR/lib/ui.sh"; source "$REPO_DIR/lib/common.sh"; source "$REPO_DIR/lib/browser.sh"
     export DOTS_APP_DIRS="$HOME/apps"; mkdir -p "$DOTS_APP_DIRS"
