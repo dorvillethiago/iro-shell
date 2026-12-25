@@ -17,9 +17,10 @@ Item {
     function rr(r: real): real { return square ? 0 : r; }
     // The pointer rests on a notification: it shows all of it, its actions and a way to dismiss it
     property bool expanded: false
-    // The island's corner: a picture 14 px in from it curves with it
+    // The island's corner and the room inside it: a picture that far in curves with the corner
     property real outerRadius: 24
-    readonly property real innerRadius: square ? 0 : Math.max(4, outerRadius - 14)
+    property real pad: 14
+    readonly property real innerRadius: square ? 0 : Math.max(6, outerRadius - pad)
     // A notification's time left, 1 to 0, and whether it is running down (IslandState)
     property real timeLeft: 1
     property bool counting: false
@@ -312,7 +313,7 @@ Item {
         Rectangle {
             objectName: "momentTime"
             x: 10
-            y: note.implicitHeight + 8
+            y: note.implicitHeight + Math.round((view.pad + 2) / 2)
             width: (note.implicitWidth - 20) * view.timeLeft
             height: 2
             radius: view.rr(1)

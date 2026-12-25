@@ -52,6 +52,10 @@ PanelWindow {
     readonly property int margin: Math.round(gaps * 0.6)    // floating: from the screen's edge
     readonly property int restContent: 20
     readonly property int restPadding: 14
+    // A moment's room grows with the corner, so nothing sits in its curve: a card's (a notification,
+    // a track) up to 20 px, and the sides of a pill (a level, a key) up to 18
+    readonly property int cardPadding: Math.round(14 + Math.max(0, islandRadius - 14) * 3 / 7)
+    readonly property int pillPadding: Math.max(restPadding, Math.min(18, islandRadius - 4))
     // How far the resting island reaches into the screen: what windows keep clear of (niri adds
     // the gaps after it). Fixed: what grows over it (moments, hover, what opens) never moves them.
     readonly property int restReach: (notch ? 0 : margin) + restContent + restPadding
@@ -347,9 +351,9 @@ PanelWindow {
             contentHeight: held ? win.settingsHeight - 2 * verticalPadding : island.view === "rest" ? win.restContent : current.implicitHeight
             // A notification or a track has two lines: it gets a card's room; a level or a key, a pill's
             readonly property bool roomy: island.view === "moment" && ["notification", "track"].includes(island.moment?.kind ?? "")
-            padding: roomy ? 14 : island.view === "rest" || island.view === "moment" ? win.restPadding : 24
+            padding: roomy ? win.cardPadding : island.view === "moment" ? win.pillPadding : island.view === "rest" ? win.restPadding : 24
             // a pill at rest, for a level and on hover; what opens is a card, as deep as it is wide
-            verticalPadding: island.opened !== "" ? padding : roomy ? 14 : padding / 2
+            verticalPadding: island.opened !== "" || roomy ? padding : island.view === "moment" ? win.restPadding / 2 : padding / 2
             centerX: win.width / 2
             resting: island.view === "rest" && !held
             page: island.opened === "panel" ? "panel " + panelView.shownTab + " " + panelView.shownPage
@@ -391,6 +395,7 @@ PanelWindow {
             MomentView {
                 id: momentView
                 outerRadius: win.islandRadius
+                pad: win.cardPadding
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: mainShape.standing(this)
                 active: island.view === "moment"

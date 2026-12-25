@@ -708,6 +708,30 @@
             t.wait(() => win.islandRadius > 0);
             restore();
         },
+        "a moment's room grows with the theme's corners": function () {
+            const theme = JSON.stringify(root.themeData);
+            const { win, island, restore } = root.islandTest();
+            const at = radius => {
+                root.setTheme(JSON.stringify(Object.assign({}, root.themeData, { container_radius: radius })));
+                t.wait(() => win.cornerR === radius);
+                Moments.happened("notification", { notification: { summary: "Hello", body: "There", appName: "Test" } });
+                t.wait(() => island.moment?.kind === "notification");
+                const card = [win.main.padding, win.main.verticalPadding];
+                island.endMoment();
+                Moments.happened("volume", { value: 0.4, muted: false });
+                t.wait(() => island.moment?.kind === "volume");
+                const pill = [win.main.padding, win.main.verticalPadding];
+                island.endMoment();
+                return [card, pill];
+            };
+            t.eq(at(24), [[20, 20], [18, 7]], "round corners");
+            t.eq(at(16), [[17, 17], [18, 7]], "the usual ones");
+            t.eq(at(8), [[14, 14], [14, 7]], "small ones");
+            t.eq(at(0), [[14, 14], [14, 7]], "square ones");
+            root.setTheme(theme);
+            t.wait(() => win.islandRadius > 0);
+            restore();
+        },
         "Caps Lock's key lights and darkens through its animation, never jumping to its end first": function () {
             const { win, island, restore } = root.islandTest();
             const pace = Motion.speedFactor;
