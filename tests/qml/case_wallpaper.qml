@@ -305,7 +305,7 @@ ShellRoot {
             page.tab = "find";
             t.wait(() => root.child("SearchView").results.length === 3);
             const first = root.searches()[0];
-            t.ok(first.includes("--sorting favorites --page 1") && !first.includes("--range"), first);
+            t.ok(first.includes("--sorting top --page 1 --range week"), first);
             t.ok(first.includes("--atleast screens"), "the biggest screen: " + first);
             t.ok(root.lastSearch().includes("--page 2"), "the first page didn't fill the view, so the next came");
             t.wait(() => t.find(page, i => t.isType(i, "OnlineCard")).length === 3, "a card each");
@@ -346,8 +346,9 @@ ShellRoot {
             t.clickText(view, "Reset");
             t.wait(() => !root.lastSearch().includes("--tags"));
             const now = root.lastSearch();
-            for (const gone of ["--tags", "--color", "--ratios", "--kinds", "--sorting top", "--range"])
+            for (const gone of ["--tags", "--color", "--ratios", "--kinds", "--range year"])
                 t.ok(!now.includes(gone), gone + " still in: " + now);
+            t.ok(now.includes("--sorting top") && now.includes("--range week"), "back to the default sort: " + now);
         },
         "typing searches once it pauses, not at every key": function () {
             const view = root.child("SearchView");
@@ -584,7 +585,7 @@ ShellRoot {
             t.eq(page.tab, "find", "nothing left to show there");
             page.tab = "downloaded";
         },
-        "any size drops the screen's size, Relevance sorts by the words, and Reset brings back the size and Most liked": function () {
+        "any size drops the screen's size, Relevance sorts by the words, and Reset brings back the size and the top of this week": function () {
             page.tab = "find";
             const view = root.child("SearchView");
             view.reset();
@@ -603,7 +604,7 @@ ShellRoot {
             t.ok(!root.lastSearch().includes("--range"), "a range only for the top");
             t.wait(() => !view.searching);
             t.clickText(view, "Reset");
-            t.wait(() => root.lastSearch().includes("--atleast screens") && root.lastSearch().includes("--sorting favorites"));
+            t.wait(() => root.lastSearch().includes("--atleast screens") && root.lastSearch().includes("--range week"));
             page.tab = "downloaded";
         },
         "a long list of results makes cards only near the view, and makes them again on the way back": function () {

@@ -19,8 +19,9 @@ Item {
     property string script: Quickshell.env("HOME") + "/dotfiles/theme/wallhaven.py"
 
     // The filters. Their defaults narrow nothing but the size.
-    property string sorting: "favorites"
-    property string topRange: "year"
+    readonly property string defaultSort: "top/week"
+    property string sorting: "top"
+    property string topRange: "week"
     property var kinds: ["general", "anime", "people"]
     property string color: ""
     property string shape: "any"
@@ -90,7 +91,7 @@ Item {
     }
     function isSet(id): bool {
         switch (id) {
-        case "sort": return sortId !== "favorites";
+        case "sort": return sortId !== defaultSort;
         case "category": return categories.length > 0;
         case "kind": return kinds.length !== 3;
         case "color": return color !== "";
@@ -99,10 +100,15 @@ Item {
         }
         return false;
     }
+    function sortBy(id): void {
+        const [by, range] = id.split("/");
+        sorting = by;
+        if (range) topRange = range;
+    }
     // A chip under the field clears its filter.
     function clear(id): void {
         switch (id) {
-        case "sort": sorting = "favorites"; topRange = "year"; break;
+        case "sort": sortBy(defaultSort); break;
         case "category": categories = []; break;
         case "kind": kinds = ["general", "anime", "people"]; break;
         case "color": color = ""; break;
@@ -118,7 +124,7 @@ Item {
     }
 
     readonly property string sortId: sorting === "top" ? "top/" + topRange : sorting
-    readonly property bool narrowed: sortId !== "favorites" || kinds.length !== 3 || categories.length > 0 || color !== "" || shape !== "any" || size !== "screens" || like !== null
+    readonly property bool narrowed: sortId !== defaultSort || kinds.length !== 3 || categories.length > 0 || color !== "" || shape !== "any" || size !== "screens" || like !== null
 
     // The shapes of the screens, as Wallhaven names them (2560 × 1080 is 21:9).
     readonly property string screenRatios: {
@@ -159,8 +165,7 @@ Item {
     }
 
     function reset(): void {
-        sorting = "favorites";
-        topRange = "year";
+        sortBy(defaultSort);
         kinds = ["general", "anime", "people"];
         categories = [];
         color = "";
@@ -682,11 +687,7 @@ Item {
                                 searchView.kinds = ["general", "anime", "people"].filter(k => k === id ? !on : searchView.kinds.includes(k));
                                 searchView.search();
                             } else if (searchView.openMenu === "sort") {
-                                searchView.choose(() => {
-                                    const [s, r] = id.split("/");
-                                    searchView.sorting = s;
-                                    if (r) searchView.topRange = r;
-                                });
+                                searchView.choose(() => searchView.sortBy(id));
                             } else if (searchView.openMenu === "size") {
                                 searchView.choose(() => searchView.size = id);
                             } else {
