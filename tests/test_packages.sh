@@ -32,6 +32,10 @@ test_two_missing_one_entry_one_dnf_call() {
     assert_eq "$(grep -c '^dnf install' "$STUB_LOG")" 1
     assert_contains "$(grep '^dnf install' "$STUB_LOG")" "niri kitty"
 }
+test_apps_niri_recommends_and_iro_replaces_stay_out() {
+    setup; apply_packages >/dev/null 2>&1; assert_status $? 0
+    assert_contains "$(grep '^dnf install' "$STUB_LOG")" "--setopt=exclude_from_weak=alacritty,fuzzel,waybar* "
+}
 test_new_packages_start_pipewire_in_this_login() {
     setup; apply_packages >/dev/null 2>&1; assert_status $? 0
     assert_contains "$(cat "$STUB_LOG")" "systemctl --user start pipewire.socket pipewire-pulse.socket"

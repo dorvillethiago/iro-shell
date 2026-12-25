@@ -34,6 +34,10 @@ if [ "$rc" -ne 0 ]; then
     exit 1
 fi
 
+for app in alacritty fuzzel waybar; do
+    if rpm -q --whatprovides "$app" >/dev/null; then echo "$app was installed: Iro doesn't use it" >&2; exit 1; fi
+done
+
 echo "::group::doctor"
 run '~/.local/bin/iros doctor --no-session'
 echo "::endgroup::"
