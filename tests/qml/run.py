@@ -38,6 +38,10 @@ echo '{"WorkspaceUrgencyChanged":{"id":2,"urgent":true}}'
 while [ ! -e "$HOME/stop-niri" ]; do sleep 0.05; done""",
     "python3": r"""log
 case "$*" in
+  *pick-file.py*)
+    while [ -e "$HOME/pick.wait" ]; do sleep 0.05; done
+    [ -e "$HOME/pick.fail" ] && { echo "couldn't pick a file: no portal" >&2; exit 1; }
+    cat "$HOME/pick.path" 2>/dev/null; exit 0 ;;
   *audio-spectrum*) [ -e "$HOME/spectrum.live" ] || exit 1; echo "0.12000 0.05000 0.01000"; exec sleep 100 ;;
   *"brightness.py list"*)
     [ -e "$HOME/brightness.slow" ] && sleep 0.8
@@ -90,6 +94,13 @@ print(json.dumps(d))' "$HOME/default-apps.json" "$3" "$4" ;;
   *"apply.py --slow"*) trap 'echo "killed $args" >>"$HOME/calls.log"; exit 143' TERM; sleep 0.4 & wait; echo "applied $args" >>"$HOME/calls.log" ;;
   *fail.png*) echo "daemon unreachable" >&2; exit 1 ;;
   *slow.png*) trap 'exit 143' TERM; i=0; while [ $i -lt 30 ]; do sleep 0.1; i=$((i+1)); done ;;
+esac""",
+    # Lists what $HOME/appimages.json says; what it does is only logged
+    "appimage": r"""log
+case "$*" in
+  "list --json") if [ -e "$HOME/appimages.json" ]; then cat "$HOME/appimages.json"; else echo '{"folder": "/nowhere", "installed": [{"path": "/a/One.AppImage", "file": "One.AppImage", "title": "One", "size": 5000000, "launcher": true, "icon": ""}], "downloads": []}'; fi ;;
+  "install "*Taken*) echo "appimage: /x/Taken.AppImage already exists: remove it first, or rename the new file" >&2; exit 1 ;;
+  "install "*) while [ -e "$HOME/appimage.wait" ]; do sleep 0.05; done; [ -e "$HOME/appimages.next" ] && mv "$HOME/appimages.next" "$HOME/appimages.json"; exit 0 ;;
 esac""",
     "webapp": r"""log
 case "$1 $2" in
@@ -252,7 +263,7 @@ def make_home(home, url):
         (home / d).mkdir(parents=True)
     (home / "run").chmod(0o700)
     for name, body in STUBS.items():
-        f = home / (".local/bin" if name in ("webapp", "display") else "bin") / name
+        f = home / (".local/bin" if name in ("webapp", "appimage", "display") else "bin") / name
         f.write_text(f"#!/bin/sh\nlog() {{ echo \"{name} $args\" >>\"$HOME/calls.log\"; }}\nargs=\"$*\"\n{body}\n")
         f.chmod(0o755)
     lock = home / "dotfiles/quickshell/.config/quickshell/scripts/lock.sh"

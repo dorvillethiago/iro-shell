@@ -65,7 +65,10 @@ ShellRoot {
         onThemeReloadRequested: themeFile.reload()
         onDismissed: root.leaving = true
         // The shell grows its frame for the pages and folds it back: tell it as it starts.
-        onOpening: root.said(["opening"])
+        onOpening: {
+            root.leaving = false;
+            root.said(["opening"]);
+        }
         onClosing: root.said(["closing"])
         // The shell keeps its brightness dimming above whatever opens; this opened apart from it.
         onVisibleChanged: if (visible) {
@@ -83,8 +86,8 @@ ShellRoot {
     readonly property bool canExit: leaving && !settingsDialog.busy
     onCanExitChanged: if (canExit) root.finish()
     Timer {
-        // never stay behind for long, whatever hangs
-        running: root.leaving
+        // never stay behind for long, whatever hangs; choosing a file takes as long as it takes
+        running: root.leaving && !settingsDialog.picking
         interval: 120000
         onTriggered: root.finish()
     }

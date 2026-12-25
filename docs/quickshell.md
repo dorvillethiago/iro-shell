@@ -101,6 +101,7 @@ quickshell/.config/quickshell/
 │   ├── IslandPage.qml      # Settings > Island (edge, shape, moments)
 │   ├── WallpaperPage.qml   # Settings > Wallpaper (+ components/wallpaper/)
 │   ├── WebAppsPage.qml     # Settings > Web Apps (+ CreateWebAppDialog, components/webapps/)
+│   ├── AppImagesPage.qml   # Settings > AppImages, over the appimage command (+ components/appimages/)
 │   ├── DisplayPage.qml     # Settings > Display (+ components/display/)
 │   ├── InputPage.qml       # Settings > Input (+ components/input/)
 │   ├── WindowsPage.qml     # Settings > Windows (+ components/windows/)
@@ -112,6 +113,7 @@ quickshell/.config/quickshell/
 │   └── Defaults.qml        # Singleton: hard-coded fallback and fixed colors (see 4.0)
 └── scripts/
     ├── default-apps.py     # Which app opens what: Settings > Default Apps and shortcuts
+    ├── pick-file.py        # The desktop's file picker (portal), for Settings > AppImages; Settings closes meanwhile
     ├── askpass.py          # sudo's askpass: asks for the password in the island's prompt
     ├── bluetooth-agent.py  # Answers BlueZ's pairing questions for BluetoothPage
     ├── brightness.py       # Hardware brightness via brightnessctl / ddcutil

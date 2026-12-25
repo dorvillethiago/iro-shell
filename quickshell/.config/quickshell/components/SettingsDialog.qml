@@ -46,6 +46,7 @@ PanelWindow {
     readonly property AppearancePage appearancePage: appearanceLoader.item as AppearancePage
     readonly property WallpaperPage wallpaperPage: wallpaperLoader.item as WallpaperPage
     readonly property WebAppsPage webappsPage: webappsLoader.item as WebAppsPage
+    readonly property AppImagesPage appImagesPage: appImagesLoader.item as AppImagesPage
     readonly property DefaultAppsPage defaultAppsPage: defaultAppsLoader.item as DefaultAppsPage
     readonly property DisplayPage displayPage: displayLoader.item as DisplayPage
     readonly property InputPage inputPage: inputLoader.item as InputPage
@@ -253,8 +254,9 @@ PanelWindow {
     // Something a page started is still writing. Settings is its own process and its children
     // die with it, so settings.qml waits for this before it exits: closing it fast once left a
     // new wallpaper on screen with the old theme, an old blur for Ctrl+O and an old lock screen.
+    readonly property bool picking: appImagesPage?.picking ?? false     // closed while a file is chosen, to come back
     readonly property bool busy: applying || (themesPage?.waiting ?? false) || (wallpaperPage?.busy ?? false) || UserSettings.saving
-        || (defaultAppsPage?.saving ?? false) || (displayPage?.isApplying ?? false) || (webappsPage?.busy ?? false)
+        || (defaultAppsPage?.saving ?? false) || (displayPage?.isApplying ?? false) || (webappsPage?.busy ?? false) || (appImagesPage?.busy ?? false) || picking
         || createWebAppModal.busy
 
     Process {
@@ -302,6 +304,7 @@ PanelWindow {
         appearance: dialogRoot.applyError,
         wallpaper: dialogRoot.wallpaperPage?.errorMessage,
         webapps: dialogRoot.webappsPage?.statusMessage,
+        appimages: dialogRoot.appImagesPage?.statusMessage,
         apps: dialogRoot.defaultAppsPage?.statusMessage,
         display: dialogRoot.displayPage?.statusMessage,
         input: dialogRoot.inputPage?.statusMessage,
@@ -604,6 +607,39 @@ PanelWindow {
                                     WebAppsPage {
                                         themeData: dialogRoot.themeData
                                         onRequestCreate: createWebAppModal.open()
+                                    }
+                                }
+                            }
+                        }
+
+                        // =========================================================
+                        // AppImages Page Wrapper
+                        // =========================================================
+                        Item {
+                            id: appImagesPageWrapper
+                            anchors.fill: parent
+                            readonly property bool isCurrent: dialogRoot.currentTab === "appimages"
+                            readonly property bool isShown: dialogRoot.shownTab === "appimages"
+                            visible: opacity > 0.001
+                            enabled: isCurrent
+                            opacity: isShown ? 1 : 0
+
+                            Loader {
+                                id: appImagesLoader
+                                anchors.fill: parent
+                                anchors.rightMargin: 12
+                                // Built when first shown, or in the background once the dialog is open.
+                                property bool built: false
+                                active: built || appImagesPageWrapper.isCurrent || dialogRoot.warm
+                                asynchronous: !appImagesPageWrapper.isCurrent
+                                onLoaded: {
+                                    built = true;
+                                }
+                                sourceComponent: Component {
+                                    AppImagesPage {
+                                        themeData: dialogRoot.themeData
+                                        onStepAside: dialogRoot.close()
+                                        onComeBack: dialogRoot.open(null, "appimages")
                                     }
                                 }
                             }

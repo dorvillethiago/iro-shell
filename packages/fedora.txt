@@ -14,6 +14,8 @@ gnome-keyring-pam       # the login password unlocks the keyring, so apps don't 
 wlsunset                # night light
 nautilus
 loupe                   # image viewer
+fuse                    # AppImages: mounts them as they start
+fuse-libs               # AppImages: FUSE 2, which most still need
 chromium                # web apps: websites as app windows (Settings, Web Apps)
 papirus-icon-theme      # icons: app icons in one style, which the launcher tints as one set
 papirus-icon-theme-dark # Papirus-Dark, its light symbols for a dark desktop

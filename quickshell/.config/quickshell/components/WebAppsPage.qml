@@ -51,6 +51,7 @@ Item {
                 try {
                     let parsed = JSON.parse(listOut.text.trim());
                     webappsRoot.webappsList = parsed || [];
+                    webappsRoot.leaving = "";
                 } catch (e) {
                     console.warn("[WebAppsPage] Failed to parse webapp list:", e);
                 }
@@ -65,7 +66,12 @@ Item {
         }
         onExited: (code) => {
             webappsRoot.isExecuting = false;
-            webappsRoot.refresh();
+            if (code === 0 && actionProc.command[1] === "remove") {
+                webappsRoot.leaving = actionProc.command[2];
+                fadeFirst.restart();
+            } else {
+                webappsRoot.refresh();
+            }
             if (code === 0) {
                 webappsRoot.statusMessage = "Operation completed successfully";
             } else {
@@ -74,6 +80,8 @@ Item {
             statusClearTimer.restart();
         }
     }
+
+    Timer { id: fadeFirst; interval: Motion.durFast; onTriggered: webappsRoot.refresh() }
 
     // Separate from actionProc, so opening an app can't kill a running sync or removal.
     Process {
@@ -149,6 +157,7 @@ Item {
 
     // Name of the app whose removal is waiting for a yes, or "".
     property string confirming: ""
+    property string leaving: ""     // and of one removed, whose card fades before the list without it comes
 
     SettingsSection {
         id: pageHeader
@@ -173,7 +182,9 @@ Item {
         spacing: 8
         clip: true
         boundsBehavior: Flickable.StopAtBounds
-        model: webappsRoot.webappsList
+        // By name: a card that stays is the same one, so only what changed moves
+        model: ScriptModel { values: webappsRoot.webappsList; objectProp: "name" }
+        displaced: Transition { NumberAnimation { property: "y"; duration: Motion.durNormal; easing.type: Motion.easeStandard } }
 
         delegate: WebAppCard {
             width: appsListView.width

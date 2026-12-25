@@ -7,6 +7,7 @@ ThemesPage 1.0 ThemesPage.qml
 WallpaperPage 1.0 WallpaperPage.qml
 WallpaperLibrary 1.0 WallpaperLibrary.qml
 WebAppsPage 1.0 WebAppsPage.qml
+AppImagesPage 1.0 AppImagesPage.qml
 DefaultAppsPage 1.0 DefaultAppsPage.qml
 CreateWebAppDialog 1.0 CreateWebAppDialog.qml
 singleton Niri 1.0 Niri.qml

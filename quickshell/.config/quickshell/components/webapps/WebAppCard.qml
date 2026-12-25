@@ -21,6 +21,10 @@ Rectangle {
     border.width: 1
     border.color: asking ? page.urgentColor : page.borderColor
 
+    // Removed: it fades, then the others close the gap
+    opacity: page.leaving === modelData.name ? 0 : 1
+    Behavior on opacity { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
+
     Behavior on color { ColorAnimation { duration: Motion.durFast } }
     Behavior on border.color { ColorAnimation { duration: Motion.durFast } }
 
@@ -77,31 +81,62 @@ Rectangle {
         Row {
             spacing: 8
             Label { theme: card.theme; text: card.title; textFormat: Text.PlainText; font.weight: Type.strong; anchors.verticalCenter: parent.verticalCenter }
-            Label { theme: card.theme; role: "caption"; face: "mono"; text: card.modelData.name; visible: card.showName && !card.asking; anchors.verticalCenter: parent.verticalCenter }
-            Badge { theme: card.theme; text: "Running"; highlighted: true; visible: card.modelData.running === true && !card.asking }
-            Badge { theme: card.theme; text: "Isolated"; visible: card.modelData.isolated === true && !card.asking }
+            SwapRow {
+                shown: !card.asking
+                anchors.verticalCenter: parent.verticalCenter
+                Label { theme: card.theme; role: "caption"; face: "mono"; text: card.modelData.name; visible: card.showName; anchors.verticalCenter: parent.verticalCenter }
+                Badge { theme: card.theme; text: "Running"; highlighted: true; visible: card.modelData.running === true }
+                Badge { theme: card.theme; text: "Isolated"; visible: card.modelData.isolated === true }
+            }
         }
-        Label {
-            theme: card.theme
-            role: "caption"
+        Item {
             width: parent.width
-            textFormat: Text.PlainText
-            face: card.asking ? "sans" : "mono"
-            text: card.asking ? "Remove this app? Its login data is kept." : card.modelData.url.replace(/^https?:\/\//, "")
+            height: address.implicitHeight
+            SwapRow {
+                shown: !card.asking
+                width: parent.width
+                Label {
+                    id: address
+                    theme: card.theme
+                    role: "caption"
+                    width: parent.width
+                    textFormat: Text.PlainText
+                    face: "mono"
+                    text: card.modelData.url.replace(/^https?:\/\//, "")
+                }
+            }
+            SwapRow {
+                shown: card.asking
+                width: parent.width
+                Label { theme: card.theme; role: "caption"; width: parent.width; text: "Remove this app? Its login data is kept." }
+            }
         }
     }
 
-    Row {
+    Item {
         id: side
         anchors.right: parent.right
         anchors.rightMargin: 14
         anchors.verticalCenter: parent.verticalCenter
-        spacing: 8
+        width: (card.asking ? ask : act).implicitWidth
+        height: 28
 
-        SettingsButton { theme: card.theme; icon: "󰑐"; visible: !card.asking; onClicked: card.page.refreshIcon(card.modelData.name) }
-        SettingsButton { theme: card.theme; icon: "󰆴"; visible: !card.asking; onClicked: card.page.confirming = card.modelData.name }
+        SwapRow {
+            id: act
+            objectName: "cardActions"
+            anchors.right: parent.right
+            shown: !card.asking
+            SettingsButton { theme: card.theme; icon: "󰑐"; onClicked: card.page.refreshIcon(card.modelData.name) }
+            SettingsButton { theme: card.theme; icon: "󰆴"; onClicked: card.page.confirming = card.modelData.name }
+        }
         // Cancel takes the trash icon's place, so a double-click can't confirm.
-        SettingsButton { theme: card.theme; kind: "danger"; text: "Remove"; visible: card.asking; onClicked: card.page.removeApp(card.modelData.name) }
-        SettingsButton { theme: card.theme; text: "Cancel"; visible: card.asking; onClicked: card.page.confirming = "" }
+        SwapRow {
+            id: ask
+            objectName: "cardQuestion"
+            anchors.right: parent.right
+            shown: card.asking
+            SettingsButton { theme: card.theme; kind: "danger"; text: "Remove"; onClicked: card.page.removeApp(card.modelData.name) }
+            SettingsButton { theme: card.theme; text: "Cancel"; onClicked: card.page.confirming = "" }
+        }
     }
 }

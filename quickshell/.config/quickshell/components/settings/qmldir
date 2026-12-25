@@ -18,3 +18,4 @@ ResetFooter 1.0 ResetFooter.qml
 KeyNav 1.0 KeyNav.qml
 singleton KeyStop 1.0 KeyStop.qml
 singleton PageClock 1.0 PageClock.qml
+SwapRow 1.0 SwapRow.qml

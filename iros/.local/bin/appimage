@@ -2,7 +2,9 @@
 # appimage: install, list and remove AppImages.
 #   appimage install FILE [--name "Display Name"]   move to ~/Applications, make it
 #                                                   runnable, add it to the launcher
-#   appimage list                                   AppImages and their launcher entries
+#   appimage list [--json]                          AppImages and their launcher entries;
+#                                                   --json: for Settings, Downloads too
+#   appimage open NAME                              start one
 #   appimage remove NAME [--yes]                    delete one, with its entry and icon
 set -euo pipefail
 
@@ -13,7 +15,7 @@ WORK=""
 
 die() { printf 'appimage: %s\n' "$*" >&2; exit 1; }
 info() { printf '  %s\n' "$*"; }
-usage() { sed -n '2,7p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,9p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 
 is_elf() { [[ $(head -c 4 -- "$1" | od -An -c | tr -d ' ') == '177ELF' ]]; }
 
@@ -78,6 +80,11 @@ cmd_install() {
     mkdir -p "$APP_DIR" "$DESKTOP_DIR" "$ICON_DIR"
     local app; app="$APP_DIR/$(basename -- "$src")"
     if [[ $(realpath -- "$src") != "$(realpath -m -- "$app")" ]]; then
+        # The same file under another name ("App (1).AppImage") is the same app
+        local other
+        while IFS= read -r -d '' other; do
+            cmp -s -- "$src" "$other" && die "already installed, as $(basename -- "$other")"
+        done < <(find "$APP_DIR/" -maxdepth 1 -type f -iname '*.appimage' -size "$(stat -Lc %s -- "$src")c" -print0)
         [[ ! -e $app ]] || die "$app already exists: remove it first, or rename the new file"
         mv -- "$src" "$app"
         info "moved to $app"
@@ -140,7 +147,60 @@ EOF
     echo "Installed $name. Open it from the launcher, or run: $app"
 }
 
+# title FILE: a readable name from the file's: "krita-5.3.0-x86_64.AppImage" -> "Krita".
+title() {
+    local base word out=()
+    base=$(basename -- "$1"); base=${base%.[Aa]pp[Ii]mage}; base=${base//x86_64/x86-64}
+    IFS='-_ ' read -ra words <<<"$base"
+    for word in "${words[@]}"; do
+        [[ ${word,,} =~ ^(latest|linux|x86|64|amd64|x64|arm64|aarch64|v?[0-9][0-9.]*)$ ]] && continue
+        out+=("${word^}")
+    done
+    printf '%s' "${out[*]:-$base}"
+}
+
+# main_entry APP: the launcher entry that stands for APP: the one named after it, else the first.
+main_entry() {
+    local entries own; mapfile -t entries < <(entries_for "$1")
+    own="$DESKTOP_DIR/$(slug "$1").desktop"
+    if [[ " ${entries[*]} " == *" $own "* ]]; then printf '%s' "$own"; else printf '%s' "${entries[0]:-}"; fi
+}
+
+# What Settings shows. Nothing is run to find it out: a file in Downloads isn't trusted yet,
+# so its name comes from the file's name.
+cmd_list_json() {
+    shopt -s nullglob nocaseglob
+    local f entry name downloads
+    downloads=$(xdg-user-dir DOWNLOAD 2>/dev/null || true)
+    # without a folder of its own xdg-user-dir answers with the home folder
+    [[ -n $downloads && $downloads != "$HOME" && $downloads != "$HOME/" ]] || downloads="$HOME/Downloads"
+    {
+        printf '%s\0' "$downloads"
+        for f in "$APP_DIR"/*.appimage; do
+            [[ -f $f ]] || continue
+            entry=$(main_entry "$f"); name=""
+            [[ -z $entry ]] || name=$(sed -n '/^\[Desktop Entry\]/,/^\[Desktop Action/s/^Name=//p' "$entry" | head -n 1)
+            printf '%s\0' installed "$f" "${name:-$(title "$f")}" "$(stat -Lc %s -- "$f")" "$entry" \
+                "$([[ -z $entry ]] || sed -n 's/^Icon=//p' "$entry" | head -n 1)"
+        done
+        for f in "$downloads"/*.appimage; do
+            # Not one that is still coming (Firefox keeps an empty file, or a .part beside it)
+            [[ -f $f && ! -e $f.part ]] && is_elf "$f" || continue
+            printf '%s\0' downloads "$f" "$(title "$f")" "$(stat -Lc %s -- "$f")" "" ""
+        done
+    } | python3 -c '
+import json, os, sys
+folder, *rest = os.fsdecode(sys.stdin.buffer.read()).split("\0")[:-1]
+out = {"folder": folder, "installed": [], "downloads": []}
+for i in range(0, len(rest), 6):
+    where, path, title, size, entry, icon = rest[i:i + 6]
+    out[where].append({"path": path, "file": os.path.basename(path), "title": title, "size": int(size),
+                       "launcher": entry != "", "icon": icon})
+print(json.dumps(out))'
+}
+
 cmd_list() {
+    if [[ ${1:-} == --json ]]; then cmd_list_json; return; fi
     shopt -s nullglob nocaseglob
     local f entries found=0
     for f in "$APP_DIR"/*.appimage; do
@@ -149,6 +209,33 @@ cmd_list() {
         printf '%-45s %s\n' "$(basename -- "$f")" "${entries:-(not in the launcher)}"
     done
     ((found)) || echo "No AppImages in $APP_DIR"
+}
+
+# match NAME: the one AppImage NAME stands for (a file, or part of a file's name).
+match() {
+    shopt -s nullglob nocaseglob
+    local want=$1 matches=() f
+    if [[ -f $want ]]; then
+        matches=("$(realpath -- "$want")")
+    else
+        for f in "$APP_DIR"/*.appimage; do
+            f=${f##*/}
+            [[ ${f,,} == *"${want,,}"* ]] && matches+=("$APP_DIR/$f")
+        done
+    fi
+    ((${#matches[@]})) || die "no AppImage in $APP_DIR matches '$want'"
+    ((${#matches[@]} == 1)) || die "'$want' matches more than one: ${matches[*]##*/}"
+    printf '%s' "${matches[0]}"
+}
+
+cmd_open() {
+    [[ $# -eq 1 ]] || { usage >&2; exit 2; }
+    local app entry
+    app=$(match "$1")
+    entry=$(main_entry "$app")
+    # On its own: it goes on when what started it ends
+    if [[ -n $entry ]]; then setsid -f gio launch "$entry" >/dev/null 2>&1 </dev/null
+    else [[ -x $app ]] || die "$app can't be run: appimage install it first"; setsid -f "$app" >/dev/null 2>&1 </dev/null; fi
 }
 
 cmd_remove() {
@@ -161,20 +248,8 @@ cmd_remove() {
         esac
     done
     [[ -n $want ]] || { usage >&2; exit 2; }
-    shopt -s nullglob nocaseglob
-    local matches=() f
-    if [[ -f $want ]]; then
-        matches=("$(realpath -- "$want")")
-    else
-        for f in "$APP_DIR"/*.appimage; do
-            f=${f##*/}
-            [[ ${f,,} == *"${want,,}"* ]] && matches+=("$APP_DIR/$f")
-        done
-    fi
-    ((${#matches[@]})) || die "no AppImage in $APP_DIR matches '$want'"
-    ((${#matches[@]} == 1)) || die "'$want' matches more than one: ${matches[*]##*/}"
-
-    local app=${matches[0]} entries=() icons=() ic
+    local app entries=() icons=() ic f
+    app=$(match "$want")
     mapfile -t entries < <(entries_for "$app")
     for f in "${entries[@]}"; do
         ic=$(sed -n 's/^Icon=//p' "$f" | head -n 1)
@@ -197,11 +272,12 @@ main() {
     trap '[[ -n $WORK ]] && rm -rf -- "$WORK"' EXIT
     case ${1:-} in
         install) shift; cmd_install "$@" ;;
-        list) shift; cmd_list ;;
+        list) shift; cmd_list "$@" ;;
+        open) shift; cmd_open "$@" ;;
         remove|uninstall) shift; cmd_remove "$@" ;;
         -h|--help|help) usage ;;
         "") usage >&2; exit 2 ;;
-        *) die "unknown command '$1' (install, list or remove)" ;;
+        *) die "unknown command '$1' (install, list, open or remove)" ;;
     esac
 }
 

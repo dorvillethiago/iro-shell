@@ -182,4 +182,54 @@ test_remove_does_not_match_the_folder_name() {
     assert_file "$HOME/Applications/Zed.AppImage"
 }
 
+# field LIST FILE KEY: from `list --json`, LIST being installed or downloads
+field() { tool list --json | python3 -c 'import json,sys; print(next((a[sys.argv[3]] for a in json.load(sys.stdin)[sys.argv[1]] if a["file"] == sys.argv[2]), "none"))' "$@"; }
+
+test_json_lists_installed_and_downloads() {
+    setup; electron_fake; tool install "$FAKE" --name 'Say "hi"' >/dev/null 2>&1
+    printf '12345' > "$HOME/Applications/other tool-2.0.AppImage"
+    printf '123' > "$HOME/Downloads/krita-5.3.0-x86_64.AppImage"
+    local app="Demo-App-2.4.1-x86_64.AppImage"
+    assert_eq "$(field installed "$app" title)" 'Say "hi"'
+    assert_eq "$(field installed "$app" launcher)" True
+    assert_eq "$(field installed "$app" icon)" "$ICONS/demo-app.png"
+    assert_eq "$(field installed "other tool-2.0.AppImage" title)" "Other Tool"
+    assert_eq "$(field installed "other tool-2.0.AppImage" launcher)" False
+    assert_eq "$(field installed "other tool-2.0.AppImage" size)" 5
+    assert_eq "$(field downloads "krita-5.3.0-x86_64.AppImage" title)" Krita
+    assert_eq "$(field downloads "$app" title)" none
+}
+
+test_json_never_runs_a_download_and_waits_for_it_to_finish() {
+    setup; mkdir -p "$HOME/Applications"
+    printf '#!/bin/sh\ntouch "$HOME/ran"\n' > "$HOME/Downloads/Evil.AppImage"; chmod +x "$HOME/Downloads/Evil.AppImage"
+    echo x > "$HOME/Downloads/Coming.AppImage"; echo x > "$HOME/Downloads/Coming.AppImage.part"
+    assert_eq "$(field downloads Evil.AppImage title)" Evil
+    assert_eq "$(field downloads Coming.AppImage title)" none
+    assert_no_file "$HOME/ran"
+    # with the real check, what isn't a program isn't offered
+    local out; out="$(bash "$TOOL" list --json)"
+    assert_contains "$out" '"downloads": []'
+}
+
+test_open_starts_the_launcher_entry() {
+    setup; electron_fake; tool install "$FAKE" >/dev/null 2>&1
+    mkdir -p "$HOME/bin"; printf '#!/bin/sh\necho "$@" > "$HOME/gio.log"\n' > "$HOME/bin/gio"; chmod +x "$HOME/bin/gio"
+    PATH="$HOME/bin:$PATH" tool open demo; assert_status $? 0
+    timeout 5 sh -c 'until [ -s "$HOME/gio.log" ]; do sleep 0.05; done'
+    assert_eq "$(cat "$HOME/gio.log")" "launch $APPS/demo-app.desktop"
+    local out; out="$(tool open nothing 2>&1)"; assert_status $? 1
+    assert_contains "$out" "no AppImage"
+}
+
+test_refuses_the_same_app_under_another_name() {
+    setup; electron_fake; cp "$FAKE" "$HOME/Downloads/Demo (1).AppImage"; tool install "$FAKE" >/dev/null 2>&1
+    local out; out="$(tool install "$HOME/Downloads/Demo (1).AppImage" 2>&1)"; assert_status $? 1
+    assert_contains "$out" "already installed, as Demo-App-2.4.1-x86_64.AppImage"
+    assert_file "$HOME/Downloads/Demo (1).AppImage"
+    assert_eq "$(ls "$HOME/Applications" | wc -l)" 1
+    echo "# newer" >> "$HOME/Downloads/Demo (1).AppImage"
+    tool install "$HOME/Downloads/Demo (1).AppImage" >/dev/null 2>&1; assert_status $? 0 "another version is another file"
+}
+
 run_tests

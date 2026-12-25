@@ -85,7 +85,7 @@
             }
         },
         "scroll markers never cover page content": function () {
-            for (const [tab, type] of [["themes", "ThemesPage"], ["appearance", "AppearancePage"], ["island", "IslandPage"], ["wallpaper", "WallpaperPage"], ["webapps", "WebAppsPage"], ["apps", "DefaultAppsPage"], ["display", "DisplayPage"], ["input", "InputPage"], ["windows", "WindowsPage"], ["general", "GeneralPage"]]) {
+            for (const [tab, type] of [["themes", "ThemesPage"], ["appearance", "AppearancePage"], ["island", "IslandPage"], ["wallpaper", "WallpaperPage"], ["webapps", "WebAppsPage"], ["appimages", "AppImagesPage"], ["apps", "DefaultAppsPage"], ["display", "DisplayPage"], ["input", "InputPage"], ["windows", "WindowsPage"], ["general", "GeneralPage"]]) {
                 settingsDialog.open(Quickshell.screens[0], tab);
                 t.wait(150);
                 const page = root.dialog(type);
@@ -478,7 +478,7 @@
             view.contentY = view.originY + view.contentHeight + view.bottomMargin - view.height;
             t.wait(() => fade.topFade === 1 && fade.bottomFade === 0);
             view.contentY = view.originY - view.topMargin;
-            for (const [tab, type] of [["themes", "ThemesPage"], ["island", "IslandPage"], ["webapps", "WebAppsPage"], ["apps", "DefaultAppsPage"], ["display", "DisplayPage"], ["input", "InputPage"], ["windows", "WindowsPage"], ["general", "GeneralPage"]]) {
+            for (const [tab, type] of [["themes", "ThemesPage"], ["island", "IslandPage"], ["webapps", "WebAppsPage"], ["appimages", "AppImagesPage"], ["apps", "DefaultAppsPage"], ["display", "DisplayPage"], ["input", "InputPage"], ["windows", "WindowsPage"], ["general", "GeneralPage"]]) {
                 settingsDialog.open(Quickshell.screens[0], tab);
                 t.wait(150);
                 const v = Array.from(root.dialog(type).children).find(c => t.isType(c, "ScrollPill")).view;
@@ -840,5 +840,26 @@
             t.ok(!preview.isOpen, "Find itself, not a picture over it");
             settingsDialog.close();
             t.wait(() => !settingsDialog.visible);
+        }
+,
+        "while an AppImage is chosen Settings is closed but stays, and comes back to that page": function () {
+            settingsDialog.open(Quickshell.screens[0], "appimages");
+            const page = root.dialog("AppImagesPage");
+            t.wait(() => settingsDialog.visible && page.read);
+            t.run("touch", t.home + "/pick.wait");
+            t.wait(100);
+            page.pickFile();
+            t.wait(() => !settingsDialog.visible);
+            t.wait(200);
+            t.eq([root.leaving, root.canExit], [true, false], "closed, and waiting for the file");
+            let left = false;
+            const watch = () => { if (root.canExit) left = true; };
+            root.canExitChanged.connect(watch);
+            t.run("rm", t.home + "/pick.wait");
+            t.wait(() => settingsDialog.visible && !page.picking);
+            root.canExitChanged.disconnect(watch);
+            t.eq([left, root.leaving, settingsDialog.currentTab], [false, false, "appimages"], "it never looked done on the way back");
+            settingsDialog.close();
+            t.wait(() => root.canExit, "closed for good, it goes");
         }
     })

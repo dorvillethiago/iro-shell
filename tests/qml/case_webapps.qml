@@ -183,5 +183,47 @@ ShellRoot {
             t.wait(() => page.statusMessage.startsWith("Error"));
             t.eq(page.statusMessage, "Error: webapp: unknown web app 'missing'");
         }
+,
+        "nothing is cut: the buttons fade one after the other, and a removed card fades before the others move": function () {
+            t.wait(() => !page.isExecuting && !page.isRefreshing);
+            const all = i => [i].concat(...Array.from(i.children).map(all));
+            const card = n => t.find(page, i => t.isType(i, "WebAppCard") && i.modelData.name === n)[0];
+            const chat = card("chat"), part = name => all(chat).find(i => i.objectName === name);
+            const actions = part("cardActions"), question = part("cardQuestion");
+            const apps = JSON.parse(t.read("apps.json"));
+            Motion.setSpeed(2);
+            try {
+                for (const [press, goes, comes] of [["󰆴", actions, question], ["Cancel", question, actions]]) {
+                    let most = 0, some = false;
+                    t.clickText(chat, press);
+                    t.wait(() => {
+                        most = Math.max(most, Math.min(goes.opacity, comes.opacity));
+                        some = some || comes.opacity > 0.05 && comes.opacity < 0.95;
+                        return comes.opacity === 1 && goes.opacity === 0;
+                    });
+                    t.ok(some && most < 0.35, press + ": fades, not over each other: " + most);
+                }
+                const next = page.webappsList[1].name, from = card(next).y;
+                t.ok(from > 0);
+                t.clickText(chat, "󰆴");
+                t.wait(() => question.opacity === 1);
+                const left = JSON.stringify(apps.filter(a => a.name !== "chat"));
+                t.run("/usr/bin/python3", "-c", "import sys; open(sys.argv[1],'w').write(sys.argv[2])", t.home + "/apps.json", left);
+                t.wait(() => t.read("apps.json") === left);
+                let faded = false;
+                t.clickText(chat, "Remove");
+                t.wait(() => {
+                    if (page.webappsList.length === apps.length) {
+                        faded = faded || chat.opacity > 0.05 && chat.opacity < 0.95;
+                        t.eq(card(next).y, from, "the others wait");
+                    }
+                    return page.webappsList.length === apps.length - 1;
+                });
+                t.ok(faded, "it fades first");
+                t.wait(() => card(next).y === 0, "then they move up");
+            } finally {
+                Motion.setSpeed(0);
+            }
+        }
     })
 }
