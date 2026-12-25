@@ -13,10 +13,10 @@ On a fresh **Fedora 44 or newer** (Workstation or any spin, not Atomic/Silverblu
 curl -fsSL https://raw.githubusercontent.com/dorvillethiago/iro-shell/main/bootstrap.sh | bash
 ```
 
-It downloads this repo to `~/dotfiles`, shows exactly what it will change, and only starts after you confirm. Then log out and pick **Niri** at your login screen.
+It downloads this repo to `~/dotfiles`, shows exactly what it will change, and only starts after you confirm. Then log out and pick **Niri** at your login screen; without one, the installer tells you the command that starts it.
 
 - **Preview first:** `... | bash -s -- --dry-run`
-- **What it changes:** installs packages with dnf, enables community COPR repos for QuickShell, and for Zen Browser if you pick it (asked first), asks which web browser you want (keep yours, Firefox, Zen Browser or none), installs JetBrainsMono Nerd Font, starship and yazi for your user, links the configs into `$HOME` (anything in the way is backed up to `~/.dotfiles-backup/`), and optionally makes zsh your login shell (asked). Your display manager and login screen are left alone.
+- **What it changes:** installs packages with dnf (Chromium too, for web apps), enables community COPR repos for QuickShell, and for Zen Browser if you pick it (asked first), asks which web browser you want (keep yours, Firefox, Zen Browser or none), installs JetBrainsMono Nerd Font, starship and yazi for your user, links the configs into `$HOME` (anything in the way is backed up to `~/.dotfiles-backup/`), and optionally makes zsh your login shell (asked). Your display manager and login screen are left alone.
 - **Afterwards:** `iros update` to get the latest version, `iros doctor` to check the setup, `iros uninstall` to remove it and restore your backups.
 - **AppImages:** `appimage install FILE` (or `appi FILE`) moves one to `~/Applications` and adds it to the launcher; `appimage list` and `appimage remove NAME` manage them.
 - **Monitors:** none are hard-coded. Niri arranges your screens automatically; adjust them in Settings → Display. Those settings are saved in `~/.config/niri/local.kdl`, which stays on your machine.
@@ -109,7 +109,7 @@ python3 theme/apply.py                         # generate theme files niri/kitty
 stow --no-folding --target="$HOME" cursors     # dark & light cursor themes
 stow --no-folding --target="$HOME" apps        # default apps
 stow --no-folding --target="$HOME" nvim        # Neovim color scheme; pick it with :colorscheme iro
-stow --no-folding --target="$HOME" webapps     # optional, see docs/webapps.md
+stow --no-folding --target="$HOME" webapps     # web apps (needs Chromium), see docs/webapps.md
 ```
 
 If stow reports a conflict for `.zshrc`, a plain (non-symlinked) `~/.zshrc` already exists. See [Zsh Shell](docs/zsh.md) for how to resolve it.
@@ -141,7 +141,7 @@ stow -D --target="$HOME" <package-name>
 
 Iro Shell has no telemetry. What it may request online:
 
-- **Web app icons:** adding a web app, refreshing its icon or running `webapp sync` (the installer runs it if you pick web apps) asks the site for an icon. If the site has none that works, its domain goes to Google's favicon service. `webapp add NAME URL --no-icon` skips this only until the next `webapp sync` without `--no-icons`, such as the one `iros update` may run; setting an icon file (`webapp icon NAME FILE`) avoids it for good.
+- **Web app icons:** adding a web app, refreshing its icon or running `webapp sync` (the installer runs it if you already have web apps) asks the site for an icon. If the site has none that works, its domain goes to Google's favicon service. `webapp add NAME URL --no-icon` skips this only until the next `webapp sync` without `--no-icons`, such as the one `iros update` may run; setting an icon file (`webapp icon NAME FILE`) avoids it for good.
 - **Album art:** the island loads the cover address your media player gives it, which can be on the internet. The lock screen loads only local files.
 - **Online wallpapers:** using Settings → Wallpaper → **Find** queries Wallhaven (`wallhaven.cc`) or Bing (`bing.com`) for thumbnails and downloads pictures you pick.
 - **Wi-Fi sign-in pages:** signing in to a network from the island's Network page opens a Fedora test page.

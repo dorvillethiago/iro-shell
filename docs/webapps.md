@@ -4,7 +4,7 @@
 
 - **Script:** `webapps/.local/bin/webapp` (Python 3, stdlib only) → stowed to `~/.local/bin/webapp`
 - **Defaults:** `webapps/.config/webapps/defaults.json` → stowed to `~/.config/webapps/defaults.json`
-- **Engine:** Chromium (`chromium-browser`, installed with the web apps option). Your default browser remains the everyday one.
+- **Engine:** Chromium (`chromium-browser`, installed with Iro). Your default browser remains the everyday one.
 
 > [!IMPORTANT]
 > Stow this package with **`--no-folding`**:

@@ -42,4 +42,22 @@ test_url_normalisation() {
     assert_eq "$(normalize_url https://github.com/me/dotfiles)" "github.com/me/dotfiles"
     assert_eq "$(normalize_url https://github.com/me/dotfiles.git/)" "github.com/me/dotfiles"
 }
+test_enter_agrees_to_install_git() {
+    setup; mkdir "$HOME/bin"; ln -s "$(command -v bash)" "$HOME/bin/bash"
+    printf '#!/bin/bash\necho "$*" > "$HOME/sudo.log"\nexit 1\n' > "$HOME/bin/sudo"; chmod +x "$HOME/bin/sudo"
+    # The question is read from the terminal itself, so it needs a real one.
+    python3 - "$HOME/bin" "$REPO_DIR/bootstrap.sh" >/dev/null <<'PY'
+import os, pty, sys
+pid, terminal = pty.fork()
+if pid == 0:
+    os.environ["PATH"] = sys.argv[1]
+    os.execv(sys.argv[1] + "/bash", ["bash", sys.argv[2]])
+os.write(terminal, b"\n")
+try:
+    while os.read(terminal, 1024): pass
+except OSError: pass
+os.waitpid(pid, 0)
+PY
+    assert_eq "$(cat "$HOME/sudo.log")" "dnf install -y git"
+}
 run_tests

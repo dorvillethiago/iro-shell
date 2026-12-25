@@ -32,6 +32,13 @@ test_two_missing_one_entry_one_dnf_call() {
     assert_eq "$(grep -c '^dnf install' "$STUB_LOG")" 1
     assert_contains "$(grep '^dnf install' "$STUB_LOG")" "niri kitty"
 }
+test_new_packages_start_pipewire_in_this_login() {
+    setup; apply_packages >/dev/null 2>&1; assert_status $? 0
+    assert_contains "$(cat "$STUB_LOG")" "systemctl --user start pipewire.socket pipewire-pulse.socket"
+}
+test_no_user_services_is_not_a_failure() {   # a container, or an install over ssh without a session
+    setup; export STUB_SYSTEMCTL_EXIT=1; apply_packages >/dev/null 2>&1; assert_status $? 0
+}
 test_dnf_failure_returns_nonzero() {
     setup; export STUB_DNF_EXIT=1
     apply_packages >/dev/null 2>&1; assert_ne $? 0
@@ -39,6 +46,14 @@ test_dnf_failure_returns_nonzero() {
 test_coprs_declined_aborts_with_quickshell_message() {
     setup; all_installed; printf 'n\n' > "$DOTS_TTY"
     local out; out="$(plan_repos 2>&1)"; assert_status $? 1; assert_contains "$out" "QuickShell"
+}
+test_enter_enables_the_copr_quickshell_needs() {
+    setup; all_installed; printf '\n' > "$DOTS_TTY"
+    plan_repos >/dev/null 2>&1; assert_status $? 0; assert_contains "${PLAN[*]}" "enable COPR lionheartp/Hyprland"
+}
+test_declined_copr_names_a_command_that_works_from_anywhere() {
+    setup; all_installed; printf 'n\n' > "$DOTS_TTY"
+    assert_contains "$(plan_repos 2>&1)" "~/dotfiles/install.sh --reconfigure"
 }
 test_coprs_pending_under_yes() {
     setup; all_installed; DOTS_ASSUME_DEFAULTS=1

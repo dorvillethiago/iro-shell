@@ -115,13 +115,13 @@ test_second_configure_plans_nothing() {
 }
 add_browser() { printf '[Desktop Entry]\nExec=x\nCategories=Network;WebBrowser;\nMimeType=text/html;x-scheme-handler/https;\n' > "$DOTS_APP_DIRS/$1"; }
 set_default() { mkdir -p "$HOME/.config"; printf '[Default Applications]\nx-scheme-handler/https=%s;\n' "$1" > "$HOME/.config/mimeapps.list"; }
-unattended() { DOTS_ASSUME_DEFAULTS=1 choose_optional >/dev/null; }
+unattended() { DOTS_ASSUME_DEFAULTS=1 choose_browser >/dev/null; }
 pick() { choices_get opt_browser; }
 # fresh: setup again within one test.
 fresh() { setup; unset UI_FD DOTS_CHOICES; DOTS_STATE_DIR="$HOME/.config/dotfiles"; DOTS_CHOICES="$DOTS_STATE_DIR/choices"; }
 
 test_unattended_takes_firefox_without_a_browser() {
-    setup; unattended; assert_eq "$(pick)" firefox; assert_eq "$(choices_get opt_webapps)" no
+    setup; unattended; assert_eq "$(pick)" firefox
     plan_optional; assert_contains "${PLAN[*]}" "install Firefox"
 }
 test_unattended_keeps_an_existing_browser() {
@@ -139,13 +139,19 @@ test_old_zen_answers_carry_over() {
     fresh; choices_set opt_zen no; add_browser brave.desktop; unattended; assert_eq "$(pick)" keep
 }
 test_keep_is_offered_only_with_a_browser() {
-    setup; printf '\e[A\e[A\e[A\n\n' > "$DOTS_TTY"; choose_optional >/dev/null; assert_eq "$(pick)" firefox
-    fresh; add_browser brave.desktop; printf '\e[A\e[A\e[A\n\n' > "$DOTS_TTY"; choose_optional >/dev/null; assert_eq "$(pick)" keep
+    setup; printf '\e[A\e[A\e[A\n' > "$DOTS_TTY"; choose_browser >/dev/null; assert_eq "$(pick)" firefox
+    fresh; add_browser brave.desktop; printf '\e[A\e[A\e[A\n' > "$DOTS_TTY"; choose_browser >/dev/null; assert_eq "$(pick)" keep
 }
-test_picked_browser_and_extras_are_remembered() {
-    setup; printf '\e[B\n \n' > "$DOTS_TTY"; choose_optional >/dev/null   # Zen; web apps on
-    assert_eq "$(pick)" zen; assert_eq "$(choices_get opt_webapps)" yes
-    unattended; assert_eq "$(pick)" zen; assert_eq "$(choices_get opt_webapps)" yes
+test_picked_browser_is_remembered() {
+    setup; printf '\e[B\n' > "$DOTS_TTY"; choose_browser >/dev/null; assert_eq "$(pick)" zen
+    unattended; assert_eq "$(pick)" zen
+}
+test_web_app_launchers_updated_only_for_someone_who_has_web_apps() {
+    setup; choices_set opt_browser keep; mkdir -p "$HOME/.local/bin"
+    printf '#!/bin/sh\necho "webapp $*" >> "$STUB_LOG"\n' > "$HOME/.local/bin/webapp"; chmod +x "$HOME/.local/bin/webapp"
+    apply_optional >/dev/null 2>&1; assert_status $? 0; assert_not_contains "$(cat "$STUB_LOG")" "webapp"
+    mkdir -p "$HOME/.local/share/webapps"; echo '{"apps":{}}' > "$HOME/.local/share/webapps/apps.json"
+    apply_optional >/dev/null 2>&1; assert_status $? 0; assert_contains "$(cat "$STUB_LOG")" "webapp sync"
 }
 test_kept_browser_gone_later_installs_nothing_unattended() {
     setup; choices_set opt_browser keep; unattended; plan_optional

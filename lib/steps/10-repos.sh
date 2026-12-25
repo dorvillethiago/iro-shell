@@ -43,7 +43,7 @@ plan_repos() {
             ui_warn "Skipping Zen Browser (its COPR wasn't enabled)."
         else
             ui_error "QuickShell (the desktop shell) is required and only available from COPR, so the install can't continue."
-            ui_info "Run ./install.sh --reconfigure to be asked again."
+            ui_info "Run ~/dotfiles/install.sh --reconfigure to be asked again."
             return 1
         fi
     done

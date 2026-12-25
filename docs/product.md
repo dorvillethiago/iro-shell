@@ -46,6 +46,7 @@ Not closed forever: a line reopens when what is in its last column happens, or w
 | The owner's editor setup | Not shipped, only a color scheme | It would lock people into someone else's setup | |
 | Terminal | kitty, instead of Alacritty | Its cursor glides and fades; Alacritty can't animate it. One terminal, so a theme change is built once | |
 | Theme from the wallpaper | Chameleon: matugen makes the palette, Iro picks the hue; black and white for a picture without color | Support taken from the picture as well was tried: the pairs clashed, and matugen's fixed relation between colors looks like one set | |
+| Web apps in the installer | Not asked: Chromium always comes along, with no web apps made | One question less, and one install to test instead of two | |
 | Sound effects | Fits, not designed yet | Quiet, well-made sounds are part of the polish | |
 
 Add a line when the owner decides something about the product that the code doesn't show. Nothing about one person or machine.

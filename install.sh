@@ -89,7 +89,7 @@ fi
 
 # ---------------------------------------------------------------- plan
 CURRENT_STEP=choose
-choose_optional
+choose_browser
 for step in "${STEPS[@]}"; do
     CURRENT_STEP="$step"
     "plan_$step" || exit 1
@@ -156,7 +156,11 @@ if [ "${BACKUP_MOVED:-0}" -gt 0 ]; then ui_info "Files that were in the way are 
 if [ -e "${DOTS_DM_UNIT:-/etc/systemd/system/display-manager.service}" ]; then
     ui_info "Next: log out, pick ${UI_BOLD}Niri${UI_RESET} at your login screen, and log in."
 else
-    ui_info "Next: no login screen is set up, so start Iro from a text console (tty) with: ${UI_BOLD}niri-session${UI_RESET}"
-    ui_dim "  Prefer a login screen? Install one yourself, e.g. Ly or GDM."
+    # kmscon, the text console of new Fedora 45 installs, keeps the graphics card to itself
+    # unless its own launcher starts the desktop: niri would run without a picture.
+    start=niri-session
+    if command -v "${DOTS_KMSCON_LAUNCHER:-kmscon-launch-gui}" >/dev/null 2>&1; then start="kmscon-launch-gui niri-session"; fi
+    ui_info "Next: no login screen is set up, so start Iro from a text console (tty) with: ${UI_BOLD}$start${UI_RESET}"
+    ui_info "You'd type that after every restart. To pick Niri from a login screen instead, install one, e.g. Ly or GDM."
 fi
 ui_info "Press Super+Shift+/ for the keyboard shortcuts. Run 'iros doctor' anytime to check the setup."

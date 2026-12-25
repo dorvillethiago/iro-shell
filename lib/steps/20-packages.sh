@@ -20,5 +20,7 @@ plan_packages() {
 apply_packages() {
     local -a missing; mapfile -t missing < <(missing_packages)
     [ ${#missing[@]} -eq 0 ] && return 0
-    ui_spin "Installing ${#missing[@]} packages (this can take a while)" sudo dnf install -y "${missing[@]}"
+    ui_spin "Installing ${#missing[@]} packages (this can take a while)" sudo dnf install -y "${missing[@]}" || return 1
+    # Fedora starts a new PipeWire at the next login; Iro may be started in this one, and would have no sound.
+    systemctl --user start pipewire.socket pipewire-pulse.socket >>"${DOTS_LOG:-/dev/null}" 2>&1 || true
 }

@@ -14,24 +14,6 @@ test_two_prompts_read_successive_lines() {
     ui_confirm "A?" y >/dev/null; assert_status $? 1
     ui_confirm "B?" n >/dev/null; assert_status $? 0
 }
-test_checklist_toggles_item() {
-    tty_with '\e[B \n'
-    local -a picked=()
-    ui_checklist picked "a|Alpha|on" "b|Beta|off" "c|Gamma|off" >/dev/null
-    assert_eq "${picked[*]}" "a b"
-}
-test_checklist_space_turns_an_item_off() {
-    tty_with ' \e[B\n'
-    local -a picked=()
-    ui_checklist picked "a|Alpha|on" "b|Beta|on" >/dev/null
-    assert_eq "${picked[*]}" "b"
-}
-test_checklist_defaults_when_confirmed() {
-    tty_with '\n'
-    local -a picked=()
-    ui_checklist picked "a|Alpha|off" "b|Beta|on" >/dev/null
-    assert_eq "${picked[*]}" "b"
-}
 test_choose_moves_with_arrows_and_takes_default() {
     local got=""
     tty_with '\e[B\n'; ui_choose got a "a|Alpha" "b|Beta" >/dev/null; assert_eq "$got" b

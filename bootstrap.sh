@@ -24,9 +24,9 @@ ensure_git() {
     command -v git >/dev/null 2>&1 && return 0
     say "git is needed to download Iro Shell."
     if ! { : </dev/tty; } 2>/dev/null; then fail "Install git first (sudo dnf install git), then re-run."; fi
-    printf '  ? Install git now with sudo dnf? [y/N] '
+    printf '  ? Install git now with sudo dnf? [Y/n] '
     local ans; read -r ans </dev/tty
-    case "${ans,,}" in y|yes) sudo dnf install -y git || fail "Couldn't install git." ;; *) fail "git is required." ;; esac
+    case "${ans,,}" in ''|y|yes) sudo dnf install -y git || fail "Couldn't install git." ;; *) fail "git is required." ;; esac
 }
 
 main() {

@@ -23,7 +23,7 @@ all_linked() {
 test_fresh_home_links_everything_without_backups() {
     setup; plan_links; apply_links >/dev/null 2>&1; assert_status $? 0
     all_linked; assert_eq "$(backups)" 0
-    assert_eq "$(choices_get stowed)" "kitty,fastfetch,gtk,niri,quickshell,zsh,iros,apps,cursors,yazi,nvim"
+    assert_eq "$(choices_get stowed)" "kitty,fastfetch,gtk,niri,quickshell,zsh,iros,apps,cursors,yazi,nvim,webapps"
 }
 test_existing_real_files_are_backed_up() {
     setup; echo "mine" > "$HOME/.zshrc"; mkdir -p "$HOME/.config/niri"; echo "my niri" > "$HOME/.config/niri/config.kdl"
@@ -83,8 +83,8 @@ test_interrupted_after_backup_resumes() {
     all_linked; assert_eq "$(backups)" 1
     assert_eq "$(cat "$HOME"/.dotfiles-backup/*/.zshrc)" "mine"
 }
-test_webapps_linked_unfolded_when_chosen() {
-    setup; choices_set opt_webapps yes; mkdir -p "$HOME/.local/bin"
+test_webapps_linked_unfolded_whatever_was_answered_before() {
+    setup; choices_set opt_webapps no; mkdir -p "$HOME/.local/bin"
     apply_links >/dev/null 2>&1; assert_status $? 0
     assert_link "$HOME/.local/bin/webapp" "dotfiles/webapps"
     [ ! -L "$HOME/.config/webapps" ] || _fail "webapps dir should not be folded"

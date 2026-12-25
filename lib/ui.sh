@@ -45,7 +45,7 @@ ui_confirm() {
     [ "$def" = y ]
 }
 
-# ui__key VAR: read one key into VAR as up, down, space, enter or other; returns 1 on EOF.
+# ui__key VAR: read one key into VAR as up, down, enter or other; returns 1 on EOF.
 # Arrow keys arrive as ESC [ A / ESC [ B (or ESC O A in application mode); j/k work too.
 ui__key() {
     local -n __key="$1"; local c rest
@@ -58,7 +58,6 @@ ui__key() {
                case "$rest" in '[A'|OA) __key=up ;; '[B'|OB) __key=down ;; *) __key=other ;; esac ;;
         k) __key=up ;;
         j) __key=down ;;
-        ' ') __key=space ;;
         ''|$'\r') __key=enter ;;
         *) __key=other ;;
     esac
@@ -88,40 +87,6 @@ ui__collapse() {
     for ((i = 0; i < UI__DRAWN; i++)); do printf '\r\e[K\n'; done
     printf '\e[%dA\r  %s✓%s %s\n' "$UI__DRAWN" "$UI_GREEN" "$UI_RESET" "$1"
     UI__DRAWN=0
-}
-
-# ui_checklist RESULT_ARRAY_NAME "key|label|on|off"...
-# Arrow keys move, Space turns the item on or off, Enter confirms.
-ui_checklist() {
-    local -n __result="$1"; shift
-    local -a keys=() labels=() state=() lines=()
-    local item i k l s key cur=0 summary=''
-    for item in "$@"; do
-        IFS='|' read -r k l s <<<"$item"
-        keys+=("$k"); labels+=("$l"); state+=("$s")
-    done
-    UI__DRAWN=0
-    while true; do
-        lines=()
-        for i in "${!keys[@]}"; do
-            if [ "${state[$i]}" = on ]; then lines+=("${UI_GREEN}■${UI_RESET} ${labels[$i]}")
-            else lines+=("${UI_DIM}□${UI_RESET} ${labels[$i]}"); fi
-        done
-        ui__list "$cur" "↑↓ move · Space turn on or off · Enter continue" "${lines[@]}"
-        ui__key key || break
-        case "$key" in
-            up)    [ "$cur" -gt 0 ] && cur=$((cur - 1)) ;;
-            down)  [ "$cur" -lt $((${#keys[@]} - 1)) ] && cur=$((cur + 1)) ;;
-            space) if [ "${state[$cur]}" = on ]; then state[$cur]=off; else state[$cur]=on; fi ;;
-            enter) break ;;
-        esac
-    done
-    __result=()
-    for i in "${!keys[@]}"; do
-        if [ "${state[$i]}" = on ]; then __result+=("${keys[$i]}"); summary+="${summary:+, }${labels[$i]}"; fi
-    done
-    ui__collapse "${summary:-None}"
-    return 0
 }
 
 # ui_choose RESULT_NAME DEFAULT_KEY "key|label"...

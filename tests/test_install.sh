@@ -54,7 +54,7 @@ test_dnf_failure_reports_step_and_links_nothing() {
     assert_no_file "$HOME/.zshrc"
 }
 test_interactive_decline_plan_aborts_cleanly() {
-    setup; printf '\n\ny\ny\nn\n' > "$DOTS_TTY"   # browser: Firefox; extras: none; coprs: yes; zsh: yes; go ahead: no
+    setup; printf '\ny\ny\nn\n' > "$DOTS_TTY"   # browser: Firefox; coprs: yes; zsh: yes; go ahead: no
     local out; out="$(run_install)"; assert_status $? 0 "$out"
     assert_contains "$out" "Nothing was changed"; assert_no_file "$HOME/.zshrc"
 }
@@ -81,10 +81,22 @@ test_final_screen_only_mentions_backups_when_files_moved() {
     out="$(run_install --yes --accept-system)"; assert_status $? 0 "$out"
     assert_contains "$out" "in the way are in ~/.dotfiles-backup/"
 }
+test_enter_at_every_question_installs() {
+    setup; printf '\n\n\n\n' > "$DOTS_TTY"   # browser, coprs, zsh, go ahead
+    local out; out="$(run_install)"; assert_status $? 0 "$out"
+    assert_contains "$out" "Iro Shell is installed"; assert_link "$HOME/.local/bin/webapp" "dotfiles/webapps"
+    assert_contains "$(grep '^dnf install' "$STUB_LOG")" "chromium"
+    assert_not_contains "$(cat "$STUB_LOG")" "chsh"
+}
 test_final_screen_without_display_manager_explains_niri_session() {
-    setup; export DOTS_DM_UNIT="$HOME/no-dm"
+    setup; export DOTS_DM_UNIT="$HOME/no-dm" DOTS_KMSCON_LAUNCHER=not-there
     local out; out="$(run_install --yes --accept-system)"; assert_status $? 0 "$out"
-    assert_contains "$out" "niri-session"; assert_not_contains "$out" "at your login screen"
+    assert_contains "$out" "with: niri-session"; assert_not_contains "$out" "at your login screen"
+}
+test_final_screen_on_kmscon_starts_niri_through_its_launcher() {
+    setup; export DOTS_DM_UNIT="$HOME/no-dm" DOTS_KMSCON_LAUNCHER=true   # a command that is there
+    local out; out="$(run_install --yes --accept-system)"; assert_status $? 0 "$out"
+    assert_contains "$out" "with: kmscon-launch-gui niri-session"
 }
 test_final_screen_with_display_manager_mentions_login_screen() {
     setup; export DOTS_DM_UNIT; DOTS_DM_UNIT="$(mktemp)"

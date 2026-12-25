@@ -28,21 +28,23 @@ Exit codes: `0` done or nothing to do · `1` failed (the message names the step;
 
 `install.sh` sources `lib/ui.sh`, `lib/common.sh`, `lib/browser.sh` and every `lib/steps/NN-name.sh`. Each step defines two functions:
 
-- `plan_<name>`: read-only. Records intended changes with `plan_add <step> "<description>"`, asks any questions (via `ask_system` / `ui_choose` / `ui_checklist`), returns non-zero only to abort the whole install.
+- `plan_<name>`: read-only. Records intended changes with `plan_add <step> "<description>"`, asks any questions (via `ask_system` / `ui_choose`), returns non-zero only to abort the whole install.
 - `apply_<name>`: idempotent. Re-checks the current state and only does what's still missing. Must be safe to run again after an interrupted run.
 
-Order (`STEPS` in `install.sh`): `repos → packages → binaries → fonts → links → configure → optional → shell`. Optional extras are chosen before planning (`choose_optional`) so `links` knows whether to link `webapps`.
+Order (`STEPS` in `install.sh`): `repos → packages → binaries → fonts → links → configure → optional → shell`. The browser is chosen before planning (`choose_browser`) so `repos` knows whether Zen needs its COPR.
 
 | Step | What it does |
 | :--- | :--- |
-| `10-repos` | Enables COPR `lionheartp/Hyprland` (QuickShell, consent `copr_repos`, required: declining aborts) and, when Zen is picked, `sneexy/zen-browser` (consent `copr_zen`, declining just skips Zen). One question covers both; `ask_system_many` saves each answer separately. |
-| `20-packages` | `dnf install` whatever in `packages/fedora.txt` isn't installed (`rpm -q`). |
+| `10-repos` | Enables COPR `lionheartp/Hyprland` (QuickShell, consent `copr_repos`, required: declining aborts) and, when Zen is picked, `sneexy/zen-browser` (consent `copr_zen`, declining just skips Zen). One question covers both, and Enter means yes; `ask_system_many` saves each answer separately. |
+| `20-packages` | `dnf install` whatever in `packages/fedora.txt` isn't installed (`rpm -q`), then starts PipeWire's user sockets: a PipeWire that is new would otherwise wait for the next login, and Iro started before that has no sound. |
 | `30-binaries` | starship and Yazi (`yazi`, `ya`), from pinned release archives into `~/.local/bin` (neither is packaged in Fedora). |
 | `40-fonts` | JetBrainsMono Nerd Font into `~/.local/share/fonts/JetBrainsMonoNF` (see [fonts-and-glyphs.md](fonts-and-glyphs.md)). |
-| `50-links` | Stow packages `fastfetch gtk niri quickshell zsh iros`, and with `--no-folding` `kitty` (`kitten themes` writes into its folder), `cursors` (dark & light cursor themes), `apps` (which app opens which files; images open in Loupe, folders in Yazi), `yazi` (`ya pkg` writes plugins into its folder), `nvim` (Neovim's color scheme, into `~/.local/share/nvim/site`, where Neovim also keeps parsers and plugins) and `webapps` if chosen. Neovim itself isn't installed. |
+| `50-links` | Stow packages `fastfetch gtk niri quickshell zsh iros`, and with `--no-folding` `kitty` (`kitten themes` writes into its folder), `cursors` (dark & light cursor themes), `apps` (which app opens which files; images open in Loupe, folders in Yazi), `yazi` (`ya pkg` writes plugins into its folder), `nvim` (Neovim's color scheme, into `~/.local/share/nvim/site`, where Neovim also keeps parsers and plugins) and `webapps` (`webapp` keeps its own files beside the link). Neovim itself isn't installed. |
 | `60-configure` | Creates `~/.config/niri/local.kdl` (niri rejects the whole config if an include is missing), sets dark mode (`color-scheme=prefer-dark`, `gtk-theme=adw-gtk3-dark`), the Iro cursor theme (`Windows-11-Cursors-Concept-Dark`, switched to `-Light` by `theme/apply.py` on light themes) and `Papirus-Dark` icons via `gsettings`, runs `theme/apply.py`, seeds `~/Wallpapers` with `theme/default-wallpaper.png` if empty, and writes `~/.config/btop/btop.conf` with `color_theme = "iro"` and `theme_background = false` if there is none, or once switches an existing one from btop's `Default` theme to `iro` (remembered in `~/.local/state/iro/btop-theme-switched`, so a later choice of Default is kept) (btop rewrites that file itself, so it isn't linked). |
-| `70-optional` | Asks for a web browser: keep the one there (offered and preselected when one is installed), Firefox (preselected otherwise), Zen Browser (`dnf`, from the COPR above) or none. The picked one becomes the default only when no default is set. Saved `opt_zen` answers carry over. Nothing is uninstalled when the answer changes. Web apps (Chromium + `webapp sync`) are off by default. `iros doctor` fails when Firefox or Zen was picked and there is no browser, and only warns otherwise. |
+| `70-optional` | Asks for a web browser: keep the one there (offered and preselected when one is installed), Firefox (preselected otherwise), Zen Browser (`dnf`, from the COPR above) or none. The picked one becomes the default only when no default is set. Saved `opt_zen` answers carry over. Nothing is uninstalled when the answer changes. Runs `webapp sync` only for someone who already has web apps; Chromium comes with the packages, and no web app is made by default. `iros doctor` fails when Firefox or Zen was picked and there is no browser, and only warns otherwise. |
 | `80-shell` | `chsh` to zsh (consent `chsh_zsh`). |
+
+Without a login screen, the closing message names the command that starts Iro. New Fedora 45 installs use `kmscon` as their text console, and it keeps the graphics card: plain `niri-session` runs without a picture ("Device or resource busy"), so where `kmscon-launch-gui` exists the message puts it in front. Fedora 44 and some upgraded systems don't have it.
 
 ### Adding a step
 
@@ -57,7 +59,6 @@ Order (`STEPS` in `install.sh`): `repos → packages → binaries → fonts → 
 | Key | Values | Set by |
 | :--- | :--- | :--- |
 | `copr_repos`, `copr_zen`, `chsh_zsh` | `yes`/`no` | `ask_system` (system-wide; a saved `no` is respected until `--reconfigure`) |
-| `opt_webapps` | `yes`/`no` | `choose_optional` |
 | `opt_browser` | `keep`/`firefox`/`zen`/`none` | `choose_browser` |
 | `stowed` | comma list | `50-links`; read by `iros doctor` / `iros uninstall` |
 
@@ -87,14 +88,17 @@ bash tests/lint_qml.sh     # QML lint; needs qt6-qtdeclarative-devel and quicksh
 python3 tests/qml/run.py   # QML behaviour tests, headless; needs quickshell, dbus-daemon, glib2
 tests/check.sh             # all of these but the container install, at the same time; lint runs in docker
 tests/lock_e2e.sh          # the lock screen on a real compositor with a real password, in docker
+tests/vm.sh                # Iro in a virtual machine with a window, to try by hand; lists its commands
 tests/break.py             # breaks a copy of the shell to prove that a test notices
 ```
 
 `run.sh` and `run.py` run several suites at once, one per CPU, and print each suite's output whole, in order. `TEST_JOBS=1` runs them one after another, to tell a timing problem from a real one. Suites must not share files outside their own temp folders. `check.sh` builds its QML lint image first, on its own, because the QML tests time out beside a build; the image is rebuilt each week.
 
-`tests/stubs/` fakes `sudo dnf rpm fc-list fc-cache chsh curl getent gio gsettings pkill`, logging calls to `$STUB_LOG`. Knobs: `STUB_RPM_INSTALLED` (file of installed package names), `STUB_COPR_ENABLED`, `STUB_DNF_EXIT`, `STUB_FONTS`, `STUB_CURL_FILE` / `STUB_CURL_DIR` / `STUB_CURL_EXIT`, `STUB_GSETTINGS`, `STUB_LOGIN_SHELL`, `DOTS_APP_DIRS` (where browsers are looked for). `lib/common.sh` also reads `DOTS_OS_RELEASE`, `DOTS_OSTREE_MARKER`, `DOTS_EUID` and `DOTS_TTY` so tests can fake the system.
+`tests/stubs/` fakes `sudo dnf rpm fc-list fc-cache chsh curl getent gio gsettings pkill systemctl`, logging calls to `$STUB_LOG`. Knobs: `STUB_RPM_INSTALLED` (file of installed package names), `STUB_COPR_ENABLED`, `STUB_DNF_EXIT`, `STUB_SYSTEMCTL_EXIT`, `STUB_FONTS`, `STUB_CURL_FILE` / `STUB_CURL_DIR` / `STUB_CURL_EXIT`, `STUB_GSETTINGS`, `STUB_LOGIN_SHELL`, `DOTS_APP_DIRS` (where browsers are looked for). `lib/common.sh` also reads `DOTS_OS_RELEASE`, `DOTS_OSTREE_MARKER`, `DOTS_EUID` and `DOTS_TTY` so tests can fake the system.
 
 `tests/qml/run.py` runs each `case_*.qml` in its own QuickShell process, on a temporary copy of the shell with a temporary HOME, a private D-Bus and stand-ins for `niri`, `wpctl`, `webapp`, `display`, `python3`, `setpriv`, `qs`, `gio`, `busctl`, `systemctl`, `nautilus`, and `swaybg` that log how they were called. `Harness.qml` sends real clicks and keys and checks the result; a QML runtime error fails the suite too. `case_shell.qml` is inserted into a copy of `shell.qml`, and `case_settings.qml` into a copy of `settings.qml`. Layer-shell windows become ordinary ones and audio devices are fakes, so blur, window placement, real Wayland focus and real PipeWire aren't covered. State what is *right* in a test, and break the code once to see it fail. One suite: `python3 tests/qml/run.py quickshell/.config/quickshell case_audio`.
+
+`tests/vm.sh new` opens a clean Fedora cloud image in QEMU with this tree in `~/dotfiles`, for running the installer by hand; `new --installed` runs it with the default answers first. `sync` copies later edits in, and `reset` goes back to how `new` left it. It is kept in `~/.cache/iro-vm`. The image is pinned to a version and a SHA-256, at the top of the script. A file deleted here stays in the machine until `new`. Fedora 45's text console, `kmscon`, keeps the graphics card, so there the machine starts niri through `kmscon-launch-gui`.
 
 CI (`.github/workflows/ci.yml`): shellcheck (`-S warning`) and ruff, the test suite in a Fedora container, qmllint (zero warnings; the script lists the categories that are off) and the QML behaviour tests, and `tests/container.sh`. Package installs time out after 5 minutes rather than wait on a stuck mirror, and a newer push to a branch cancels its older run.
 
