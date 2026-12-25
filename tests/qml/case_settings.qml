@@ -820,5 +820,25 @@
             settingsDialog.themeData = before;
             root.pressEscape();
             t.wait(() => !settingsDialog.visible);
+        },
+        "asked for wallpaper/find, Settings opens on Find, whatever it was left on, without the picture that was open": function () {
+            settingsDialog.open(Quickshell.screens[0], "wallpaper");
+            const page = root.dialog("WallpaperPage");
+            let preview;   // found while it shows: find skips hidden items
+            page.previewRequested({ id: "ffff11", thumb: "", picture: "", resolution: "3840x2160", size: 1048576, type: "image/jpeg" });
+            t.wait(() => (preview = t.find(settingsDialog.contentItem, i => t.isType(i, "PreviewDialog"))[0])?.isOpen);
+            page.tab = "downloaded";
+            settingsDialog.close();
+            t.wait(() => !settingsDialog.visible);
+            page.resumed = undefined;   // a new Settings, as in the test above
+            preview.isOpen = false;
+            settingsDialog.currentTab = "general";
+            settingsDialog.open(Quickshell.screens[0], "wallpaper/find");
+            t.wait(() => settingsDialog.visible);
+            t.eq([settingsDialog.currentTab, page.tab], ["wallpaper", "find"]);
+            t.wait(300);
+            t.ok(!preview.isOpen, "Find itself, not a picture over it");
+            settingsDialog.close();
+            t.wait(() => !settingsDialog.visible);
         }
     })

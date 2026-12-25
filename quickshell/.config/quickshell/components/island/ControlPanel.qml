@@ -24,7 +24,7 @@ Item {
     property var screen: null
     signal pageRequested(string page)
     signal done()                   // something ran that ends it (a tray menu's entry)
-    signal settingsRequested()
+    signal settingsRequested(string tab)   // "" for where it was left
     signal powerRequested()
 
     // What the pages here read (their colours, sizes and the tray), and the panel with them
@@ -134,7 +134,7 @@ Item {
     }
     function actStop(open: bool): void {
         const id = keyStop;
-        if (id === "settings") settingsRequested();
+        if (id === "settings") settingsRequested("");
         else if (id === "power") powerRequested();
         else if (id === "media") open ? tabRequested("media") : MediaState.togglePlaying();
         else if (id === "audio" || id === "brightness") {
@@ -455,7 +455,7 @@ Item {
                     mutedColor: panel.muted
                     accentColor: panel.accent
                     hoverColor: panel.surface
-                    onClicked: action.modelData[1] === "settings" ? panel.settingsRequested() : panel.powerRequested()
+                    onClicked: action.modelData[1] === "settings" ? panel.settingsRequested("") : panel.powerRequested()
                     KeyRing { ringColor: panel.accent; shown: panel.keyStop === action.modelData[1]; radius: panel.rr(width / 2 + 3) }
                 }
             }
@@ -487,6 +487,7 @@ Item {
         lead: panel.lead
         theme: panel.theme
         onDone: panel.done()
+        onFindRequested: panel.settingsRequested("wallpaper/find")
     }
     MediaCenter {
         id: media

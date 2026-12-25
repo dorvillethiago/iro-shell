@@ -12,7 +12,7 @@ import "../settings"
 // to the middle; a click (or Enter) puts one on the desktop, with the same fade and one change at
 // a time as Settings > Wallpaper (WallpaperLibrary). The row has depth:
 // cards shrink and fade into the background the further they are from the middle, following
-// the row as it moves.
+// the row as it moves. The last card, "Find New", opens Settings > Wallpaper > Find.
 Item {
     id: strip
 
@@ -22,6 +22,7 @@ Item {
     readonly property bool square: (theme.container_radius ?? 16) === 0
     function rr(r: real): real { return square ? 0 : r; }
     signal done()
+    signal findRequested()
 
     readonly property color fg: theme.foreground ?? Defaults.foreground
     readonly property color muted: theme.foreground_muted ?? Defaults.foregroundMuted
@@ -132,7 +133,8 @@ Item {
         // change, and a new model would send the row back to its start
         // (through `count`, which only changes with the number: handing a ListView the same
         // number again still starts it over)
-        model: strip.count
+        // One more than the pictures: "Find New", at the end
+        model: strip.count + 1
         // No range for the keys' choice: it would pull the row back to it on any change (a pick),
         // wherever the wheel had taken it. The keys bring their choice into view themselves.
         highlightRangeMode: ListView.NoHighlightRange
@@ -186,7 +188,8 @@ Item {
             id: card
             required property int index
             readonly property var modelData: strip.list[index] ?? ({})
-            readonly property bool inUse: modelData.path === lib.activePath
+            readonly property bool finder: index === strip.count   // "Find New"
+            readonly property bool inUse: !finder && modelData.path === lib.activePath
             readonly property bool current: ListView.isCurrentItem
             property real ring: inUse ? 1 : 0
             Behavior on ring { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
@@ -194,7 +197,8 @@ Item {
             readonly property real near: Math.min(Math.abs(away), 1)
             readonly property real far: Math.max(0, Math.min(Math.abs(away), 2) - 1)
             readonly property real size: 1 - 0.26 * near - 0.14 * far
-            readonly property real light: 1 - 0.5 * near - 0.18 * far
+            // "Find New" stays lighter, to be noticed beside a single wallpaper
+            readonly property real light: finder ? 1 - 0.25 * near - 0.2 * far : 1 - 0.5 * near - 0.18 * far
             // How much the cards between here and the middle have shrunk, in cards
             readonly property real shrunk: {
                 const u = Math.abs(away);
@@ -205,7 +209,7 @@ Item {
             width: strip.cardWidth
             height: row.height
             z: -Math.abs(away)
-            opacity: lib.changing && !inUse ? 0.6 : 1
+            opacity: lib.changing && !inUse && !finder ? 0.6 : 1
             Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
 
             Rectangle {
@@ -295,6 +299,28 @@ Item {
                         font.pixelSize: 13
                     }
                 }
+                Column {
+                    visible: card.finder
+                    anchors.centerIn: parent
+                    spacing: 6
+                    Text {
+                        textFormat: Text.PlainText
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: "󰍉"
+                        color: strip.fg
+                        font.family: Type.glyphs
+                        font.pixelSize: 20
+                    }
+                    Text {
+                        textFormat: Text.PlainText
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: "Find New"
+                        color: strip.fg
+                        font.family: Type.sans
+                        font.pixelSize: Type.body
+                        font.weight: Type.strong
+                    }
+                }
                 // Further from the middle: faded toward the background (under the outline and ring)
                 Rectangle {
                     anchors.fill: parent
@@ -342,13 +368,17 @@ Item {
 
     // A click's choice, slid to the middle once, eased
     function centre(i: int): void {
-        if (i < 0 || i >= list.length) return;
+        if (i < 0 || i > count) return;
         row.currentIndex = i;
         row.wheelTo = Math.max(row.firstX, Math.min(row.lastX, row.firstX + i * row.slot));
         wheelEase.restart();
     }
 
     function pick(i: int): void {
+        if (i === count) {
+            findRequested();
+            return;
+        }
         const w = list[i];
         if (w) lib.selectWallpaper(w.path);
     }

@@ -95,6 +95,7 @@ PanelWindow {
     // fades, then home to rest as from the panel
     readonly property bool settingsHere: (win.settings?.panelOut ?? false) && win.settings?.panelScreen === (win.screen?.name ?? "")
     property bool settingsAsked: false      // from the panel, before Settings is out
+    property string settingsTab: ""         // the page asked for
     property bool away: false
     onSettingsHereChanged: {
         if (settingsHere) {
@@ -155,7 +156,7 @@ PanelWindow {
         id: settingsAfterFade
         interval: Motion.durFast
         onTriggered: {
-            win.settings?.open(win.screen, "");
+            win.settings?.open(win.screen, win.settingsTab);
             giveUp.restart();
         }
     }
@@ -436,7 +437,8 @@ PanelWindow {
                 onPageRequested: p => island.page = p
                 onDone: island.close()
                 // Everything fades, then Settings comes
-                onSettingsRequested: {
+                onSettingsRequested: tab => {
+                    win.settingsTab = tab;
                     win.settingsAsked = true;
                     win.away = true;
                     island.close();

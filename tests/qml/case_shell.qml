@@ -491,7 +491,7 @@
             const many = n => Array.from({ length: 12 }, (_, i) => ({ path: "/w/" + i + ".jpg", name: "w" + i + n, thumb: "" }));
             strip.library.wallpapersList = many("");
             const row = t.find(strip, i => t.isType(i, "QQuickListView"))[0];
-            t.wait(() => row.count === 12);
+            t.wait(() => row.count === 13, "the pictures, and Find New");
             row.contentX = row.originX + 600;
             strip.library.wallpapersList = many(" again");
             t.wait(50);
@@ -932,7 +932,7 @@
             const listWas = strip.library.wallpapersList;
             strip.library.wallpapersList = Array.from({ length: 12 }, (_, i) => ({ path: "/w/" + i + ".jpg", name: "w" + i, thumb: "" }));
             const row = root.everything(strip).find(i => t.isType(i, "QQuickListView"));
-            t.wait(() => row.count === 12 && row.width > 0);
+            t.wait(() => row.count === 13 && row.width > 0);
             const cardMiddle = i => row.originX + i * (strip.cardWidth + row.spacing) + strip.cardWidth / 2 - row.contentX;
             strip.centre(6);
             t.wait(() => Math.abs(cardMiddle(6) - row.width / 2) < 1, "the one clicked ends in the middle");
@@ -941,6 +941,8 @@
             t.wait(() => Math.abs(cardMiddle(0) - row.width / 2) < 1, "the first ends in the middle");
             strip.centre(11);
             t.wait(() => Math.abs(cardMiddle(11) - row.width / 2) < 1, "and so does the last");
+            strip.centre(12);
+            t.wait(() => Math.abs(cardMiddle(12) - row.width / 2) < 1, "and Find New after it");
             strip.library.wallpapersList = listWas;
             restore();
         },
@@ -1623,7 +1625,7 @@
                 island.open("panel", "");
                 const panel = root.everything(win.contentItem).find(i => t.isType(i, "ControlPanel"));
                 t.wait(() => canvas.opacity === 1 && panel.opacity === 1);
-                panel.settingsRequested();
+                panel.settingsRequested("");
                 t.eq(island.opened, "", "the cog closes the island");
                 t.eq(asked, [], "Settings isn't asked yet: everything fades first");
                 t.ok(!canvas.enabled, "the island takes no clicks while it goes");
@@ -1682,7 +1684,7 @@
                 // A Settings that never comes out doesn't keep the island away
                 fake.fails = true;
                 win.settingsPatience = 600;
-                panel.settingsRequested();
+                panel.settingsRequested("");
                 t.ok(win.away);
                 t.wait(() => asked.includes("failed"));
                 t.ok(win.away, "it waits a while for Settings");
@@ -1705,7 +1707,7 @@
             try {
                 strip.library.wallpapersList = Array.from({ length: 7 }, (_, i) => ({ path: "/w/" + i + ".jpg", name: "w" + i, thumb: "" }));
                 const row = root.everything(strip).find(i => t.isType(i, "QQuickListView"));
-                t.wait(() => row.count === 7 && row.width > 0);
+                t.wait(() => row.count === 8 && row.width > 0);
                 const cardMiddle = i => row.originX + i * (strip.cardWidth + row.spacing) + strip.cardWidth / 2 - row.contentX;
                 const card = idx => root.everything(row.contentItem).find(i => i.index === idx && typeof i.size === "number" && typeof i.ring === "number");
                 const face = c => root.everything(c).find(i => t.isType(i, "QQuickRectangle") && i.width === strip.cardWidth);
@@ -1754,7 +1756,7 @@
                 listWas = strip().library.wallpapersList;
                 strip().library.wallpapersList = Array.from({ length: 6 }, (_, i) => ({ path: "/w/" + i + ".jpg", name: "w" + i, thumb: "" }));
                 const row = root.everything(strip()).find(i => t.isType(i, "QQuickListView"));
-                t.wait(() => row.count === 6 && row.width > 0);
+                t.wait(() => row.count === 7 && row.width > 0);
                 panel.Window.window.requestActivate();
                 t.wait(() => panel.Window.window.active, "the island has the keys");
                 strip().choose(2);
@@ -1886,7 +1888,7 @@
                 listWas = strip.library.wallpapersList;
                 strip.library.wallpapersList = Array.from({ length: 4 }, (_, i) => ({ path: "/w/" + i + ".jpg", name: "w" + i, thumb: "" }));
                 const row = root.everything(strip).find(i => t.isType(i, "QQuickListView"));
-                t.wait(() => row.count === 4);
+                t.wait(() => row.count === 5);
                 const star = idx => {
                     const c = root.everything(row.contentItem).find(i => i.index === idx && typeof i.size === "number");
                     return c && root.everything(c).find(i => typeof i.starred === "boolean");
@@ -2425,5 +2427,62 @@
             island.close();
             t.wait(() => !settingsDialog.visible);
             restore();
+        },
+        "the island's wallpapers end in Find New, which opens Settings on Find by Enter and by a click, and stays lighter than a picture": function () {
+            const { win, island, restore } = root.islandTest();
+            const settingsWas = win.settings, asked = [];
+            const fake = Qt.createQmlObject('import QtQuick; QtObject { property bool panelOut: false; property string panelScreen: ""; property var asked; '
+                + 'function open(scr, tab) { asked.push(tab); } function close() {} }', root);
+            fake.asked = asked;
+            let strip = null, listWas = null;
+            try {
+                win.settings = fake;
+                const wallpapers = n => Array.from({ length: n }, (_, i) => ({ path: "/w/" + i + ".jpg", name: "w" + i, thumb: "" }));
+                const card = idx => root.everything(strip.wheelRow.contentItem).find(i => i.index === idx && typeof i.size === "number");
+                const words = c => root.everything(c).filter(i => t.isType(i, "QQuickText") && i.visible).map(i => i.text);
+                const show = n => {
+                    island.open("wallpaper", "");
+                    strip = root.everything(win.contentItem).find(i => t.isType(i, "WallpaperStrip"));
+                    t.wait(() => strip.active && !strip.library.isRefreshing);
+                    if (listWas === null) listWas = strip.library.wallpapersList;
+                    strip.library.wallpapersList = wallpapers(n);
+                    t.wait(() => strip.wheelRow.count === n + 1 && strip.wheelRow.width > 0);
+                };
+                show(3);
+                strip.centre(2);
+                t.wait(() => card(2)?.light === 1 && card(1) && card(3));
+                t.ok(words(card(3)).includes("Find New") && !words(card(2)).includes("Find New"), "only the last card");
+                t.ok(card(3).light > card(1).light + 0.2 && card(3).light < 1, "lighter than the picture as far out: " + [card(3).light, card(1).light]);
+                t.eq(root.everything(strip).filter(i => t.isType(i, "QQuickText") && i.text === "3 downloaded").length, 1, "it isn't counted as one");
+                strip.choose(3);
+                strip.wheelRow.forceActiveFocus();
+                strip.Window.window.requestActivate();
+                t.wait(() => strip.wheelRow.activeFocus);
+                t.input.keyClick(Qt.Key_Up, Qt.NoModifier);
+                t.eq(strip.wheelRow.currentIndex, 3, "nothing after it");
+                t.input.keyClick(Qt.Key_Return, Qt.NoModifier);
+                t.eq([island.opened, strip.library.changing], ["", false], "the island closes, with the wallpaper left as it is");
+                t.wait(() => asked.length === 1);
+                t.eq(asked[0], "wallpaper/find");
+                win.settingsAsked = win.away = false;
+                show(1);
+                strip.centre(1);
+                t.wait(() => card(1)?.light === 1);
+                t.input.mouseClick(card(1), strip.cardWidth / 2, strip.cardHeight / 2);
+                t.wait(() => asked.length === 2, "a click does the same");
+                t.eq(asked[1], "wallpaper/find");
+                win.settingsAsked = win.away = false;
+                // The gear afterwards: where Settings was left, not Find again
+                island.open("panel", "");
+                root.everything(win.contentItem).find(i => t.isType(i, "ControlPanel")).settingsRequested("");
+                t.wait(() => asked.length === 3);
+                t.eq(asked[2], "");
+            } finally {
+                win.settings = settingsWas;
+                win.settingsAsked = win.away = false;
+                if (listWas !== null) strip.library.wallpapersList = listWas;
+                fake.destroy();
+                restore();
+            }
         }
     })

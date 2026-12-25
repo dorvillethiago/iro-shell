@@ -168,7 +168,9 @@ PanelWindow {
             tab = scr;
             scr = null;
         }
-        tab = normalizeTab(tab);
+        // "wallpaper/find": the Wallpaper page on Find, wherever it was left
+        const find = tab === "wallpaper/find";
+        tab = find ? "wallpaper" : normalizeTab(tab);
         if (scr) targetScreen = scr;
         // Closed from the Wallpaper page within the hour: back to it, unless asked for another.
         // Not built yet, the page is built for it, and says so as it's built (wallpaperBack).
@@ -186,6 +188,10 @@ PanelWindow {
         if (next === "apps") defaultAppsPage?.refresh();
         currentTab = next;
         if (!built && wallpaperPage !== null) back = wallpaperBack;
+        if (find && wallpaperPage !== null) {
+            wallpaperPage.tab = "find";
+            back = null;   // nor its open preview
+        }
         closeAnim.stop();
         peeking = false;
         if (!dialogState.isOpen) veil.leave();
