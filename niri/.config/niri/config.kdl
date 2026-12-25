@@ -169,8 +169,7 @@ spawn-sh-at-startup "$HOME/dotfiles/theme/wallpaper.py --start"
 // QuickShell desktop island
 spawn-at-startup "qs"
 
-// XWayland satellite for X11 application support
-spawn-at-startup "xwayland-satellite"
+// X11 apps need nothing here: niri starts xwayland-satellite itself when one opens
 
 hotkey-overlay {
     skip-at-startup
