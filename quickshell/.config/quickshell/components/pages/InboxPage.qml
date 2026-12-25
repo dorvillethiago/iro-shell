@@ -557,6 +557,9 @@ Item {
                     width: tray.single ? appName.x + appName.implicitWidth + 12 : 30
                     height: 30
                     radius: page.host.rr(15)
+                    // The ring reaches over the next app, which would cover its edge
+                    readonly property bool keyed: page.keyId === "app:" + index
+                    z: keyed ? 2 : appRing.visible ? 1 : 0
                     // fades in and out (from "transparent", a colour would pass through black)
                     color: page.host.cardHover
                     opacity: 1
@@ -564,7 +567,7 @@ Item {
                         anchors.fill: parent
                         radius: parent.radius
                         color: page.host.surface
-                        opacity: appArea.containsMouse || page.keyId === "app:" + app.index ? 0 : 1
+                        opacity: appArea.containsMouse || app.keyed ? 0 : 1
                         Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
                     }
                     Image {
@@ -598,7 +601,7 @@ Item {
                         font.family: Type.sans
                         font.pixelSize: Type.caption
                     }
-                    KeyRing { shown: page.keyId === "app:" + app.index; radius: page.host.rr(18); ringColor: page.host.accent }
+                    KeyRing { id: appRing; shown: app.keyed; radius: page.host.rr(18); ringColor: page.host.accent }
                     MouseArea {
                         id: appArea
                         anchors.fill: parent

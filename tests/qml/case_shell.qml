@@ -1200,6 +1200,18 @@
                 t.eq([inbox.keyId, island.tab], ["", "inbox"], "Down from it takes the ring away");
                 key(Qt.Key_Left);
                 t.wait(() => island.tab === "panel", "without one, Left goes to the tab before");
+                step = "the tray's apps";
+                island.tab = "inbox";
+                t.wait(() => panel.shownTab === "inbox");
+                inbox.host.trayApps = ["a", "b", "c"].map(n => ({ id: n, title: n, icon: "" }));
+                key(Qt.Key_Up);
+                key(Qt.Key_Right);
+                t.eq(inbox.keyId, "app:1", "Right goes along the apps");
+                const apps = root.everything(inbox).filter(i => i.keyed !== undefined && i.modelData?.title?.length === 1);
+                t.eq([apps.length, apps.filter(a => a.keyed).length], [3, 1]);
+                t.ok(apps.every(a => a.keyed || a.z < apps.find(b => b.keyed).z), "the ring lies over the apps beside it, which would cut its edge");
+                inbox.host.trayApps = [];
+                key(Qt.Key_Escape);
                 step = "the tray's menu";
                 island.tab = "inbox";
                 t.wait(() => panel.shownTab === "inbox");
