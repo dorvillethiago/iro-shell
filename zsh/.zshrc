@@ -77,5 +77,61 @@ if command -v starship >/dev/null 2>&1; then
     eval "$(starship init zsh)"
 fi
 
+# A new kitty window names the theme's color at the right end of its first prompt, until Enter.
+# The theme engine works out the name (theme/color_names.py). See docs/zsh.md.
+if [[ -o interactive && $TERM == xterm-kitty ]]; then
+    zmodload zsh/system
+    autoload -Uz add-zsh-hook
+    typeset -g _iro_greeting= _iro_rprompt= _iro_fd= _iro_pipe=
+
+    _iro_greeting_read() {
+        local -a color
+        color=("${(@f)$(cat -- "${XDG_CACHE_HOME:-$HOME/.cache}/theme/color-name" 2>/dev/null)}")
+        _iro_greeting=
+        (( $#color == 2 )) && _iro_greeting="%F{88}━━━━━━━━━%f  $color[1]%F{8}, the color of $color[2]%f"
+    }
+
+    # A theme change while it shows: the engine writes to this pipe (tell_greetings in theme/apply.py)
+    _iro_greeting_changed() {
+        local bytes
+        sysread -i $1 bytes || { _iro_greeting_close; return 0; }
+        _iro_greeting_read
+        RPROMPT=$_iro_greeting
+        zle reset-prompt
+    }
+
+    _iro_greeting_close() {
+        [[ -n $_iro_fd ]] || return 0
+        zle -F $_iro_fd; exec {_iro_fd}>&-; _iro_fd=
+        command rm -f -- $_iro_pipe
+    }
+
+    _iro_greeting_show() {
+        add-zsh-hook -d precmd _iro_greeting_show
+        _iro_greeting_read
+        [[ -n $_iro_greeting ]] || return 0
+        _iro_rprompt=$RPROMPT
+        RPROMPT=$_iro_greeting
+        setopt transient_rprompt
+        add-zsh-hook precmd _iro_greeting_end
+        add-zsh-hook zshexit _iro_greeting_close
+        [[ -d $XDG_RUNTIME_DIR ]] || return 0
+        _iro_pipe=$XDG_RUNTIME_DIR/iro-greeting/$$
+        [[ -d ${_iro_pipe:h} ]] || command mkdir -p -m 700 -- ${_iro_pipe:h}
+        [[ -p $_iro_pipe ]] || command mkfifo -m 600 -- $_iro_pipe || return 0
+        sysopen -rw -o cloexec -u _iro_fd $_iro_pipe && zle -F $_iro_fd _iro_greeting_changed
+        return 0
+    }
+
+    _iro_greeting_end() {
+        add-zsh-hook -d precmd _iro_greeting_end
+        _iro_greeting_close
+        RPROMPT=$_iro_rprompt
+        unsetopt transient_rprompt
+    }
+
+    add-zsh-hook precmd _iro_greeting_show
+fi
+
 # Machine-local settings. An `if` keeps the exit status 0 when the file is absent.
 if [[ -f ~/.zshrc.local ]]; then source ~/.zshrc.local; fi

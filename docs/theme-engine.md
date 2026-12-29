@@ -116,5 +116,6 @@ When `theme_wallpaper` is enabled (opt-in; off by default), `theme/wallpaper.py`
 | **Neovim** | `nvim/.local/share/nvim/site/lua/iro/` | Reads curated UI + ANSI palette and `light` flag directly from `theme.json`, setting `vim.o.background` (`light`/`dark`) | `uv.new_fs_event` watcher on `~/.cache/theme` |
 | **Starship** | `zsh/.zshrc` | `export STARSHIP_CONFIG="$HOME/.cache/theme/starship.toml"` | Next prompt |
 | **Fastfetch** | `zsh/.zshrc` | Shell wrapper passes `-c ~/.cache/theme/fastfetch.jsonc` (`accent` → `support` gradient via ANSI 88–95) | Instant ANSI re-indexing |
+| **Terminal greeting** | `zsh/.zshrc` | Reads `~/.cache/theme/color-name`: the accent's traditional Japanese name, from `theme/color_names.py` | `tell_greetings()` writes to the pipe of each terminal still showing it |
 | **btop** | `~/.config/btop/themes/iro.theme` | Symlink to `~/.cache/theme/btop.theme` (CPU/temp/proc in `accent`, memory/network in `support`) | `pkill -USR2 btop` |
 | **Yazi** | `yazi/.config/yazi/theme.toml` | Uses terminal ANSI names filled in by kitty | kitty reload |

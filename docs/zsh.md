@@ -59,6 +59,17 @@ In a Wayland session, `zsh/.zshrc` sets `SUDO_ASKPASS` to QuickShell's `scripts/
 
 ---
 
+## 🎨 A new terminal names the color
+
+A new kitty window shows the traditional Japanese name of the theme's accent at the right end of its first prompt. It goes on Enter and leaves nothing in the scrollback.
+
+- `theme/apply.py` picks the nearest name in `theme/color_names.py` and writes it to `~/.cache/theme/color-name`; the terminal only reads that file. Without the file, nothing shows.
+- The bar uses terminal color 88 (the accent), so kitty recolors it by itself. For the name, each waiting terminal has a pipe, `$XDG_RUNTIME_DIR/iro-greeting/PID`, and the engine writes a byte to it after a theme change. The pipe is removed with the greeting; the engine removes the pipe of a terminal that was killed.
+- Only where `$TERM` is `xterm-kitty`: other terminals don't have the theme's color 88, and tmux would repeat it in every pane.
+- `fastfetch` still shows the full card when asked.
+
+---
+
 ## 🔗 Stowing `.zshrc`
 
 `zsh` is a regular stow package, like the others, and `~/.zshrc` should be a symlink into this repo:

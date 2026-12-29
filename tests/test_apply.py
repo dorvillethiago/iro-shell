@@ -423,6 +423,10 @@ esac"""
         self.assertIn('style = "bold #bb9af7"', starship)
         self.assertEqual((self.kitty()["color88"], self.kitty()["color95"]), ("#7aa2f7", "#bb9af7"))
 
+    def test_the_accent_gets_its_name_for_a_new_terminal(self):
+        self.apply("--theme", "tokyo-dark")
+        self.assertEqual((self.cache / "color-name").read_text(), "tsuyukusa\ndayflowers\n")
+
     def kitty(self):
         lines = (self.cache / "kitty.conf").read_text().splitlines()
         return dict(line.split(None, 1) for line in lines if line and not line.startswith("#"))
