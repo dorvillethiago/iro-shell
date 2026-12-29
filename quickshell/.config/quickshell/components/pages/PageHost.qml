@@ -15,6 +15,7 @@ QtObject {
     readonly property color fg: theme.foreground ?? Defaults.foreground
     readonly property color muted: theme.foreground_muted ?? Defaults.foregroundMuted
     readonly property color accent: theme.accent ?? Defaults.accent
+    readonly property color support: theme.support_color ?? accent    // amounts: a level's fill
     readonly property color accentInk: theme.background ?? Defaults.background
     readonly property color surface: theme.surface_variant ?? Defaults.surfaceVariant
     readonly property color border: theme.border ?? Defaults.border

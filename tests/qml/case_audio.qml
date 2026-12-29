@@ -251,7 +251,8 @@ ShellRoot {
             root.clickBoost();
             t.wait(() => !UserSettings.saving);
             const fill = track.children[0];
-            t.ok(Qt.colorEqual(fill.color, pop.host.fg), "the level in the text's colour");
+            pop.host.theme = { accent: "#00aaff", support_color: "#ff00aa" };
+            t.wait(() => Qt.colorEqual(fill.color, "#ff00aa"), "an amount, in the support color");
             speakers.audio.muted = true;
             t.wait(() => Qt.colorEqual(fill.color, pop.host.idle), "gray when muted");
             speakers.audio.muted = false;

@@ -42,6 +42,7 @@ Item {
     readonly property alias fg: pageHost.fg
     readonly property alias muted: pageHost.muted
     readonly property alias accent: pageHost.accent
+    readonly property alias support: pageHost.support
     readonly property alias accentInk: pageHost.accentInk
     readonly property alias surface: pageHost.surface
     readonly property alias border: pageHost.border
@@ -626,7 +627,7 @@ Item {
                                 width: Math.max(parent.height, parent.width * level.shown * k)
                                 height: parent.height
                                 radius: parent.radius
-                                color: level.muted ? panel.idle : panel.fg
+                                color: level.muted ? panel.idle : panel.support
                                 Behavior on width { enabled: !levelArea.pressed && fill.k === 1; NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
                                 Behavior on color { ColorAnimation { duration: Motion.durNormal } }
                             }

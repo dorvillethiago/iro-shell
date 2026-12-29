@@ -39,7 +39,7 @@ Item {
             width: Math.max(parent.height, parent.width * level.shown)
             height: parent.height
             radius: parent.radius
-            color: level.muted ? level.host.idle : level.host.fg
+            color: level.muted ? level.host.idle : level.host.support
             Behavior on width { enabled: !area.pressed; NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
             Behavior on color { ColorAnimation { duration: Motion.durNormal } }
         }

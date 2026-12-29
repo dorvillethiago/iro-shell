@@ -459,6 +459,11 @@
             Notifications.setDnd(dndBefore);
             const levels = t.find(panel, i => i.shown !== undefined && i.sound !== undefined);
             t.eq(levels.length, 2, "the screen's brightness and the sound");
+            panel.theme = Object.assign({}, win.themeData, { accent: "#00aaff", support_color: "#ff00aa" });
+            for (const level of levels)
+                t.wait(() => t.find(level, i => t.isType(i, "QQuickRectangle") && Qt.colorEqual(i.color, level.muted ? panel.idle : "#ff00aa")).length === 1,
+                       level.modelData + " in the support color, gray when muted");
+            panel.theme = Qt.binding(() => win.themeData);   // as IslandWindow binds it
             const soundArea = t.find(levels[1], i => t.isType(i, "QQuickMouseArea") && i.cursorShape === Qt.PointingHandCursor && i.parent.text !== undefined)[0];
             t.wait(() => Math.abs(win.main.body.height - (win.main.visibleHeight + win.main.liftNow)) < 0.5, "grown into the panel");
             t.input.mouseClick(soundArea, soundArea.width / 2, soundArea.height / 2);
