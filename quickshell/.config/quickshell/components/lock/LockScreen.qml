@@ -40,10 +40,8 @@ Item {
     }
 
     function tick(now): void {
-        const h = now.getHours();
-        hour = String(UserSettings.clock24 ? h : h % 12 || 12).padStart(2, "0");
-        minute = Qt.formatDateTime(now, "mm");
-        half = UserSettings.clock24 ? "" : h < 12 ? "AM" : "PM";
+        [hour, minute] = UserSettings.clockTime(now).split(":");     // as the desktop writes it
+        half = UserSettings.clockHalf(now);
         date = Qt.formatDateTime(now, "dddd, d MMMM");
         if (today.toDateString() !== now.toDateString())
             today = now;

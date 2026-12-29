@@ -110,7 +110,7 @@ ShellRoot {
             t.wait(50);
             UserSettings.values = { clock_24h: false };
             const at = h => { screen.tick(new Date(2026, 0, 5, h, 7)); return screen.hour + ":" + screen.minute + screen.half; };
-            t.eq([0, 9, 12, 23].map(at), ["12:07AM", "09:07AM", "12:07PM", "11:07PM"]);
+            t.eq([0, 9, 12, 23].map(at), ["12:07AM", "9:07AM", "12:07PM", "11:07PM"]);
             UserSettings.values = {};
             t.eq([0, 9, 12, 23].map(at), ["00:07", "09:07", "12:07", "23:07"]);
         },
