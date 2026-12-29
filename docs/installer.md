@@ -100,7 +100,7 @@ tests/break.py             # breaks a copy of the shell to prove that a test not
 
 `tests/vm.sh new` opens a clean Fedora cloud image in QEMU with this tree in `~/dotfiles`, for running the installer by hand; `new --installed` runs it with the default answers first. `sync` copies later edits in, and `reset` goes back to how `new` left it. It is kept in `~/.cache/iro-vm`. The image is pinned to a version and a SHA-256, at the top of the script. A file deleted here stays in the machine until `new`. Fedora 45's text console, `kmscon`, keeps the graphics card, so there the machine starts niri through `kmscon-launch-gui`.
 
-CI (`.github/workflows/ci.yml`): shellcheck (`-S warning`) and ruff, the test suite in a Fedora container, qmllint (zero warnings; the script lists the categories that are off) and the QML behaviour tests, and `tests/container.sh`. Package installs time out after 5 minutes rather than wait on a stuck mirror, and a newer push to a branch cancels its older run.
+CI (`.github/workflows/ci.yml`): shellcheck (`-S warning`) and ruff, the test suite in a Fedora container, qmllint (zero warnings; the script lists the categories that are off) and the QML behaviour tests, and `tests/container.sh`. Package installs time out after 5 minutes rather than wait on a stuck mirror, and a newer push to a branch cancels its older run. It also runs every Monday, because Fedora, QuickShell's COPR and the pinned downloads can break an install without a commit here, and by hand with `gh workflow run ci`. GitHub turns the schedule off after 60 days without activity in a public repo; `gh workflow enable ci` brings it back.
 
 ## Pinned downloads
 

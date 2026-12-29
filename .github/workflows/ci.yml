@@ -2,6 +2,9 @@ name: ci
 on:
   push:
   pull_request:
+  schedule:
+    - cron: '23 7 * * 1'   # Mondays, 07:23 UTC: Fedora and the COPRs change even when this repo doesn't
+  workflow_dispatch:
 
 # A newer push to the same branch makes an older run pointless.
 concurrency:
