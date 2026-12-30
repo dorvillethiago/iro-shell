@@ -28,7 +28,7 @@ check "QML files with list delegates are Bound" '[ -z "$(grep -rlE "Repeater \{|
 settings_qml=(quickshell/.config/quickshell/components/{SettingsDialog,AppearancePage,ThemesPage,IslandPage,WallpaperPage,WebAppsPage,DefaultAppsPage,DisplayPage,GeneralPage,InputPage,WindowsPage,CreateWebAppDialog}.qml quickshell/.config/quickshell/components/{settings,appearance,wallpaper,webapps,defaultapps,display,general,input,windows,webappdialog})
 check "settings text uses the Type roles" '! grep -rnE "font\.pixelSize: *[0-9]" "${settings_qml[@]}"'
 check "QML text takes its font from Type"  'python3 -B tests/qml_fonts.py quickshell/.config/quickshell'
-check "the kanji is 色 everywhere"        '! git grep -nF "$(printf "\351\201\223")" && git grep -q "色" -- fastfetch theme/apply.py'
+check "the kanji is 色 everywhere"        '! git grep -InF "$(printf "\351\201\223")" && git grep -q "色" -- fastfetch theme/apply.py'
 check "every list with a scroll marker fades its edges" '[ -z "$(grep -rl "ScrollPill {" quickshell --include="*.qml" | xargs grep -L "ScrollFade {")" ]'
 check "QML tests don't use generators"    '! grep -nE "function ?\*|yield " tests/qml/*.qml'
 exit $fail
