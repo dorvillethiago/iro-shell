@@ -1,5 +1,5 @@
--- Iro's colors when nothing else chose a color scheme. A config that picks one
--- wins, and lazy.nvim (LazyVim and others) never runs this file.
+-- Iro's colors when nothing else chose a color scheme, also with lazy.nvim.
+-- A config that picks one wins, and so does LazyVim, which picks its own.
 if vim.g.colors_name or vim.fn.has("nvim-0.10") == 0 or not require("iro").theme() then
   return
 end
