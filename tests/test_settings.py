@@ -296,6 +296,7 @@ class SettingsTest(unittest.TestCase):
         d = self.mod.DEFAULTS
         self.assertEqual((d["lock_minutes"], d["screen_off_minutes"], d["night_mode"]), (5, 10, "off"))
         self.assertIs(d["key_guide"], True)
+        self.assertIs(d["sound_effects"], True)
 
     def test_bad_general_values(self):
         for bad in ("lock_minutes=1", "lock_minutes=7", "lock_minutes=-5", "lock_minutes=60", "screen_off_minutes=3",

@@ -65,6 +65,12 @@ is "idle" "$iro"; [ -e /tmp/off ] || { echo "FAIL idle: the screen wasn't turned
 pkill -x swayidle; sleep 1; is "idle: swayidle ended" "$iro"; out idle
 "$L" & sleep .25; timeout 20 "$L" --now || { echo "FAIL sleep during the fade"; fails=$((fails + 1)); }; is "sleep during the fade: locked when it returns" "$iro"; sleep 1; out "sleep during the fade"
 timeout 20 "$L" --now; is "sleep" "$iro"; sleep 1; out sleep
+mkdir -p /tmp/player; printf '#!/bin/sh\necho "$*" >>/tmp/played\nexec sleep 300\n' >/tmp/player/pw-play; chmod +x /tmp/player/pw-play
+plain=$PATH; PATH=/tmp/player:$PATH
+played() { if [ "$(grep -c unlock.flac /tmp/played 2>/dev/null)" = "$2" ]; then echo "ok   $1"; else echo "FAIL $1: $(cat /tmp/played 2>&1)"; fails=$((fails + 1)); fi; }
+lock; type wrong; is "a sound player that hangs: still locked" "$iro"; [ ! -e /tmp/played ] || { echo "FAIL a sound while locked"; fails=$((fails + 1)); }
+out "a sound player that hangs"; played "one sound for unlocking" 1
+PATH=$plain
 echo "== lock e2e failures: $fails"
 [ "$fails" = 0 ]
 I

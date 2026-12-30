@@ -18,8 +18,12 @@ Singleton {
     property int restartDelay: 1000        // ms; doubles while the analyzer keeps failing
 
     readonly property PwNode sink: Pipewire.defaultAudioSink
-    // A stream that plays has an active link into the output; a paused one sits at init.
-    property bool playing: links.linkGroups.some(g => g.target?.id === spectrum.sink?.id && g.state === PwLinkState.Active)
+    // A stream that plays has an active link into the output; a paused one sits at init. Iro's
+    // own sounds don't count.
+    property bool playing: heard(links.linkGroups, sink)
+    function heard(groups: var, output: var): bool {
+        return groups.some(g => g.target?.id === output?.id && g.state === PwLinkState.Active && g.source?.name !== Sounds.nodeName);
+    }
     readonly property bool wanted: playing && !BatteryState.onBattery
 
     PwNodeLinkTracker {

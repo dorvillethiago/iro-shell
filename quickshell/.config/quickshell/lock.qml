@@ -51,7 +51,10 @@ ShellRoot {
         instant: Quickshell.env("IRO_LOCK_INSTANT") === "1"
         coversReady: covers.instances.length > 0 && covers.instances.every(c => c.ready)
         onEnded: Qt.exit(42)
-        onUnlocked: if (root.marker) Quickshell.execDetached(["rm", "-f", root.marker]);
+        onUnlocked: {
+            if (root.marker) Quickshell.execDetached(["rm", "-f", root.marker]);
+            Sounds.play("unlock");   // only now: nothing about it can keep the screen locked
+        }
     }
 
     WlSessionLock {

@@ -79,6 +79,8 @@ quickshell/.config/quickshell/
 │   ├── MediaState.qml      # Singleton: active MPRIS player, track metadata, trackChanged
 │   ├── AudioState.qml      # Singleton: default sink volume/mute, levelChanged, actions
 │   ├── AudioSpectrum.qml   # Singleton: PipeWire audio analyzer (runs only while sound plays)
+│   ├── Sounds.qml          # Singleton: plays Iro's sounds (sounds/), unless turned off; the lock uses it too
+│   ├── SoundMoments.qml    # What Iro makes a sound for
 │   ├── MicMonitor.qml      # Singleton: plays the microphone on the current output
 │   ├── BatteryState.qml    # Singleton: UPower laptop battery state
 │   ├── BluetoothState.qml  # Singleton: adapter, devices, and pairing helper
@@ -111,6 +113,7 @@ quickshell/.config/quickshell/
 │   ├── Motion.qml          # Singleton: centralized motion tokens & animation physics
 │   ├── Type.qml            # Singleton: typography families, weights, and scale
 │   └── Defaults.qml        # Singleton: hard-coded fallback and fixed colors (see 4.0)
+├── sounds/                 # Iro's sounds, one file each
 └── scripts/
     ├── default-apps.py     # Which app opens what: Settings > Default Apps and shortcuts
     ├── pick-file.py        # The desktop's file picker (portal), for Settings > AppImages; Settings closes meanwhile
@@ -183,6 +186,14 @@ Every file with a delegate (`Repeater`, `delegate:`, `Variants`) starts with `pr
 
 ### Listening to the microphone
 "Listen" on the island's sound page (`SoundPage`) runs `pw-loopback`, with its own volume that folds in and out with it. It is always off when the shell starts, and nothing about it is saved. `MicMonitor.qml` starts it under `setpriv --pdeathsig` and passes the first volume (30%) as a stream property.
+
+### Sound effects
+`SoundMoments.qml` decides what makes a sound, `Sounds.qml` plays it (`sounds/NAME.flac`, with `pw-play`), and General turns them all off (`sound_effects`). A sound is for what you might miss or can't see well: notifications, the volume, a low battery, the charger, unlocking. What you do all day (menus, the launcher, typing, workspaces) stays silent. Rules to keep:
+- Notifications are silent with Do Not Disturb, when their app marks them unimportant or makes its own sound (`suppress-sound`), and when a reload brings them back. Several at once sound once.
+- The volume ticks only while nothing else plays; a held key or a drag ticks at its start and its end.
+- The battery's values arrive one by one and are unknown for a moment after sleep: they are read once settled.
+- Its stream is called `iro-sound`, which `AudioSpectrum.heard` leaves out, or the visualizer would start for it.
+- The lock plays its own from `lock.qml`, only once the screen is unlocked, and doesn't wait for it. `Sounds.qml` is loaded there too, so it must not touch the shell's services.
 
 ### Volume above 100%
 "Allow above 100%" on `SoundPage` raises the slider limit to 150% (`UserSettings.boostLimit`), with a mark at 100%, saved as `volume_boost`. Turning it off brings a louder volume back to 100%.

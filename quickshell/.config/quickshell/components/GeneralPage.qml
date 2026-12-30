@@ -4,7 +4,7 @@ import "."
 import "general"
 import "settings"
 
-// Locking, night light, clock, keyboard guide and screenshots. Every change applies at once.
+// Locking, night light, clock, keyboard guide, sounds and screenshots. Every change applies at once.
 Item {
     id: page
     property var themeData: ({})
@@ -94,6 +94,13 @@ Item {
                 description: "The main shortcuts, shown on the wallpaper behind your windows"
                 on: UserSettings.values.key_guide ?? true
                 onToggled: on => UserSettings.set("key_guide", on)
+            }
+            ToggleSection {
+                theme: page.themeData
+                title: "Sound effects"
+                description: "Quiet sounds for notifications, the volume, the battery and unlocking"
+                on: UserSettings.values.sound_effects ?? true
+                onToggled: on => UserSettings.set("sound_effects", on)
             }
             FolderSection {
                 id: folder

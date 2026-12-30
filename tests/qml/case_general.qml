@@ -262,6 +262,19 @@ ShellRoot {
             t.click(toggle());
             idle();
             t.eq([saved().key_guide, toggle().on], [false, false]);
+        },
+        "sound effects are on until turned off, and then none plays": function () {
+            const toggle = () => t.find(section("Sound effects"), i => t.isType(i, "Toggle") && !t.isType(i, "ToggleSection"))[0];
+            const played = () => t.calls("pw-play").length;
+            t.eq([toggle().on, Sounds.on], [true, true]);
+            Sounds.play("notification");
+            t.wait(() => played() === 1);
+            t.click(toggle());
+            idle();
+            t.eq([saved().sound_effects, toggle().on, Sounds.on], [false, false, false]);
+            Sounds.play("notification");
+            t.wait(300);
+            t.eq(played(), 1, "silent");
         }
     })
 }

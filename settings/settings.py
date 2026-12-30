@@ -126,6 +126,7 @@ KEYS = {
     "night_temp": (4000, number(2500, 6000)),
     "clock_24h": (True, switch),
     "key_guide": (True, switch),    # the shortcuts on the wallpaper
+    "sound_effects": (True, switch),
     "screenshot_dir": ("", folder),
     "volume_boost": (False, switch),
     "island_edge": ("top", one_of("top", "bottom")),
@@ -144,7 +145,7 @@ GROUPS = {
                "island_moment_brightness", "island_moment_notification", "island_moment_track",
                "island_moment_capslock"),
     "general": ("lock_minutes", "screen_off_minutes", "night_mode", "night_start", "night_end", "night_temp",
-                "clock_24h", "key_guide", "screenshot_dir"),
+                "clock_24h", "key_guide", "sound_effects", "screenshot_dir"),
     "audio": ("volume_boost",),
 }
 DEFAULTS = {key: default for key, (default, _) in KEYS.items()}

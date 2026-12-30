@@ -50,6 +50,6 @@ Not closed forever: a line reopens when what is in its last column happens, or w
 | Keyboard guide on the wallpaper | On until turned off in General | A first login shows only a wallpaper: nothing says how to open an app | |
 | Wallpapers it comes with | Four NASA pictures, blue night clouds first | The plain gray one said nothing, and gave Chameleon no color. Free to share, with credit | |
 | What a new terminal says | The name of the theme's color, gone on Enter, instead of fastfetch | A system card says the same thing every time. Iro means color | |
-| Sound effects | Fits, not designed yet | Quiet, well-made sounds are part of the polish | |
+| Sound effects | Five, all in one key, with one switch: notifications, volume, low battery, charger, unlocking | Quiet, well-made sounds are part of the polish. Only for what you might miss or can't see well: a sound heard hundreds of times a day gets tiring | |
 
 Add a line when the owner decides something about the product that the code doesn't show. Nothing about one person or machine.

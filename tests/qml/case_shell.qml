@@ -25,6 +25,8 @@
             if (extra) UserSettings.values = saved;
         } };
     }
+    // The names of Iro's sounds played so far
+    function sounds(): var { return t.calls("pw-play").map(c => c.replace(/.*\/sounds\/(.*)\.flac$/, "$1")); }
     // Every item, shown or not (t.find walks only what is visible)
     function everything(item, out): var {
         out = out ?? [];
@@ -2667,5 +2669,12 @@
                 Notifications.dismissAll();
                 restore();
             }
+        }
+,
+        "the shell listens for what sounds": function () {
+            const before = root.sounds().length;
+            AudioSpectrum.playing = false;
+            Moments.happened("volume", { value: 0.5, muted: false });
+            t.wait(() => root.sounds().slice(before).includes("volume"));
         }
     })

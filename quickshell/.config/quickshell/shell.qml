@@ -34,6 +34,7 @@ ShellRoot {
     }
 
     KittyCursor {}
+    SoundMoments {}
 
     // Direct IPC endpoint for Backdrop reload
     IpcHandler {
