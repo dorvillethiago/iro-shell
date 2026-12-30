@@ -2,6 +2,7 @@
 # Rules aimed at real mistakes: pyflakes, the classic pycodestyle errors and bugbear.
 extend-include = [
     "fastfetch/.local/bin/ff-banner",
+    "gh-dash/.local/bin/ghd",
     "niri/.local/bin/display",
     "webapps/.local/bin/webapp",
 ]

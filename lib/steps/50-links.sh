@@ -4,8 +4,8 @@
 # MANIFEST that `iros uninstall` uses to restore). Hand-made links into this repo
 # (which stow refuses to adopt) are replaced by stow-owned ones.
 
-CORE_PACKAGES=(kitty fastfetch gtk niri quickshell zsh iros apps cursors yazi nvim webapps)
-# kitty, apps, webapps, cursors, yazi and nvim are stowed with --no-folding: other programs write to
+CORE_PACKAGES=(kitty fastfetch gtk niri quickshell zsh iros apps cursors yazi nvim gh-dash webapps)
+# kitty, apps, webapps, cursors, yazi, nvim and gh-dash are stowed with --no-folding: other programs write to
 # their folders (theme/folder_icons.py to ~/.local/share/icons, `ya pkg` to
 # ~/.config/yazi, `kitten themes` to ~/.config/kitty, Neovim plugins to ~/.local/share/nvim/site), and a folded one would put
 # those files in the repo.
@@ -34,7 +34,7 @@ retired_links() {
 
 selected_packages() { printf '%s\n' "${CORE_PACKAGES[@]}"; }
 
-stow_flags() { case "$1" in kitty|apps|webapps|cursors|yazi|nvim) printf '%s' --no-folding ;; esac; }
+stow_flags() { case "$1" in kitty|apps|webapps|cursors|yazi|nvim|gh-dash) printf '%s' --no-folding ;; esac; }
 
 # package_files PKG: files of a package, relative to the package root.
 package_files() {

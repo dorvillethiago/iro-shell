@@ -5,7 +5,7 @@ setup() {
     export HOME; HOME="$(mk_home)"
     with_stubs
     export DOTFILES_DIR="$HOME/dotfiles"; mkdir -p "$DOTFILES_DIR"
-    local p; for p in kitty fastfetch gtk niri quickshell zsh iros apps webapps cursors yazi nvim; do
+    local p; for p in kitty fastfetch gtk niri quickshell zsh iros apps webapps cursors yazi nvim gh-dash; do
         [ -d "$REPO_DIR/$p" ] && cp -R "$REPO_DIR/$p" "$DOTFILES_DIR/"
     done
     rm -f "$DOTFILES_DIR/niri/.config/niri/local.kdl" "$DOTFILES_DIR/gtk/.config/gtk-3.0/bookmarks"   # git-ignored, machine-local
@@ -18,12 +18,13 @@ all_linked() {
     assert_link "$HOME/.config/niri" "dotfiles/niri/.config/niri"
     assert_link "$HOME/.config/quickshell" "dotfiles/quickshell/.config/quickshell"
     assert_link "$HOME/.local/bin/iros" "dotfiles/iros/.local/bin/iros"
+    assert_link "$HOME/.local/bin/ghd" "dotfiles/gh-dash/.local/bin/ghd"
 }
 
 test_fresh_home_links_everything_without_backups() {
     setup; plan_links; apply_links >/dev/null 2>&1; assert_status $? 0
     all_linked; assert_eq "$(backups)" 0
-    assert_eq "$(choices_get stowed)" "kitty,fastfetch,gtk,niri,quickshell,zsh,iros,apps,cursors,yazi,nvim,webapps"
+    assert_eq "$(choices_get stowed)" "kitty,fastfetch,gtk,niri,quickshell,zsh,iros,apps,cursors,yazi,nvim,gh-dash,webapps"
 }
 test_existing_real_files_are_backed_up() {
     setup; echo "mine" > "$HOME/.zshrc"; mkdir -p "$HOME/.config/niri"; echo "my niri" > "$HOME/.config/niri/config.kdl"

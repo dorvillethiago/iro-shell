@@ -118,6 +118,7 @@ stow --no-folding --target="$HOME" yazi        # file manager colors
 stow --no-folding --target="$HOME" cursors     # dark & light cursor themes
 stow --no-folding --target="$HOME" apps        # default apps
 stow --no-folding --target="$HOME" nvim        # Neovim color scheme; pick it with :colorscheme iro
+stow --no-folding --target="$HOME" gh-dash     # ghd: gh-dash in Iro's colors
 stow --no-folding --target="$HOME" webapps   # see docs/webapps.md
 ```
 

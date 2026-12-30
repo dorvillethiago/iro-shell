@@ -97,6 +97,25 @@ Comprehensive architecture guides, tricky gotchas, and guidelines for maintainer
 
 ---
 
+## 🖌️ Neovim and gh-dash
+
+Iro brings colors for these two, not the programs or a setup for them. Both follow the desktop's theme while they are open.
+
+**Neovim** (0.10 or newer) uses Iro's colors unless your config chooses a color scheme, also with lazy.nvim. LazyVim chooses one itself, so there you ask for Iro, in `~/.config/nvim/lua/plugins/theme.lua`:
+
+```lua
+return { { "LazyVim/LazyVim", opts = { colorscheme = "iro" } } }
+```
+
+**[gh-dash](https://gh-dash.dev)**, a dashboard for GitHub: install it with `gh extension install dlvhdr/gh-dash`, then start it with `ghd`. It keeps your own sections and only changes the colors. Plain `gh dash` stays as it is; to give it Iro's colors too, as they were when `ghd` last started, add this to `~/.config/gh-dash/config.yml`:
+
+```yaml
+include:
+  - iro.yml
+```
+
+---
+
 ## ⚡ Manual install with GNU Stow
 
 The installer above does this for you. To link the configurations by hand instead (packages and fonts not included):
@@ -111,6 +130,7 @@ python3 theme/apply.py                         # generate theme files niri/kitty
 stow --no-folding --target="$HOME" cursors     # dark & light cursor themes
 stow --no-folding --target="$HOME" apps        # default apps
 stow --no-folding --target="$HOME" nvim        # Neovim color scheme; pick it with :colorscheme iro
+stow --no-folding --target="$HOME" gh-dash     # ghd: gh-dash in Iro's colors
 stow --no-folding --target="$HOME" webapps     # web apps (needs Chromium), see docs/webapps.md
 ```
 

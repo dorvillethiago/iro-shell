@@ -114,6 +114,7 @@ When `theme_wallpaper` is enabled (opt-in; off by default), `theme/wallpaper.py`
 | **GTK 3/4 / libadwaita** | `gtk/.config/gtk-4.0/gtk.css` | `@import` of `~/.cache/theme/gtk-4.css`; switches `color-scheme` (`prefer-light` / `prefer-dark`), `gtk-theme` (`adw-gtk3` / `adw-gtk3-dark`), and `cursor-theme` (light/dark) | `reload_gtk()` via `gsettings` |
 | **Folder icons** | `theme/folder_icons.py` | Recolored copies of Papirus-Dark folder SVGs in `~/.local/share/icons/Papirus-Dark/.iro-folders` | Directory mtime touch |
 | **Neovim** | `nvim/.local/share/nvim/site/lua/iro/` | Reads curated UI + ANSI palette and `light` flag directly from `theme.json`, setting `vim.o.background` (`light`/`dark`) | `uv.new_fs_event` watcher on `~/.cache/theme` |
+| **gh-dash** | `gh-dash/.local/bin/ghd` | `ghd` runs `gh dash` with stand-in colors and swaps them, on their way to the screen, for terminal slots (accent 88, support 95). It also writes fixed colors to `~/.config/gh-dash/iro.yml` for plain `gh dash` | kitty reload; `iro.yml` the next time `ghd` starts |
 | **Starship** | `zsh/.zshrc` | `export STARSHIP_CONFIG="$HOME/.cache/theme/starship.toml"` | Next prompt |
 | **Fastfetch** | `zsh/.zshrc` | Shell wrapper passes `-c ~/.cache/theme/fastfetch.jsonc` (`accent` → `support` gradient via ANSI 88–95) | Instant ANSI re-indexing |
 | **Terminal greeting** | `zsh/.zshrc` | Reads `~/.cache/theme/color-name`: the accent's traditional Japanese name, from `theme/color_names.py` | `tell_greetings()` writes to the pipe of each terminal still showing it |
