@@ -1,5 +1,7 @@
 # Iro Shell
-<img width="1456" height="819" alt="image" src="https://github.com/user-attachments/assets/d5242d6c-e4ca-4e6a-9a4e-80d39408b955" />
+<img src="docs/iro.webp" width="100%" alt="Playing a song from the island, opening files in the terminal, then changing Iro's theme and wallpaper" />
+
+*Wallpapers take on the theme's colors when you turn that on in Settings → Themes.*
 
 **Iro** (色, "color") is a polished desktop for **Fedora Linux** themed end-to-end—including a color grade for wallpapers—from curated color palettes. Built on **Niri** (scrollable tiling Wayland compositor), **QuickShell** and **kitty**.
 
