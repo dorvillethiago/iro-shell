@@ -28,8 +28,10 @@ Item {
     signal powerRequested()
 
     // What the pages here read (their colours, sizes and the tray), and the panel with them
+    property var bubble: null       // the bubble it is in (IslandShape)
     PageHost {
         id: pageHost
+        bubble: panel.bubble
         theme: panel.theme
         active: panel.active
         // The apps in the tray, as the tray shows them (not the passive ones)
@@ -48,7 +50,9 @@ Item {
     readonly property alias border: pageHost.border
     readonly property alias idle: pageHost.idle
     readonly property alias tileRadius: pageHost.tileRadius
-    readonly property alias cardHover: pageHost.cardHover
+    readonly property alias film: pageHost.film
+    readonly property alias filmHover: pageHost.filmHover
+    readonly property alias filmEdge: pageHost.filmEdge
     readonly property alias contentWidth: pageHost.contentWidth
     readonly property alias gap: pageHost.gap
     property alias trayItem: pageHost.trayItem   // the app whose tray menu is open
@@ -469,7 +473,7 @@ Item {
                     fgColor: panel.fg
                     mutedColor: panel.muted
                     accentColor: panel.accent
-                    hoverColor: panel.surface
+                    hoverColor: panel.filmHover
                     onClicked: action.modelData[1] === "settings" ? panel.settingsRequested("") : panel.powerRequested()
                     KeyRing { ringColor: panel.accent; shown: panel.keyStop === action.modelData[1]; radius: panel.rr(width / 2 + 3) }
                 }
@@ -537,8 +541,8 @@ Item {
                 width: panel.halfWidth
                 height: 2 * panel.rowHeight + panel.gap
                 radius: panel.tileRadius
-                color: panel.surface
-                border.color: panel.border
+                color: panel.film
+                border.color: panel.filmEdge
                 readonly property real k: centerIn.at(panel.rowAt(1), 210)
                 opacity: k
                 transform: Translate { y: 6 * (1 - centerIn.at(panel.rowAt(1), 210)) }
@@ -570,8 +574,8 @@ Item {
                         width: panel.halfWidth
                         height: panel.rowHeight
                         radius: panel.tileRadius
-                        color: cardRow.hovered || cardRow.keyed ? panel.cardHover : panel.surface
-                        border.color: panel.border
+                        color: cardRow.hovered || cardRow.keyed ? panel.filmHover : panel.film
+                        border.color: panel.filmEdge
                         Behavior on color { ColorAnimation { duration: Motion.durFast } }
                         KeyRing { ringColor: panel.accent; shown: cardRow.keyed; radius: panel.rr(parent.radius + 3) }
                         ToggleRow {
@@ -592,8 +596,8 @@ Item {
             opacity: centerIn.at(panel.rowAt(2), 210)
             transform: Translate { y: 6 * (1 - centerIn.at(panel.rowAt(2), 210)) }
             radius: panel.tileRadius
-            color: panel.surface
-            border.color: panel.border
+            color: panel.film
+            border.color: panel.filmEdge
             Column {
                 id: levels
                 x: 12
@@ -617,7 +621,7 @@ Item {
                             width: parent.width - 40
                             height: parent.height
                             radius: panel.rr(height / 2)
-                            color: Qt.darker(panel.surface, 1.25)
+                            color: Lit.tile(panel.theme)
                             KeyRing { ringColor: panel.accent; shown: panel.keyStop === level.modelData; radius: panel.rr(parent.radius + 3) }
                             Rectangle {
                                 id: fill
@@ -700,8 +704,8 @@ Item {
             opacity: centerIn.at(panel.rowAt(3), 210)
             transform: Translate { y: 6 * (1 - centerIn.at(panel.rowAt(3), 210)) }
             radius: panel.tileRadius
-            color: mediaCardArea.containsMouse || panel.keyStop === "media" ? panel.cardHover : panel.surface
-            border.color: panel.border
+            color: mediaCardArea.containsMouse || panel.keyStop === "media" ? panel.filmHover : panel.film
+            border.color: panel.filmEdge
             Behavior on color { ColorAnimation { duration: Motion.durFast } }
             KeyRing { ringColor: panel.accent; shown: panel.keyStop === "media"; radius: panel.rr(parent.radius + 3) }
             // Anywhere but its buttons: the media center
@@ -774,12 +778,13 @@ Item {
         property bool hoverable: false
         signal opened()
         Rectangle {
+            objectName: "rowHover"
             visible: trow.hoverable
             anchors.fill: parent
             anchors.leftMargin: 5
             anchors.rightMargin: 5
             radius: panel.rr(Math.max(6, panel.tileRadius - 5))
-            color: panel.cardHover
+            color: panel.filmHover
             opacity: trow.hovered || trow.keyed ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
             KeyRing { ringColor: panel.accent; shown: trow.keyed; around: 0; radius: panel.rr(parent.radius) }

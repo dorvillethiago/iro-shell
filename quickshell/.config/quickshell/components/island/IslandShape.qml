@@ -18,17 +18,37 @@ Item {
     property real radius: 18
     property color color: Defaults.background
     property color borderColor: Defaults.border
+    // Lit (Lit.qml), given a theme, as strong as `light` says: from the top; joined to the screen's
+    // edge, from its free edge instead, for the other one belongs to the screen. Without a theme,
+    // a flat card with an even line.
+    property var litTheme: null
+    property real light: Lit.strength
+    property real rimmed: litTheme ? 1 : 0
+    property real glow: litTheme ? light : 0
+    // Where the light ends: on a low card, at its other side
+    readonly property real reach: Math.min(Lit.reach, card.shows)
+    property bool fading: false          // what it is in fades
+    Behavior on rimmed { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
+    Behavior on glow { NumberAnimation { duration: Motion.durOpen; easing.type: Motion.easeStandard } }
     property real centerX: 0             // where its middle sits, in the parent
     property bool shown: true
     property string page: ""             // what is open in it, "" for nothing: another one has its own motion (goOpen)
     property bool follows: false         // what it holds folds or unfolds by itself: the island keeps to it
     property bool resting: false         // at rest: coming to it has its own motion (goHome)
+    property var lastLit: ({})           // the theme it was lit with, while the light goes
+    onLitThemeChanged: if (litTheme) lastLit = litTheme
     default property alias content: holder.data
     readonly property alias body: card
     readonly property bool resizing: sizing.running || homing.running || opening.running     // on the way to a new size
     readonly property bool hovered: hover.hovered
     signal clicked(int button)
     function snap(): void { card.snap(); }
+    // Its own colour behind an item in it, `down` px below that item's top
+    function behind(item: Item, down: real): color {
+        let y = down;
+        for (let i = item; i && i !== card; i = i.parent) y += i.y;     // not mapToItem: this follows as they move
+        return lighting.colorAt(y);
+    }
 
     // How far it has come away from the edge, 0 (a notch) to 1 (floating): it moves there through
     // Motion when it changes, while it takes its new size
@@ -197,9 +217,24 @@ Item {
         border.width: 1
         border.color: shape.borderColor
         opacity: shape.shown ? 1 : 0
+        layer.enabled: shape.litTheme !== null && (shape.fading || opacity < 1)     // fades as one: LitCard
         clip: true
 
         Behavior on opacity { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
+
+        LitCard {
+            id: lighting
+            theme: shape.litTheme ?? shape.lastLit
+            anchors.fill: parent
+            radius: parent.radius
+            opacity: shape.rimmed
+            base: shape.color
+            line: shape.borderColor
+            glow: shape.glow
+            // The edge that is free: the top one floating, the lower one on a notch at the top
+            above: shape.edge === "top" ? shape.detach : 1
+            reach: shape.reach
+        }
 
         HoverHandler {
             id: hover

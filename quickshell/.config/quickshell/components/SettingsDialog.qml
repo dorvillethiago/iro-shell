@@ -393,6 +393,7 @@ PanelWindow {
             border.color: dialogRoot.themeData.border ?? Defaults.border
             clip: true
             opacity: 0.0
+            layer.enabled: opacity > 0 && opacity < 1     // fades as one: LitCard
 
             Behavior on color {
                 ColorAnimation { duration: Motion.durFast }
@@ -402,6 +403,12 @@ PanelWindow {
             }
             Behavior on radius {
                 NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard }
+            }
+
+            LitCard {
+                theme: dialogRoot.themeData
+                anchors.fill: parent
+                radius: parent.radius
             }
 
             MouseArea {
@@ -429,7 +436,7 @@ PanelWindow {
                 Rectangle {
                     width: 1
                     height: parent.height
-                    color: dialogRoot.themeData.border ?? Defaults.border
+                    color: Lit.filmEdge(dialogRoot.themeData)
 
                     Behavior on color {
                         ColorAnimation { duration: Motion.durFast }
@@ -464,7 +471,7 @@ PanelWindow {
                         anchors.leftMargin: dialogRoot.internalPad + 4
                         anchors.rightMargin: dialogRoot.internalPad + 4
                         height: 1
-                        color: dialogRoot.themeData.border ?? Defaults.border
+                        color: Lit.filmEdge(dialogRoot.themeData)
 
                         Behavior on color {
                             ColorAnimation { duration: Motion.durFast }

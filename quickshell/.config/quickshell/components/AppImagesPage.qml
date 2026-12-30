@@ -26,7 +26,6 @@ Item {
     signal comeBack()
     readonly property alias flickable: flick
 
-    readonly property color surfaceColor: themeData.surface_variant ?? Defaults.surfaceVariant
     readonly property color borderColor: themeData.border ?? Defaults.border
     readonly property color urgentColor: themeData.urgent ?? Defaults.urgent
     readonly property int themeRadius: themeData.border_radius ?? 16

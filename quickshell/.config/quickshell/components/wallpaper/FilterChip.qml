@@ -17,7 +17,7 @@ Rectangle {
 
     readonly property color accent: theme.accent ?? Defaults.accent
     readonly property bool hasDot: dot.a > 0
-    readonly property color hoverFill: theme.surface_variant ?? Defaults.surfaceVariant
+    readonly property color hoverFill: Lit.tile(theme)
 
     height: 30
     width: label.implicitWidth + 24 + (hasDot ? 18 : 0) + (menu ? 14 : 0)

@@ -17,7 +17,7 @@ Rectangle {
 
     height: 62
     radius: page.cardRadius
-    color: mouse.containsMouse && !asking ? page.surfaceColor : "transparent"
+    color: mouse.containsMouse && !asking ? Lit.tile(page.themeData) : "transparent"
     border.width: 1
     border.color: asking ? page.urgentColor : page.borderColor
 

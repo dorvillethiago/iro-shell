@@ -75,7 +75,7 @@ Item {
         { id: "cyberpunk", name: "Cyberpunk" }, { id: "pixel art", name: "Pixel art" }, { id: "video games", name: "Video games" }]
     // A hover fill fades from its own color with no opacity, not from "transparent" (black),
     // which would pass through a darker shade.
-    readonly property color hoverFill: theme.surface_variant ?? Defaults.surfaceVariant
+    readonly property color hoverFill: Lit.tile(theme)
     readonly property color hoverClear: Qt.rgba(hoverFill.r, hoverFill.g, hoverFill.b, 0)
 
     function valueOf(id): string {

@@ -25,7 +25,7 @@ ChoiceSection {
         width: parent.width
         height: 72
         radius: (section.theme.border_radius ?? 16) === 0 ? 0 : 9
-        color: section.theme.surface_variant ?? Defaults.surfaceVariant
+        color: Lit.tile(section.theme)
         clip: true
 
         Rectangle {   // the window that was already open

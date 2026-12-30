@@ -151,8 +151,8 @@ Item {
         opacity: page.host.arrive(30 + 45 * Math.min(3, y / 90))
         transform: Translate { y: 6 * (1 - page.host.arrive(30 + 45 * Math.min(3, card.y / 90))) }
         radius: page.host.tileRadius
-        color: page.host.surface
-        border.color: page.host.border
+        color: page.host.film
+        border.color: page.host.filmEdge
         Column {
             id: inner
             x: 12

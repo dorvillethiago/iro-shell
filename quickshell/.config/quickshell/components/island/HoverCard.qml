@@ -121,7 +121,7 @@ Item {
             fg: card.fg
             muted: card.muted
             accent: card.accent
-            surface: card.surface
+            surface: Lit.tile(card.theme)
             radius: card.rr(9)
         }
     }
@@ -179,7 +179,7 @@ Item {
             Rectangle {
                 anchors.fill: parent
                 radius: card.rr(12)
-                color: card.surface
+                color: Lit.tile(card.theme)
             },
             SwapFade {
                 id: front

@@ -67,7 +67,7 @@ Item {
             width: saveRow.implicitWidth + 24
             height: 32
             radius: (root.themeData.border_radius ?? 16) === 0 ? 0 : Math.min(8, Math.round((root.themeData.border_radius ?? 16) * 0.5))
-            color: canSave ? (root.themeData.accent ?? Defaults.accent) : (root.themeData.surface_variant ?? Defaults.surfaceVariant)
+            color: canSave ? (root.themeData.accent ?? Defaults.accent) : Lit.tile(root.themeData)
             opacity: canSave ? 1.0 : (root.isApplying ? 0.7 : 0.45)
 
             Behavior on color { ColorAnimation { duration: Motion.durFast } }

@@ -220,7 +220,12 @@ One island at the top or bottom edge of each screen, configured under **Settings
 A click opens the panel; Mod+S (`hub`) toggles the control center, Mod+Shift+W (`wallpapers`) toggles the wallpaper tab, launcher/power/audio/network/bluetooth/brightness/notifications IPC targets open their corresponding view or panel page directly in the focused screen's island. Windows keep clear of `restReach` via `Spacers.qml`. While Settings is open on a screen, the island fades away (`away`) and Settings opens as a floating card in its place (`settingsArea`). Closing, the island is the same empty card under it at once (`takeOver`), Settings fades off it, and it goes home as from the panel. When a window goes full screen, the island slides into its edge and fades while the window grows (`tuck`), and springs back out as it shrinks, a few pixels too far first (`Motion.overshootReturn`); niri alone would keep it over the video until the window settled, then cut.
 
 ### Shell surface styling
-The outer shell of the island and Settings uses the theme's `background` (on dark themes the shell cap keeps it near black) with `CardShadow` and `theme.border`, while inner cards, pills, borders, typography, and accents are tinted with the active curated theme.
+The island and Settings are one material: the theme's `background` (on dark themes the shell cap keeps it near black) lit from above, with a rim that catches the light, over `CardShadow`. `Lit.qml` works the colours out from the theme and holds the one `strength` for all of it; it weakens the light in a theme whose small text would drop under 4.5:1. `LitCard.qml` paints it, for both, since they take each other's place. The lock's island is still flat (`IslandShape` without `litTheme`).
+
+- **Where it comes from:** above. Joined to the screen's edge (a notch at rest or on hover) from its free edge instead, since the other belongs to the screen.
+- **What lies on it is a film** (`Lit.film`, `filmHover`, `filmEdge`, `tile`), so the light goes on through it. What floats over other things (menus, names, previews) stays solid.
+- **A film covers nothing.** Cards that slide under each other need the island's own colour behind them while they do (`IslandShape.behind`, the inbox).
+- **It fades as one** (`layer.enabled` while its opacity is between 0 and 1): layer by layer, the rim shines through the face.
 
 ### 4.1 Audio Visualizer Architecture
 1. **GStreamer Spectrum Streamer (`scripts/audio-spectrum.py`)**: streams PipeWire `@DEFAULT_MONITOR@` bass/mids/snare energy for the island's beat line; prints nothing during silence.

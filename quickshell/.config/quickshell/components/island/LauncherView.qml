@@ -21,8 +21,6 @@ Item {
     readonly property color fg: theme.foreground ?? Defaults.foreground
     readonly property color muted: theme.foreground_muted ?? Defaults.foregroundMuted
     readonly property color accent: theme.accent ?? Defaults.accent
-    readonly property color surface: theme.surface_variant ?? Defaults.surfaceVariant
-    readonly property color border: theme.border ?? Defaults.border
     readonly property int itemRadius: square ? 0 : Math.max(6, Math.min(16, (theme.container_radius ?? 16) - 2))
 
     property string query: ""
@@ -226,8 +224,8 @@ Item {
             width: parent.width
             height: view.chosenHeight
             radius: view.itemRadius
-            color: view.surface
-            border.color: view.border
+            color: Lit.film(view.theme)
+            border.color: Lit.filmEdge(view.theme)
             visible: list.rows > 0
             opacity: arrival.at(70, 190)
         }
@@ -307,7 +305,7 @@ Item {
                     Rectangle {
                         anchors.fill: parent
                         radius: view.itemRadius
-                        color: view.surface
+                        color: Lit.filmHover(view.theme)
                         opacity: rowArea.containsMouse && !row.chosen ? 0.5 : 0
                         Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
                     }

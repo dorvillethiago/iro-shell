@@ -345,6 +345,8 @@ PanelWindow {
             radius: win.shapeRadius
             color: win.islandColor
             borderColor: win.edgeColor
+            litTheme: win.themeData
+            fading: canvas.opacity < 1
             readonly property Item current: ({ rest: restView, moment: momentView, hover: hoverView, panel: panelView,
                                                 launcher: launcherView, power: powerView, password: passwordView })[island.view] ?? restView
             contentWidth: held ? win.settingsWidth - 2 * padding : current.implicitWidth
@@ -419,6 +421,7 @@ PanelWindow {
             }
             ControlPanel {
                 id: panelView
+                bubble: mainShape
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: mainShape.standing(this)
                 active: island.view === "panel"

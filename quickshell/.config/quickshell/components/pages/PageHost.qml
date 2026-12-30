@@ -22,7 +22,13 @@ QtObject {
     readonly property color idle: Qt.rgba(surface.r + (muted.r - surface.r) * 0.21, surface.g + (muted.g - surface.g) * 0.21,
                                           surface.b + (muted.b - surface.b) * 0.21, 1)
     readonly property int tileRadius: square ? 0 : Math.max(8, Math.min(18, (theme.container_radius ?? 16)))
-    readonly property color cardHover: Qt.lighter(surface, 1.12)
+    // Cards on the lit island (Lit.qml): see-through, so never for what must cover something
+    readonly property color film: Lit.film(theme)
+    readonly property color filmHover: Lit.filmHover(theme)
+    readonly property color filmEdge: Lit.filmEdge(theme)
+    // The island, whose own colour lies behind what must cover another (IslandShape.behind)
+    property var bubble: null
+    function behind(item: Item, down: real): color { return bubble ? bubble.behind(item, down) : (theme.background ?? Defaults.background); }
     readonly property real contentWidth: 340
     readonly property real gap: 10
     // The apps in the tray, for the inbox to show under its notifications; none unless given

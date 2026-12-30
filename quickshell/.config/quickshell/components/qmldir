@@ -15,6 +15,8 @@ singleton Motion 1.0 Motion.qml
 Arrival 1.0 Arrival.qml
 singleton Defaults 1.0 Defaults.qml
 singleton Shadow 1.0 Shadow.qml
+singleton Lit 1.0 Lit.qml
+LitCard 1.0 LitCard.qml
 Backdrop 1.0 Backdrop.qml
 KeyGuide 1.0 KeyGuide.qml
 CardShadow 1.0 CardShadow.qml

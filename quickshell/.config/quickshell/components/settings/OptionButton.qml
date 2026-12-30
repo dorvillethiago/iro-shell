@@ -17,7 +17,7 @@ Rectangle {
 
     height: 34
     radius: corner >= 0 ? Math.min(corner, height / 2) : themeRadius === 0 ? 0 : Math.min(10, Math.round(themeRadius * 0.5))
-    readonly property color hoverFill: theme.surface_variant ?? Defaults.surfaceVariant
+    readonly property color hoverFill: Lit.tile(theme)
     // No fill of its own: the hover fades from the same gray, clear; "transparent" is black and darkens midway.
     color: fill.a !== 0 ? fill : selected || mouse.containsMouse ? hoverFill : Qt.rgba(hoverFill.r, hoverFill.g, hoverFill.b, 0)
     border.width: selected ? 2 : 1

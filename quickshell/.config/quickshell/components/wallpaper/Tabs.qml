@@ -21,7 +21,7 @@ Item {
         anchors.bottom: parent.bottom
         width: parent.width
         height: 1
-        color: tabs.theme.border ?? Defaults.border
+        color: Lit.filmEdge(tabs.theme)
     }
 
     Row {
@@ -77,7 +77,7 @@ Item {
                         height: 18
                         width: countText.implicitWidth + 12
                         radius: (tabs.theme.border_radius ?? 16) === 0 ? 0 : 9
-                        color: tabs.theme.surface_variant ?? Defaults.surfaceVariant
+                        color: Lit.tile(tabs.theme)
                         Label { id: countText; theme: tabs.theme; role: "badge"; muted: true; anchors.centerIn: parent; text: String(tab.modelData.count ?? 0) }
                     }
 

@@ -64,7 +64,7 @@ Item {
         width: 28
         height: 28
         radius: (contentHeader.page.themeData.border_radius ?? 16) === 0 ? 0 : 14
-        readonly property color hoverFill: contentHeader.page.themeData.surface_variant ?? Defaults.surfaceVariant
+        readonly property color hoverFill: Lit.tile(contentHeader.page.themeData)
         color: closeMouse.containsMouse ? hoverFill : Qt.rgba(hoverFill.r, hoverFill.g, hoverFill.b, 0)   // not "transparent": black, it darkens midway
 
         Behavior on radius {

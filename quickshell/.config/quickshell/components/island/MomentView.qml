@@ -53,7 +53,6 @@ Item {
     readonly property color muted: theme.foreground_muted ?? Defaults.foregroundMuted
     readonly property color accent: theme.accent ?? Defaults.accent
     readonly property color support: theme.support_color ?? theme.accent ?? Defaults.accent   // amounts: a level's fill
-    readonly property color surface: theme.surface_variant ?? Defaults.surfaceVariant
 
     opacity: active ? 1 : 0
     visible: opacity > 0.01
@@ -147,7 +146,7 @@ Item {
                 width: 40
                 height: 40
                 radius: view.innerRadius
-                color: view.surface
+                color: Lit.tile(view.theme)
                 inset: (note.notif?.image ?? "") !== "" ? 0 : 5   // an app icon sits inside, a picture fills it
                 source: Notifications.resolveIcon(note.notif?.appIcon ?? "", note.notif?.image ?? "")
                 Text {
@@ -280,7 +279,7 @@ Item {
                                 width: actionText.implicitWidth + 24
                                 height: 28
                                 radius: view.rr(14)
-                                color: actionArea.containsMouse ? Qt.lighter(view.surface, 1.25) : view.surface
+                                color: actionArea.containsMouse ? Qt.alpha(view.fg, 0.16) : Lit.tile(view.theme)
                                 Behavior on color { ColorAnimation { duration: Motion.durFast } }
                                 Text {
                                     textFormat: Text.PlainText
@@ -336,7 +335,7 @@ Item {
                 height: 40
                 radius: view.innerRadius
                 tint: view.accent
-                color: view.surface
+                color: Lit.tile(view.theme)
                 // The player's cover while it is this track: browsers announce it a moment after the
                 // title, so the one handed over with the change is often still empty
                 source: MediaState.title === (view.info.title ?? "") && MediaState.artUrl !== "" ? MediaState.artUrl : (view.info.artUrl ?? "")

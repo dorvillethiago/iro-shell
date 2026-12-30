@@ -2553,4 +2553,90 @@
                 restore();
             }
         }
+,
+        "the light on a card: there in every theme, and never so strong that small text gets hard to read": function () {
+            // The shell's background, border, small text and accent, and whether it is light (theme/colors.json, capped)
+            const themes = {
+                "catppuccin": ["#0a0a13", "#303240", "#8c92ad", "#cba6f7", false],
+                "chameleon": ["#0b0b0b", "#333333", "#9e9e9e", "#569dff", false],
+                "cyberpunk": ["#06070e", "#272c4c", "#848cb3", "#ff2a6d", false],
+                "dracula": ["#0a0b10", "#2f3240", "#8f99bd", "#bd93f9", false],
+                "everforest": ["#090b0e", "#2d3438", "#8e9c92", "#a7c080", false],
+                "github-light": ["#ffffff", "#d0d7de", "#59636e", "#0969da", true],
+                "gruvbox": ["#0b0b0b", "#37312f", "#a1937f", "#fe8019", false],
+                "iro": ["#0b0b0b", "#333333", "#9e9e9e", "#569dff", false],
+                "night-owl": ["#000b18", "#1a354b", "#7e97ac", "#82aaff", false],
+                "noir": ["#070707", "#303030", "#9e9e9e", "#f2f2f2", false],
+                "nord": ["#090b0f", "#2c3340", "#909cb3", "#88c0d0", false],
+                "oceanic-next": ["#050c10", "#27353d", "#889aa6", "#6699cc", false],
+                "onedark": ["#090b0e", "#2e333c", "#868f9e", "#61afef", false],
+                "shades-of-purple": ["#09091a", "#312c56", "#9f94db", "#fad000", false],
+                "solarized": ["#000e13", "#153841", "#82969c", "#268bd2", false],
+                "sunset-aurant": ["#0f090b", "#3b2a2e", "#a88d80", "#ff7b47", false],
+                "synthwave-84": ["#0b0a13", "#332f45", "#9690ad", "#ff7edb", false],
+                "tokyo-dark": ["#0a0b11", "#2c314a", "#7c87b0", "#7aa2f7", false]
+            };
+            const over = (back, film) => Lit.mix(back, Qt.rgba(film.r, film.g, film.b, 1), film.a);
+            for (const name in themes) {
+                const [background, border, foreground_muted, accent, light] = themes[name];
+                const theme = { background: background, border: border, foreground_muted: foreground_muted, accent: accent, light: light };
+                const muted = Qt.color(foreground_muted), top = Lit.top(theme), flat = Qt.color(background);
+                t.ok(Lit.contrast(muted, over(top, Lit.film(theme))) >= 4.5, name + ": small text on a card at the brightest spot");
+                t.ok(Lit.luminance(top) > Lit.luminance(Lit.bottom(theme)), name + ": lighter above than below");
+                if (!light) t.ok(Lit.contrast(top, flat) > 1.03, name + ": enough of it to see");
+            }
+            t.eq([Lit.left(0, 330), Lit.left(330, 330), Lit.left(500, 330)], [1, 0, 0], "all of it at the edge, none where it ends");
+        },
+        "Wi-Fi and Bluetooth under the pointer: a film their words stay readable on, as the other cards": function () {
+            const { win, island, restore } = root.islandTest();
+            try {
+                island.open("panel", "panel");
+                const rows = root.everything(win.contentItem).filter(i => i.objectName === "rowHover");
+                const lit = Lit.filmHover(root.themeData);
+                t.eq(rows.length > 0 && rows.every(r => Qt.colorEqual(r.color, lit)), true, "rows: " + rows.map(r => r.color));
+                t.ok(lit.a < 0.2, "see-through");
+            } finally {
+                restore();
+            }
+        },
+        "a dismissed notification doesn't show through the card it goes under, which keeps the island's own colour": function () {
+            const pace = Motion.speedFactor;
+            const { win, island, restore } = root.islandTest();
+            const all = root.everything(win.contentItem), inbox = all.find(i => t.isType(i, "InboxPage")), list = inbox.noteList;
+            const back = i => root.everything(i).find(c => c.objectName === "noteBacking");
+            try {
+                Motion.setSpeed(0);
+                Notifications.dismissAll();
+                for (const n of ["One", "Two", "Three"]) {
+                    t.run("gdbus", "call", "--session", "--dest", "org.freedesktop.Notifications", "--object-path", "/org/freedesktop/Notifications",
+                          "--method", "org.freedesktop.Notifications.Notify", "Test", "0", "", n, "Body of " + n, "[]", "{}", "0");
+                    t.wait(() => Notifications.notificationList[0]?.summary === n, "sent: " + n);
+                }
+                island.endMoment();
+                island.open("panel", "notifications");
+                Motion.setSpeed(2);
+                t.wait(() => inbox.folds && !win.main.resizing && list.count === 3, "open and still");
+                const newest = list.itemAtIndex(0), middle = list.itemAtIndex(1);
+                t.eq(back(newest).visible, false, "nothing behind it while all stand still");
+                Notifications.dismiss(Notifications.notificationList[1]);
+                let bare = false, off = 0, seen = 0;
+                const face = all.find(i => t.isType(i, "LitCard"));
+                t.wait(() => {
+                    if (middle?.leaving && middle.there > 0.05 && middle.gone > 0.05) {
+                        seen++;
+                        if (!back(newest).visible) bare = true;
+                        const should = face.colorAt(newest.mapToItem(win.main.body, 0, 0).y), is = back(newest).gradient.stops[0].color;
+                        off = Math.max(off, Math.abs(should.r - is.r), Math.abs(should.g - is.g), Math.abs(should.b - is.b));
+                    }
+                    return seen > 0 && !((middle?.there ?? 0) > 0) && !inbox.folding && !win.main.resizing;
+                });
+                t.eq(bare, false, "covered all the way");
+                t.wait(() => !back(newest).visible, "and nothing behind it again after");
+                t.ok(off < 0.008, "in the island's colour there: off by " + off);
+            } finally {
+                Motion.setSpeed(pace);
+                Notifications.dismissAll();
+                restore();
+            }
+        }
     })

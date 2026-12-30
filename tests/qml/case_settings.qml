@@ -862,4 +862,18 @@
             settingsDialog.close();
             t.wait(() => root.canExit, "closed for good, it goes");
         }
+,
+        "fading, the card fades as one: the light's rim doesn't shine through it": function () {
+            settingsDialog.open(Quickshell.screens[0], "general");
+            t.wait(() => settingsDialog.visible);
+            const card = t.find(settingsDialog.contentItem, i => i.objectName === "settingsPages")[0];
+            t.wait(() => card.opacity === 1);
+            t.eq(card.layer.enabled, false, "still, it is drawn as it is");
+            card.opacity = 0.5;
+            t.wait(() => card.opacity === 0.5);
+            t.eq(card.layer.enabled, true);
+            card.opacity = 1;
+            settingsDialog.close();
+            t.wait(() => !settingsDialog.visible);
+        }
     })

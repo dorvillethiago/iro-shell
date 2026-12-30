@@ -48,7 +48,7 @@ SettingsSection {
             scale: mouse.pressed ? 0.99 : 1
             Behavior on scale { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeSnappy } }
             radius: section.themeRadius === 0 ? 0 : Math.min(10, Math.round(section.themeRadius * 0.5))
-            color: mouse.containsMouse || section.open ? (section.theme.surface_variant ?? Defaults.surfaceVariant) : "transparent"
+            color: mouse.containsMouse || section.open ? Lit.tile(section.theme) : "transparent"
             border.width: 1
             border.color: section.open ? (section.theme.accent ?? Defaults.accent) : (section.theme.border ?? Defaults.border)
             Behavior on color { ColorAnimation { duration: Motion.durFast } }

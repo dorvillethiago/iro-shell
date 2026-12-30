@@ -230,7 +230,7 @@ Item {
                 width: 28
                 height: 28
                 radius: page.host.rr(14)
-                color: Notifications.dnd ? page.host.accent : dndArea.containsMouse ? page.host.cardHover : page.host.surface
+                color: Notifications.dnd ? page.host.accent : dndArea.containsMouse ? page.host.filmHover : page.host.film
                 Behavior on color { ColorAnimation { duration: Motion.durFast } }
                 SwapText {
                     anchors.centerIn: parent
@@ -303,6 +303,7 @@ Item {
         }
         NumberAnimation { id: foldAnim; target: fold; property: "height"; duration: Motion.durFold }
 
+        Timer { id: covering; interval: 1.5 * Motion.durFold }
         ListView {
             id: list
             width: parent.width
@@ -351,6 +352,7 @@ Item {
                     together = page.notes.length === 0;
                     back = together ? Math.max(0, y - list.contentY) : place === 0 ? 0 : height - 6;
                     leaving = true;
+                    covering.restart();
                     if (page.folds) leave.start();
                     else there = 0;
                 }
@@ -367,9 +369,25 @@ Item {
                 width: list.width
                 height: body.height + 24
                 radius: page.host.tileRadius
-                color: noteArea.containsMouse || keyed ? page.host.cardHover : page.host.surface
-                border.color: modelData?.urgency === 2 ? page.urgent : page.host.border
+                color: noteArea.containsMouse || keyed ? page.host.filmHover : page.host.film
+                border.color: modelData?.urgency === 2 ? page.urgent : page.host.filmEdge
                 Behavior on color { ColorAnimation { duration: Motion.durFast } }
+                // The card is see-through: while cards slide under each other, the island's own
+                // colour lies behind each, so none shows through the one over it
+                Rectangle {
+                    id: backing
+                    objectName: "noteBacking"
+                    z: -1
+                    visible: note.down < 1 || covering.running
+                    anchors.fill: parent
+                    radius: parent.radius
+                    // where the card stands now, on its way or not
+                    readonly property real depth: note.y - list.contentY - 0.9 * (1 - note.down) * Math.max(0, note.y - list.contentY) - note.back * note.gone
+                    gradient: Gradient {
+                        GradientStop { position: 0; color: page.host.behind(list, backing.depth) }
+                        GradientStop { position: 1; color: page.host.behind(list, backing.depth + note.height) }
+                    }
+                }
                 KeyRing { shown: note.keyed; around: 0; radius: parent.radius; ringColor: page.host.accent }
 
                 MouseArea {
@@ -539,8 +557,8 @@ Item {
         width: apps.implicitWidth + 12
         height: 40
         radius: page.host.rr(20)
-        color: page.host.surface
-        border.color: page.host.border
+        color: page.host.film
+        border.color: page.host.filmEdge
         readonly property bool single: page.host.trayApps.length === 1
 
         Row {
@@ -560,14 +578,12 @@ Item {
                     // The ring reaches over the next app, which would cover its edge
                     readonly property bool keyed: page.keyId === "app:" + index
                     z: keyed ? 2 : appRing.visible ? 1 : 0
-                    // fades in and out (from "transparent", a colour would pass through black)
-                    color: page.host.cardHover
-                    opacity: 1
+                    color: "transparent"
                     Rectangle {
                         anchors.fill: parent
                         radius: parent.radius
-                        color: page.host.surface
-                        opacity: appArea.containsMouse || app.keyed ? 0 : 1
+                        color: page.host.filmHover
+                        opacity: appArea.containsMouse || app.keyed ? 1 : 0
                         Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
                     }
                     Image {
@@ -671,8 +687,8 @@ Item {
         width: parent.width
         height: menuLoader.height + 12
         radius: page.host.tileRadius
-        color: page.host.surface
-        border.color: page.host.border
+        color: page.host.film
+        border.color: page.host.filmEdge
         Loader {
             id: menuLoader
             x: 6
@@ -686,7 +702,7 @@ Item {
                 fgColor: page.host.fg
                 mutedColor: page.host.muted
                 accentColor: page.host.accent
-                hoverColor: page.host.cardHover
+                hoverColor: page.host.filmHover
                 borderColor: page.host.border
                 onDone: page.host.done()
             }

@@ -25,7 +25,7 @@ SettingsSection {
                 width: section.page.displays.length > 1 ? (section.width - 10) / 2 : section.width
                 height: 62
                 radius: section.page.cardRadius
-                color: selected || mouse.containsMouse ? section.page.surfaceColor : "transparent"
+                color: selected || mouse.containsMouse ? Lit.tile(section.theme) : "transparent"
                 border.width: selected ? 2 : 1
                 border.color: selected ? section.page.accentColor : section.page.borderColor
                 Column {

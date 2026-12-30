@@ -30,8 +30,8 @@ Rectangle {
     visible: height > 0.5
     clip: true
     radius: host.tileRadius
-    color: host.surface
-    border.color: host.border
+    color: host.film
+    border.color: host.filmEdge
 
     Column {
         id: inner

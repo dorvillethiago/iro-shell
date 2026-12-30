@@ -32,7 +32,7 @@ Item {
         width: parent.width - 48
         height: parent.height
         radius: level.host.rr(height / 2)
-        color: Qt.darker(level.host.surface, 1.25)
+        color: Lit.tile(level.host.theme)
         Rectangle {
             id: fill
             // Never shorter than round: the icon sits in it
