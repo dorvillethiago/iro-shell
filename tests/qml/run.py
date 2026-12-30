@@ -176,7 +176,7 @@ exec /usr/bin/qs "$@"
 [ "$1" = trash ] && rm -f "$3"
 exit 0""",
     "busctl": r"""for v in br pc105 "" ""; do echo "{\"type\":\"s\",\"data\":\"$v\"}"; done""",
-    **{name: "log" for name in ("wpctl", "systemctl", "nautilus", "swaybg")},
+    **{name: "log" for name in ("wpctl", "systemctl", "nautilus", "swaybg", "xdg-open")},
 }
 
 

@@ -11,6 +11,8 @@ Item {
 
     property string icon: ""         // a theme name or a file path, as in a .desktop file
     property string glyph: ""
+    property url mark: ""            // a site's own mark, instead of all that: always in its colors, with no tile
+    readonly property bool marked: mark.toString() !== ""
     property string name: ""
     property color accentColor: Defaults.accent
     // The selected tile's fill: the theme's selection color (until one is given, a faint accent)
@@ -41,6 +43,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: tile.radius
+        visible: !tile.marked
         opacity: tile.bare && !tile.selected ? 0 : 1
         Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
         color: tile.selected ? tile.selectionColor
@@ -74,6 +77,16 @@ Item {
         }
     }
 
+    Image {
+        anchors.centerIn: parent
+        visible: tile.marked
+        width: 18 + (tile.width - 20) / 2       // 18 in a compact row, 24 in the selected one
+        height: width
+        source: tile.mark
+        sourceSize: Qt.size(48, 48)
+        smooth: true
+    }
+
     // The gray version, on top of the colored one, fading out when selected
     MultiEffect {
         anchors.fill: image
@@ -89,7 +102,7 @@ Item {
 
     Text {
         anchors.centerIn: parent
-        visible: !image.coming && tile.glyph !== ""
+        visible: !tile.marked && !image.coming && tile.glyph !== ""
         text: tile.glyph
         font.family: Type.glyphs
         font.pixelSize: Math.max(16, Math.round(tile.iconSize * 0.7))
@@ -98,7 +111,7 @@ Item {
 
     Text {
         anchors.centerIn: parent
-        visible: !image.coming && tile.glyph === ""
+        visible: !tile.marked && !image.coming && tile.glyph === ""
         text: tile.name.length > 0 ? tile.name.charAt(0).toUpperCase() : "?"
         font.family: Type.sans
         font.pixelSize: Math.max(Type.heading, Math.round(tile.iconSize * 0.6))

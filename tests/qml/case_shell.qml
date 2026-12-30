@@ -2677,4 +2677,55 @@
             Moments.happened("volume", { value: 0.5, muted: false });
             t.wait(() => root.sounds().slice(before).includes("volume"));
         }
+,
+        "the launcher searches the web only when asked: google/, g/, youtube/ or yt/ before the words, instead of the apps": function () {
+            const { win, island, restore } = root.islandTest();
+            try {
+                launcherIpc.open();
+                const view = root.everything(win.contentItem).find(i => t.isType(i, "LauncherView"));
+                const names = q => { view.query = q; return view.results.map(a => a.name); };
+                const search = t.inputs(view)[0], before = t.calls("xdg-open").length;
+                t.eq(names("").filter(n => n.includes("Google")), [], "not before typing");
+                t.eq(names("terminal"), ["Terminal", "Default Apps"]);
+                t.eq(names("how tall is it"), [], "not by itself, also when nothing matches");
+                names("g/a");
+                const row = view.results[0];
+                for (const q of ["g/terminal", "google/terminal", " Google/ terminal "])
+                    t.eq(names(q), ["Search Google for \u201cterminal\u201d"], q);
+                t.ok(view.results[0] === row, "the same row, so it stays while the words change");
+                t.eq(names("log/terminal"), [], "only as the first word");
+
+                for (const q of ["yt/terminal", "YouTube/terminal"])
+                    t.eq(names(q), ["Search YouTube for \u201cterminal\u201d"], q);
+                // The site's mark, loaded and in view, and nothing else in its tile
+                const drawn = () => {
+                    const tile = root.everything(view).find(i => t.isType(i, "AppIconTile") && i.name.startsWith("Search ") && i.parent.parent.index >= 0);
+                    return !tile ? [] : tile.children.filter(i => i.visible).map(i => t.isType(i, "QQuickImage") && i.status === Image.Ready ? String(i.source).split("/").pop() : String(i));
+                };
+                t.wait(() => String(drawn()) === "youtube.svg", "YouTube's mark");
+                t.eq(names("g/terminal"), ["Search Google for \u201cterminal\u201d"]);
+                t.wait(() => String(drawn()) === "google.svg", "Google's mark");
+
+                t.eq(names("g/"), ["Search Google"]);
+                view.launch(view.results[0]);
+                t.eq(island.opened, "launcher", "nothing to search for: Enter does nothing");
+
+                search.text = "g/a&b=c #1 50% \u00e9";
+                search.forceActiveFocus();
+                search.Window.window.requestActivate();
+                t.wait(() => search.activeFocus);
+                t.input.keyClick(Qt.Key_Return, Qt.NoModifier);
+                t.eq(island.opened, "", "Enter closes the launcher");
+                t.wait(() => t.calls("xdg-open").length > before);
+                t.eq(t.calls("xdg-open").slice(before), ["xdg-open https://www.google.com/search?q=a%26b%3Dc%20%231%2050%25%20%C3%A9"], "one search, with only what was asked, whole");
+                launcherIpc.open();
+                view.query = "yt/lo-fi & rain";
+                view.launch(view.results[0]);
+                t.wait(() => t.calls("xdg-open").length > before + 1);
+                t.eq(t.calls("xdg-open")[before + 1], "xdg-open https://www.youtube.com/results?search_query=lo-fi%20%26%20rain");
+            } finally {
+                launcherIpc.close();
+                restore();
+            }
+        }
     })

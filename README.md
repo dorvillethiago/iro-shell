@@ -127,7 +127,7 @@ stow -D --target="$HOME" <package-name>
 
 | Keybinding | Action |
 | :--- | :--- |
-| **`Super`** or **`Super + Space`** | Open App Launcher (**QuickShell**) |
+| **`Super`** or **`Super + Space`** | Open App Launcher (**QuickShell**); `g/words` searches Google, `yt/words` YouTube |
 | **`Super + Enter`** | Open Terminal (**kitty**, or the one you chose) |
 | **`Super + B`** | Open Web Browser (**your default browser**) |
 | **`Super + E`** | Open File Manager (**your default file manager**) |

@@ -4,7 +4,8 @@ import QtQuick
 import Quickshell
 import ".."
 
-// The launcher in the island: search field, then a list of apps with what each is.
+// The launcher in the island: search field, then a list of apps with what each is, or the
+// web search asked for ("g/cats", "yt/cats").
 // The apps, the search and launching are LauncherModel's; this keeps the query and the
 // selection, and the keys: arrows move, Enter starts, Escape closes.
 Item {
@@ -25,7 +26,16 @@ Item {
 
     property string query: ""
     property int selected: 0
-    readonly property var results: LauncherModel.search(query)
+    readonly property var results: LauncherModel.webQuery(query) ? [web] : LauncherModel.search(query)
+    // The web search's row. One object for all of them, so it stays as the words change.
+    QtObject {
+        id: web
+        property var site: LauncherModel.sites[0]
+        property string words: ""
+        readonly property string name: "Search " + site.name + (words === "" ? "" : " for \u201c" + words + "\u201d")
+        readonly property string genericName: "Opens in your browser"
+        readonly property url mark: site.mark
+    }
 
     opacity: active ? 1 : 0
     visible: opacity > 0.01
@@ -54,6 +64,11 @@ Item {
         }
     }
     onQueryChanged: {
+        const asked = LauncherModel.webQuery(query);
+        if (asked) {        // no longer asked, it fades as it was
+            web.site = asked.site;
+            web.words = asked.words;
+        }
         if (active && query !== "") searched = true;
         selected = 0;
     }
@@ -69,9 +84,10 @@ Item {
     }
 
     function launch(app): void {
-        if (!app) return;
+        if (!app || (app === web && web.words === "")) return;
         done();
-        LauncherModel.launch(app, screen);
+        if (app === web) LauncherModel.searchWeb(web.site, web.words);
+        else LauncherModel.launch(app, screen);
     }
     function move(by: int): void {
         const n = results.length;
@@ -319,6 +335,7 @@ Item {
                         iconSize: row.chosen ? 22 : 20
                         icon: row.modelData.icon ?? ""
                         glyph: row.modelData.glyph ?? ""
+                        mark: row.modelData.mark ?? ""
                         name: row.modelData.name ?? ""
                         selected: row.chosen
                         accentColor: view.accent

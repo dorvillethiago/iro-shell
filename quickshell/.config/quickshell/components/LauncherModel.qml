@@ -66,6 +66,22 @@ Singleton {
         return { name: last.charAt(0).toUpperCase() + last.slice(1), icon: last.toLowerCase() };
     }
 
+    // The sites a search can go to: a key and a slash before the words ("yt/cats") ask that site,
+    // instead of the apps
+    readonly property var sites: [
+        { name: "Google", keys: ["google", "g"], mark: Qt.resolvedUrl("../icons/google.svg"), url: "https://www.google.com/search?q=" },
+        { name: "YouTube", keys: ["youtube", "yt"], mark: Qt.resolvedUrl("../icons/youtube.svg"), url: "https://www.youtube.com/results?search_query=" }
+    ]
+    // Which site a query asks, and for what; null when it asks for apps
+    function webQuery(query: string): var {
+        const asked = /^\s*(\w+)\/(.*)$/.exec(query);
+        const site = asked ? sites.find(s => s.keys.includes(asked[1].toLowerCase())) : undefined;
+        return site ? { site: site, words: asked[2].trim() } : null;
+    }
+    function searchWeb(site: var, words: string): void {
+        Quickshell.execDetached(["xdg-open", site.url + encodeURIComponent(words)]);
+    }
+
     // The results for a query, best first: all apps for none; apps and Settings for one
     function search(query: string): var {
         if (!query || query.trim().length === 0)
