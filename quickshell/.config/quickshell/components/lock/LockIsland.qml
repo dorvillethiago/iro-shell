@@ -52,6 +52,8 @@ Item {
         radius: lockIsland.cornerR === 0 ? 0 : Math.max(10, Math.min(28, lockIsland.cornerR + 6))
         color: lockIsland.themeData.background ?? Defaults.background
         borderColor: lockIsland.themeData.border ?? Defaults.border
+        litTheme: lockIsland.themeData      // the desktop island's light
+        fading: lockIsland.opacity < 1
         contentWidth: current.implicitWidth
         contentHeight: current.implicitHeight
         padding: 24
@@ -84,7 +86,8 @@ Item {
             theme: lockIsland.themeData
             auth: lockIsland.auth
             capsLock: lockIsland.info.capsLock
-            time: lockIsland.time + (lockIsland.half !== "" ? " " + lockIsland.half : "")
+            time: lockIsland.time
+            half: lockIsland.half
             date: lockIsland.date
         }
     }

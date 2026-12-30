@@ -9,6 +9,7 @@ Item {
     property bool capsLock: false
     property var theme: ({})
     property string time: ""
+    property string half: ""         // AM or PM; "" with the 24-hour clock
     property string date: ""
 
     implicitWidth: 340
@@ -39,6 +40,19 @@ Item {
         font.pixelSize: 30
         font.weight: Type.strong
         font.features: { "tnum": 1 }
+        // As beside the island's other clocks: small and quiet
+        Text {
+            objectName: "typingHalf"
+            anchors.left: parent.right
+            anchors.leftMargin: 6
+            anchors.baseline: parent.baseline
+            visible: text !== ""
+            text: view.half
+            textFormat: Text.PlainText
+            color: view.theme.foreground_muted ?? Defaults.foregroundMuted
+            font.family: Type.sans
+            font.pixelSize: Type.heading
+        }
     }
     Text {
         anchors.right: parent.right

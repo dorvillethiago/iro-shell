@@ -242,6 +242,27 @@ ShellRoot {
             t.wait(50);
             t.eq([root.card(), screen.asking, fields().length], [before, false, 0]);
         },
+        "by the password, AM and PM are small and quiet beside the time, as on the island's other clocks": function () {
+            const half = () => t.find(screen, i => i.objectName === "typingHalf")[0];
+            try {
+                UserSettings.values = { clock_24h: false };
+                screen.tick(new Date(2026, 0, 5, 21, 7));
+                root.focus();
+                root.type("a");
+                t.wait(50);
+                const clock = half().parent;
+                t.eq([clock.text, half().text], ["9:07", "PM"]);
+                t.ok(half().font.pixelSize < clock.font.pixelSize / 2 && half().font.weight < clock.font.weight, "smaller and lighter");
+                t.ok(half().mapToItem(clock, 0, 0).x >= clock.width, "after the time");
+                UserSettings.values = {};
+                screen.tick(new Date(2026, 0, 5, 21, 7));
+                t.eq([clock.text, t.find(screen, i => i.objectName === "typingHalf").length], ["21:07", 0], "none with the 24-hour clock");
+            } finally {
+                UserSettings.values = {};
+                auth.forget();
+                t.wait(50);
+            }
+        },
         "it comes in whole after the first frame, and is gone before the screen unlocks": function () {
             const isle = screen.island, faces = () => t.find(screen, i => t.isType(i, "LockFace")).length;
             const there = root.card();

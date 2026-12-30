@@ -69,7 +69,7 @@ Item {
         fg: face.fg
         muted: face.muted
         accent: face.theme.accent ?? Defaults.accent
-        surface: face.theme.surface_variant ?? Defaults.surfaceVariant
+        surface: Lit.tile(face.theme)
         radius: (face.theme.container_radius ?? 16) === 0 ? 0 : 9
     }
 

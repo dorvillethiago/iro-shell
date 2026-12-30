@@ -28,7 +28,7 @@ HoverSide {
         id: cover
         anchors.fill: parent
         radius: media.square ? 0 : 12
-        color: media.themeData.surface_variant ?? Defaults.surfaceVariant
+        color: Lit.tile(media.themeData)
         tint: media.accent
         source: media.art
         sourceWidth: 160
