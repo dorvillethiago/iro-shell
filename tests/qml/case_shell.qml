@@ -2639,4 +2639,33 @@
                 restore();
             }
         }
+,
+        "the light stays as it is while the inbox grows and shrinks: only how far the card goes on changes": function () {
+            const { win, island, restore } = root.islandTest();
+            const face = root.everything(win.contentItem).find(i => t.isType(i, "LitCard"));
+            const send = n => {
+                t.run("gdbus", "call", "--session", "--dest", "org.freedesktop.Notifications", "--object-path", "/org/freedesktop/Notifications",
+                      "--method", "org.freedesktop.Notifications.Notify", "Test", "0", "", n, "Body of " + n, "[]", "{}", "0");
+                t.wait(() => Notifications.notificationList[0]?.summary === n, "sent: " + n);
+            };
+            const heights = [], rows = [];
+            const look = () => {
+                t.wait(() => !win.main.resizing);
+                t.wait(50);
+                heights.push(Math.round(face.height));
+                rows.push([5, 60, 120, 180, 240].map(y => Math.round(face.colorAt(y).g * 2550) / 10));
+            };
+            try {
+                Notifications.dismissAll();
+                island.open("panel", "notifications");
+                look();
+                for (const n of ["One", "Two", "Three", "Four"]) { send(n); look(); }
+                t.ok(heights[4] > heights[0] + 100, "it grew: " + heights);
+                for (const row of rows)
+                    t.ok(row.every((v, i) => Math.abs(v - rows[0][i]) < 0.6), "the same light at every height: " + JSON.stringify([heights, rows]));
+            } finally {
+                Notifications.dismissAll();
+                restore();
+            }
+        }
     })

@@ -25,8 +25,6 @@ Item {
     property real light: Lit.strength
     property real rimmed: litTheme ? 1 : 0
     property real glow: litTheme ? light : 0
-    // Where the light ends: on a low card, at its other side
-    readonly property real reach: Math.min(Lit.reach, card.shows)
     property bool fading: false          // what it is in fades
     Behavior on rimmed { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
     Behavior on glow { NumberAnimation { duration: Motion.durOpen; easing.type: Motion.easeStandard } }
@@ -233,7 +231,7 @@ Item {
             glow: shape.glow
             // The edge that is free: the top one floating, the lower one on a notch at the top
             above: shape.edge === "top" ? shape.detach : 1
-            reach: shape.reach
+            seen: card.shows
         }
 
         HoverHandler {

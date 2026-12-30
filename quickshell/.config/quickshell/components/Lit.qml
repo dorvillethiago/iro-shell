@@ -51,6 +51,11 @@ Singleton {
         const back = Qt.color(theme.background ?? Defaults.background);
         return theme.light ? mix(back, Qt.color("#000000"), 0.05) : back;
     }
+    // Where the light ends on a card so high: at the other side of a low one (at rest, on hover), and
+    // always at the same place from 220 px on, so a card that grows with what it holds keeps its light
+    function reachOn(height: real): real {
+        return height + Math.max(0, Math.min(1, (height - 110) / 110)) * Math.max(0, reach - height);
+    }
     // How much of the light is left so far from the edge it comes from, `far` being where it ends
     function left(distance: real, far: real): real {
         const at = distance / Math.max(1, far), bend = knee / reach;

@@ -11,7 +11,8 @@ Rectangle {
     property color line: theme.border ?? Defaults.border             // and its border
     property real glow: Lit.strength    // how strong the light is
     property real above: 1              // 1: from the top. 0: from the bottom, the top belonging to the screen's edge
-    property real reach: Lit.reach      // px: where it ends. Fixed, so it doesn't stretch as the card changes size
+    property real seen: height          // of its height, what isn't off the screen
+    readonly property real reach: Math.min(Lit.reach, Lit.reachOn(seen))      // px: where the light ends
 
     readonly property bool light: theme.light ?? false
     readonly property color high: light ? "#ffffff" : Lit.mix(base, Qt.color("#ffffff"), 0.32)
@@ -25,8 +26,7 @@ Rectangle {
 
     // The colour it shows `y` px down
     function colorAt(y: real): color {
-        const at = Math.max(0, Math.min(4.999, 5 * (y - 1) / Math.max(1, face.height))), stop = Math.floor(at);
-        return Lit.mix(face.shade(stop / 5), face.shade((stop + 1) / 5), at - stop);
+        return face.shade(Math.max(0, Math.min(face.height, y - 1)));
     }
 
     visible: opacity > 0
@@ -39,9 +39,14 @@ Rectangle {
     Rectangle {
         id: face
         readonly property color dark: Lit.mix(rim.base, rim.ground, rim.glow * rim.above)
-        // Its colour so far down it, as a share of its height
-        function shade(at: real): color {
-            const y = at * height;
+        // Where the light bends, from the top and from the bottom, in px: between these it is even
+        readonly property var bends: {
+            const bend = rim.reach * Lit.knee / Lit.reach;
+            return [0, bend, rim.reach, height - rim.reach, height - bend, height].map(y => Math.max(0, Math.min(height, y))).sort((a, b) => a - b);
+        }
+        function place(stop: int): real { return bends[stop] / Math.max(1, height); }
+        // Its colour `y` px down
+        function shade(y: real): color {
             const light = rim.above * Lit.left(y, rim.reach) + (1 - rim.above) * Lit.left(height - y, rim.reach);
             return Lit.mix(dark, rim.lit, rim.glow * light);
         }
@@ -49,12 +54,12 @@ Rectangle {
         anchors.margins: 1
         radius: Math.max(0, parent.radius - 1)
         gradient: Gradient {
-            GradientStop { position: 0; color: face.shade(0) }
-            GradientStop { position: 0.2; color: face.shade(0.2) }
-            GradientStop { position: 0.4; color: face.shade(0.4) }
-            GradientStop { position: 0.6; color: face.shade(0.6) }
-            GradientStop { position: 0.8; color: face.shade(0.8) }
-            GradientStop { position: 1; color: face.shade(1) }
+            GradientStop { position: face.place(0); color: face.shade(face.bends[0]) }
+            GradientStop { position: face.place(1); color: face.shade(face.bends[1]) }
+            GradientStop { position: face.place(2); color: face.shade(face.bends[2]) }
+            GradientStop { position: face.place(3); color: face.shade(face.bends[3]) }
+            GradientStop { position: face.place(4); color: face.shade(face.bends[4]) }
+            GradientStop { position: face.place(5); color: face.shade(face.bends[5]) }
         }
     }
 }
