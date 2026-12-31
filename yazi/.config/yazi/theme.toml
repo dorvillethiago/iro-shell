@@ -1,94 +1,95 @@
-# Yazi in Iro's colors. Only terminal color names are used, never hex: the theme
-# engine writes them into kitty (cyan is the accent, darkgray the muted gray,
-# black the raised surface), so Yazi follows every theme change without a restart.
+# Yazi in Iro's colors. Only terminal colors are used, never hex: the theme engine
+# writes them into kitty, so Yazi follows every theme change without a restart.
+# Numbers are the slots it keeps for the theme's own colors (theme/apply.py):
+# 88 the accent, 96 the background (text on a color), 97 a raised surface, 98 borders.
 # Everything not set here keeps Yazi's own default.
 
 [mgr]
-cwd             = { fg = "cyan" }
-find_keyword    = { fg = "cyan", underline = true }
+cwd             = { fg = "88" }
+find_keyword    = { fg = "88", underline = true }
 find_position   = { fg = "darkgray" }
 marker_copied   = { fg = "green", bg = "green" }
 marker_cut      = { fg = "red", bg = "red" }
 marker_marked   = { fg = "darkgray", bg = "darkgray" }
-marker_selected = { fg = "cyan", bg = "cyan" }
-count_copied    = { fg = "black", bg = "green" }
-count_cut       = { fg = "black", bg = "red" }
-count_selected  = { fg = "black", bg = "cyan" }
-border_style    = { fg = "black" }
+marker_selected = { fg = "88", bg = "88" }
+count_copied    = { fg = "96", bg = "green" }
+count_cut       = { fg = "96", bg = "red" }
+count_selected  = { fg = "96", bg = "88" }
+border_style    = { fg = "98" }
 
 [tabs]
-active    = { fg = "cyan", bg = "black" }
+active    = { fg = "88", bg = "97" }
 inactive  = { fg = "darkgray" }
 sep_inner = { open = " ", close = " " }
 sep_outer = { open = "", close = "" }
 
 [mode]
-normal_main = { fg = "black", bg = "cyan" }
-normal_alt  = { fg = "cyan", bg = "black" }
-select_main = { fg = "black", bg = "white" }
-select_alt  = { fg = "white", bg = "black" }
-unset_main  = { fg = "black", bg = "red" }
-unset_alt   = { fg = "red", bg = "black" }
+normal_main = { fg = "96", bg = "88" }
+normal_alt  = { fg = "88", bg = "97" }
+select_main = { fg = "96", bg = "white" }
+select_alt  = { fg = "white", bg = "97" }
+unset_main  = { fg = "96", bg = "red" }
+unset_alt   = { fg = "red", bg = "97" }
 
 [indicator]
-parent  = { bg = "black" }
-current = { fg = "cyan", bg = "black" }
-preview = { bg = "black" }
+parent  = { bg = "97" }
+current = { fg = "88", bg = "97" }
+preview = { bg = "97" }
 padding = { open = " ", close = " " }
 
 [status]
 sep_left        = { open = "", close = " " }
 sep_right       = { open = " ", close = "" }
 perm_sep        = { fg = "darkgray" }
-perm_type       = { fg = "cyan" }
+perm_type       = { fg = "88" }
 perm_read       = { fg = "darkgray" }
 perm_write      = { fg = "darkgray" }
 perm_exec       = { fg = "darkgray" }
-progress_normal = { fg = "cyan", bg = "black" }
-progress_error  = { fg = "red", bg = "black" }
+progress_normal = { fg = "88", bg = "97" }
+progress_error  = { fg = "red", bg = "97" }
 
 [which]
-border          = { fg = "black" }
-cand            = { fg = "cyan" }
+border          = { fg = "98" }
+cand            = { fg = "88" }
 rest            = { fg = "darkgray" }
 desc            = {}
 separator_style = { fg = "darkgray" }
 
 [confirm]
-border = { fg = "black" }
-title  = { fg = "cyan" }
+border = { fg = "98" }
+title  = { fg = "88" }
 
 [spot]
-border   = { fg = "black" }
-title    = { fg = "cyan" }
-tbl_col  = { fg = "cyan" }
-tbl_cell = { bg = "black" }
+border   = { fg = "98" }
+title    = { fg = "88" }
+tbl_col  = { fg = "88" }
+tbl_cell = { bg = "97" }
 
 [notify]
-title_info  = { fg = "cyan" }
+title_info  = { fg = "88" }
 title_warn  = { fg = "yellow" }
 title_error = { fg = "red" }
 
 [pick]
-border = { fg = "black" }
-active = { fg = "cyan", bg = "black" }
+border = { fg = "98" }
+active = { fg = "88", bg = "97" }
 
 [input]
-border   = { fg = "black" }
-selected = { bg = "black" }
+border   = { fg = "98" }
+selected = { bg = "97" }
 
 [cmp]
-border = { fg = "black" }
-active = { fg = "cyan", bg = "black" }
+border = { fg = "98" }
+active = { fg = "88", bg = "97" }
 
 [tasks]
-border  = { fg = "black" }
-hovered = { fg = "cyan", bg = "black" }
+border  = { fg = "98" }
+hovered = { fg = "88", bg = "97" }
 
 [help]
-border  = { fg = "black" }
-chord   = { fg = "cyan" }
-hovered = { fg = "cyan", bg = "black" }
+border  = { fg = "98" }
+chord   = { fg = "88" }
+hovered = { fg = "88", bg = "97" }
 
 # Names in one quiet color; only broken links and missing files stand out.
 [filetype]
@@ -108,20 +109,20 @@ rules = [
 globs = [
 ]
 dirs = [
-	{ name = ".config", text = "", fg = "cyan" },
-	{ name = ".git", text = "", fg = "cyan" },
-	{ name = ".github", text = "", fg = "cyan" },
-	{ name = ".npm", text = "", fg = "cyan" },
-	{ name = "Desktop", text = "", fg = "cyan" },
-	{ name = "Development", text = "", fg = "cyan" },
-	{ name = "Documents", text = "", fg = "cyan" },
-	{ name = "Downloads", text = "", fg = "cyan" },
-	{ name = "Library", text = "", fg = "cyan" },
-	{ name = "Movies", text = "", fg = "cyan" },
-	{ name = "Music", text = "", fg = "cyan" },
-	{ name = "Pictures", text = "", fg = "cyan" },
-	{ name = "Public", text = "", fg = "cyan" },
-	{ name = "Videos", text = "", fg = "cyan" },
+	{ name = ".config", text = "", fg = "88" },
+	{ name = ".git", text = "", fg = "88" },
+	{ name = ".github", text = "", fg = "88" },
+	{ name = ".npm", text = "", fg = "88" },
+	{ name = "Desktop", text = "", fg = "88" },
+	{ name = "Development", text = "", fg = "88" },
+	{ name = "Documents", text = "", fg = "88" },
+	{ name = "Downloads", text = "", fg = "88" },
+	{ name = "Library", text = "", fg = "88" },
+	{ name = "Movies", text = "", fg = "88" },
+	{ name = "Music", text = "", fg = "88" },
+	{ name = "Pictures", text = "", fg = "88" },
+	{ name = "Public", text = "", fg = "88" },
+	{ name = "Videos", text = "", fg = "88" },
 ]
 files = [
 	{ name = ".babelrc", text = "" },
@@ -835,8 +836,8 @@ conds = [
 	{ if = "sock", text = "" },
 	{ if = "sticky", text = "" },
 	{ if = "dummy", text = "" },
-	{ if = "dir & hovered", text = "", fg = "cyan" },
-	{ if = "dir", text = "", fg = "cyan" },
+	{ if = "dir & hovered", text = "", fg = "88" },
+	{ if = "dir", text = "", fg = "88" },
 	{ if = "exec", text = "" },
 	{ if = "!dir", text = "" },
 ]

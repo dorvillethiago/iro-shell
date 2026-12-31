@@ -8,6 +8,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import tomllib
 import unittest
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
@@ -427,6 +428,30 @@ esac"""
         self.apply("--theme", "tokyo-dark")
         slot = re.fullmatch(r"set -g @accent (\d+)\n", (self.cache / "tmux.conf").read_text())[1]
         self.assertEqual(self.kitty()[f"color{slot}"], "#7aa2f7")
+
+    def test_yazi_uses_the_themes_own_accent_and_surfaces_and_stays_readable(self):
+        """Yazi's file names colors and slots only; kitty has to hold each slot, and they have to suit every theme."""
+        def styles(value):
+            if isinstance(value, dict):
+                yield from [value] if value.keys() & {"fg", "bg"} else []
+                value = list(value.values())
+            for item in value if isinstance(value, list) else []:
+                yield from styles(item)
+        look = tomllib.loads((REPO / "yazi/.config/yazi/theme.toml").read_text())
+        slots = {s[k] for s in styles(look) for k in ("fg", "bg") if s.get(k, "").isdecimal()}
+        themes = json.loads((REPO / "theme/colors.json").read_text())["themes"]
+        row, mode, border = look["indicator"]["current"], look["mode"]["normal_main"], look["mgr"]["border_style"]
+        for name in ("iro", "github-light"):
+            self.apply("--theme", name)
+            conf, theme = self.kitty(), themes[name]
+            self.assertLessEqual({f"color{slot}" for slot in slots}, conf.keys(), "every slot is set")
+            used = [conf[f"color{slot}"] for slot in (row["fg"], row["bg"], mode["fg"], mode["bg"], border["fg"])]
+            self.assertEqual(used, [theme[k] for k in ("accent", "surface_variant", "background", "accent", "border")], name)
+        sys.path.insert(0, str(REPO / "theme"))
+        import apply as engine
+        for name, theme in themes.items():
+            for surface in ("surface_variant", "background"):
+                self.assertGreaterEqual(engine.contrast(theme["accent"], theme[surface]), 3, f"{name}: accent on {surface}")
 
     def test_the_accent_gets_its_name_for_a_new_terminal(self):
         self.apply("--theme", "tokyo-dark")
