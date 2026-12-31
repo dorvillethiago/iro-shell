@@ -15,7 +15,7 @@ import chameleon  # noqa: E402
 import grade  # noqa: E402
 
 ROLES = {
-    "primary": "#83d5c4", "tertiary": "#d1bcfe", "surface": "#13140d", "surface_container": "#1f2018",
+    "primary": "#83d5c4", "secondary": "#b1ccc5", "tertiary": "#d1bcfe", "surface": "#13140d", "surface_container": "#1f2018",
     "surface_container_high": "#2a2b22", "surface_container_highest": "#323634", "on_surface": "#e0e3e1",
     "on_surface_variant": "#bec9c5", "outline": "#89938f", "outline_variant": "#47483b", "secondary_container": "#314e48",
 }
@@ -103,7 +103,8 @@ class ThemeTests(unittest.TestCase):
     def test_matugens_roles_become_an_iro_theme(self):
         t = chameleon.from_matugen(ROLES)
         self.whole(t)
-        self.assertEqual((t["accent"], t["support"], t["selection_bg"]), (ROLES["primary"], ROLES["tertiary"], ROLES["secondary_container"]))
+        self.assertEqual((t["accent"], t["support"], t["selection_bg"]), (ROLES["primary"], ROLES["secondary"], ROLES["secondary_container"]))
+        self.assertLess(apart(hue(t["accent"]), hue(t["support"])), 10, "support brings no hue of its own")
 
     def test_backgrounds_and_borders_are_nearly_grey_and_as_light_as_materials(self):
         t = chameleon.from_matugen(ROLES)

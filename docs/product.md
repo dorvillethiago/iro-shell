@@ -47,7 +47,7 @@ Not closed forever: a line reopens when what is in its last column happens, or w
 | Focused window sitting higher or lower | Not built | niri can't offset tiled windows | niri can |
 | The owner's editor setup | Not shipped, only a color scheme | It would lock people into someone else's setup | |
 | Terminal | kitty, instead of Alacritty | Its cursor glides and fades; Alacritty can't animate it. One terminal, so a theme change is built once | |
-| Theme from the wallpaper | Chameleon: matugen makes the palette, Iro picks the hue; black and white for a picture without color | Support taken from the picture as well was tried: the pairs clashed, and matugen's fixed relation between colors looks like one set | |
+| Theme from the wallpaper | Chameleon: matugen makes the palette, Iro picks the hue; black and white for a picture without color | Support taken from the picture as well was tried: the pairs clashed, and matugen's fixed relation between colors looks like one set. Support is the accent's hue, paler: Material's third color put purple beside every blue picture | |
 | Web apps in the installer | Not asked: Chromium always comes along, with no web apps made | One question less, and one install to test instead of two | |
 | Keyboard guide on the wallpaper | On until turned off in General | A first login shows only a wallpaper: nothing says how to open an app | |
 | Wallpapers it comes with | Seven NASA pictures, blue night clouds first | The plain gray one said nothing, and gave Chameleon no color. The first four were all blue to it, so a green, a pink and an orange one joined them. Free to share, with credit | |

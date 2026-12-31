@@ -3,10 +3,11 @@
 Iro picks the hue: the picture's leading one. What counts is how colorful it is, not how much of
 it there is, so one orange light in a dark picture is its color; red means an error, so a red one
 gives way to the picture's own orange. matugen makes the palette from that hue. Its colors keep
-the same relation on every wallpaper (support a fixed step from the accent, softer and as light),
-which is what makes them look like one set; taking support from the picture too gave pairs that
-fought each other. A black and white picture gets a black and white theme, made here: Material
-would invent a blue. The result is kept per picture in ~/.cache/theme/chameleon.json.
+the same relation on every wallpaper (support is the accent's own hue, paler and as light), which is
+what makes them look like one set. Material's third color, a fixed step around the wheel, put purple
+beside every blue picture; taking support from the picture too gave pairs that fought each other. A
+black and white picture gets a black and white theme, made here: Material would invent a blue. The result
+is kept per picture in ~/.cache/theme/chameleon.json.
 """
 
 import hashlib
@@ -18,7 +19,7 @@ import subprocess
 
 import grade
 
-VERSION = 3        # in the cache's key: a change to the rules below makes the theme again
+VERSION = 4        # in the cache's key: a change to the rules below makes the theme again
 CACHE = os.path.expanduser("~/.cache/theme/chameleon.json")
 GREY = 0.02        # a leading color weaker than this (OKLab chroma) looks grey: black and white
 AREA = 0.005       # the least part of the picture a hue covers: fewer pixels are specks
@@ -151,7 +152,7 @@ def from_matugen(roles: dict, name: str = "Chameleon") -> dict:
         "background": _quiet(roles["surface"]), "surface": _quiet(roles["surface_container"]),
         "surface_variant": _quiet(roles["surface_container_high"]), "foreground": roles["on_surface"],
         "foreground_muted": roles["on_surface_variant"], "border": _quiet(roles["outline_variant"]),
-        "selection_bg": roles["secondary_container"], "accent": roles["primary"], "support": roles["tertiary"],
+        "selection_bg": roles["secondary_container"], "accent": roles["primary"], "support": roles["secondary"],
     }, terminal, 1.0, (roles["surface_container_highest"], roles["on_surface_variant"], roles["outline"], roles["on_surface"]))
 
 

@@ -63,7 +63,7 @@
       "border": "#3d3d3d",
       "selection_bg": "#2e2e2e",
       "accent": "#569dff",
-      "support": "#bfaaef",
+      "support": "#aebfd8",
       "neutral": true,
       "ansi": {
         "normal": {
@@ -274,7 +274,7 @@
       "border": "#3d3d3d",
       "selection_bg": "#2e2e2e",
       "accent": "#569dff",
-      "support": "#bfaaef",
+      "support": "#aebfd8",
       "neutral": true,
       "ansi": {
         "normal": {
