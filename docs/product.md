@@ -36,6 +36,7 @@ Not closed forever: a line reopens when what is in its last column happens, or w
 | What | Decision | Why | Reopens when |
 | :--- | :--- | :--- | :--- |
 | Hover card | Stays, judged by looks and calm | It is there to be enjoyed; other things find windows | |
+| Song title at rest | Not shown: the clock stays, and music adds only its line | You mostly know what is playing, a new song announces itself, and hovering tells. Losing the clock cost more | |
 | Side bar, frame, choice of layouts | Removed | Every change had to be built and tested for each | |
 | Animation speed setting | Removed | One pace was chosen | |
 | Widgets, dashboards | Not built | No daily moment they would improve | There is a concrete problem to solve |

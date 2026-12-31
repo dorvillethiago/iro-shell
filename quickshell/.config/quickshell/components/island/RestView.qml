@@ -4,36 +4,31 @@ import QtQuick
 import Quickshell
 import QtQuick.Shapes
 import ".."
-import "../pages"
 
-// The island at rest: one thing only. The time (the hour filling a ring, the day beside it);
-// while music plays, what plays instead (its cover, its title, the sound as bars). One leaves at
-// once, the other comes in once the island has nearly taken its size.
+// The island at rest: the time (the hour filling a ring, the day beside it), always. While music
+// plays, the ring and the time make room for its line between them. Which song it is, a new one
+// says as it starts (MomentView), and the hover card at any time.
 Item {
     id: rest
 
     property var theme: ({})
-    // The theme's corners at 0: every corner here square, not only the big ones
-    readonly property bool square: (theme.container_radius ?? 16) === 0
-    function rr(r: real): real { return square ? 0 : r; }
-
     property bool playing: MediaState.isPlaying     // set by the tests
     readonly property color fg: theme.foreground ?? Defaults.foreground
     readonly property color muted: theme.foreground_muted ?? Defaults.foregroundMuted
-    // The theme's own accent: the music's line, the cover's tint, the hour ring
+    // The theme's own accent: the music's line, the hour ring
     readonly property color accent: theme.accent ?? Defaults.accent
     readonly property color urgent: theme.urgent ?? Defaults.urgent
     readonly property color warning: theme.warning ?? Defaults.warning
-    readonly property Item current: playing ? music : time
 
-    // The line: a short, scrolling history of one smooth signal. The right end is now, the left
-    // end travelTime ago, so each beat enters on the right as a wiggle, runs left and leaves; between
-    // beats the line rests almost flat. Nothing moves on its own: all of it comes from the sound.
+    // The line: a short, scrolling history of one smooth signal. The left end, at the
+    // ring, is now, the right end travelTime ago, so each beat comes out of the ring as a wiggle,
+    // runs right and is gone before the time; between beats the line rests almost flat. Nothing
+    // moves on its own: all of it comes from the sound.
     // The signal, once a frame, on elapsed time (the same at 60 and 144 Hz):
     //   bass and mids mixed -> divided by their recent peak -> raised to beatEmphasis (hits stand
     //   out, steady sound stays low) -> smoothed twice -> softly limited -> times a steady
     //   oscillation of wobbleRate (its speed never changes, only its height) -> into the history.
-    readonly property real travelTime: 0.7      // s from the right end to the left
+    readonly property real travelTime: 0.7      // s from the left end to the right
     readonly property real wobbleRate: 3.5      // wiggles a second
     readonly property real secondSmoothing: 0.04   // s, both ways: rounds the start of each hit
     readonly property real beatEmphasis: 1.5    // on the rise above lately: a cube crushed all but the biggest hits
@@ -106,14 +101,28 @@ Item {
     // Nothing left to show: the history it draws is flat too, not only the signal now (a pause
     // stopped it while the last 0.7 s still held a fading wiggle, frozen on the screen)
     property bool flat: true
-    // On a laptop's battery the line goes: it redraws the island every frame. It fades out,
-    // then leaves the row, and comes back on the charger.
-    readonly property bool lineShown: !BatteryState.onBattery
-    property real lineIn: lineShown ? 1 : 0
-    Behavior on lineIn { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeInOut } }
+    // On a laptop's battery the line goes: it redraws the island every frame
+    readonly property bool lineWanted: playing && !BatteryState.onBattery
+    // Its room, 0 to 1, between the ring and the time. It opens first and the line comes in; when
+    // the line goes it fades first, or the time would run over it.
+    readonly property bool roomy: lineWanted || lineIn.k > 0.01
+    readonly property int roomWidth: waveWidth + lineWidth + time.spacing
+    property real room: 0
+    Component.onCompleted: room = roomy ? 1 : 0
+    // The island takes its new size at the same moment (IslandShape.resize): the same time and
+    // curve here, so its edges and what it holds move as one
+    onRoomyChanged: {
+        making.stop();
+        making.to = roomy ? 1 : 0;
+        making.duration = roomy ? Motion.durSlow + 100 : Motion.durNormal + 60;
+        making.easing.overshoot = roomy ? Motion.overshootShape : Motion.overshootShape / 2;
+        making.start();
+    }
+    NumberAnimation { id: making; target: rest; property: "room"; easing.type: Motion.easeSpring }
+    Stagger { id: lineIn; shown: rest.lineWanted; delay: 120 }
     FrameAnimation {
-        // runs on after a pause until the line has settled flat, and while it fades out
-        running: rest.visible && rest.lineIn > 0 && (rest.playing || music.visible || !rest.flat)
+        // runs on after a pause until the line has settled flat, so the next song starts afresh
+        running: rest.visible && (rest.lineWanted || lineIn.k > 0 || (!rest.flat && !BatteryState.onBattery))
         onTriggered: {
             const dt = Math.min(frameTime, 0.05);
             // the pace, from the bass alone against its own recent peak
@@ -185,7 +194,7 @@ Item {
                 }
                 const edge = Math.min(u, 1 - u) / rest.edgeFade;
                 const fade = edge >= 1 ? 1 : edge * edge * (3 - 2 * edge);
-                pts.push(Qt.point((1 - u) * w, mid - amp * fade * y));
+                pts.push(Qt.point(u * w, mid - amp * fade * y));
             }
             rest.wave = pts;
             rest.flat = rest.second < 0.002 && rest.steady < 0.002 && h.every(k => Math.abs(k.v) < 0.002);
@@ -196,7 +205,8 @@ Item {
         }
     }
 
-    implicitWidth: current.implicitWidth
+    // Where it is going, not where `room` is: the island eases there itself
+    implicitWidth: hourRing.width + hm.implicitWidth + date.implicitWidth + 2 * time.spacing + (roomy ? roomWidth : 0)
     implicitHeight: 20
 
     SystemClock {
@@ -209,54 +219,96 @@ Item {
         id: time
         objectName: "restTime"
         anchors.centerIn: parent
-        opacity: timeIn.k
-        visible: opacity > 0.01
-        Stagger { id: timeIn; shown: !rest.playing; delay: 120 }
+        anchors.alignWhenCentered: !making.running      // whole pixels would shake it on the way
         spacing: 9
 
-        Shape {
-            id: hourRing
-            anchors.verticalCenter: parent.verticalCenter
-            width: 14
-            height: 14
-            preferredRendererType: Shape.CurveRenderer
-            // On a laptop the ring is the battery: plain on battery, the urgent colour when low,
-            // the accent breathing slowly on the charger.
-            // Elsewhere, how far through the hour; back to empty at its turn without running backwards
-            readonly property bool battery: BatteryState.present
-            readonly property color tone: !battery ? rest.accent
-                : BatteryState.plugged ? rest.accent : BatteryState.low ? rest.urgent : BatteryState.runningLow ? rest.warning : rest.fg
-            readonly property color track: battery && BatteryState.low ? rest.urgent : rest.fg
-            property real sweep: battery ? BatteryState.percent / 100 * 360 : clock.date.getMinutes() / 60 * 360
-            Behavior on sweep {
-                enabled: hourRing.battery || hourRing.sweep > 0
-                NumberAnimation { duration: Motion.durSlow; easing.type: Motion.easeStandard }
+        // The ring, and after it the room for the line
+        Item {
+            width: hourRing.width + rest.room * rest.roomWidth
+            height: rest.waveHeight
+
+            Shape {
+                id: hourRing
+                anchors.verticalCenter: parent.verticalCenter
+                width: 14
+                height: 14
+                preferredRendererType: Shape.CurveRenderer
+                // On a laptop the ring is the battery: plain on battery, the urgent colour when low,
+                // the accent breathing slowly on the charger.
+                // Elsewhere, how far through the hour; back to empty at its turn without running backwards
+                readonly property bool battery: BatteryState.present
+                readonly property color tone: !battery ? rest.accent
+                    : BatteryState.plugged ? rest.accent : BatteryState.low ? rest.urgent : BatteryState.runningLow ? rest.warning : rest.fg
+                readonly property color track: battery && BatteryState.low ? rest.urgent : rest.fg
+                property real sweep: battery ? BatteryState.percent / 100 * 360 : clock.date.getMinutes() / 60 * 360
+                Behavior on sweep {
+                    enabled: hourRing.battery || hourRing.sweep > 0
+                    NumberAnimation { duration: Motion.durSlow; easing.type: Motion.easeStandard }
+                }
+                ShapePath {
+                    strokeColor: Qt.rgba(hourRing.track.r, hourRing.track.g, hourRing.track.b, hourRing.battery && BatteryState.low ? 0.3 : 0.15)
+                    strokeWidth: 2
+                    fillColor: "transparent"
+                    PathAngleArc { centerX: 7; centerY: 7; radiusX: 6; radiusY: 6; startAngle: 0; sweepAngle: 360 }
+                }
+                ShapePath {
+                    id: arc
+                    property real breath: 1
+                    // the colour fades on its own; the breath dims it on top (a fade on the stroke
+                    // itself restarted with every breath and never arrived)
+                    property color shown: hourRing.tone
+                    Behavior on shown { ColorAnimation { duration: Motion.durNormal } }
+                    strokeColor: Qt.rgba(shown.r, shown.g, shown.b, breath)
+                    strokeWidth: 2
+                    fillColor: "transparent"
+                    capStyle: ShapePath.RoundCap
+                    PathAngleArc { centerX: 7; centerY: 7; radiusX: 6; radiusY: 6; startAngle: -90; sweepAngle: Math.max(0.01, hourRing.sweep) }
+                }
+                SequentialAnimation {
+                    running: hourRing.battery && BatteryState.charging && rest.visible && Motion.speedFactor > 0
+                    loops: Animation.Infinite
+                    NumberAnimation { target: arc; property: "breath"; to: 0.35; duration: 1300; easing.type: Easing.InOutSine }
+                    NumberAnimation { target: arc; property: "breath"; to: 1; duration: 1300; easing.type: Easing.InOutSine }
+                    onRunningChanged: if (!running) arc.breath = 1
+                }
             }
-            ShapePath {
-                strokeColor: Qt.rgba(hourRing.track.r, hourRing.track.g, hourRing.track.b, hourRing.battery && BatteryState.low ? 0.3 : 0.15)
-                strokeWidth: 2
-                fillColor: "transparent"
-                PathAngleArc { centerX: 7; centerY: 7; radiusX: 6; radiusY: 6; startAngle: 0; sweepAngle: 360 }
-            }
-            ShapePath {
-                id: arc
-                property real breath: 1
-                // the colour fades on its own; the breath dims it on top (a fade on the stroke
-                // itself restarted with every breath and never arrived)
-                property color shown: hourRing.tone
-                Behavior on shown { ColorAnimation { duration: Motion.durNormal } }
-                strokeColor: Qt.rgba(shown.r, shown.g, shown.b, breath)
-                strokeWidth: 2
-                fillColor: "transparent"
-                capStyle: ShapePath.RoundCap
-                PathAngleArc { centerX: 7; centerY: 7; radiusX: 6; radiusY: 6; startAngle: -90; sweepAngle: Math.max(0.01, hourRing.sweep) }
-            }
-            SequentialAnimation {
-                running: hourRing.battery && BatteryState.charging && rest.visible && Motion.speedFactor > 0
-                loops: Animation.Infinite
-                NumberAnimation { target: arc; property: "breath"; to: 0.35; duration: 1300; easing.type: Easing.InOutSine }
-                NumberAnimation { target: arc; property: "breath"; to: 1; duration: 1300; easing.type: Easing.InOutSine }
-                onRunningChanged: if (!running) arc.breath = 1
+
+            // The line: bright where it is now (at the ring), fading into the past like a trail.
+            // A small canvas stroked with a gradient: a filled band through Shape's curve renderer,
+            // worked out again every frame, cost about three times as much
+            Canvas {
+                id: lineCanvas
+                objectName: "restLine"
+                anchors.verticalCenter: parent.verticalCenter
+                width: rest.waveWidth + rest.lineWidth
+                height: rest.waveHeight
+                x: hourRing.width + (parent.width - hourRing.width + time.spacing - width) / 2     // the middle of its room
+                visible: opacity > 0
+                opacity: rest.lit * lineIn.k
+                renderStrategy: Canvas.Immediate
+                onPaint: {
+                    const ctx = getContext("2d"), pts = rest.wave, c = rest.accent;
+                    ctx.reset();
+                    ctx.translate(rest.lineWidth, 0);     // room for its round end
+                    if (pts.length < 2) return;
+                    const grad = ctx.createLinearGradient(0, 0, rest.waveWidth, 0);
+                    grad.addColorStop(0, Qt.rgba(c.r, c.g, c.b, 1));
+                    grad.addColorStop(0.55, Qt.rgba(c.r, c.g, c.b, 0.55));
+                    grad.addColorStop(1, Qt.rgba(c.r, c.g, c.b, 0.08));
+                    ctx.strokeStyle = grad;
+                    ctx.lineWidth = rest.lineWidth;
+                    ctx.lineCap = "round";
+                    ctx.lineJoin = "round";
+                    ctx.beginPath();
+                    ctx.moveTo(pts[0].x, pts[0].y);
+                    for (let i = 1; i < pts.length; i++)
+                        ctx.lineTo(pts[i].x, pts[i].y);
+                    ctx.stroke();
+                }
+                Connections {
+                    target: rest
+                    function onWaveChanged() { lineCanvas.requestPaint(); }
+                }
             }
         }
 
@@ -300,88 +352,13 @@ Item {
         }
 
         Text {
+            id: date
             textFormat: Text.PlainText
             anchors.baseline: hm.baseline
             text: Qt.formatDate(clock.date, "ddd d")
             color: rest.muted
             font.family: Type.sans
             font.pixelSize: Type.body
-        }
-    }
-
-    Row {
-        id: music
-        objectName: "restMusic"
-        anchors.centerIn: parent
-        opacity: musicIn.k
-        visible: opacity > 0.01
-        Stagger { id: musicIn; shown: rest.playing; delay: 120 }
-        spacing: 8
-        RoundedPicture {
-            anchors.verticalCenter: parent.verticalCenter
-            width: 18
-            height: 18
-            radius: rest.rr(5)
-            color: Qt.rgba(rest.muted.r, rest.muted.g, rest.muted.b, 0.25)
-            source: MediaState.artUrl
-            sourceWidth: 64
-            tint: rest.accent
-        }
-        Text {
-            textFormat: Text.PlainText
-            anchors.verticalCenter: parent.verticalCenter
-            width: Math.min(implicitWidth, 180)
-            elide: Text.ElideRight
-            text: MediaState.title
-            color: rest.fg
-            font.family: Type.sans
-            font.pixelSize: Type.body
-        }
-        Text {
-            textFormat: Text.PlainText
-            anchors.verticalCenter: parent.verticalCenter
-            visible: text !== ""
-            width: Math.min(implicitWidth, 120)
-            elide: Text.ElideRight
-            text: MediaState.artist
-            color: rest.muted
-            font.family: Type.sans
-            font.pixelSize: Type.body
-        }
-        // The line: bright where it is now (the right end), fading into the past like a trail.
-        // A small canvas stroked with a gradient: a filled band through Shape's curve renderer,
-        // worked out again every frame, cost about three times as much
-        Canvas {
-            id: lineCanvas
-            objectName: "restLine"
-            anchors.verticalCenter: parent.verticalCenter
-            width: rest.waveWidth + rest.lineWidth
-            height: rest.waveHeight
-            visible: rest.lineIn > 0
-            opacity: rest.lit * rest.lineIn
-            renderStrategy: Canvas.Immediate
-            onPaint: {
-                const ctx = getContext("2d"), pts = rest.wave, c = rest.accent, half = rest.lineWidth / 2;
-                ctx.reset();
-                if (pts.length < 2) return;
-                const grad = ctx.createLinearGradient(rest.waveWidth, 0, 0, 0);
-                grad.addColorStop(0, Qt.rgba(c.r, c.g, c.b, 1));
-                grad.addColorStop(0.55, Qt.rgba(c.r, c.g, c.b, 0.55));
-                grad.addColorStop(1, Qt.rgba(c.r, c.g, c.b, 0.08));
-                ctx.strokeStyle = grad;
-                ctx.lineWidth = rest.lineWidth;
-                ctx.lineCap = "round";
-                ctx.lineJoin = "round";
-                ctx.beginPath();
-                ctx.moveTo(pts[0].x, pts[0].y);
-                for (let i = 1; i < pts.length; i++)
-                    ctx.lineTo(pts[i].x, pts[i].y);
-                ctx.stroke();
-            }
-            Connections {
-                target: rest
-                function onWaveChanged() { lineCanvas.requestPaint(); }
-            }
         }
     }
 }

@@ -7,7 +7,7 @@ import ".."
 import "."
 
 // The desktop island: one bubble at the top (or bottom) edge of each screen that grows into what
-// is wanted. At rest it shows one thing: the time, or what plays (RestView); something that
+// is wanted. At rest it shows the time, and a line for what plays (RestView); something that
 // happens shows for a moment (MomentView); resting the pointer on it shows the hover card; a
 // click opens the panel; the launcher, power and passwords open in it too.
 PanelWindow {
@@ -350,7 +350,7 @@ PanelWindow {
             readonly property Item current: ({ rest: restView, moment: momentView, hover: hoverView, panel: panelView,
                                                 launcher: launcherView, power: powerView, password: passwordView })[island.view] ?? restView
             contentWidth: held ? win.settingsWidth - 2 * padding : current.implicitWidth
-            // At rest, the rest bubble's height always (the time and the music alike)
+            // At rest, the rest bubble's height always
             contentHeight: held ? win.settingsHeight - 2 * verticalPadding : island.view === "rest" ? win.restContent : current.implicitHeight
             // A notification or a track has two lines: it gets a card's room; a level or a key, a pill's
             readonly property bool roomy: island.view === "moment" && ["notification", "track"].includes(island.moment?.kind ?? "")
@@ -381,7 +381,7 @@ PanelWindow {
                 return win.edge === "bottom" ? view.parent.height - view.height : 0;
             }
 
-            // At rest: one thing only, the time or what plays
+            // At rest: the time, and the line of what plays
             RestView {
                 id: restView
                 anchors.horizontalCenter: parent.horizontalCenter

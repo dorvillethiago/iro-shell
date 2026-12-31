@@ -375,12 +375,41 @@
             t.eq(island.view, "rest");
             const rest = t.find(win.contentItem, i => t.isType(i, "RestView"))[0];
             t.ok(rest.visible && t.find(rest, i => t.isType(i, "IslandDots")).length === 0, "at rest only the time, no workspaces");
-            const restTime = rest.children.find(c => c.objectName === "restTime"), restMusic = rest.children.find(c => c.objectName === "restMusic");
+            const restTime = rest.children.find(c => c.objectName === "restTime");
+            const line = t.find(rest, i => i.objectName === "restLine")[0] ?? root.everything(rest).find(i => i.objectName === "restLine");
+            const ring = root.everything(rest).find(i => i.sweep !== undefined && i.battery !== undefined);
+            const hours = root.everything(rest).find(i => i.text === UserSettings.clockTime(new Date()).split(":")[0]);
+            const at = i => i.mapToItem(restTime, 0, 0).x;
             rest.playing = false;
-            t.wait(() => restTime.visible && !restMusic.visible, "one thing: the time");
+            t.wait(() => !line.visible && rest.room === 0, "without music, the time alone");
+            const alone = rest.implicitWidth;
+            t.ok(Math.abs(restTime.width - alone) < 0.01, "and the island takes its size");
             rest.playing = true;
-            t.wait(() => restMusic.visible && !restTime.visible, "or, while music plays, only what plays");
-            t.eq(rest.implicitWidth, restMusic.implicitWidth, "and the island takes its size");
+            t.wait(() => line.visible && rest.room === 1, "music adds its line");
+            t.ok(restTime.visible && restTime.opacity === 1, "and the time stays");
+            t.ok(at(line) >= at(ring) + ring.width + 8 && at(line) + line.width + 8 <= at(hours), "between the ring and the time, clear of both");
+            t.ok(rest.implicitWidth > alone && Math.abs(restTime.width - rest.implicitWidth) < 0.01, "the island as wide as both");
+            // On the way, the ring and the time keep their distance to the island's edges
+            const paceWas = Motion.speedFactor;
+            Motion.setSpeed(1.4);
+            try {
+                for (const on of [false, true]) {
+                    rest.playing = on;
+                    let most = 0, over = 0, between = 0;
+                    t.wait(() => {
+                        const w = win.main.body.width - 2 * win.main.padding;
+                        most = Math.max(most, Math.abs(w - alone - rest.room * rest.roomWidth));    // not the row's width: laid out a frame later
+                        if (rest.room > 0.05 && rest.room < 0.95) between++;
+                        if (rest.room < 0.6) over = Math.max(over, on ? 0 : line.opacity);
+                        return rest.room === (on ? 1 : 0) && !win.main.resizing;
+                    });
+                    t.ok(between > 2, "it takes its time: " + between);
+                    t.ok(most < 6, "the island and what it holds move as one: " + most.toFixed(1));
+                    t.ok(over < 0.05, "the line is gone before the time closes in: " + over.toFixed(2));
+                }
+            } finally {
+                Motion.setSpeed(paceWas);
+            }
             rest.playing = Qt.binding(() => MediaState.isPlaying);
 
             Moments.happened("volume", { value: 0.4, muted: false });
@@ -801,7 +830,7 @@
                  "a seek bar only for a player that says how long and where");
             restore();
         },
-        "the island's line at rest: a beat enters on the right, runs left and leaves; its ends stay on the middle": function () {
+        "the island's line at rest: a beat comes out of the ring, runs to the time and is gone; its ends stay on the middle": function () {
             const { win, island, restore } = root.islandTest();
             t.wait(() => island.view === "rest");
             const rest = t.find(win.contentItem, i => t.isType(i, "RestView"))[0];
@@ -817,9 +846,9 @@
             AudioSpectrum.bass = 0.05;
             t.wait(120);
             AudioSpectrum.bass = 0;
-            t.wait(() => away(0.55, 1) > full * 0.6, "a beat comes in on the right");
-            t.ok(away(0, 0.3) < ripple + 0.2, "and isn't on the left yet: " + away(0, 0.3));
-            t.wait(() => away(0, 0.45) > full * 0.6 && away(0.7, 1) < full * 0.4, "it runs left, leaving the right");
+            t.wait(() => away(0, 0.45) > full * 0.6, "a beat comes in at the ring");
+            t.ok(away(0.7, 1) < ripple + 0.2, "and isn't at the time yet: " + away(0.7, 1));
+            t.wait(() => away(0.55, 1) > full * 0.6 && away(0, 0.3) < full * 0.4, "it runs right, leaving the ring");
             rest.playing = false;
             t.wait(() => away(0, 1) < 0.05, "paused, it settles flat");
 
@@ -1912,14 +1941,12 @@
                 restore();
             }
         },
-        "the island's colors by meaning: the accent for its music line, cover tint and hour ring; the support color for a level's fill; the selection color for the launcher's selected tile": function () {
+        "the island's colors by meaning: the accent for its music line and hour ring; the support color for a level's fill; the selection color for the launcher's selected tile": function () {
             const { win, island, restore } = root.islandTest();
             try {
                 const rest = root.everything(win.contentItem).find(i => t.isType(i, "RestView"));
                 t.ok(rest, "the rest view");
                 t.ok(Qt.colorEqual(rest.accent, rest.theme.accent ?? Defaults.accent), "the accent: " + rest.accent);
-                const art = root.everything(rest).find(i => t.isType(i, "RoundedPicture"));
-                t.ok(art && Qt.colorEqual(art.tint, rest.accent), "the cover's tint too");
                 Moments.happened("volume", { value: 0.4, muted: false });
                 t.wait(() => root.everything(win.contentItem).some(i => t.isType(i, "MomentView") && i.visible), "a level shows");
                 const view = root.everything(win.contentItem).find(i => t.isType(i, "MomentView"));
@@ -1960,8 +1987,7 @@
                 AudioSpectrum.playing = true;
                 t.wait(1200);
                 t.eq([root.spectrumCalls().length, AudioSpectrum.running], [n, false], "on the battery nothing listens");
-                t.wait(() => root.everything(rest).find(i => i.objectName === "restMusic").visible && !line.visible,
-                       "and what plays shows without its line");
+                t.wait(() => !line.visible && rest.room === 0, "and the time takes no room for a line");
                 BatteryState.device = battery(1);   // on the charger
                 t.wait(() => AudioSpectrum.running && line.visible && line.opacity > 0, "on the charger: listening, and the line back");
                 t.eq(root.spectrumCalls().length, n + 1, "started once");
