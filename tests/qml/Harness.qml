@@ -5,6 +5,7 @@ import Quickshell
 // Runs test cases inside a QuickShell process. Each case is a function; the shell keeps
 // running while it waits:
 //   t.wait(() => condition)   waits until it is true (and fails after 4 seconds)
+//   t.wait(() => condition, note)   the same; the note, a text or a function giving one, goes with the failure
 //   t.wait(200)               waits that many milliseconds
 // Don't use generators here: in Qt 6.11 their local variables can be lost when garbage is
 // collected between steps, which crashes or gives nonsense errors.
@@ -68,12 +69,12 @@ Item {
 
     property int _waits: 0
 
-    function wait(what): void {
+    function wait(what, note): void {
         _waits++;
         if (typeof what !== "function") { input.wait(what); return; }
         const until = Date.now() + 4000;
         while (!what()) {
-            if (Date.now() > until) throw new Error("timed out at wait " + _waits + " of this case");
+            if (Date.now() > until) throw new Error("timed out at wait " + _waits + " of this case" + (note ? " (" + (typeof note === "function" ? note() : note) + ")" : ""));
             input.wait(20);
         }
     }

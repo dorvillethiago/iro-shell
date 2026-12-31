@@ -2621,9 +2621,12 @@
                 const newest = list.itemAtIndex(0), middle = list.itemAtIndex(1);
                 t.eq(back(newest).visible, false, "nothing behind it while all stand still");
                 Notifications.dismiss(Notifications.notificationList[1]);
-                let bare = false, off = 0, seen = 0;
+                let bare = false, off = 0, seen = 0, left = false, last = Date.now(), stall = 0;
                 const face = all.find(i => t.isType(i, "LitCard"));
                 t.wait(() => {
+                    left = left || middle?.leaving === true;
+                    stall = Math.max(stall, Date.now() - last);
+                    last = Date.now();
                     if (middle?.leaving && middle.there > 0.05 && middle.gone > 0.05) {
                         seen++;
                         if (!back(newest).visible) bare = true;
@@ -2631,7 +2634,7 @@
                         off = Math.max(off, Math.abs(should.r - is.r), Math.abs(should.g - is.g), Math.abs(should.b - is.b));
                     }
                     return seen > 0 && !((middle?.there ?? 0) > 0) && !inbox.folding && !win.main.resizing;
-                });
+                }, () => "its slide was seen " + seen + " times, it left: " + left + ", still there: " + (middle?.there ?? "gone") + ", folding: " + inbox.folding + ", resizing: " + win.main.resizing + ", longest pause " + stall + " ms");
                 t.eq(bare, false, "covered all the way");
                 t.wait(() => !back(newest).visible, "and nothing behind it again after");
                 t.ok(off < 0.008, "in the island's colour there: off by " + off);
