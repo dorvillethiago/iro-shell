@@ -48,7 +48,7 @@ Not closed forever: a line reopens when what is in its last column happens, or w
 | Theme from the wallpaper | Chameleon: matugen makes the palette, Iro picks the hue; black and white for a picture without color | Support taken from the picture as well was tried: the pairs clashed, and matugen's fixed relation between colors looks like one set | |
 | Web apps in the installer | Not asked: Chromium always comes along, with no web apps made | One question less, and one install to test instead of two | |
 | Keyboard guide on the wallpaper | On until turned off in General | A first login shows only a wallpaper: nothing says how to open an app | |
-| Wallpapers it comes with | Four NASA pictures, blue night clouds first | The plain gray one said nothing, and gave Chameleon no color. Free to share, with credit | |
+| Wallpapers it comes with | Seven NASA pictures, blue night clouds first | The plain gray one said nothing, and gave Chameleon no color. The first four were all blue to it, so a green, a pink and an orange one joined them. Free to share, with credit | |
 | What a new terminal says | The name of the theme's color, gone on Enter, instead of fastfetch | A system card says the same thing every time. Iro means color | |
 | Sound effects | Five, all in one key, with one switch: notifications, volume, low battery, charger, unlocking | Quiet, well-made sounds are part of the polish. Only for what you might miss or can't see well: a sound heard hundreds of times a day gets tiring | |
 | Web search in the launcher | Only when asked: `g/` before the words for Google, `yt/` for YouTube. Their own marks, always in color | Google as the last row of every search, and when nothing matches, was tried and dropped | |

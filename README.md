@@ -34,7 +34,7 @@ Details: [docs/installer.md](docs/installer.md).
 - **Desktop Shell:** [QuickShell](https://github.com/quickshell-mirror/quickshell) (Dynamic island at the screen edge)
 - **Terminal:** [kitty](https://github.com/kovidgoyal/kitty) (GPU-accelerated, borderless, with a cursor that glides)
 - **App Launcher:** [QuickShell](https://github.com/quickshell-mirror/quickshell) (Custom modern application launcher)
-- **Wallpaper:** `swaybg`, with a fade between wallpapers drawn by the shell; wallpapers live in `~/Wallpapers` (four NASA pictures are provided)
+- **Wallpaper:** `swaybg`, with a fade between wallpapers drawn by the shell; wallpapers live in `~/Wallpapers` (seven NASA pictures are provided)
 
 ---
 

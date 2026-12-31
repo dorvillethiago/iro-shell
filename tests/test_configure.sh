@@ -27,7 +27,7 @@ test_theme_generated() {
 }
 test_wallpaper_seeded_only_into_empty_dir() {
     setup; apply_configure >/dev/null 2>&1
-    assert_eq "$(cd "$HOME/Wallpapers" && echo *)" "moon-and-earth.jpg night-clouds.jpg saturn.jpg sea-ice.jpg"
+    assert_eq "$(cd "$HOME/Wallpapers" && echo *)" "aurora.jpg cosmic-cliffs.jpg moon-and-earth.jpg night-clouds.jpg pink-nebula.jpg saturn.jpg sea-ice.jpg"
     setup; mkdir -p "$HOME/Wallpapers"; echo x > "$HOME/Wallpapers/mine.jpg"
     apply_configure >/dev/null 2>&1
     assert_eq "$(ls "$HOME/Wallpapers")" "mine.jpg"
