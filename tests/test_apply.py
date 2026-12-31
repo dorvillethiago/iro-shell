@@ -423,6 +423,11 @@ esac"""
         self.assertIn('style = "bold #bb9af7"', starship)
         self.assertEqual((self.kitty()["color88"], self.kitty()["color95"]), ("#7aa2f7", "#bb9af7"))
 
+    def test_tmux_gets_the_terminal_color_that_holds_the_accent(self):
+        self.apply("--theme", "tokyo-dark")
+        slot = re.fullmatch(r"set -g @accent (\d+)\n", (self.cache / "tmux.conf").read_text())[1]
+        self.assertEqual(self.kitty()[f"color{slot}"], "#7aa2f7")
+
     def test_the_accent_gets_its_name_for_a_new_terminal(self):
         self.apply("--theme", "tokyo-dark")
         self.assertEqual((self.cache / "color-name").read_text(), "tsuyukusa\ndayflowers\n")

@@ -26,6 +26,7 @@ flowchart TD
         QuickShell["theme.json"]
         Fastfetch["fastfetch.jsonc"]
         Btop["btop.theme"]
+        Tmux["tmux.conf"]
         GradedWall["wallpapers/*.grade-*.jpg"]
     end
 
@@ -34,7 +35,7 @@ flowchart TD
     StateJson --> ApplyPy
     ApplyPy --> GeneratedTier
     WallpaperPy --> GradedWall
-    GeneratedTier -->|import / include / FileView| Apps["Running Apps (kitty, Niri, QuickShell, GTK 4, Neovim, Starship, Fastfetch, btop, Yazi)"]
+    GeneratedTier -->|import / include / FileView| Apps["Running Apps (kitty, Niri, QuickShell, GTK 4, Neovim, Starship, Fastfetch, btop, Yazi, tmux)"]
 ```
 
 ### The Three Tiers:
@@ -120,3 +121,4 @@ When `theme_wallpaper` is enabled (opt-in; off by default), `theme/wallpaper.py`
 | **Terminal greeting** | `zsh/.zshrc` | Reads `~/.cache/theme/color-name`: the accent's traditional Japanese name, from `theme/color_names.py` | `tell_greetings()` writes to the pipe of each terminal still showing it |
 | **btop** | `~/.config/btop/themes/iro.theme` | Symlink to `~/.cache/theme/btop.theme` (CPU/temp/proc in `accent`, memory/network in `support`) | `pkill -USR2 btop` |
 | **Yazi** | `yazi/.config/yazi/theme.toml` | Uses terminal ANSI names filled in by kitty | kitty reload |
+| **tmux** | the user's own `tmux.conf` | `~/.cache/theme/tmux.conf` sets `@accent` to 88, the kitty color that holds the accent; a `tmux.conf` loads it and uses `colour#{@accent}` | kitty reload |

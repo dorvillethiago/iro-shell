@@ -97,9 +97,9 @@ Comprehensive architecture guides, tricky gotchas, and guidelines for maintainer
 
 ---
 
-## 🖌️ Neovim and gh-dash
+## 🖌️ Neovim, gh-dash and tmux
 
-Iro brings colors for these two, not the programs or a setup for them. Both follow the desktop's theme while they are open.
+Iro brings colors for these three, not the programs or a setup for them. All follow the desktop's theme while they are open.
 
 **Neovim** (0.10 or newer) uses Iro's colors unless your config chooses a color scheme, also with lazy.nvim. LazyVim chooses one itself, so there you ask for Iro, in `~/.config/nvim/lua/plugins/theme.lua`:
 
@@ -112,6 +112,13 @@ return { { "LazyVim/LazyVim", opts = { colorscheme = "iro" } } }
 ```yaml
 include:
   - iro.yml
+```
+
+**tmux** in kitty can use Iro's accent. Load it in your `tmux.conf`, then use `colour#{@accent}` where you want it:
+
+```tmux
+source-file -q ~/.cache/theme/tmux.conf
+set -g pane-active-border-style "fg=colour#{@accent}"
 ```
 
 ---

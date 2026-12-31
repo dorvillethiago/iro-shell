@@ -861,6 +861,9 @@ format = "[$all_status$ahead_behind]($style)"
     atomic_write_text(btop_file, btop_theme(theme, accent, support_color))
     link_btop_theme(btop_file)
 
+    # 9. tmux, for a tmux.conf that loads this: the slot kitty has the accent in, so it needs no reload
+    atomic_write_text(os.path.join(CACHE_DIR, "tmux.conf"), f"set -g @accent {BANNER_INDEXES.start}\n")
+
     print(f"Applied theme: '{current_theme_key}' ({theme.get('name')}), Accent='{accent}', Radius={base_radius}px -> {CACHE_DIR}")
     return is_light, fade_picture
 
