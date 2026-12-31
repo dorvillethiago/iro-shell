@@ -119,6 +119,9 @@ PanelWindow {
     onOpensOverChanged: Qt.callLater(() => { if (win.opensOver) win.settings.close(); })
     property bool settingsHold: false       // it is Settings' empty card
     property bool fromSettings: false       // until it is home
+    // The inbox open: what it holds is seen, also what came meanwhile
+    readonly property bool reading: island.opened === "panel" && island.tab === "inbox"
+    onReadingChanged: Calls.seen()
     readonly property bool landing: fromSettings && island.view === "rest"
     onLandingChanged: island.hovered = mainShape.hovered && !landing
     function takeOver(): void {
@@ -394,6 +397,7 @@ PanelWindow {
                 Stagger { id: restIn; shown: restView.active; delay: 200 }
                 height: win.restContent
                 theme: win.themeData
+                screenName: win.screen?.name ?? ""
             }
             MomentView {
                 id: momentView

@@ -377,7 +377,7 @@
             t.ok(rest.visible && t.find(rest, i => t.isType(i, "IslandDots")).length === 0, "at rest only the time, no workspaces");
             const restTime = rest.children.find(c => c.objectName === "restTime");
             const line = t.find(rest, i => i.objectName === "restLine")[0] ?? root.everything(rest).find(i => i.objectName === "restLine");
-            const ring = root.everything(rest).find(i => i.sweep !== undefined && i.battery !== undefined);
+            const ring = root.everything(rest).find(i => i.objectName === "restMap");
             const hours = root.everything(rest).find(i => i.text === UserSettings.clockTime(new Date()).split(":")[0]);
             const at = i => i.mapToItem(restTime, 0, 0).x;
             rest.playing = false;
@@ -714,18 +714,135 @@
             launcherIpc.toggle();
             restore();
         },
-        "the island at rest: the time with its ring of the hour's minutes and the short date": function () {
+        "the island at rest: the time, the short date, and a ring that maps this screen's workspaces": function () {
             const { win, island, restore } = root.islandTest();
-            t.wait(() => island.view === "rest");
-            const rest = t.find(win.contentItem, i => t.isType(i, "RestView"))[0];
-            rest.playing = false;
-            t.wait(() => rest.children.find(c => c.objectName === "restTime").visible);
-            const ring = t.find(rest, i => i.sweep !== undefined)[0];
-            const now = new Date();
-            t.ok(Math.abs(ring.sweep - now.getMinutes() / 60 * 360) <= 6, "the ring goes round once an hour: " + ring.sweep);
-            t.ok(t.find(rest, i => i.text === Qt.formatDate(now, "ddd d")).length === 1, "the date, short");
-            rest.playing = Qt.binding(() => MediaState.isPlaying);
-            restore();
+            const workspaces = Niri.workspaces, apps = Niri.apps, places = Niri.places;
+            try {
+                t.wait(() => island.view === "rest");
+                const rest = t.find(win.contentItem, i => t.isType(i, "RestView"))[0];
+                const map = root.everything(rest).find(i => i.objectName === "restMap");
+                t.ok(t.find(rest, i => i.text === Qt.formatDate(new Date(), "ddd d")).length === 1, "the date, short");
+                const turn = 2 * Math.PI, px = a => a * map.ringRadius;
+                const ws = (n, you, more) => Niri._handle({ WorkspacesChanged: { workspaces: Array.from({ length: n }, (_, k) => (
+                    { id: 10 + k, idx: k + 1, name: null, output: map.screenName, is_active: k === you, is_focused: k === you,
+                      is_urgent: false, active_window_id: 100 + k })).concat(more ?? []) } });
+                const none = { id: 90, idx: 40, name: null, output: map.screenName, is_active: false, is_focused: false, active_window_id: null };
+                const other = { id: 91, idx: 1, name: null, output: "ELSEWHERE", is_active: true, is_focused: false, active_window_id: 5 };
+                ws(1, 0, [none, other]);
+                t.eq([map.count, map.yours, map.drawn.yours.length], [1, 0, turn], "alone, a whole ring: not the empty one niri keeps, nor another screen's");
+                ws(0, -1, [Object.assign({}, none, { is_active: true })]);
+                t.eq([map.count, map.yours], [1, 0], "but an empty one counts while you are on it");
+                for (let n = 2; n <= 12; n++) {
+                    for (const you of [0, n - 1]) {
+                        ws(n, you);
+                        const { each, yours } = map.drawn;
+                        t.eq(each.length, n, "an arc each");
+                        t.ok(px(yours.length) >= map.yourLength - 0.01, n + " of them, yours never short: " + px(yours.length));
+                        t.ok(each.every((a, k) => k === you || a.length <= yours.length + 0.001), "nor shorter than another");
+                        t.ok(each.every((a, k) => k === 0 || a.start > each[k - 1].start + each[k - 1].length), "one after the other");
+                        t.ok(each[n - 1].start + each[n - 1].length < turn + each[0].start, "once round at most");
+                        t.eq(map.whole, n >= 9 ? 1 : 0, "many join into one ring: " + n);
+                    }
+                }
+                const side = a => Math.cos(map.origin + a.start + a.length / 2);      // below 0: on the left
+                for (let n = 2; n <= 8; n++) {
+                    ws(n, 0);
+                    t.ok(side(map.drawn.each[0]) < 0 && side(map.drawn.each[n - 1]) > 0, "the first on the left, the last on the right: " + n);
+                }
+                // Going to another, yours glides there over those between, without a jump
+                ws(5, 0);
+                Motion.setSpeed(1.4);
+                const seen = [];
+                ws(5, 3);
+                t.wait(() => { seen.push(map.drawn.yours.start); return map.at === 3; });
+                t.ok(new Set(seen).size > 4 && seen.every((x, k) => k === 0 || x >= seen[k - 1]), "gliding one way: " + new Set(seen).size);
+            } finally {
+                Motion.setSpeed(0);
+                Niri.workspaces = workspaces;
+                Niri.apps = apps;
+                Niri.places = places;
+                restore();
+            }
+        },
+        "what wants you and wasn't seen: a dot in the ring at rest, the arc of where it comes from, and what ends it": function () {
+            const { win, island, restore } = root.islandTest();
+            const workspaces = Niri.workspaces, apps = Niri.apps, places = Niri.places, dnd = Notifications.dnd;
+            try {
+                t.wait(() => island.view === "rest");
+                const rest = t.find(win.contentItem, i => t.isType(i, "RestView"))[0];
+                const map = root.everything(rest).find(i => i.objectName === "restMap");
+                const dot = root.everything(map).find(i => i.objectName === "callDot");
+                const lit = () => root.everything(map).filter(i => i.lit !== undefined).map(i => i.lit);
+                Notifications.setDnd(false);
+                Calls.seen();
+                const go = you => Niri._handle({ WorkspacesChanged: { workspaces: [1, 2, 3].map(k => (
+                    { id: k, idx: k, name: null, output: map.screenName, is_active: k === you, is_focused: k === you, is_urgent: false, active_window_id: k * 10 })) } });
+                go(1);
+                Niri._handle({ WindowsChanged: { windows: [{ id: 10, app_id: "kitty", workspace_id: 1 },
+                    { id: 20, app_id: "chrome-chat.example.com__-Default", workspace_id: 2 }, { id: 21, app_id: "org.test.Mail", workspace_id: 2 },
+                    { id: 30, app_id: "chromium-browser", workspace_id: 3 }, { id: 31, app_id: "org.test.Twice", workspace_id: 3 }, { id: 22, app_id: "org.test.Twice", workspace_id: 2 }] } });
+                const note = more => Object.assign({ appName: "", desktopEntry: "", summary: "Hi", body: "", urgency: 1, transient: false, lastGeneration: false }, more);
+                const shows = () => [dot.visible, lit()];
+                const quiet = [false, [0, 0, 0]];
+                t.eq(shows(), quiet, "nothing at first");
+
+                Calls.add(note({ desktopEntry: "org.test.Mail" }));
+                t.eq(shows(), [true, [0, 1, 0]], "from an app on another workspace: the dot and its arc");
+                go(3);
+                t.eq(shows(), [true, [0, 1, 0]], "still, on a third one");
+                Niri._handle({ WindowOpenedOrChanged: { window: { id: 21, app_id: "org.test.Mail", workspace_id: 1 } } });
+                t.eq(shows(), [true, [1, 0, 0]], "its window moves: the arc goes along");
+                go(1);
+                t.eq(shows(), quiet, "visited, it is over");
+                Niri._handle({ WindowOpenedOrChanged: { window: { id: 21, app_id: "org.test.Mail", workspace_id: 2 } } });
+
+                Calls.add(note({ appName: "Chromium", desktopEntry: "chromium-browser", body: "chat.example.com\n\nHello" }));
+                t.eq(shows(), [true, [0, 1, 0]], "a web app's, sent by its browser: the web app's window");
+                Calls.seen();
+                Calls.add(note({ appName: "Chromium", desktopEntry: "chromium-browser", body: "other.example.com\n\nHello" }));
+                t.eq(shows(), [true, [0, 0, 1]], "another page's: the browser");
+                Calls.seen();
+                Calls.add(note({ appName: "org.test.Twice" }));
+                t.eq(shows(), [true, [0, 0, 0]], "from an app on two workspaces: only the dot");
+                island.open("panel", "notifications");
+                t.wait(() => !Calls.any, "the inbox opens: seen");
+                Calls.add(note({ appName: "nobody" }));
+                island.close();
+                t.wait(() => !Calls.any, "and what came meanwhile too");
+                t.wait(() => island.view === "rest");
+
+                Calls.add(note({ appName: "nobody" }));
+                t.eq(shows(), [true, [0, 0, 0]], "from no window: only the dot");
+                Notifications.setDnd(true);
+                t.eq(shows(), quiet, "not with Do Not Disturb");
+                Notifications.setDnd(false);
+                Calls.seen();
+                Calls.add(note({ desktopEntry: "kitty" }));
+                Calls.add(note({ desktopEntry: "org.test.Mail", transient: true }));
+                Calls.add(note({ desktopEntry: "org.test.Mail", urgency: 0 }));
+                Calls.add(note({ desktopEntry: "org.test.Mail", lastGeneration: true }));
+                t.eq(shows(), quiet, "nor for the app in front, what matters only in passing, or what a reload kept");
+
+                Niri._handle({ WorkspaceUrgencyChanged: { id: 3, urgent: true } });
+                t.eq(shows(), [true, [0, 0, 1]], "a window asking for attention calls as well");
+                Niri._handle({ WorkspaceUrgencyChanged: { id: 3, urgent: false } });
+                t.eq(shows(), quiet);
+
+                // A real one, dismissed
+                t.run("gdbus", "call", "--session", "--dest", "org.freedesktop.Notifications", "--object-path", "/org/freedesktop/Notifications",
+                      "--method", "org.freedesktop.Notifications.Notify", "org.test.Mail", "0", "", "Real", "", "[]", "{}", "5000");
+                t.wait(() => Calls.list.length === 1 && lit()[1] === 1, "a real one arrives and calls");
+                Notifications.dismissAll();
+                t.wait(() => !Calls.any, "dismissed, it is over");
+            } finally {
+                Calls.seen();
+                island.endMoment();
+                Notifications.setDnd(dnd);
+                Niri.workspaces = workspaces;
+                Niri.apps = apps;
+                Niri.places = places;
+                restore();
+            }
         },
         "a theme with square corners makes the whole island square": function () {
             const theme = JSON.stringify(root.themeData);
@@ -1012,37 +1129,44 @@
             Motion.setSpeed(pace);
             restore();
         },
-        "on a laptop the island's ring at rest is the battery: plain, the warning color running low, red when low, the accent breathing on the charger": function () {
+        "on a laptop the island at rest has its battery: plain, the warning color running low, red when low, the accent and a bolt on the charger": function () {
+            const device = BatteryState.device;
+            const battery = (fraction, state) => ({ ready: true, isLaptopBattery: true, isPresent: true, percentage: fraction,
+                                                    state: state, timeToEmpty: 0, timeToFull: 0 });
+            const { win, island, restore } = root.islandTest();
+            try {
+                t.wait(() => island.view === "rest");
+                const rest = t.find(win.contentItem, i => t.isType(i, "RestView"))[0];
+                const icon = root.everything(rest).find(i => i.objectName === "restBattery"), bolt = root.everything(icon).find(i => i.objectName === "batteryBolt");
+                BatteryState.device = null;
+                t.ok(!icon.visible, "none without a battery");
+                const without = rest.implicitWidth;
+                BatteryState.device = battery(0.64, 2);
+                t.ok(icon.visible && rest.implicitWidth > without + icon.width, "with one, the island makes room for it");
+                t.wait(() => Math.abs(icon.fill - 0.64 * icon.room) < 0.1, "filled as far as the charge");
+                t.ok(Qt.colorEqual(icon.tone, rest.fg) && !bolt.visible, "plain on battery");
+                BatteryState.device = battery(0.25, 2);
+                t.ok(Qt.colorEqual(icon.tone, rest.warning), "the warning color, running low");
+                t.ok(!Qt.colorEqual(rest.warning, rest.urgent), "not yet red");
+                BatteryState.device = battery(0.1, 2);
+                t.ok(Qt.colorEqual(icon.tone, rest.urgent), "red when low");
+                for (const state of [1, 4]) {
+                    BatteryState.device = battery(0.5, state);
+                    t.ok(Qt.colorEqual(icon.tone, rest.accent), "the accent on the charger, charging or full");
+                    t.wait(() => bolt.visible, "with a bolt");
+                }
+            } finally {
+                BatteryState.device = device;
+                restore();
+            }
+        },
+        "on a laptop the hover card has its battery beside the time": function () {
             const device = BatteryState.device;
             const battery = (fraction, state) => ({ ready: true, isLaptopBattery: true, isPresent: true, percentage: fraction,
                                                     state: state, timeToEmpty: 0, timeToFull: 0 });
             const { win, island, restore } = root.islandTest();
             t.wait(() => island.view === "rest");
-            const rest = t.find(win.contentItem, i => t.isType(i, "RestView"))[0];
-            rest.playing = false;
-            const ring = root.everything(rest).find(i => i.sweep !== undefined && i.battery !== undefined);
-            BatteryState.device = battery(0.64, 2);
-            t.wait(() => Math.abs(ring.sweep - 0.64 * 360) < 1, "as far round as the charge");
-            t.ok(Qt.colorEqual(ring.tone, rest.fg), "plain on battery");
-            BatteryState.device = battery(0.25, 2);
-            t.wait(() => Qt.colorEqual(ring.tone, rest.warning), "the warning color, running low");
-            t.ok(!Qt.colorEqual(rest.warning, rest.urgent), "not yet red");
-            BatteryState.device = battery(0.1, 2);
-            t.wait(() => Qt.colorEqual(ring.tone, rest.urgent), "red when low");
-            BatteryState.device = battery(0.5, 1);
-            t.wait(() => Qt.colorEqual(ring.tone, rest.accent), "the accent on the charger");
-            const arc = ring.data.find(d => d.breath !== undefined);
-            const pace = Motion.speedFactor;
-            Motion.setSpeed(1.4);
-            let least = 1;
-            t.wait(() => { least = Math.min(least, arc.breath); return least < 0.8; }, "breathing while it charges");
-            BatteryState.device = battery(1, 4);
-            t.wait(() => arc.breath === 1 && Qt.colorEqual(ring.tone, rest.accent), "full on the charger: the accent, still");
-            Motion.setSpeed(pace);
             BatteryState.device = null;
-            t.wait(() => Math.abs(ring.sweep - new Date().getMinutes() / 60 * 360) <= 6 && Qt.colorEqual(ring.tone, rest.accent),
-                   "without a battery, the hour's minutes again");
-
             const card = root.everything(win.contentItem).find(i => t.isType(i, "HoverCard"));
             const row = root.everything(card).find(i => i.objectName === "hoverBattery");
             t.ok(!BatteryState.present && row.visible === false, "nothing beside the time without a battery");
@@ -1055,7 +1179,6 @@
             t.wait(() => row.children[0].text === "󰂄" && Qt.colorEqual(row.children[0].color, card.accent), "a bolt on the charger");
             island.hovered = false;
             BatteryState.device = device;
-            rest.playing = Qt.binding(() => MediaState.isPlaying);
             restore();
         },
         "the island never loads remote images a notification names: not as a moment, not in the inbox": function () {
@@ -1941,7 +2064,7 @@
                 restore();
             }
         },
-        "the island's colors by meaning: the accent for its music line and hour ring; the support color for a level's fill; the selection color for the launcher's selected tile": function () {
+        "the island's colors by meaning: the accent for its music line and your workspace in the ring; the support color for a level's fill; the selection color for the launcher's selected tile": function () {
             const { win, island, restore } = root.islandTest();
             try {
                 const rest = root.everything(win.contentItem).find(i => t.isType(i, "RestView"));

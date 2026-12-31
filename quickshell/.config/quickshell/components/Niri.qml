@@ -4,7 +4,8 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Shared, event-driven mirror of niri's workspaces, and of which app each window is.
+// Shared, event-driven mirror of niri's workspaces, and of which app each window is
+// and where it is.
 // One `niri msg --json event-stream` for the whole shell (not per screen);
 // niri replays the full state on connect, so a restart is always safe.
 Singleton {
@@ -17,7 +18,13 @@ Singleton {
     // window id -> [width, height] of its tile, borders included: a full-screen window's is the
     // whole screen (niri doesn't say otherwise that a window is full screen)
     property var sizes: ({})
+    // window id -> the id of the workspace it is on
+    property var places: ({})
     property bool overview: false
+
+    readonly property var focused: Object.values(workspaces).find(w => w.is_focused) ?? null
+    readonly property int focusedWorkspace: focused?.id ?? -1
+    readonly property int focusedWindow: focused?.active_window_id ?? -1
 
     // niri sends a window's layout again and again while it moves: only another size counts.
     function _resized(changes: var): void {
@@ -55,6 +62,9 @@ Singleton {
             const all = {};
             for (const w of evt.WindowsChanged.windows) all[w.id] = w.app_id ?? "";
             apps = all;
+            const placed = {};
+            for (const w of evt.WindowsChanged.windows) placed[w.id] = w.workspace_id;
+            places = placed;
             sizes = {};
             _resized(evt.WindowsChanged.windows.map(w => [w.id, w.layout]));
         } else if (evt.WindowOpenedOrChanged) {
@@ -62,6 +72,8 @@ Singleton {
             _resized([[w.id, w.layout]]);
             if (apps[w.id] !== (w.app_id ?? ""))
                 apps = Object.assign({}, apps, { [w.id]: w.app_id ?? "" });
+            if (places[w.id] !== w.workspace_id)
+                places = Object.assign({}, places, { [w.id]: w.workspace_id });
         } else if (evt.WindowClosed) {
             const all = Object.assign({}, apps);
             delete all[evt.WindowClosed.id];
@@ -69,6 +81,9 @@ Singleton {
             const left = Object.assign({}, sizes);
             delete left[evt.WindowClosed.id];
             sizes = left;
+            const placed = Object.assign({}, places);
+            delete placed[evt.WindowClosed.id];
+            places = placed;
         } else if (evt.WindowLayoutsChanged) {
             _resized(evt.WindowLayoutsChanged.changes);
         } else if (evt.OverviewOpenedOrClosed) {

@@ -2,20 +2,21 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
-import QtQuick.Shapes
 import ".."
 
-// The island at rest: the time (the hour filling a ring, the day beside it), always. While music
+// The island at rest: the time and the day, always, beside a ring that is the map of the
+// workspaces and says when something wants you (IslandMap); on a laptop, its battery. While music
 // plays, the ring and the time make room for its line between them. Which song it is, a new one
 // says as it starts (MomentView), and the hover card at any time.
 Item {
     id: rest
 
     property var theme: ({})
+    property string screenName: ""
     property bool playing: MediaState.isPlaying     // set by the tests
     readonly property color fg: theme.foreground ?? Defaults.foreground
     readonly property color muted: theme.foreground_muted ?? Defaults.foregroundMuted
-    // The theme's own accent: the music's line, the hour ring
+    // The theme's own accent: the music's line, your workspace in the ring
     readonly property color accent: theme.accent ?? Defaults.accent
     readonly property color urgent: theme.urgent ?? Defaults.urgent
     readonly property color warning: theme.warning ?? Defaults.warning
@@ -206,7 +207,8 @@ Item {
     }
 
     // Where it is going, not where `room` is: the island eases there itself
-    implicitWidth: hourRing.width + hm.implicitWidth + date.implicitWidth + 2 * time.spacing + (roomy ? roomWidth : 0)
+    implicitWidth: map.width + hm.implicitWidth + date.implicitWidth + 2 * time.spacing
+                   + (battery.visible ? battery.width + time.spacing : 0) + (roomy ? roomWidth : 0)
     implicitHeight: 20
 
     SystemClock {
@@ -224,53 +226,18 @@ Item {
 
         // The ring, and after it the room for the line
         Item {
-            width: hourRing.width + rest.room * rest.roomWidth
+            width: map.width + rest.room * rest.roomWidth
             height: rest.waveHeight
 
-            Shape {
-                id: hourRing
+            IslandMap {
+                id: map
+                objectName: "restMap"
                 anchors.verticalCenter: parent.verticalCenter
-                width: 14
-                height: 14
-                preferredRendererType: Shape.CurveRenderer
-                // On a laptop the ring is the battery: plain on battery, the urgent colour when low,
-                // the accent breathing slowly on the charger.
-                // Elsewhere, how far through the hour; back to empty at its turn without running backwards
-                readonly property bool battery: BatteryState.present
-                readonly property color tone: !battery ? rest.accent
-                    : BatteryState.plugged ? rest.accent : BatteryState.low ? rest.urgent : BatteryState.runningLow ? rest.warning : rest.fg
-                readonly property color track: battery && BatteryState.low ? rest.urgent : rest.fg
-                property real sweep: battery ? BatteryState.percent / 100 * 360 : clock.date.getMinutes() / 60 * 360
-                Behavior on sweep {
-                    enabled: hourRing.battery || hourRing.sweep > 0
-                    NumberAnimation { duration: Motion.durSlow; easing.type: Motion.easeStandard }
-                }
-                ShapePath {
-                    strokeColor: Qt.rgba(hourRing.track.r, hourRing.track.g, hourRing.track.b, hourRing.battery && BatteryState.low ? 0.3 : 0.15)
-                    strokeWidth: 2
-                    fillColor: "transparent"
-                    PathAngleArc { centerX: 7; centerY: 7; radiusX: 6; radiusY: 6; startAngle: 0; sweepAngle: 360 }
-                }
-                ShapePath {
-                    id: arc
-                    property real breath: 1
-                    // the colour fades on its own; the breath dims it on top (a fade on the stroke
-                    // itself restarted with every breath and never arrived)
-                    property color shown: hourRing.tone
-                    Behavior on shown { ColorAnimation { duration: Motion.durNormal } }
-                    strokeColor: Qt.rgba(shown.r, shown.g, shown.b, breath)
-                    strokeWidth: 2
-                    fillColor: "transparent"
-                    capStyle: ShapePath.RoundCap
-                    PathAngleArc { centerX: 7; centerY: 7; radiusX: 6; radiusY: 6; startAngle: -90; sweepAngle: Math.max(0.01, hourRing.sweep) }
-                }
-                SequentialAnimation {
-                    running: hourRing.battery && BatteryState.charging && rest.visible && Motion.speedFactor > 0
-                    loops: Animation.Infinite
-                    NumberAnimation { target: arc; property: "breath"; to: 0.35; duration: 1300; easing.type: Easing.InOutSine }
-                    NumberAnimation { target: arc; property: "breath"; to: 1; duration: 1300; easing.type: Easing.InOutSine }
-                    onRunningChanged: if (!running) arc.breath = 1
-                }
+                width: 16
+                height: 16
+                screenName: rest.screenName
+                fg: rest.fg
+                accent: rest.accent
             }
 
             // The line: bright where it is now (at the ring), fading into the past like a trail.
@@ -282,7 +249,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 width: rest.waveWidth + rest.lineWidth
                 height: rest.waveHeight
-                x: hourRing.width + (parent.width - hourRing.width + time.spacing - width) / 2     // the middle of its room
+                x: map.width + (parent.width - map.width + time.spacing - width) / 2     // the middle of its room
                 visible: opacity > 0
                 opacity: rest.lit * lineIn.k
                 renderStrategy: Canvas.Immediate
@@ -359,6 +326,18 @@ Item {
             color: rest.muted
             font.family: Type.sans
             font.pixelSize: Type.body
+        }
+
+        BatteryIcon {
+            id: battery
+            objectName: "restBattery"
+            anchors.verticalCenter: parent.verticalCenter
+            visible: BatteryState.present
+            fg: rest.fg
+            accent: rest.accent
+            warning: rest.warning
+            urgent: rest.urgent
+            behind: rest.theme.background ?? Defaults.background
         }
     }
 }

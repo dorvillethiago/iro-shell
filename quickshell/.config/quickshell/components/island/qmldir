@@ -3,6 +3,8 @@ IslandState 1.0 IslandState.qml
 IslandShape 1.0 IslandShape.qml
 IslandDots 1.0 IslandDots.qml
 RestView 1.0 RestView.qml
+IslandMap 1.0 IslandMap.qml
+BatteryIcon 1.0 BatteryIcon.qml
 MomentView 1.0 MomentView.qml
 HoverCard 1.0 HoverCard.qml
 HoverSide 1.0 HoverSide.qml
