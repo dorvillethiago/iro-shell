@@ -155,6 +155,7 @@ stow -D --target="$HOME" <package-name>
 | Keybinding | Action |
 | :--- | :--- |
 | **`Super`** or **`Super + Space`** | Open App Launcher (**QuickShell**); `g/words` searches Google, `yt/words` YouTube |
+| **`Super + V`** | Open what you copied: search it, `Enter` copies it again, `Ctrl + P` pins it, `Delete` removes it |
 | **`Super + Enter`** | Open Terminal (**kitty**, or the one you chose) |
 | **`Super + B`** | Open Web Browser (**your default browser**) |
 | **`Super + E`** | Open File Manager (**your default file manager**) |

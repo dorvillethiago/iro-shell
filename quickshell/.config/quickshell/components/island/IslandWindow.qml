@@ -9,7 +9,7 @@ import "."
 // The desktop island: one bubble at the top (or bottom) edge of each screen that grows into what
 // is wanted. At rest it shows the time, and a line for what plays (RestView); something that
 // happens shows for a moment (MomentView); resting the pointer on it shows the hover card; a
-// click opens the panel; the launcher, power and passwords open in it too.
+// click opens the panel; the launcher, the clipboard, power and passwords open in it too.
 PanelWindow {
     id: win
 
@@ -75,7 +75,7 @@ PanelWindow {
             island.close();
     }
     function handle(target: string, action: string): bool {
-        const where = { hub: ["panel", ""], launcher: ["launcher", ""], wallpapers: ["wallpaper", ""],
+        const where = { hub: ["panel", ""], launcher: ["launcher", ""], clipboard: ["clipboard", ""], wallpapers: ["wallpaper", ""],
                         audio: ["panel", "audio"], network: ["panel", "network"], bluetooth: ["panel", "bluetooth"],
                         brightness: ["panel", "brightness"], notifications: ["panel", "notifications"],
                         power: ["power", ""] }[target];
@@ -351,7 +351,7 @@ PanelWindow {
             litTheme: win.themeData
             fading: canvas.opacity < 1
             readonly property Item current: ({ rest: restView, moment: momentView, hover: hoverView, panel: panelView,
-                                                launcher: launcherView, power: powerView, password: passwordView })[island.view] ?? restView
+                                                launcher: launcherView, clipboard: clipboardView, power: powerView, password: passwordView })[island.view] ?? restView
             contentWidth: held ? win.settingsWidth - 2 * padding : current.implicitWidth
             // At rest, the rest bubble's height always
             contentHeight: held ? win.settingsHeight - 2 * verticalPadding : island.view === "rest" ? win.restContent : current.implicitHeight
@@ -475,6 +475,14 @@ PanelWindow {
                 active: island.view === "launcher"
                 theme: win.themeData
                 screen: win.screen
+                onDone: island.close()
+            }
+            ClipboardView {
+                id: clipboardView
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: mainShape.standing(this)
+                active: island.view === "clipboard"
+                theme: win.themeData
                 onDone: island.close()
             }
         }

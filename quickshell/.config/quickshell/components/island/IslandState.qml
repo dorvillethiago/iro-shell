@@ -1,7 +1,7 @@
 import QtQuick
 
 // What one island shows, and nothing about how: a small state machine.
-//   view: "panel" | "launcher"                  opened, until closed (open wins over the rest);
+//   view: "panel" | "launcher" | "clipboard"    opened, until closed (open wins over the rest);
 //                                               the panel has tabs: wallpapers, what plays, itself
 //         "power"                               lock, log out, restart, shut down
 //         "password"                            a password is asked (Passwords): nothing else
@@ -21,7 +21,7 @@ Item {
     // Which moments to show: kind -> bool (missing: shown)
     property var shows: ({})
 
-    property string opened: ""      // "", "panel", "launcher", "power", "password"
+    property string opened: ""      // "", "panel", "launcher", "clipboard", "power", "password"
     property string page: ""        // in the panel: "" or a detail ("audio", "network", ...)
     property string tab: "panel"    // the open island's tab: "wallpaper", "media", "panel" or "inbox"
     property var moment: null       // { kind, data }

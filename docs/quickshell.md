@@ -59,7 +59,7 @@ quickshell/.config/quickshell/
 ├── components/             # Shared UI & subsystem components
 │   ├── qmldir              # QML module export definitions
 │   ├── island/             # IslandWindow, IslandState, IslandShape, RestView, MomentView,
-│   │                       #   HoverCard, ControlPanel, LauncherView, PowerView, PasswordView,
+│   │                       #   HoverCard, ControlPanel, LauncherView, ClipboardView, PowerView, PasswordView,
 │   │                       #   WallpaperStrip, ThemeStrip, FadeText, IslandDots, Stagger,
 │   │                       #   HoverSide, DayStrip, MediaButtons
 │   ├── pages/              # Panel detail & tab pages: SoundPage, BrightnessPage, NetworkPage,
@@ -74,6 +74,7 @@ quickshell/.config/quickshell/
 │   ├── KittyCursor.qml     # The terminal's cursor: solid on a laptop's battery
 │   ├── Caret.qml           # A text field's cursor that fades instead of blinking (the launcher's)
 │   ├── AppIconTile.qml     # Launcher icon tile (desaturated until selected)
+│   ├── Clipboard.qml       # Singleton: what was copied, kept by scripts/clipboard.py
 │   ├── LauncherModel.qml   # Apps, Settings entries, search, and launching
 │   ├── Moments.qml         # Singleton: transient events (volume, brightness, notification, track, Caps Lock)
 │   ├── MediaState.qml      # Singleton: active MPRIS player, track metadata, trackChanged
@@ -119,6 +120,7 @@ quickshell/.config/quickshell/
     ├── pick-file.py        # The desktop's file picker (portal), for Settings > AppImages; Settings closes meanwhile
     ├── askpass.py          # sudo's askpass: asks for the password in the island's prompt
     ├── bluetooth-agent.py  # Answers BlueZ's pairing questions for BluetoothPage
+    ├── clipboard.py        # The clipboard's history: keeps, lists, copies again, pins, removes
     ├── brightness.py       # Hardware brightness via brightnessctl / ddcutil
     ├── lock.sh             # Launches lock.qml with swaylock fallback
     └── audio-spectrum.py   # Low-overhead PipeWire monitor GStreamer pipeline
@@ -215,7 +217,7 @@ Settings and its pages are launcher results while something is typed (`SettingsT
 
 ### The Island (`components/island/`)
 One island at the top or bottom edge of each screen, configured under **Settings > Island** (`IslandPage.qml`, keys `island_edge`, `island_shape`, `island_moment_*`):
-- `IslandState.qml` decides what it shows (`view`: `rest`, `moment`, `hover`, `panel`, `launcher`, `power`, `password`).
+- `IslandState.qml` decides what it shows (`view`: `rest`, `moment`, `hover`, `panel`, `launcher`, `clipboard`, `power`, `password`).
 - `IslandShape.qml` draws the morphing bubble (a notch flush with the edge, or floating; moments and opened views always float). Coming home to rest has one motion of its own (`goHome`, `Motion.curveHome`): what it held fades first, then the bubble shrinks and joins the edge together, a few pixels too far, and settles as the time comes in. Opening, and taking another tab's size, is `goOpen` (`Motion.curveOpen`): at once, the same few pixels too far. Each view centres itself in a full-width holder so content never jitters sideways while the card morphs.
 - `RestView`: at rest, the time (Geist strong) and short date, always, after the ring (`IslandMap`); on a laptop its battery at the end (`BatteryIcon`). While music plays, the ring and the time make room for its beat line between them (`Canvas` stroked with a gradient over a 0.7 s history driven by `AudioSpectrum` bass/mids/snare): beats come out of the ring and fade before the time. The room and the island open with one curve (`room`, `IslandShape.resize`); closing, the line fades first. Which song it is, the track moment and the hover card say.
 - `IslandMap`: the ring at rest, an arc for each of this screen's workspaces, the first on the left and round over the top to the last on the right, yours in the accent (niri's empty one at the end isn't counted unless you are on it). Yours keeps its length and the others shrink to dots; from nine on they join into one ring. A dot in the middle says that something wants you, and the arc it comes from lights up; from another screen, or nowhere known, only the dot. It is redrawn only when something changes.
@@ -227,10 +229,13 @@ One island at the top or bottom edge of each screen, configured under **Settings
   - Themes (`ThemeStrip`), Wallpapers (`WallpaperStrip` over `WallpaperLibrary`; the last card, Find New, opens Settings on `wallpaper/find`), Music (`MediaCenter`), Inbox (`InboxPage` with notifications, Clear All, DND, and `SystemTray` apps + inline `TrayMenu`).
   - **Keys:** Ctrl+Tab / Left / Right cycle tabs; Up / Down show `KeyRing` and step through controls; Space / Enter act; Down from the last control dismisses the ring, so Left / Right cycle tabs again (a held key stops at the last); Escape dismisses the ring, then detail page, then panel.
 - `LauncherView`: searchable app list over `LauncherModel` with debounced search. `google/` or `g/` before the words searches Google instead, in the default browser (`xdg-open`), and `youtube/` or `yt/` searches YouTube (`LauncherModel.sites`, their marks in `icons/`). Nothing is sent before Enter or a click. One card glides from row to row (`at`), rows open and close as it passes, and the list scrolls with it; from the last app round to the first it fades instead.
+- `ClipboardView`: what was copied (Mod+V, `clipboard`): a search, the list with the pinned first, and the whole of the chosen one. Enter, or a click on the chosen one, puts it on the clipboard again and closes; it isn't typed into the app, since apps paste with different keys. Ctrl+P pins, Delete removes (with the cursor at the end of the search), Clear takes what isn't pinned. `Clipboard` runs `wl-paste --watch scripts/clipboard.py store`, and every run prints the whole history.
+  - **Private:** the history is in `$XDG_RUNTIME_DIR/iro-clipboard`, in memory, and is gone after logging out; only the pinned are on disk (`~/.local/state/iro/clipboard`). What a password manager marks (`x-kde-passwordManagerHint`) is never kept, but one that doesn't mark its passwords can't be told apart. Removing what is on the clipboard now clears that too.
+  - **Limits:** 50 besides the pinned, 64 MiB together; a text up to 1 MiB, a picture up to 32 MiB.
 - `PowerView`: Lock, Log out, Restart, Shut down. Owns its choices and commands directly; destructive actions require a second confirmation click (ignoring double-clicks).
 - `PasswordView`: polkit and sudo prompts (`Passwords.qml`). Blocks other views until answered or cancelled; holds notifications briefly after a sudo answer in case of retry.
 
-A click opens the panel; Mod+S (`hub`) toggles the control center, Mod+Shift+W (`wallpapers`) toggles the wallpaper tab, launcher/power/audio/network/bluetooth/brightness/notifications IPC targets open their corresponding view or panel page directly in the focused screen's island. Windows keep clear of `restReach` via `Spacers.qml`. While Settings is open on a screen, the island fades away (`away`) and Settings opens as a floating card in its place (`settingsArea`). Closing, the island is the same empty card under it at once (`takeOver`), Settings fades off it, and it goes home as from the panel. When a window goes full screen, the island slides into its edge and fades while the window grows (`tuck`), and springs back out as it shrinks, a few pixels too far first (`Motion.overshootReturn`); niri alone would keep it over the video until the window settled, then cut.
+A click opens the panel; Mod+S (`hub`) toggles the control center, Mod+Shift+W (`wallpapers`) toggles the wallpaper tab, launcher/clipboard/power/audio/network/bluetooth/brightness/notifications IPC targets open their corresponding view or panel page directly in the focused screen's island. Windows keep clear of `restReach` via `Spacers.qml`. While Settings is open on a screen, the island fades away (`away`) and Settings opens as a floating card in its place (`settingsArea`). Closing, the island is the same empty card under it at once (`takeOver`), Settings fades off it, and it goes home as from the panel. When a window goes full screen, the island slides into its edge and fades while the window grows (`tuck`), and springs back out as it shrinks, a few pixels too far first (`Motion.overshootReturn`); niri alone would keep it over the video until the window settled, then cut.
 
 ### Shell surface styling
 The island, the lock's island and Settings are one material: the theme's `background` (on dark themes the shell cap keeps it near black) lit from above, with a rim that catches the light, over `CardShadow`. `Lit.qml` works the colours out from the theme and holds the one `strength` for all of it; it weakens the light in a theme whose small text would drop under 4.5:1. `LitCard.qml` paints it for all of them. The lock's island is lit the same way.

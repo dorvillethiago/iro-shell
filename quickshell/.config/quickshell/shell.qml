@@ -108,6 +108,16 @@ ShellRoot {
         function close(): void { root.handle("launcher", "close"); }
     }
 
+    // Mod+V: what was copied
+    IpcHandler {
+        id: clipboardIpc
+        target: "clipboard"
+
+        function toggle(): void { root.handle("clipboard", "toggle"); }
+        function open(): void { root.handle("clipboard", "open"); }
+        function close(): void { root.handle("clipboard", "close"); }
+    }
+
     // Direct IPC endpoint for Settings Dialog toggle
     IpcHandler {
         target: "settings"
@@ -220,6 +230,7 @@ ShellRoot {
 
     Component.onCompleted: {
         SystemServices.begin();
+        Clipboard.begin();
         Quickshell.watchFiles = true;
         applyTheme();
         reloadBackdrop();

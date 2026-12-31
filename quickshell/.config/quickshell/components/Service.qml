@@ -11,6 +11,7 @@ Scope {
     property bool wanted: false
     property string error: ""
     property int retryDelay: 5000
+    signal said(string line)       // a line it printed
 
     property bool busy: false      // Process.running turns true too late to tell
     property bool up: false        // really started: stopped before that, it never says it ended
@@ -44,6 +45,7 @@ Scope {
 
     Process {
         id: proc
+        stdout: SplitParser { onRead: line => service.said(line) }
         onStarted: {
             service.up = true;
             alive.restart();

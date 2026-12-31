@@ -65,7 +65,7 @@
         "the settings are read when the shell starts": function () {
             t.wait(() => UserSettings.ready);
             t.eq([UserSettings.values.lock_minutes, UserSettings.values.night_mode], [5, "off"]);
-            t.eq(t.calls("setpriv").filter(c => !c.includes(" qs -p ") && !c.includes(" swayidle -w timeout 300 ")), [], "by default only the idle lock runs, and Settings waiting");
+            t.eq(t.calls("setpriv").filter(c => !c.includes(" qs -p ") && !c.includes(" swayidle -w timeout 300 ") && !c.includes(" wl-paste --watch ")), [], "by default only the idle lock and the clipboard's history run, and Settings waiting");
         },
         "every theme change reaches the shell, including the last; a speed in it changes nothing": function () {
             const pace = Motion.speedFactor;
@@ -2877,6 +2877,78 @@
                 t.eq(t.calls("xdg-open")[before + 1], "xdg-open https://www.youtube.com/results?search_query=lo-fi%20%26%20rain");
             } finally {
                 launcherIpc.close();
+                restore();
+            }
+        }
+,
+        "the clipboard: pinned first, the search, Enter copies and closes, Ctrl+P pins, Delete removes, and what is chosen stays chosen": function () {
+            const { win, island, restore } = root.islandTest();
+            const item = (id, title, more) => Object.assign({ id: id, kind: "text", title: title, about: "Text · 5 chars", text: title, file: "/nowhere/" + id, pinned: false }, more ?? {});
+            const pinned = item("aa", "a pinned link", { kind: "url", pinned: true }), one = item("bb", "first words"), two = item("cc", "other", { text: "other\nhidden Words <b>" });
+            const asked = () => t.calls("python3").filter(c => c.includes("clipboard.py ")).map(c => c.split("clipboard.py ")[1]);
+            try {
+                t.wait(() => t.calls("setpriv").some(c => c.includes(" wl-paste --watch python3 ") && c.endsWith("/scripts/clipboard.py store")), "every copy is kept, from the start");
+                Clipboard.read(JSON.stringify([pinned, one, two]));
+                clipboardIpc.toggle();
+                t.eq(island.opened, "clipboard");
+                const view = root.everything(win.contentItem).find(i => t.isType(i, "ClipboardView"));
+                const field = t.inputs(view)[0];
+                const key = (k, mod) => t.input.keyClick(k, mod ?? Qt.NoModifier);
+                field.Window.window.requestActivate();
+                t.wait(() => field.activeFocus, "typing searches at once");
+                t.eq([view.results, view.chosen], [["aa", "bb", "cc"], "aa"]);
+
+                t.type(field, "words");
+                t.eq([view.results, view.chosen], [["bb", "cc"], "bb"], "it finds what is further down too, whatever its case");
+                field.text = "";
+                view.choose(2);
+                field.text = "words";
+                t.eq(view.chosen, "bb", "a new search starts at its first");
+                t.type(field, "words hidden");
+                t.eq(view.results, ["cc"], "every word counts");
+                t.wait(() => t.find(view, i => i.text === "other\nhidden Words <b>").length === 1, "the whole of it beside the list, as it is");
+                field.text = "nothing like it";
+                t.eq([view.results, view.chosen, view.entry], [[], "", null]);
+                key(Qt.Key_Return);
+                t.eq([island.opened, asked()], ["clipboard", []], "nothing to copy: Enter does nothing");
+                field.text = "";
+
+                key(Qt.Key_Down);
+                t.eq(view.chosen, "bb");
+                key(Qt.Key_P, Qt.ControlModifier);
+                t.wait(() => asked().length === 1);
+                Clipboard.read(JSON.stringify([Object.assign({}, one, { pinned: true }), pinned, two]));
+                t.eq([view.chosen, view.at], ["bb", 0], "pinned, it moves up and stays chosen");
+                key(Qt.Key_P, Qt.ControlModifier);
+                t.wait(() => asked().length === 2);
+                Clipboard.read(JSON.stringify([pinned, one, two]));
+
+                field.text = "ir";
+                field.text = "fir";
+                field.cursorPosition = 0;
+                key(Qt.Key_Delete);
+                t.eq([field.text, asked().length], ["ir", 2], "Delete in the words deletes a letter");
+                field.text = "";
+                view.choose(1);
+                key(Qt.Key_Delete);
+                t.wait(() => asked().length === 3);
+                Clipboard.read(JSON.stringify([pinned, two]));
+                t.eq(view.chosen, "cc", "removed, the one that takes its place is chosen");
+
+                const rows = () => root.everything(view).filter(i => i.objectName === "clipboardRow" && i.index >= 0);
+                t.wait(() => rows().length === 2);
+                const area = id => rows().find(r => r.modelData === id).children.find(c => t.isType(c, "QQuickMouseArea"));
+                t.click(area("aa"));
+                t.eq([view.chosen, island.opened], ["aa", "clipboard"], "a click chooses");
+                t.clickText(view, "Clear");
+                t.wait(() => asked().length === 4);
+                t.click(area("aa"));
+                t.eq(island.opened, "", "a click on the chosen one copies it and closes");
+                t.wait(() => asked().length === 5);
+                t.eq(asked(), ["pin bb", "unpin bb", "delete bb", "clear", "copy aa"]);
+            } finally {
+                clipboardIpc.close();
+                Clipboard.read("[]");
                 restore();
             }
         }

@@ -27,6 +27,7 @@ singleton NetworkState 1.0 NetworkState.qml
 DimOverlay 1.0 DimOverlay.qml
 singleton Notifications 1.0 Notifications.qml
 singleton Calls 1.0 Calls.qml
+singleton Clipboard 1.0 Clipboard.qml
 DisplayPage 1.0 DisplayPage.qml
 singleton Type 1.0 Type.qml
 Scrim 1.0 Scrim.qml

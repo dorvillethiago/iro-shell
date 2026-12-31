@@ -12,6 +12,7 @@ DayStrip 1.0 DayStrip.qml
 MediaButtons 1.0 MediaButtons.qml
 ControlPanel 1.0 ControlPanel.qml
 LauncherView 1.0 LauncherView.qml
+ClipboardView 1.0 ClipboardView.qml
 WallpaperStrip 1.0 WallpaperStrip.qml
 ThemeStrip 1.0 ThemeStrip.qml
 FadeText 1.0 FadeText.qml
