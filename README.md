@@ -1,5 +1,5 @@
 # Iro Shell
-<img src="docs/iro.webp" width="100%" alt="Playing a song from the island, opening files in the terminal, then changing Iro's theme and wallpaper" />
+<img src="docs/iro.webp" width="100%" alt="Playing a song from the island, opening Neovim, a music player and Yazi, then changing Iro's theme and wallpaper" />
 
 *Wallpapers take on the theme's colors when you turn that on in Settings → Themes.*
 
