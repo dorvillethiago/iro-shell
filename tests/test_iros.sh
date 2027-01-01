@@ -5,7 +5,7 @@ setup() {
     export HOME; HOME="$(mk_home)"
     with_stubs
     export DOTFILES_DIR="$HOME/dotfiles"; mkdir -p "$DOTFILES_DIR"
-    (cd "$REPO_DIR" && tar --exclude-vcs-ignores --exclude=.git --exclude=.superpowers --exclude=__pycache__ -cf - .) | tar -C "$DOTFILES_DIR" -xf -
+    (cd "$REPO_DIR" && tar --exclude-vcs-ignores --exclude=.git --exclude=.claude/worktrees --exclude=.superpowers --exclude=__pycache__ -cf - .) | tar -C "$DOTFILES_DIR" -xf -
     export DOTS_TTY; DOTS_TTY="$(mktemp)"
     DOTS="$DOTFILES_DIR/iros/.local/bin/iros"
 }
