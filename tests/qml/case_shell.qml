@@ -784,6 +784,7 @@
                 const note = more => Object.assign({ appName: "", desktopEntry: "", summary: "Hi", body: "", urgency: 1, transient: false, lastGeneration: false }, more);
                 const shows = () => [dot.visible, lit()];
                 const quiet = [false, [0, 0, 0]];
+                t.eq([dot.x + dot.width / 2, dot.y + dot.height / 2], [map.width / 2, map.height / 2], "the dot right in the middle");
                 t.eq(shows(), quiet, "nothing at first");
 
                 Calls.add(note({ desktopEntry: "org.test.Mail" }));

@@ -119,9 +119,10 @@ Item {
     Rectangle {
         objectName: "callDot"
         anchors.centerIn: parent
-        width: 5
-        height: 5
-        radius: 2.5
+        // even, as the ring: an odd one's middle is half a pixel off, and it showed
+        width: 6
+        height: 6
+        radius: 3
         color: map.fg
         opacity: map.calledIn
         scale: 0.4 + 0.6 * map.calledIn
