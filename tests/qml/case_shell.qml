@@ -2889,6 +2889,12 @@
             const asked = () => t.calls("python3").filter(c => c.includes("clipboard.py ")).map(c => c.split("clipboard.py ")[1]);
             try {
                 t.wait(() => t.calls("setpriv").some(c => c.includes(" wl-paste --watch python3 ") && c.endsWith("/scripts/clipboard.py store")), "every copy is kept, from the start");
+                Clipboard.read("[]");
+                clipboardIpc.open();
+                const main = win.main.body;
+                t.wait(() => t.find(win.contentItem, i => i.text === "Nothing copied yet").length === 1);
+                t.wait(() => main.height > 60 && main.height < 150, () => "nothing copied: a small island, not " + main.height);
+                clipboardIpc.close();
                 Clipboard.read(JSON.stringify([pinned, one, two]));
                 clipboardIpc.toggle();
                 t.eq(island.opened, "clipboard");
@@ -2898,6 +2904,7 @@
                 field.Window.window.requestActivate();
                 t.wait(() => field.activeFocus, "typing searches at once");
                 t.eq([view.results, view.chosen], [["aa", "bb", "cc"], "aa"]);
+                t.ok(view.implicitHeight > 300, "room for the list and the whole of one");
 
                 t.type(field, "words");
                 t.eq([view.results, view.chosen], [["bb", "cc"], "bb"], "it finds what is further down too, whatever its case");
@@ -2910,6 +2917,7 @@
                 t.wait(() => t.find(view, i => i.text === "other\nhidden Words <b>").length === 1, "the whole of it beside the list, as it is");
                 field.text = "nothing like it";
                 t.eq([view.results, view.chosen, view.entry], [[], "", null]);
+                t.ok(view.implicitHeight < 100, "nothing found: only the line that says so: " + view.implicitHeight);
                 key(Qt.Key_Return);
                 t.eq([island.opened, asked()], ["clipboard", []], "nothing to copy: Enter does nothing");
                 field.text = "";

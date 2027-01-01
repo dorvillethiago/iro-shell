@@ -364,7 +364,7 @@ PanelWindow {
             resting: island.view === "rest" && !held
             page: island.opened === "panel" ? "panel " + panelView.shownTab + " " + panelView.shownPage
                 : island.view === "moment" ? "moment " + momentView.kind : island.opened
-            follows: (panelView.active && panelView.folding) || (launcherView.active && launcherView.folding)
+            follows: (panelView.active && panelView.folding) || (launcherView.active && launcherView.folding) || (clipboardView.active && clipboardView.folding)
 
             // A click opens the panel (a notification's moment: on the notifications); the
             // wallpapers and what plays are its tabs

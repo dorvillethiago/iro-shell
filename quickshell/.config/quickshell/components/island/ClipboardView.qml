@@ -32,6 +32,7 @@ Item {
     readonly property int at: results.indexOf(chosen)
     readonly property var entry: Clipboard.byId[chosen] ?? null
 
+    readonly property bool folding: foldAnim.running
     implicitWidth: 660
     implicitHeight: head.height + 6 + body.height
 
@@ -143,22 +144,14 @@ Item {
                 else
                     event.accepted = false;
             }
-            Text {
-                textFormat: Text.PlainText
-                x: 5
-                anchors.verticalCenter: parent.verticalCenter
-                text: "Search clipboard…"
-                color: board.muted
-                font: input.font
-                opacity: input.text === "" ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: Motion.durInstant } }
-            }
         }
         Words {
             id: tally
             anchors.right: clearAll.left
             anchors.rightMargin: 6
             anchors.verticalCenter: parent.verticalCenter
+            opacity: Clipboard.entries.length > 0 ? 1 : 0       // nothing to count
+            Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
             text: board.results.length + (board.results.length === 1 ? " item" : " items")
         }
         // Takes what isn't pinned
@@ -171,7 +164,7 @@ Item {
             text: "Clear"
             plain: true
             enabled: Clipboard.loose > 0
-            opacity: enabled ? 1 : 0.4
+            opacity: enabled ? 1 : Clipboard.entries.length > 0 ? 0.4 : 0
             Behavior on opacity { NumberAnimation { duration: Motion.durFast } }
             onClicked: Clipboard.clear()
         }
@@ -181,16 +174,23 @@ Item {
         id: body
         y: head.height + 6
         width: board.width
-        height: 6 * list.step - list.spacing
+        // With nothing to show, only the line that says so; the island follows it (`folding`)
+        readonly property int full: 6 * list.step - list.spacing
+        height: board.results.length > 0 ? full : 30
+        Behavior on height {
+            enabled: board.active && arrival.t >= arrival.length
+            NumberAnimation { id: foldAnim; duration: Motion.durFold; easing.type: Motion.easeEmphasized }
+        }
+        clip: true
 
         Words {
             x: 50
-            y: 8
+            y: 4
             width: parent.width - 64
             readonly property bool shown: board.results.length === 0
             opacity: shown ? 1 : 0
             visible: opacity > 0.01
-            Behavior on opacity { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
+            Behavior on opacity { NumberAnimation { duration: board.results.length === 0 ? Motion.durNormal : Motion.durInstant; easing.type: Motion.easeStandard } }
             font.pixelSize: Type.body
             text: Clipboard.error !== "" ? Clipboard.error
                 : board.query === "" ? "Nothing copied yet" : "Nothing copied matches “" + board.query + "”"
@@ -202,7 +202,7 @@ Item {
             readonly property int rowHeight: 48
             readonly property int step: rowHeight + spacing
             width: 256
-            height: parent.height
+            height: body.full       // fixed: a change of it would cut short a row on its way out
             spacing: 2
             clip: true
             boundsBehavior: Flickable.StopAtBounds
@@ -343,7 +343,7 @@ Item {
             objectName: "clipboardPreview"
             x: list.width + 12
             width: parent.width - x
-            height: parent.height
+            height: body.full
             radius: board.itemRadius
             color: Lit.film(board.theme)
             border.color: Lit.filmEdge(board.theme)
@@ -356,7 +356,7 @@ Item {
             SwapFade {
                 id: swap
                 anchors.fill: parent
-                instant: !board.active || arrival.t < 120
+                instant: !board.active || arrival.t < 120 || card.there < 0.1    // unseen: what was there before doesn't show
                 // Only what shows here: pinning it doesn't make it fade
                 value: board.entry ? { id: board.chosen, kind: board.entry.kind, text: board.entry.text, about: board.entry.about,
                                       width: board.entry.width ?? 0, height: board.entry.height ?? 0 } : swap.shown
