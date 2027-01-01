@@ -24,6 +24,14 @@ CONFIG = HERE.parent.parent / "quickshell/.config/quickshell"
 TIMEOUT = 150
 RUNTIME_ERROR = re.compile(r"ReferenceError|TypeError|is not defined|is not a type|Failed to load|Unable to assign|caused by")
 
+# The shell has a session of its own, so nothing ends it with this runner. This waits for the
+# runner's end of a pipe to close, which even SIGKILL does, then ends the group and its folder.
+# It keeps no output open: the runner reads that to its end. Full paths: PATH starts with stand-ins.
+WATCHED = r"""exec 3<&0 </dev/null
+tmp="$1"; shift
+( /usr/bin/cat <&3; exec /usr/bin/setsid /bin/sh -c 'kill -KILL -- "-$1"; exec /usr/bin/rm -rf -- "$2"' _ "$$" "$tmp" ) >/dev/null 2>&1 &
+exec "$@" 3<&-"""
+
 STUBS = {
     "pkill": "log",   # never the real one: it would reach the desktop's programs
     "pw-play": "log",   # nor this: tests are silent
@@ -309,6 +317,12 @@ def make_home(home, url):
             "QS_DISABLE_CRASH_HANDLER": "1"}  # its reporter outlives a crash and keeps the output open
 
 
+def start(command, env, tmp):
+    """Starts command in a process group of its own, which ends, and tmp with it, if this process does."""
+    return subprocess.Popen(["/bin/sh", "-c", WATCHED, "sh", str(tmp), *command], env=env, stdin=subprocess.PIPE,
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", start_new_session=True)
+
+
 def run_case(case, config):
     out = []  # printed whole by main(), so cases running side by side don't mix
     say = out.append
@@ -348,8 +362,7 @@ def run_case(case, config):
             settable_audio(root)
         if case.stem == "case_lock":
             fake_pam(root)
-        proc = subprocess.Popen(["dbus-run-session", "--", "qs", "-p", str(entry)], env=env, stdout=subprocess.PIPE,
-                                stderr=subprocess.STDOUT, text=True, errors="replace", start_new_session=True)
+        proc = start(["dbus-run-session", "--", "qs", "-p", str(entry)], env, tmp)
         timer = threading.Timer(TIMEOUT, lambda: os.killpg(proc.pid, signal.SIGKILL))
         timer.start()
         passed, problems, done, log = 0, [], False, []
@@ -373,6 +386,7 @@ def run_case(case, config):
         except ProcessLookupError:
             pass
         proc.wait()
+        proc.stdin.close()
         server.shutdown()
         server.server_close()
         if done and not passed and not problems:
