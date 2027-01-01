@@ -217,14 +217,17 @@ PanelWindow {
     }
     Region {
         id: openRegion
-        item: canvas
+        item: win.contentItem       // not the canvas, which moves (tuck)
     }
     // Coming home from Settings, nothing: the pointer is still where Settings was, over the card as
-    // it shrinks, and would count as resting on the island
+    // it shrinks, and would count as resting on the island. Nor while tucked or on the way: a Region
+    // follows its item's own size and place, not what moves the canvas around it, so one worked out
+    // there (music starting under a full-screen video) would stay beyond the screen's edge. Back in
+    // place, setting the mask anew works it out again.
     Region {
         id: noRegion
     }
-    mask: island.opened !== "" ? openRegion : landing ? noRegion : restRegion
+    mask: island.opened !== "" ? openRegion : landing || tuck !== 0 ? noRegion : restRegion
 
     // A password asked on this screen opens the island onto it; answered, it closes
     readonly property bool asksHere: Passwords.asking && Passwords.screenName === (win.screen?.name ?? "")

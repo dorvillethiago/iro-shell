@@ -2478,16 +2478,19 @@
                 t.ok(canvas.opacity === 1 && top() === 0, "no cut");
                 t.wait(() => canvas.opacity > 0.1 && canvas.opacity < 0.9 && top() < -1 && top() > -win.restReach, "on its way");
                 t.wait(away, "into the edge");
+                t.ok(!win.mask.item, "out of place it takes no pointer: a region worked out here stays here");
                 resize(7, tile);
                 t.ok(canvas.opacity === 0, "no cut on the way back either");
                 t.wait(() => canvas.opacity > 0.1 && canvas.opacity < 0.9 && top() < -1, "on its way back");
-                let far = 0, faint = false;
+                let far = 0, faint = false, early = false;
                 t.wait(() => {
                     far = Math.max(far, top());
                     if (top() > 0 && canvas.opacity < 1) faint = true;
+                    if (top() !== 0 && win.mask.item) early = true;
                     return far > 0 && back();
                 }, "out again");
                 t.ok(far > 2 && far < 5 && !faint, "a little too far first, fully visible: " + far);
+                t.ok(!early && win.mask.item === win.main.body, "the pointer's region is set again only once it is in place");
 
                 Motion.setSpeed(0);
                 Niri._handle({ WorkspaceActivated: { id: 2, focused: true } });
@@ -2497,6 +2500,7 @@
                 Niri._handle({ OverviewOpenedOrClosed: { is_open: false } });
                 t.wait(away);
                 island.open("launcher", "");
+                t.ok(win.mask.item === win.contentItem, "opened from under the window: the whole screen takes the pointer, also on the way");
                 t.wait(back, "what is opened keeps its place");
                 island.close();
                 t.wait(away);
