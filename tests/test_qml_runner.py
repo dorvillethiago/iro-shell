@@ -22,11 +22,15 @@ time.sleep(300)
 
 
 def alive(group):
-    try:
-        os.killpg(group, 0)
-        return True
-    except ProcessLookupError:
-        return False
+    """Whether any of it still runs. In CI's container nothing collects the dead, so those don't count."""
+    for stat in pathlib.Path("/proc").glob("[0-9]*/stat"):
+        try:
+            state, _, its_group = stat.read_text().rpartition(")")[2].split()[:3]
+        except OSError:   # it ended meanwhile
+            continue
+        if int(its_group) == group and state not in "ZX":
+            return True
+    return False
 
 
 class EndedEarly(unittest.TestCase):
