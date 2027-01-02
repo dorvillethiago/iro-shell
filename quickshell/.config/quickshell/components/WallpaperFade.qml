@@ -36,7 +36,7 @@ Singleton {
     property bool showing: false   // our own flag: Process.running turns true late
     readonly property bool busy: covering || showing
     readonly property var covers: perScreen.instances.map(l => l.item).filter(w => w)
-    readonly property string script: Quickshell.env("HOME") + "/dotfiles/theme/wallpaper.py"
+    readonly property string script: Paths.iro + "/theme/wallpaper.py"
     onCoversChanged: checkLoaded()
 
     // At login, before any swaybg.

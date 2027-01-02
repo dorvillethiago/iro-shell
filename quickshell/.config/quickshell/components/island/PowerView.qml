@@ -24,7 +24,7 @@ Item {
         { id: "shutdown", name: "Shut Down", icon: "⏻", key: "S", asks: "shut down" }
     ]
     readonly property var commands: ({
-        lock: [Quickshell.env("HOME") + "/dotfiles/quickshell/.config/quickshell/scripts/lock.sh"],
+        lock: [Paths.iro + "/quickshell/.config/quickshell/scripts/lock.sh"],
         logout: Compositor.logout,
         restart: ["systemctl", "reboot"],
         shutdown: ["systemctl", "poweroff"]

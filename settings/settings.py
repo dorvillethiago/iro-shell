@@ -7,7 +7,7 @@ Saves the user's settings and turns them into niri configuration.
   settings.py reset [GROUP]           back to the defaults, or only those of one group
   settings.py layouts                 the keyboard layouts that can be chosen (JSON)
 
-Choices are kept in ~/.config/dotfiles/settings.json. ~/.config/dotfiles/niri.kdl is generated
+Choices are kept in ~/.config/iro/settings.json. ~/.config/iro/settings.kdl is generated
 from it and included by compositors/.config/iro/niri.kdl. The values in niri's config.kdl are the defaults here.
 """
 
@@ -22,9 +22,9 @@ import tempfile
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib"))
 from fileio import atomic_write_text, load_json_object, locked  # noqa: E402
 
-STATE_DIR = os.path.expanduser("~/.config/dotfiles")
+STATE_DIR = os.path.expanduser("~/.config/iro")
 SETTINGS = os.path.join(STATE_DIR, "settings.json")
-NIRI_KDL = os.path.join(STATE_DIR, "niri.kdl")
+NIRI_KDL = os.path.join(STATE_DIR, "settings.kdl")
 XKB_RULES = "/usr/share/X11/xkb/rules/evdev.lst"
 UDEV_DATA = "/run/udev/data"
 

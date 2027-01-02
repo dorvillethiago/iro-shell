@@ -4,7 +4,7 @@
 
 Please don't open a public issue. Use **Report a vulnerability** on this repository's [Security tab](https://github.com/dorvillethiago/iro-shell/security), which only the maintainer can read.
 
-Say what happens, how to reproduce it, and which version you have (`git -C ~/dotfiles rev-parse HEAD`). Never include a real password. This is a spare-time project, so there is no promised response time.
+Say what happens, how to reproduce it, and which version you have (`git -C ~/.iro rev-parse HEAD`). Never include a real password. This is a spare-time project, so there is no promised response time.
 
 ## Supported version
 

@@ -19,7 +19,7 @@ Item {
     // Single source of truth: theme/colors.json (overridable via IRO_COLORS_JSON in tests).
     FileView {
         id: catalogFile
-        path: Quickshell.env("IRO_COLORS_JSON") || (Quickshell.env("HOME") + "/dotfiles/theme/colors.json")
+        path: Quickshell.env("IRO_COLORS_JSON") || (Paths.iro + "/theme/colors.json")
         blockLoading: true
         printErrors: false
         onLoaded: themesRoot.parseCatalog()

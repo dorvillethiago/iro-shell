@@ -6,12 +6,12 @@
 
 NIRI_DIR="$HOME/.config/niri"
 NIRI_CONFIG="$NIRI_DIR/config.kdl"
-NIRI_STARTER="$DOTFILES_DIR/niri/.config/niri/config.kdl"
+NIRI_STARTER="$IRO_DIR/niri/.config/niri/config.kdl"
 NIRI_DEFAULT="${DOTS_NIRI_DEFAULT:-/usr/share/doc/niri/default-config.kdl}"
 # The starter names the repo's file, so that it still works where it is linked itself, as installs
 # before this step had it. Copies name the link, which stays the same wherever the file goes.
 # shellcheck disable=SC2088  # niri expands the ~
-IRO_IN_REPO='include "~/dotfiles/compositors/.config/iro/niri.kdl"'
+IRO_IN_REPO='include "~/.iro/compositors/.config/iro/niri.kdl"'
 IRO_LINE='include optional=true "~/.config/iro/niri.kdl"'
 IRO_COMMENT="// Iro Shell. Where a shortcut is also set above, Iro's wins; set it below this to keep yours."
 MONITORS_LINE='include optional=true "~/.config/niri/local.kdl"    // Settings, Display'
@@ -35,7 +35,7 @@ niri_keys() {
         sed -e '/^binds$/d' -e 's/Super+/Mod+/' | sort -u
 }
 niri_clashes() {
-    comm -12 <(niri_keys "$NIRI_CONFIG") <(niri_keys "$DOTFILES_DIR/compositors/.config/iro/niri.kdl") | paste -sd' ' -
+    comm -12 <(niri_keys "$NIRI_CONFIG") <(niri_keys "$IRO_DIR/compositors/.config/iro/niri.kdl") | paste -sd' ' -
 }
 
 plan_compositor() {
@@ -43,8 +43,8 @@ plan_compositor() {
     case "$(niri_config_state)" in
         linked)  plan_add compositor "make ~/.config/niri/config.kdl your own file, no longer a link into Iro" ;;
         none)    plan_add compositor "write a niri config to start from: ~/.config/niri/config.kdl" ;;
-        default) plan_add compositor "replace niri's default config with Iro's starter (kept in ~/.dotfiles-backup)" ;;
-        own)     plan_add compositor "add Iro to your niri config: two lines at its end (a copy is kept in ~/.dotfiles-backup)"
+        default) plan_add compositor "replace niri's default config with Iro's starter (kept in ~/.iro-backup)" ;;
+        own)     plan_add compositor "add Iro to your niri config: two lines at its end (a copy is kept in ~/.iro-backup)"
                  clashes="$(niri_clashes)"
                  [ -z "$clashes" ] || plan_add compositor "these shortcuts of yours become Iro's: $clashes" ;;
         starts-qs)
@@ -109,7 +109,7 @@ niri_add_iro() {
     ui_ok "Added Iro to your niri config (the one before is in $(tildify "$BACKUP_DIR"))"
     # The guide on the wallpaper names the starter's shortcuts, which aren't this user's.
     if ! grep -qs '"key_guide"' "$DOTS_STATE_DIR/settings.json"; then
-        python3 "$DOTFILES_DIR/settings/settings.py" set key_guide=false >>"$DOTS_LOG" 2>&1 || true
+        python3 "$IRO_DIR/settings/settings.py" set key_guide=false >>"$DOTS_LOG" 2>&1 || true
     fi
 }
 

@@ -279,7 +279,7 @@ def make_home(home, url):
         f = home / (".local/bin" if name in ("webapp", "appimage", "display") else "bin") / name
         f.write_text(f"#!/bin/sh\nlog() {{ echo \"{name} $args\" >>\"$HOME/calls.log\"; }}\nargs=\"$*\"\n{body}\n")
         f.chmod(0o755)
-    lock = home / "dotfiles/quickshell/.config/quickshell/scripts/lock.sh"
+    lock = home / ".iro/quickshell/.config/quickshell/scripts/lock.sh"
     lock.parent.mkdir(parents=True)
     lock.write_text('#!/bin/sh\necho "lock $*" >>"$HOME/calls.log"\n')
     lock.chmod(0o755)

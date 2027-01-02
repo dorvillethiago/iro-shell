@@ -34,7 +34,7 @@ Tracked files are templates and source. Theme switches, terminal launches and sh
 | `apply.py` replaced `fastfetch/config.jsonc` with a symlink into the cache | The `fastfetch()` wrapper passes `-c ~/.cache/theme/fastfetch.jsonc` |
 
 ### Stow packages
-Each top-level package folder mirrors `$HOME` (usually from `.config/`). Files in it that aren't meant to be linked don't belong there. Check a package with `stow --dir="$HOME/dotfiles" --target="$HOME" --simulate NAME`.
+Each top-level package folder mirrors `$HOME` (usually from `.config/`). Files in it that aren't meant to be linked don't belong there. Check a package with `stow --dir="$HOME/.iro" --target="$HOME" --simulate NAME`.
 
 ### No polling
 Follow events (Niri's event stream, `FileView` watchers) instead of polling loops or extra daemons.
@@ -89,14 +89,14 @@ flowchart TD
 ### Theme & Aesthetics:
 ```bash
 # List curated themes and active settings
-python3 ~/dotfiles/theme/apply.py --list
+python3 ~/.iro/theme/apply.py --list
 
 # Switch curated theme (default: iro)
-python3 ~/dotfiles/theme/apply.py --theme catppuccin
-python3 ~/dotfiles/theme/apply.py --theme github-light
+python3 ~/.iro/theme/apply.py --theme catppuccin
+python3 ~/.iro/theme/apply.py --theme github-light
 
 # Adjust corner radius
-python3 ~/dotfiles/theme/apply.py --radius 16
+python3 ~/.iro/theme/apply.py --radius 16
 ```
 
 ### QuickShell Management:
@@ -112,7 +112,7 @@ qs list
 ### Stow Deployment:
 ```bash
 # Link all modules to home directory
-cd ~/dotfiles
+cd ~/.iro
 stow --target="$HOME" fastfetch gtk niri quickshell zsh iros
 stow --no-folding --target="$HOME" kitty       # terminal
 stow --no-folding --target="$HOME" yazi        # file manager colors
@@ -133,6 +133,6 @@ webapp list --json      # for QuickShell
 ### Git Inspection:
 ```bash
 # Review pending diffs
-git -C ~/dotfiles diff
-git -C ~/dotfiles status
+git -C ~/.iro diff
+git -C ~/.iro status
 ```

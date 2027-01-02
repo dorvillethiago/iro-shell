@@ -54,7 +54,7 @@ Singleton {
     }
     Process {
         id: proc
-        command: ["python3", Quickshell.env("HOME") + "/dotfiles/theme/shared.py", "sync"]
+        command: ["python3", Paths.iro + "/theme/shared.py", "sync"]
         stdout: StdioCollector { id: out }
         onExited: {
             sharing.running = false;

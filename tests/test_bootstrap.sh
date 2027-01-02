@@ -14,8 +14,8 @@ run_bootstrap() { bash "$REPO_DIR/bootstrap.sh" </dev/null 2>&1; }
 
 test_fresh_home_clones_main() {
     setup; local out; out="$(run_bootstrap)"; assert_status $? 0 "$out"
-    assert_file "$HOME/dotfiles/install.sh"
-    assert_eq "$(git -C "$HOME/dotfiles" branch --show-current)" "main"
+    assert_file "$HOME/.iro/install.sh"
+    assert_eq "$(git -C "$HOME/.iro" branch --show-current)" "main"
     assert_contains "$out" "install.sh"
 }
 test_existing_clone_pulls() {
@@ -23,13 +23,22 @@ test_existing_clone_pulls() {
     git clone -q "$HOME/remote.git" "$HOME/w"; echo new > "$HOME/w/NEW"
     git -C "$HOME/w" add NEW && git -C "$HOME/w" -c user.name=t -c user.email=t@t commit -q -m new && git -C "$HOME/w" push -q origin main
     local out; out="$(run_bootstrap)"; assert_status $? 0 "$out"
-    assert_file "$HOME/dotfiles/NEW"
+    assert_file "$HOME/.iro/NEW"
 }
-test_foreign_dotfiles_untouched() {
-    setup; mkdir -p "$HOME/dotfiles"; echo mine > "$HOME/dotfiles/x"
+test_an_install_in_the_old_folder_is_updated_there() {
+    setup; git clone -q "$HOME/remote.git" "$HOME/dotfiles"; git -C "$HOME/dotfiles" remote set-url origin "$DOTS_REPO_URL"
+    local out; out="$(run_bootstrap)"; assert_status $? 0 "$out"
+    assert_contains "$out" "$HOME/dotfiles/install.sh"; assert_no_file "$HOME/.iro"    # which then moves it
+}
+test_someone_elses_dotfiles_dont_matter() {
+    setup; mkdir "$HOME/dotfiles"; echo mine > "$HOME/dotfiles/x"
+    local out; out="$(run_bootstrap)"; assert_status $? 0 "$out"; assert_file "$HOME/.iro/install.sh"; assert_eq "$(ls -A "$HOME/dotfiles")" x
+}
+test_foreign_iro_folder_untouched() {
+    setup; mkdir -p "$HOME/.iro"; echo mine > "$HOME/.iro/x"
     local out; out="$(run_bootstrap)"; assert_status $? 1
-    assert_contains "$out" "already exists"; assert_eq "$(cat "$HOME/dotfiles/x")" "mine"
-    assert_eq "$(ls -A "$HOME/dotfiles")" "x"
+    assert_contains "$out" "already exists"; assert_eq "$(cat "$HOME/.iro/x")" "mine"
+    assert_eq "$(ls -A "$HOME/.iro")" "x"
 }
 test_same_repo_different_url_form_is_recognised() {
     setup; run_bootstrap >/dev/null

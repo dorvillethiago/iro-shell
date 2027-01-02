@@ -1,5 +1,5 @@
 # zsh configuration
-# Managed with GNU Stow in ~/dotfiles/zsh
+# Managed with GNU Stow in ~/.iro/zsh
 
 # PATH is set in ~/.zshenv so non-interactive and login shells get it too.
 

@@ -177,13 +177,13 @@ Item {
         if (fade !== false && !needsLut) {
             settle.restart();
             Quickshell.execDetached(["qs", "ipc", "call", "wallpaper", "change", item?.display ?? path]);
-            setProc.command = ["python3", Quickshell.env("HOME") + "/dotfiles/theme/wallpaper.py", "--set", path, "--shown"];
+            setProc.command = ["python3", Paths.iro + "/theme/wallpaper.py", "--set", path, "--shown"];
         } else if (fade === false) {
-            setProc.command = ["python3", Quickshell.env("HOME") + "/dotfiles/theme/wallpaper.py", "--set", path, "--shown"];
+            setProc.command = ["python3", Paths.iro + "/theme/wallpaper.py", "--set", path, "--shown"];
         } else {
             // Let wallpaper.py tint it first and trigger the shell fade to the tinted image.
             settle.restart();
-            setProc.command = ["python3", Quickshell.env("HOME") + "/dotfiles/theme/wallpaper.py", "--set", path];
+            setProc.command = ["python3", Paths.iro + "/theme/wallpaper.py", "--set", path];
         }
         setProc.running = true;
     }
@@ -199,7 +199,7 @@ Item {
         }
         scanAgain = false;
         isRefreshing = true;
-        refreshProc.command = ["python3", Quickshell.env("HOME") + "/dotfiles/theme/wallpaper.py", "--list", "--wait"];
+        refreshProc.command = ["python3", Paths.iro + "/theme/wallpaper.py", "--list", "--wait"];
         refreshProc.running = true;
     }
 

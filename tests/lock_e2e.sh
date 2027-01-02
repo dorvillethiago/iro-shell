@@ -14,7 +14,7 @@ dnf -q -y install quickshell sway swayidle swaylock wtype grim util-linux procps
     google-noto-sans-cjk-vf-fonts jetbrains-mono-fonts passwd >/dev/null 2>&1 || { echo "FAIL installing packages"; exit 1; }
 cp /usr/bin/sway /tmp/sway-nocap        # without the file capability, which a container can't give
 useradd -m u; echo 'u:secret 1' | chpasswd 2>/dev/null
-mkdir -p /tmp/rt /home/u/dotfiles /home/u/.cache/theme; cp -r /in/repo/. /home/u/dotfiles/
+mkdir -p /tmp/rt /home/u/.iro /home/u/.cache/theme; cp -r /in/repo/. /home/u/.iro/
 magick -size 320x180 gradient:'#301010-#102030' /home/u/.cache/theme/wallpaper_blur.jpg
 echo '{"surface":"#0a0a0a","accent":"#d5b06f","container_radius":16,"outer_padding":14}' >/home/u/.cache/theme/theme.json
 chown -R u /tmp/rt /home/u; chmod 700 /tmp/rt
@@ -28,7 +28,7 @@ cd /home/u || exit 1
 printf 'output * bg #00ff00 solid_color\noutput HEADLESS-1 resolution 1920x1080\n' >/tmp/sc
 /tmp/sway-nocap -c /tmp/sc >/tmp/sway.log 2>&1 & sleep 4
 SWAYSOCK=$(ls /tmp/rt/sway-ipc.*); WAYLAND_DISPLAY=$(ls /tmp/rt | grep -E '^wayland-[0-9]+$'); export SWAYSOCK WAYLAND_DISPLAY QT_QPA_PLATFORM=wayland
-C=/home/u/dotfiles/quickshell/.config/quickshell; L=$C/scripts/lock.sh; fails=0
+C=/home/u/.iro/quickshell/.config/quickshell; L=$C/scripts/lock.sh; fails=0
 green() { grim -t ppm /tmp/s.ppm 2>/dev/null && python3 -c "
 d=open('/tmp/s.ppm','rb').read(); p=d.split(b'\n',3)[3]; n=sum(1 for i in range(0,len(p)-2,303) if p[i]<40 and p[i+1]>215 and p[i+2]<40); print(round(100*n/(len(p)/303)))"; }
 state() { local g; g=$(green)

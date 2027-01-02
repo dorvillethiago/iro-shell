@@ -99,7 +99,7 @@ Item {
     function pickFile(): void {
         if (busy || picking) return;
         picking = true;
-        pickProc.command = ["python3", Quickshell.env("HOME") + "/dotfiles/quickshell/.config/quickshell/scripts/pick-file.py",
+        pickProc.command = ["python3", Paths.iro + "/quickshell/.config/quickshell/scripts/pick-file.py",
             "Choose an AppImage", "Add", folder, "AppImages", "*.AppImage", "*.appimage", "*.Appimage"];
         pickProc.running = true;
         stepAside();

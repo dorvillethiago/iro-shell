@@ -39,7 +39,7 @@ flowchart TD
 ```
 
 ### The Three Tiers:
-1. **Catalog Template (`~/dotfiles/theme/colors.json`)**:
+1. **Catalog Template (`~/.iro/theme/colors.json`)**:
    - Git-tracked single source of truth read by `theme/apply.py`, `theme/wallpaper.py`, and `ThemesPage.qml`.
    - Defines **17 curated themes** and **Chameleon**, made from the wallpaper (section 3b) (`catppuccin`, `cyberpunk`, `dracula`, `everforest`, `github-light`, `gruvbox`, `iro`, `night-owl`, `noir`, `nord`, `oceanic-next`, `onedark`, `shades-of-purple`, `solarized`, `sunset-aurant`, `synthwave-84`, `tokyo-dark`; `iro` is the default), each with surfaces, foregrounds, `accent`, `support`, `light` flag, and full 16-color `ansi` palette. Each dark theme keeps its own depth and tint: its background sits between 0.13 and 0.25 OKLab lightness, in the order of its original palette (`noir`, neutral and the darkest, and `iro`, neutral with one vivid accent for any wallpaper, were made here), so they don't all read as the same near-black on the shell's black frame. The shell itself (`theme.json`) and niri's window borders don't take that depth: `apply.py` keeps their background, surfaces and border no lighter than `SHELL_SURFACE_MAX` (OKLab 0.15 / 0.19 / 0.23 / 0.32), with the theme's tint, so cards and rims look alike on the black frame whatever the theme. Apps (terminal, GTK, Neovim, btop) keep the theme's own depth.
    - Themes taken out as near-copies of another (`material`, `tokyo-moon`, `tokyo-storm`, `arcdark`, `atomdark`, `sunset-saffron`, `sunset-tangerine`) are listed in `RETIRED_THEMES` in `theme/apply.py`: a saved choice of one moves to the theme that replaced it. `material-you` moves to `chameleon` the same way.
@@ -56,25 +56,25 @@ flowchart TD
 
 ```bash
 # View active settings and all 17 curated themes and Chameleon
-python3 ~/dotfiles/theme/apply.py --list
+python3 ~/.iro/theme/apply.py --list
 
 # Switch curated theme (default: iro; includes github-light)
-python3 ~/dotfiles/theme/apply.py --theme catppuccin
+python3 ~/.iro/theme/apply.py --theme catppuccin
 
 # Toggle wallpaper tinting (default: off)
-python3 ~/dotfiles/theme/apply.py --theme-wallpaper on
-python3 ~/dotfiles/theme/apply.py --theme-wallpaper off
+python3 ~/.iro/theme/apply.py --theme-wallpaper on
+python3 ~/.iro/theme/apply.py --theme-wallpaper off
 
 # Adjust corner radius, shadows, blur, grain, borders, folder icons, and animations
-python3 ~/dotfiles/theme/apply.py --radius 16
-python3 ~/dotfiles/theme/apply.py --folder-icons muted
-python3 ~/dotfiles/theme/apply.py --anim-style slide
-python3 ~/dotfiles/theme/apply.py --frame-shadow soft --window-shadow faint
-python3 ~/dotfiles/theme/apply.py --blur 70 --grain 20 --window-opacity 0.85
-python3 ~/dotfiles/theme/apply.py --focus-border spread --border-width 2
+python3 ~/.iro/theme/apply.py --radius 16
+python3 ~/.iro/theme/apply.py --folder-icons muted
+python3 ~/.iro/theme/apply.py --anim-style slide
+python3 ~/.iro/theme/apply.py --frame-shadow soft --window-shadow faint
+python3 ~/.iro/theme/apply.py --blur 70 --grain 20 --window-opacity 0.85
+python3 ~/.iro/theme/apply.py --focus-border spread --border-width 2
 
 # Reset all runtime overrides back to colors.json defaults
-python3 ~/dotfiles/theme/apply.py --reset
+python3 ~/.iro/theme/apply.py --reset
 ```
 
 ---

@@ -23,8 +23,8 @@ Item {
 
     property string tab: "downloaded"   // or find, seen, collections
     property string source: "wallhaven"  // what Find shows: wallhaven or bing
-    readonly property string wallhaven: Quickshell.env("HOME") + "/dotfiles/theme/wallhaven.py"
-    readonly property string bing: Quickshell.env("HOME") + "/dotfiles/theme/bing.py"
+    readonly property string wallhaven: Paths.iro + "/theme/wallhaven.py"
+    readonly property string bing: Paths.iro + "/theme/bing.py"
 
     // An online picture is Bing's when its id says so (bing-NAME), else Wallhaven's.
     function isBing(id): bool {
@@ -64,7 +64,7 @@ Item {
         if (trashing || trashQueue.length === 0) return;
         trashing = true;
         // Shared: it goes from the other computers too, each into its own trash
-        trashProc.command = sharedFolder !== "" ? ["python3", Quickshell.env("HOME") + "/dotfiles/theme/shared.py", "trash", trashQueue[0]]
+        trashProc.command = sharedFolder !== "" ? ["python3", Paths.iro + "/theme/shared.py", "trash", trashQueue[0]]
                                                 : ["gio", "trash", "--", trashQueue[0]];
         trashQueue = trashQueue.slice(1);
         trashProc.running = true;
@@ -273,7 +273,7 @@ Item {
     }
     Process {
         id: pickProc
-        command: ["python3", Quickshell.env("HOME") + "/dotfiles/quickshell/.config/quickshell/scripts/pick-file.py",
+        command: ["python3", Paths.iro + "/quickshell/.config/quickshell/scripts/pick-file.py",
                   "--folder", "Choose a folder in your drive", "Share here", Quickshell.env("HOME")]
         stdout: StdioCollector { id: pickOut }
         stderr: StdioCollector { id: pickErr }
@@ -284,7 +284,7 @@ Item {
                 wpPage.errorMessage = "Error: " + (pickErr.text.trim().split("\n").pop() || "couldn't choose a folder");
             } else if (path !== "") {
                 wpPage.preparing = true;
-                useProc.command = ["python3", Quickshell.env("HOME") + "/dotfiles/theme/shared.py", "use", path];
+                useProc.command = ["python3", Paths.iro + "/theme/shared.py", "use", path];
                 useProc.running = true;
             }
             wpPage.picking = false;

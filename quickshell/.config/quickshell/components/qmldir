@@ -55,3 +55,4 @@ singleton AudioState 1.0 AudioState.qml
 singleton Moments 1.0 Moments.qml
 singleton Sounds 1.0 Sounds.qml
 SoundMoments 1.0 SoundMoments.qml
+singleton Paths 1.0 Paths.qml

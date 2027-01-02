@@ -95,7 +95,7 @@ To make an on-demand app permanent, copy its `title`/`url` into the tracked `def
 ### What lives where
 
 ```text
-~/dotfiles/webapps/                      ← repo (read-only at runtime)
+~/.iro/webapps/                      ← repo (read-only at runtime)
 ├── .config/webapps/defaults.json        → ~/.config/webapps/defaults.json (file symlink)
 └── .local/bin/webapp                    → ~/.local/bin/webapp (file symlink)
 
@@ -237,4 +237,4 @@ webapp list --json
 | App asks to log in again | You ran `remove --purge`, the profile directory was deleted, or you switched it between shared and `--isolated` (logins don't move between profiles). |
 | Second window appears instead of focusing | Not running under Niri (`$NIRI_SOCKET` unset), or the app-id changed because the URL changed. |
 | Use another Chromium-based browser | `WEBAPP_BROWSER=brave-browser webapp open NAME` (auto-detects `chromium-browser`, `chromium`, `google-chrome*`, `brave-browser`). |
-| `__pycache__` in the repo | Don't `py_compile` or import the script from inside `~/dotfiles`. Verify with `python3 -I -c "import ast,sys; ast.parse(open(sys.argv[1]).read())" ~/dotfiles/webapps/.local/bin/webapp`. |
+| `__pycache__` in the repo | Don't `py_compile` or import the script from inside `~/.iro`. Verify with `python3 -I -c "import ast,sys; ast.parse(open(sys.argv[1]).read())" ~/.iro/webapps/.local/bin/webapp`. |

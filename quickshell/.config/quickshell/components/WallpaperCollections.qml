@@ -10,7 +10,7 @@ Item {
     id: store
     visible: false
 
-    readonly property string path: Quickshell.env("HOME") + "/.config/dotfiles/wallpaper-collections.json"
+    readonly property string path: Paths.state + "/wallpaper-collections.json"
     property var list: []                 // [{ name, pictures }]
     property var rotates: null            // the one that rotates, by name; "" for all wallpapers, null for none
     readonly property bool busy: saving   // still being written
@@ -107,7 +107,7 @@ Item {
     // is only read, and stays.
     FileView {
         id: stars
-        path: Quickshell.env("HOME") + "/.config/dotfiles/wallpaper-favorites.json"
+        path: Paths.state + "/wallpaper-favorites.json"
         blockLoading: true
         printErrors: false
     }

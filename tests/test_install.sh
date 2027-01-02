@@ -4,8 +4,8 @@ source "$(dirname "$0")/lib.sh"
 setup() {
     export HOME; HOME="$(mk_home)"
     with_stubs
-    export DOTFILES_DIR="$HOME/dotfiles"; mkdir -p "$DOTFILES_DIR"
-    (cd "$REPO_DIR" && tar --exclude-vcs-ignores --exclude=.git --exclude=.claude/worktrees --exclude=.superpowers --exclude=__pycache__ -cf - .) | tar -C "$DOTFILES_DIR" -xf -
+    export IRO_DIR="$HOME/.iro"; mkdir -p "$IRO_DIR"
+    (cd "$REPO_DIR" && tar --exclude-vcs-ignores --exclude=.git --exclude=.claude/worktrees --exclude=.superpowers --exclude=__pycache__ -cf - .) | tar -C "$IRO_DIR" -xf -
     local osr; osr="$(mktemp)"; printf 'ID=fedora\nVERSION_ID=45\n' > "$osr"
     export DOTS_OS_RELEASE="$osr" DOTS_OSTREE_MARKER="$HOME/none" DOTS_EUID=1000
     export DOTS_TTY; DOTS_TTY="$(mktemp)"
@@ -16,8 +16,8 @@ setup() {
     export DOTS_APP_DIRS="$HOME/apps"
     unset DOTS_ASSUME_DEFAULTS DOTS_ACCEPT_SYSTEM DOTS_DRY_RUN DOTS_LOG DOTS_STATE_DIR
 }
-run_install() { bash "$DOTFILES_DIR/install.sh" "$@" 2>&1; }
-snapshot() { find "$HOME" -path "$DOTFILES_DIR" -prune -o -print | sort; }
+run_install() { bash "$IRO_DIR/install.sh" "$@" 2>&1; }
+snapshot() { find "$HOME" -path "$IRO_DIR" -prune -o -print | sort; }
 
 test_dry_run_changes_nothing() {
     setup; local before; before="$(snapshot)"
@@ -29,10 +29,10 @@ test_dry_run_changes_nothing() {
 test_full_run_then_nothing_to_do() {
     setup; local out
     out="$(run_install --yes --accept-system)"; assert_status $? 0 "first run failed: $out"
-    assert_link "$HOME/.zshrc" "dotfiles/zsh/.zshrc"
-    assert_file "$HOME/.config/niri/local.kdl"; assert_file "$HOME/.config/dotfiles/choices"
+    assert_link "$HOME/.zshrc" ".iro/zsh/.zshrc"
+    assert_file "$HOME/.config/niri/local.kdl"; assert_file "$HOME/.config/iro/choices"
     assert_contains "$out" "Iro Shell is installed"
-    read_pkgs() { sed -e 's/#.*//' -e '/^[[:space:]]*$/d' -e 's/[[:space:]]*$//' "$DOTFILES_DIR/packages/fedora.txt"; }
+    read_pkgs() { sed -e 's/#.*//' -e '/^[[:space:]]*$/d' -e 's/[[:space:]]*$//' "$IRO_DIR/packages/fedora.txt"; }
     { read_pkgs; echo firefox; } > "$STUB_RPM_INSTALLED"
     printf 'copr.fedorainfracloud.org/%s\n' lionheartp/Hyprland > "$STUB_COPR_ENABLED"
     export STUB_LOGIN_SHELL=/usr/bin/zsh
@@ -58,33 +58,33 @@ test_interactive_decline_plan_aborts_cleanly() {
     local out; out="$(run_install)"; assert_status $? 0 "$out"
     assert_contains "$out" "Nothing was changed"; assert_no_file "$HOME/.zshrc"
 }
-test_must_live_in_home_dotfiles() {
-    setup; mv "$DOTFILES_DIR" "$HOME/elsewhere"
-    local out; out="$(DOTFILES_DIR="$HOME/elsewhere" bash "$HOME/elsewhere/install.sh" --yes 2>&1)"; assert_status $? 1
-    assert_contains "$out" "~/dotfiles"
+test_must_live_in_home_iro() {
+    setup; mv "$IRO_DIR" "$HOME/elsewhere"
+    local out; out="$(IRO_DIR="$HOME/elsewhere" bash "$HOME/elsewhere/install.sh" --yes 2>&1)"; assert_status $? 1
+    assert_contains "$out" "~/.iro"
 }
 test_dangling_dotfile_link_is_backed_up_end_to_end() {
     setup; ln -s /nonexistent/dir/zshrc "$HOME/.zshrc"
     local out; out="$(run_install --yes --accept-system)"; assert_status $? 0 "$out"
     assert_not_contains "$out" "failed"
-    assert_link "$HOME/.zshrc" "dotfiles/zsh/.zshrc"
+    assert_link "$HOME/.zshrc" ".iro/zsh/.zshrc"
 }
 test_sudo_run_says_dont_use_sudo() {
-    setup; local out; out="$(DOTS_EUID=0 HOME=/root bash "$DOTFILES_DIR/install.sh" 2>&1)"; assert_status $? 1
+    setup; local out; out="$(DOTS_EUID=0 HOME=/root bash "$IRO_DIR/install.sh" 2>&1)"; assert_status $? 1
     assert_contains "$out" "without sudo"; assert_not_contains "$out" "must live at"
 }
 test_final_screen_only_mentions_backups_when_files_moved() {
-    setup; mkdir -p "$HOME/.config"; ln -s "$DOTFILES_DIR/quickshell/.config/quickshell" "$HOME/.config/quickshell"
+    setup; mkdir -p "$HOME/.config"; ln -s "$IRO_DIR/quickshell/.config/quickshell" "$HOME/.config/quickshell"
     local out; out="$(run_install --yes --accept-system)"; assert_status $? 0 "$out"
     assert_not_contains "$out" "in the way"
     setup; echo mine > "$HOME/.zshrc"
     out="$(run_install --yes --accept-system)"; assert_status $? 0 "$out"
-    assert_contains "$out" "in the way are in ~/.dotfiles-backup/"
+    assert_contains "$out" "in the way are in ~/.iro-backup/"
 }
 test_enter_at_every_question_installs() {
     setup; printf '\n\n\n\n' > "$DOTS_TTY"   # browser, coprs, zsh, go ahead
     local out; out="$(run_install)"; assert_status $? 0 "$out"
-    assert_contains "$out" "Iro Shell is installed"; assert_link "$HOME/.local/bin/webapp" "dotfiles/webapps"
+    assert_contains "$out" "Iro Shell is installed"; assert_link "$HOME/.local/bin/webapp" ".iro/webapps"
     assert_contains "$(grep '^dnf install' "$STUB_LOG")" "chromium"
     assert_not_contains "$(cat "$STUB_LOG")" "chsh"
 }

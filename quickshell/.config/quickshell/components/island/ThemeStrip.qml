@@ -46,7 +46,7 @@ Item {
     // ---- The themes: theme/colors.json, as Settings > Themes reads it
     FileView {
         id: catalogFile
-        path: Quickshell.env("IRO_COLORS_JSON") || (Quickshell.env("HOME") + "/dotfiles/theme/colors.json")
+        path: Quickshell.env("IRO_COLORS_JSON") || (Paths.iro + "/theme/colors.json")
         blockLoading: true
         watchChanges: true                 // themes added or taken out reach the row
         onFileChanged: reload()
@@ -168,7 +168,7 @@ Item {
         runningId = id;
         applying = true;
         error = "";
-        applyProc.command = ["python3", Quickshell.env("HOME") + "/dotfiles/theme/apply.py", "--theme", id];
+        applyProc.command = ["python3", Paths.iro + "/theme/apply.py", "--theme", id];
         applyProc.running = true;
     }
 

@@ -5,20 +5,20 @@
 #   iros uninstall [--yes]     remove the config links and restore backups
 set -uo pipefail
 
-DOTFILES_DIR="${DOTFILES_DIR:-$HOME/dotfiles}"
-if [ ! -f "$DOTFILES_DIR/lib/common.sh" ]; then
-    echo "iros: can't find Iro Shell at $DOTFILES_DIR" >&2; exit 1
+IRO_DIR="${IRO_DIR:-$HOME/.iro}"
+if [ ! -f "$IRO_DIR/lib/common.sh" ]; then
+    echo "iros: can't find Iro Shell at $IRO_DIR" >&2; exit 1
 fi
 # shellcheck source=../../../lib/ui.sh
-source "$DOTFILES_DIR/lib/ui.sh"
+source "$IRO_DIR/lib/ui.sh"
 # shellcheck source=../../../lib/common.sh
-source "$DOTFILES_DIR/lib/common.sh"
+source "$IRO_DIR/lib/common.sh"
 # shellcheck source=../../../lib/steps/40-fonts.sh
-source "$DOTFILES_DIR/lib/steps/40-fonts.sh"
+source "$IRO_DIR/lib/steps/40-fonts.sh"
 # shellcheck source=../../../lib/steps/50-links.sh
-source "$DOTFILES_DIR/lib/steps/50-links.sh"
+source "$IRO_DIR/lib/steps/50-links.sh"
 # shellcheck source=../../../lib/steps/65-compositor.sh
-source "$DOTFILES_DIR/lib/steps/65-compositor.sh"
+source "$IRO_DIR/lib/steps/65-compositor.sh"
 
 usage() {
     cat <<'EOF'
@@ -36,26 +36,26 @@ EOF
 # ---------------------------------------------------------------- update
 
 cmd_update() {
-    if [ -n "$(git -C "$DOTFILES_DIR" status --porcelain --untracked-files=no)" ]; then
-        ui_error "~/dotfiles has uncommitted changes to tracked files. Commit or stash them, then run 'iros update' again."
-        git -C "$DOTFILES_DIR" status --short --untracked-files=no >&2
+    if [ -n "$(git -C "$IRO_DIR" status --porcelain --untracked-files=no)" ]; then
+        ui_error "~/.iro has uncommitted changes to tracked files. Commit or stash them, then run 'iros update' again."
+        git -C "$IRO_DIR" status --short --untracked-files=no >&2
         return 1
     fi
-    # Before the pull: ~/dotfiles is the running desktop, so new files are live at once.
+    # Before the pull: ~/.iro is the running desktop, so new files are live at once.
     # Without the password, nothing may change.
     sudo_start || { ui_info "Nothing was changed."; return 1; }
-    ui_spin "Downloading the latest version" git -C "$DOTFILES_DIR" pull --ff-only || {
-        ui_error "Couldn't fast-forward ~/dotfiles. See $DOTS_LOG."; return 1; }
+    ui_spin "Downloading the latest version" git -C "$IRO_DIR" pull --ff-only || {
+        ui_error "Couldn't fast-forward ~/.iro. See $DOTS_LOG."; return 1; }
     local rc=0
-    bash "$DOTFILES_DIR/install.sh" --yes || rc=$?
+    bash "$IRO_DIR/install.sh" --yes || rc=$?
     if [ $rc = 3 ] && has_tty; then
         ui_info "The update needs your answer on a few things:"
         rc=0
-        bash "$DOTFILES_DIR/install.sh" || rc=$?
+        bash "$IRO_DIR/install.sh" || rc=$?
     fi
     [ $rc = 0 ] || return $rc
-    if [ -f "$DOTFILES_DIR/theme/apply.py" ]; then
-        ui_spin "Refreshing theme files" python3 "$DOTFILES_DIR/theme/apply.py" || true
+    if [ -f "$IRO_DIR/theme/apply.py" ]; then
+        ui_spin "Refreshing theme files" python3 "$IRO_DIR/theme/apply.py" || true
     fi
     ui_ok "Up to date."
 }
@@ -112,21 +112,21 @@ cmd_doctor() {
     check "Niri session available" "install the niri package" test -f "${DOTS_SESSIONS_DIR:-/usr/share/wayland-sessions}/niri.desktop"
     check "QuickShell installed" "install quickshell (COPR lionheartp/Hyprland)" command -v qs
     check "Wallpaper (swaybg) installed" "sudo dnf install swaybg" bash -c 'command -v swaybg'
-    check "$NERD_FONT_FAMILY installed" "run ~/dotfiles/install.sh" nerd_font_installed
+    check "$NERD_FONT_FAMILY installed" "run ~/.iro/install.sh" nerd_font_installed
     check "CJK font installed" "sudo dnf install google-noto-sans-cjk-vf-fonts" bash -c 'fc-list | grep -F "Noto Sans CJK" >/dev/null'
-    check "Config files linked" "run ~/dotfiles/install.sh to relink" links_ok
+    check "Config files linked" "run ~/.iro/install.sh to relink" links_ok
     check "Audio visualizer can run" "sudo dnf install python3-gobject-base gstreamer1-plugins-good pipewire-pulseaudio" visualizer_ok
-    check "Monitor settings file exists" "run ~/dotfiles/install.sh (creates ~/.config/niri/local.kdl)" test -f "$HOME/.config/niri/local.kdl"
-    check "Niri uses Iro" "run ~/dotfiles/install.sh, or add to ~/.config/niri/config.kdl: $IRO_LINE" niri_uses_iro
+    check "Monitor settings file exists" "run ~/.iro/install.sh (creates ~/.config/niri/local.kdl)" test -f "$HOME/.config/niri/local.kdl"
+    check "Niri uses Iro" "run ~/.iro/install.sh, or add to ~/.config/niri/config.kdl: $IRO_LINE" niri_uses_iro
     check "Niri config is valid" "run: niri validate" niri_config_valid
     # A browser that was picked must be there; otherwise having none is only a warning.
     local browser_check=warn_check
     case "$(choices_get opt_browser)" in firefox|zen) browser_check=check ;; esac
-    "$browser_check" "Default browser (Super+B)" "install a browser, or run ~/dotfiles/install.sh --reconfigure" \
-        python3 "$DOTFILES_DIR/quickshell/.config/quickshell/scripts/default-apps.py" check browser
+    "$browser_check" "Default browser (Super+B)" "install a browser, or run ~/.iro/install.sh --reconfigure" \
+        python3 "$IRO_DIR/quickshell/.config/quickshell/scripts/default-apps.py" check browser
     warn_check "File manager (Super+E)" "install one, or pick one in Settings, Default Apps" \
-        python3 "$DOTFILES_DIR/quickshell/.config/quickshell/scripts/default-apps.py" check files
-    warn_check "Yazi installed" "run ~/dotfiles/install.sh" command -v yazi
+        python3 "$IRO_DIR/quickshell/.config/quickshell/scripts/default-apps.py" check files
+    warn_check "Yazi installed" "run ~/.iro/install.sh" command -v yazi
     warn_check "Image viewer (Loupe)" "sudo dnf install loupe" command -v loupe
     if [ $no_session = 0 ]; then
         warn_check "Niri is running" "log in to the Niri session" bash -c '[ -n "${NIRI_SOCKET:-}" ]'
@@ -145,7 +145,7 @@ backup_dirs() {
     local dir
     while IFS= read -r dir; do
         [ -f "$dir/MANIFEST" ] && printf '%s\n' "$dir"
-    done < <(find "$HOME/.dotfiles-backup" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort)
+    done < <(find "$HOME/.iro-backup" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort)
     return 0
 }
 
@@ -157,10 +157,10 @@ keep_machine_local_files() {
     local f rel
     for f in "${MACHINE_LOCAL_FILES[@]}"; do
         rel="${f#*/}"
-        [ -f "$DOTFILES_DIR/$f" ] || continue
+        [ -f "$IRO_DIR/$f" ] || continue
         if [ -e "$HOME/$rel" ] || [ -L "$HOME/$rel" ]; then continue; fi
         mkdir -p "$(dirname "$HOME/$rel")"
-        cp -p "$DOTFILES_DIR/$f" "$HOME/$rel" && ui_ok "Kept your ~/$rel"
+        cp -p "$IRO_DIR/$f" "$HOME/$rel" && ui_ok "Kept your ~/$rel"
     done
 }
 
@@ -193,13 +193,13 @@ cmd_uninstall() {
     ui_header "iros uninstall"
     ui_info "This removes the links for: ${pkgs[*]}"
     local -a backups; mapfile -t backups < <(backup_dirs)
-    [ ${#backups[@]} -gt 0 ] && ui_info "and restores the files backed up in ~/.dotfiles-backup/."
+    [ ${#backups[@]} -gt 0 ] && ui_info "and restores the files backed up in ~/.iro-backup/."
     if [ $assume = 0 ] && ! ui_confirm "Continue?" n; then ui_info "Nothing was changed."; return 0; fi
 
     local pkg
     for pkg in "${pkgs[@]}"; do
         # shellcheck disable=SC2046
-        ui_spin "Unlinking $pkg" stow -D $(stow_flags "$pkg") -d "$DOTFILES_DIR" -t "$HOME" "$pkg" || return 1
+        ui_spin "Unlinking $pkg" stow -D $(stow_flags "$pkg") -d "$IRO_DIR" -t "$HOME" "$pkg" || return 1
     done
     niri_leave_iro
     # Oldest first, so where two backups hold the same path the earlier file wins.
@@ -211,8 +211,8 @@ cmd_uninstall() {
             failed=1
         fi
     done
-    if [ -f "$DOTFILES_DIR/theme/folder_icons.py" ]; then
-        python3 "$DOTFILES_DIR/theme/folder_icons.py" --remove || ui_warn "Couldn't remove the folder icons in ~/.local/share/icons/Papirus-Dark"
+    if [ -f "$IRO_DIR/theme/folder_icons.py" ]; then
+        python3 "$IRO_DIR/theme/folder_icons.py" --remove || ui_warn "Couldn't remove the folder icons in ~/.local/share/icons/Papirus-Dark"
     fi
     # After the restore: this may create folders that a backup needs to put back.
     keep_machine_local_files
@@ -223,14 +223,14 @@ cmd_uninstall() {
     ui_dim "  rm -rf ~/.local/share/fonts/$NERD_FONT_DIR_NAME ~/.local/bin/starship ~/.local/bin/yazi ~/.local/bin/ya && fc-cache -f"
     ui_dim "  sudo dnf copr remove lionheartp/Hyprland"
     if [ $failed = 1 ]; then
-        ui_error "Uninstalled, but some files couldn't be restored. They're still in ~/.dotfiles-backup/."
+        ui_error "Uninstalled, but some files couldn't be restored. They're still in ~/.iro-backup/."
         return 1
     fi
     ui_ok "Uninstalled."
 }
 
 read_package_list_safe() {
-    sed -e 's/#.*//' -e 's/[[:space:]]*$//' -e '/^[[:space:]]*$/d' "$DOTFILES_DIR/packages/fedora.txt" |
+    sed -e 's/#.*//' -e 's/[[:space:]]*$//' -e '/^[[:space:]]*$/d' "$IRO_DIR/packages/fedora.txt" |
         grep -vxE 'git|curl|unzip|python3|fontconfig|zsh'   # keep basics the system relies on
 }
 

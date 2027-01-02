@@ -23,7 +23,7 @@ Singleton {
 
     property var pending: ({})   // changed while a save was running
 
-    readonly property var script: ["python3", Quickshell.env("HOME") + "/dotfiles/settings/settings.py"]
+    readonly property var script: ["python3", Paths.iro + "/settings/settings.py"]
 
     function set(key, value): void {
         if (!ready || values[key] === value) return;
@@ -99,7 +99,7 @@ Singleton {
     // (volume boost): each reads the file again when the other has saved something new.
     FileView {
         id: settingsFile
-        path: Quickshell.env("HOME") + "/.config/dotfiles/settings.json"
+        path: Paths.state + "/settings.json"
         blockLoading: true
         watchChanges: true
         printErrors: false   // no settings.json until something is saved

@@ -5,7 +5,7 @@
 set -Eeuo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-export DOTFILES_DIR="${DOTFILES_DIR:-$SCRIPT_DIR}"
+export IRO_DIR="${IRO_DIR:-$SCRIPT_DIR}"
 # Tools installed per-user (starship) land here; make sure we can see them.
 case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/bin:$PATH" ;; esac
 
@@ -37,21 +37,43 @@ for arg in "$@"; do
     esac
 done
 
+# shellcheck source=lib/ui.sh
+source "$IRO_DIR/lib/ui.sh"
+
+# An install from when Iro lived in ~/dotfiles moves first, and goes on from its new place.
+# shellcheck source=lib/home.sh
+source "$IRO_DIR/lib/home.sh"
+if lives_in_old_home "$IRO_DIR"; then
+    if [ "${DOTS_DRY_RUN:-0}" = 1 ]; then
+        ui_info "Iro would move from ~/dotfiles to ~/.iro, with its choices, log and backups. The rest of the plan comes after that."
+        exit 0
+    fi
+    if [ "${DOTS_EUID:-$EUID}" != 0 ]; then
+        ui_header "Iro moves to ~/.iro"
+        ui_info "~/dotfiles is a name people use for their own files. Iro's choices, log and backups move with it."
+        ui_info "Until you restart the computer, links stay at the old names for what is running."
+        if [ "${DOTS_ASSUME_DEFAULTS:-0}" != 1 ] && ! ui_confirm "Move it?" y; then ui_info "Nothing was changed."; exit 0; fi
+        move_home || exit 1
+        reload_shell
+        ui_ok "Moved"
+        unset IRO_DIR
+        exec bash "$HOME/.iro/install.sh" "$@"
+    fi
+fi
+
 # A dry run must not touch anything, including saved answers and the log.
 if [ "${DOTS_DRY_RUN:-0}" = 1 ]; then
-    real_state="${DOTS_STATE_DIR:-$HOME/.config/dotfiles}"
+    real_state="${DOTS_STATE_DIR:-$HOME/.config/iro}"
     DOTS_STATE_DIR="$(mktemp -d)"; export DOTS_STATE_DIR
     [ -f "$real_state/choices" ] && cp "$real_state/choices" "$DOTS_STATE_DIR/"
     DOTS_LOG="$DOTS_STATE_DIR/install.log"; export DOTS_LOG
 fi
 
-# shellcheck source=lib/ui.sh
-source "$DOTFILES_DIR/lib/ui.sh"
 # shellcheck source=lib/common.sh
-source "$DOTFILES_DIR/lib/common.sh"
+source "$IRO_DIR/lib/common.sh"
 # shellcheck source=lib/browser.sh
-source "$DOTFILES_DIR/lib/browser.sh"
-for step_file in "$DOTFILES_DIR"/lib/steps/*.sh; do
+source "$IRO_DIR/lib/browser.sh"
+for step_file in "$IRO_DIR"/lib/steps/*.sh; do
     # shellcheck disable=SC1090
     source "$step_file"
 done
@@ -69,13 +91,13 @@ ui_info "A Niri + QuickShell desktop that takes its colors from your wallpaper."
 ui_info "Nothing changes until you confirm the summary."
 
 if [ "${DOTS_EUID:-$EUID}" = 0 ]; then
-    ui_error "Run this without sudo, as your normal user: ~/dotfiles/install.sh"
+    ui_error "Run this without sudo, as your normal user: ~/.iro/install.sh"
     ui_info "It asks for your password itself when a step needs administrator rights."
     exit 1
 fi
 
-if [ "$DOTFILES_DIR" != "$HOME/dotfiles" ]; then
-    ui_error "This repo must live at ~/dotfiles (found it at $DOTFILES_DIR); parts of the desktop look for it there."
+if [ "$IRO_DIR" != "$HOME/.iro" ]; then
+    ui_error "This repo must live at ~/.iro (found it at $IRO_DIR); parts of the desktop look for it there."
     exit 1
 fi
 

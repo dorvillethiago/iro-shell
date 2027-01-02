@@ -16,7 +16,7 @@ Item {
 
     required property WallpaperPage page
     readonly property var theme: page.themeData
-    property string script: Quickshell.env("HOME") + "/dotfiles/theme/wallhaven.py"
+    property string script: Paths.iro + "/theme/wallhaven.py"
 
     // The filters. Their defaults narrow nothing but the size.
     readonly property string defaultSort: "top/week"

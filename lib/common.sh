@@ -3,10 +3,10 @@
 # consent handling, the change plan, and error reporting.
 # Requires lib/ui.sh to be sourced first for anything that prints.
 
-DOTFILES_DIR="${DOTFILES_DIR:-$HOME/dotfiles}"
-DOTS_STATE_DIR="${DOTS_STATE_DIR:-$HOME/.config/dotfiles}"
+IRO_DIR="${IRO_DIR:-$HOME/.iro}"
+DOTS_STATE_DIR="${DOTS_STATE_DIR:-$HOME/.config/iro}"
 DOTS_CHOICES="$DOTS_STATE_DIR/choices"
-DOTS_LOG="${DOTS_LOG:-$HOME/.cache/dotfiles/install.log}"
+DOTS_LOG="${DOTS_LOG:-$HOME/.cache/iro/install.log}"
 DOTS_OS_RELEASE="${DOTS_OS_RELEASE:-/etc/os-release}"
 DOTS_OSTREE_MARKER="${DOTS_OSTREE_MARKER:-/run/ostree-booted}"
 DOTS_EUID="${DOTS_EUID:-$EUID}"

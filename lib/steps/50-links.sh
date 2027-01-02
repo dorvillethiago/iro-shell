@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 # Step: link config packages into $HOME with GNU Stow.
-# Anything in the way is moved to ~/.dotfiles-backup/<timestamp>/ first (with a
+# Anything in the way is moved to ~/.iro-backup/<timestamp>/ first (with a
 # MANIFEST that `iros uninstall` uses to restore). Hand-made links into this repo
 # (which stow refuses to adopt) are replaced by stow-owned ones.
+
+# shellcheck source=../home.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../home.sh"
 
 CORE_PACKAGES=(kitty fastfetch gtk niri compositors quickshell zsh iros apps cursors yazi nvim gh-dash webapps)
 # compositors, kitty, apps, webapps, cursors, yazi, nvim and gh-dash are stowed with --no-folding: other programs write to
@@ -25,7 +28,7 @@ retired_links() {
     local entry rel
     for entry in "${RETIRED_LINKS[@]}"; do
         rel="${entry#*/}"
-        if [ -L "$HOME/$rel" ] && [ "$(readlink -m "$HOME/$rel")" = "$(readlink -m "$DOTFILES_DIR/$entry")" ]; then
+        if [ -L "$HOME/$rel" ] && [ "$(readlink -m "$HOME/$rel")" = "$(readlink -m "$IRO_DIR/$entry")" ]; then
             printf '%s\n' "$rel"
         fi
     done
@@ -39,7 +42,7 @@ stow_flags() { case "$1" in compositors|kitty|apps|webapps|cursors|yazi|nvim|gh-
 # package_files PKG: files of a package, relative to the package root. Not niri's config: that is
 # copied, not linked (65-compositor.sh, niri/.stow-local-ignore).
 package_files() {
-    (cd "$DOTFILES_DIR/$1" && find . \( -name __pycache__ -prune \) -o \( -type f -o -type l \) -print | sed 's|^\./||' |
+    (cd "$IRO_DIR/$1" && find . \( -name __pycache__ -prune \) -o \( -type f -o -type l \) -print | sed 's|^\./||' |
         { if [ "$1" = niri ]; then grep -vE '^(\.config/|\.stow-local-ignore$)'; else cat; fi; } | sort)
 }
 
@@ -56,7 +59,7 @@ classify_target() {
         if [ -L "$p" ]; then
             # || true: readlink -f fails on links whose parent dirs are gone (dangling).
             resolved="$(readlink -f "$p" 2>/dev/null || true)"
-            expected="$(readlink -f "$DOTFILES_DIR/$pkg/$partial" 2>/dev/null || true)"
+            expected="$(readlink -f "$IRO_DIR/$pkg/$partial" 2>/dev/null || true)"
             if [ -n "$resolved" ] && [ "$resolved" = "$expected" ]; then
                 case "$(readlink "$p")" in
                     /*) printf 'relink:%s\n' "$partial" ;;   # absolute: stow won't own it
@@ -114,13 +117,13 @@ plan_links() {
             stow)   plan_add links "link $arg" ;;
         esac
     done < <(link_actions)
-    while IFS= read -r arg; do plan_add links "remove the old link $arg"; done < <(retired_links)
+    while IFS= read -r arg; do plan_add links "remove the old link $arg"; done < <(retired_links; old_names)
     return $blocked
 }
 
 ensure_backup_dir() {
     if [ -z "$BACKUP_DIR" ]; then
-        BACKUP_DIR="$HOME/.dotfiles-backup/$(date +%Y%m%d-%H%M%S)"
+        BACKUP_DIR="$HOME/.iro-backup/$(date +%Y%m%d-%H%M%S)"
         mkdir -p "$BACKUP_DIR"
         touch "$BACKUP_DIR/MANIFEST"
     fi
@@ -171,18 +174,18 @@ apply_links() {
     while IFS= read -r arg; do
         rm "$HOME/$arg" || return 1
         ui_ok "Removed the old link ~/$arg"
-    done < <(retired_links)
+    done < <(retired_links; old_names)
 
     for pkg in "${to_stow[@]}"; do
         # shellcheck disable=SC2046
-        ui_spin "Linking $pkg" stow $(stow_flags "$pkg") -d "$DOTFILES_DIR" -t "$HOME" "$pkg" || return 1
+        ui_spin "Linking $pkg" stow $(stow_flags "$pkg") -d "$IRO_DIR" -t "$HOME" "$pkg" || return 1
     done
     # systemd can outlive a logout, and `apps` has a setting for it: have it read that now.
     if [ ${#to_stow[@]} -gt 0 ]; then systemctl --user daemon-reload >>"$DOTS_LOG" 2>&1 || true; fi
     # Verify: every selected package is now fully linked.
     while IFS= read -r pkg; do
         # shellcheck disable=SC2046
-        if ! stow -n $(stow_flags "$pkg") -d "$DOTFILES_DIR" -t "$HOME" "$pkg" >>"$DOTS_LOG" 2>&1; then
+        if ! stow -n $(stow_flags "$pkg") -d "$IRO_DIR" -t "$HOME" "$pkg" >>"$DOTS_LOG" 2>&1; then
             ui_error "Linking $pkg left conflicts behind."
             return 1
         fi

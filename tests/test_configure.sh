@@ -5,9 +5,9 @@ setup() {
     export HOME; HOME="$(mk_home)"
     with_stubs
     export DOTS_TTY; DOTS_TTY="$(mktemp)"
-    export DOTFILES_DIR="$HOME/dotfiles"; mkdir -p "$DOTFILES_DIR/theme"
-    cp -R "$REPO_DIR/theme/wallpapers" "$DOTFILES_DIR/theme/"
-    printf 'import os\nd=os.path.expanduser("~/.cache/theme"); os.makedirs(d, exist_ok=True)\nopen(os.path.join(d,"niri.kdl"),"w").write("layout {}\\n")\n' > "$DOTFILES_DIR/theme/apply.py"
+    export IRO_DIR="$HOME/.iro"; mkdir -p "$IRO_DIR/theme"
+    cp -R "$REPO_DIR/theme/wallpapers" "$IRO_DIR/theme/"
+    printf 'import os\nd=os.path.expanduser("~/.cache/theme"); os.makedirs(d, exist_ok=True)\nopen(os.path.join(d,"niri.kdl"),"w").write("layout {}\\n")\n' > "$IRO_DIR/theme/apply.py"
     source "$REPO_DIR/lib/ui.sh"; source "$REPO_DIR/lib/common.sh"; source "$REPO_DIR/lib/browser.sh"
     export DOTS_APP_DIRS="$HOME/apps"; mkdir -p "$DOTS_APP_DIRS"
     # shellcheck disable=SC1090
@@ -118,7 +118,7 @@ set_default() { mkdir -p "$HOME/.config"; printf '[Default Applications]\nx-sche
 unattended() { DOTS_ASSUME_DEFAULTS=1 choose_browser >/dev/null; }
 pick() { choices_get opt_browser; }
 # fresh: setup again within one test.
-fresh() { setup; unset UI_FD DOTS_CHOICES; DOTS_STATE_DIR="$HOME/.config/dotfiles"; DOTS_CHOICES="$DOTS_STATE_DIR/choices"; }
+fresh() { setup; unset UI_FD DOTS_CHOICES; DOTS_STATE_DIR="$HOME/.config/iro"; DOTS_CHOICES="$DOTS_STATE_DIR/choices"; }
 
 test_unattended_takes_firefox_without_a_browser() {
     setup; unattended; assert_eq "$(pick)" firefox

@@ -18,7 +18,7 @@ Item {
     property bool saving: false
     property int changes: 0         // a list asked for before a change is old news
 
-    readonly property string script: Quickshell.env("HOME") + "/dotfiles/quickshell/.config/quickshell/scripts/default-apps.py"
+    readonly property string script: Paths.iro + "/quickshell/.config/quickshell/scripts/default-apps.py"
     readonly property var shortcuts: ({ browser: "Super+B", files: "Super+E", terminal: "Super+Return" })
     // Without any app there is nothing to choose, unless a shortcut opens it.
     readonly property var shown: kinds.filter(k => k.apps.length > 0 || shortcuts[k.kind] !== undefined)

@@ -10,7 +10,7 @@ Read this before adding or removing a feature, a setting, a dependency or a surf
 3. **One Iro.** No second shell, bar or layout, however many people ask.
 4. **A setting is an open question.** Offer a choice when both options are truly good, and take it out once the answer is known. Never a page of knobs.
 5. **Iro is the shell, and makes other apps match it.** It doesn't make apps. `webapp`, `appimage` and `iros` are internal tools that serve the desktop, not apps.
-6. **What is public is safe for others.** What might break someone's install stays on the owner's machine: in `~/.config/dotfiles/settings.json`, `~/.config/niri/local.kdl` or an unpublished branch.
+6. **What is public is safe for others.** What might break someone's install stays on the owner's machine: in `~/.config/iro/settings.json`, `~/.config/niri/local.kdl` or an unpublished branch.
 
 **Base Iro is what a fresh install gives**, and it is what these principles are about. The owner's desktop runs this repo but differs from it in many ways, so "it works here" and "it looks right here" say little about base Iro. The owner's laptop is the real test machine: for anything a new user would meet, ask for a look there.
 

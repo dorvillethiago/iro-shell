@@ -19,7 +19,7 @@ ShellRoot {
     function calls(): var { return t.calls("python3").filter(c => c.includes("/settings.py set") || c.includes("/settings.py reset")); }
     function args(i): string { return calls()[i].replace(/.*settings\.py /, ""); }
     function idle(): void { t.wait(() => !UserSettings.saving); }
-    function saved(): var { try { return JSON.parse(t.read(".config/dotfiles/settings.json")); } catch (e) { return null; } }
+    function saved(): var { try { return JSON.parse(t.read(".config/iro/settings.json")); } catch (e) { return null; } }
     function section(title): var {
         for (let i = t.textItem(page, title); i; i = i.parent)
             if (i.valueFace !== undefined) return i;
@@ -101,7 +101,7 @@ ShellRoot {
             t.eq(section("Mouse acceleration").on, false, "shown at once");
             idle();
             t.eq(saved().mouse_accel, false);
-            t.ok(t.read(".config/dotfiles/niri.kdl").includes('accel-profile "flat"'), "niri configuration");
+            t.ok(t.read(".config/iro/settings.kdl").includes('accel-profile "flat"'), "niri configuration");
             flip("Mouse acceleration");
             idle();
             t.eq(saved().mouse_accel, undefined);
@@ -116,7 +116,7 @@ ShellRoot {
             t.clickText(page, "Escape");
             idle();
             t.eq(saved().caps, "escape");
-            t.ok(t.read(".config/dotfiles/niri.kdl").includes('layout "br"'), "keeps the system layout");
+            t.ok(t.read(".config/iro/settings.kdl").includes('layout "br"'), "keeps the system layout");
             for (const [title, key] of [["Key repeat delay", "repeat_delay"], ["Key repeat speed", "repeat_rate"]]) {
                 const a = area(slider(title));
                 t.input.mouseClick(a, 7, 14);

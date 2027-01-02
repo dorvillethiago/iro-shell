@@ -33,7 +33,7 @@ ShellRoot {
         t.wait(60);
         t.click(option(kind, id));
     }
-    readonly property string script: t.home + "/dotfiles/quickshell/.config/quickshell/scripts/default-apps.py"
+    readonly property string script: t.home + "/.iro/quickshell/.config/quickshell/scripts/default-apps.py"
 
     property var cases: ({
         "kinds without an app are left out, unless a shortcut opens them": function () {

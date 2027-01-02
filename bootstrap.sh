@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # One-line installer:
 #   curl -fsSL https://raw.githubusercontent.com/dorvillethiago/iro-shell/main/bootstrap.sh | bash
-# Clones (or updates) the repo at ~/dotfiles, then runs install.sh.
+# Clones (or updates) the repo at ~/.iro, then runs install.sh.
 # Arguments are passed through, e.g. `| bash -s -- --dry-run`.
 # Everything is inside main(), called on the last line, so a partially
 # downloaded script can't run half-way.
 
 REPO_URL="${DOTS_REPO_URL:-https://github.com/dorvillethiago/iro-shell.git}"
-TARGET="$HOME/dotfiles"
+TARGET="$HOME/.iro"
 
 say()  { printf '  %s\n' "$*"; }
 fail() { printf '  ✗ %s\n' "$*" >&2; exit 1; }
@@ -29,21 +29,27 @@ ensure_git() {
     case "${ans,,}" in ''|y|yes) sudo dnf install -y git || fail "Couldn't install git." ;; *) fail "git is required." ;; esac
 }
 
+is_iro() {    # DIR: a clone of this repo
+    local origin=""
+    [ -d "$1/.git" ] && origin="$(git -C "$1" remote get-url origin 2>/dev/null || true)"
+    [ -n "$origin" ] && [ "$(normalize_url "$origin")" = "$(normalize_url "$REPO_URL")" ]
+}
+
 main() {
     set -euo pipefail
     printf '\n━━ Iro Shell\n'
     ensure_git
+    # An install from before it lived in ~/.iro: its installer moves it.
+    if [ ! -e "$TARGET" ] && is_iro "$HOME/dotfiles"; then TARGET="$HOME/dotfiles"; fi
     if [ -e "$TARGET" ]; then
-        local origin=""
-        if [ -d "$TARGET/.git" ]; then origin="$(git -C "$TARGET" remote get-url origin 2>/dev/null || true)"; fi
-        if [ -n "$origin" ] && [ "$(normalize_url "$origin")" = "$(normalize_url "$REPO_URL")" ]; then
-            say "Updating ~/dotfiles…"
-            git -C "$TARGET" pull --ff-only -q || fail "Couldn't update ~/dotfiles (local changes?). Resolve them, then re-run."
+        if is_iro "$TARGET"; then
+            say "Updating ${TARGET/#$HOME/\~}…"
+            git -C "$TARGET" pull --ff-only -q || fail "Couldn't update ${TARGET/#$HOME/\~} (local changes?). Resolve them, then re-run."
         else
-            fail "~/dotfiles already exists and isn't this repo. Move it aside (e.g. mv ~/dotfiles ~/dotfiles.old) and re-run."
+            fail "~/.iro already exists and isn't this repo. Move it aside (e.g. mv ~/.iro ~/.iro.old) and re-run."
         fi
     else
-        say "Downloading to ~/dotfiles…"
+        say "Downloading to ~/.iro…"
         git clone -q --branch main "$REPO_URL" "$TARGET" || fail "Couldn't download $REPO_URL."
     fi
 

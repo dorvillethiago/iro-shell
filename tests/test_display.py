@@ -179,7 +179,7 @@ esac
 
     def test_no_hardcoded_outputs(self):
         src = SCRIPT.read_text()
-        for needle in ("DP-2", "HDMI-A-1", "~/dotfiles"):
+        for needle in ("DP-2", "HDMI-A-1", "~/.iro"):
             self.assertNotIn(needle, src)
 
     def test_ensure_local_config_creates_file(self):

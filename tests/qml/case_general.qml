@@ -33,7 +33,7 @@ ShellRoot {
     }
     function saves(): int { return t.calls("python3").filter(c => c.includes("/settings.py set") || c.includes("/settings.py reset")).length; }
     function idle(): void { t.wait(() => !UserSettings.saving); }
-    function saved(): var { try { return JSON.parse(t.read(".config/dotfiles/settings.json")); } catch (e) { return null; } }
+    function saved(): var { try { return JSON.parse(t.read(".config/iro/settings.json")); } catch (e) { return null; } }
     function runs(program): var { return t.calls("setpriv").filter(c => c.startsWith("setpriv --pdeathsig TERM " + program + " ")).map(c => c.slice(("setpriv --pdeathsig TERM " + program + " ").length)); }
     function ends(program): int { return t.calls("ended --pdeathsig TERM " + program + " ").length; }
     function set(key, value): void { UserSettings.set(key, value); idle(); }
@@ -46,7 +46,7 @@ ShellRoot {
     function put(field, text): void { field.forceActiveFocus(); field.text = text; }   // keyClick can not type every character
     function area(item): var { return t.find(item, i => t.isType(i, "QQuickMouseArea"))[0]; }
     property int before: 0    // swayidles run by the first case
-    readonly property string lock: "$HOME/dotfiles/quickshell/.config/quickshell/scripts/lock.sh"
+    readonly property string lock: "$HOME/.iro/quickshell/.config/quickshell/scripts/lock.sh"
     property var cases: ({
         "by default it locks after 5 minutes and turns the screen off after 10, with nothing saved": function () {
             SystemServices.begin();
@@ -205,7 +205,7 @@ ShellRoot {
             t.input.keyClick(Qt.Key_Return);
             idle();
             t.eq(saved().screenshot_dir, "~/Shots");
-            t.ok(t.read(".config/dotfiles/niri.kdl").includes('screenshot-path "~/Shots/'));
+            t.ok(t.read(".config/iro/settings.kdl").includes('screenshot-path "~/Shots/'));
             root.put(field(), t.home + "/Other");
             t.clickText(section("Screenshot folder"), "Save");
             idle();

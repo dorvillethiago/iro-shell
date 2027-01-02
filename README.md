@@ -15,10 +15,10 @@ On a fresh **Fedora 44 or newer** (Workstation or any spin, not Atomic/Silverblu
 curl -fsSL https://raw.githubusercontent.com/dorvillethiago/iro-shell/main/bootstrap.sh | bash
 ```
 
-It downloads this repo to `~/dotfiles`, shows exactly what it will change, and only starts after you confirm. Then log out and pick **Niri** at your login screen; without one, the installer tells you the command that starts it.
+It downloads this repo to `~/.iro`, shows exactly what it will change, and only starts after you confirm. Then log out and pick **Niri** at your login screen; without one, the installer tells you the command that starts it.
 
 - **Preview first:** `... | bash -s -- --dry-run`
-- **What it changes:** installs packages with dnf (Chromium too, for web apps), enables community COPR repos for QuickShell, and for Zen Browser if you pick it (asked first), asks which web browser you want (keep yours, Firefox, Zen Browser or none), installs JetBrainsMono Nerd Font, starship and yazi for your user, links the configs into `$HOME` (anything in the way is backed up to `~/.dotfiles-backup/`), and optionally makes zsh your login shell (asked). Your display manager and login screen are left alone.
+- **What it changes:** installs packages with dnf (Chromium too, for web apps), enables community COPR repos for QuickShell, and for Zen Browser if you pick it (asked first), asks which web browser you want (keep yours, Firefox, Zen Browser or none), installs JetBrainsMono Nerd Font, starship and yazi for your user, links the configs into `$HOME` (anything in the way is backed up to `~/.iro-backup/`), and optionally makes zsh your login shell (asked). Your display manager and login screen are left alone.
 - **Afterwards:** `iros update` to get the latest version, `iros doctor` to check the setup, `iros uninstall` to remove it and restore your backups.
 - **AppImages:** `appimage install FILE` (or `appi FILE`) moves one to `~/Applications` and adds it to the launcher; `appimage list` and `appimage remove NAME` manage them. Settings → AppImages does the same, offers those in Downloads, and lets you choose one from anywhere.
 - **Monitors:** none are hard-coded. Niri arranges your screens automatically; adjust them in Settings → Display. Those settings are saved in `~/.config/niri/local.kdl`, which stays on your machine.
@@ -43,10 +43,10 @@ Details: [docs/installer.md](docs/installer.md).
 Managed with **GNU Stow**:
 
 ```text
-~/dotfiles/
+~/.iro/
 ├── kitty/
 │   └── .config/kitty/kitty.conf
-├── bootstrap.sh               # curl | bash entry point: clones to ~/dotfiles, runs install.sh
+├── bootstrap.sh               # curl | bash entry point: clones to ~/.iro, runs install.sh
 ├── install.sh                 # guided installer (see docs/installer.md)
 ├── lib/                       # installer UI, steps, and fileio.py (safe writes for the Python scripts)
 ├── packages/fedora.txt        # dnf packages the installer installs
@@ -130,14 +130,14 @@ set -g pane-active-border-style "fg=colour#{@accent}"
 The installer above does this for you. To link the configurations by hand instead (packages and fonts not included):
 
 ```bash
-cd ~/dotfiles
+cd ~/.iro
 stow --target="$HOME" niri fastfetch gtk quickshell zsh iros
 stow --no-folding --target="$HOME" compositors # what Iro adds to niri: ~/.config/iro/niri.kdl
 stow --no-folding --target="$HOME" kitty       # terminal
 stow --no-folding --target="$HOME" yazi        # file manager colors (Yazi itself: see docs/installer.md)
 # Your niri config, from the starter. To keep one you have, add this line to its end instead:
 #   include optional=true "~/.config/iro/niri.kdl"
-mkdir -p ~/.config/niri && sed 's|"~/dotfiles/compositors/|"~/|' niri/.config/niri/config.kdl > ~/.config/niri/config.kdl
+mkdir -p ~/.config/niri && sed 's|"~/.iro/compositors/|"~/|' niri/.config/niri/config.kdl > ~/.config/niri/config.kdl
 python3 theme/apply.py                         # generate theme files niri/kitty/quickshell read
 stow --no-folding --target="$HOME" cursors     # dark & light cursor themes
 stow --no-folding --target="$HOME" apps        # default apps

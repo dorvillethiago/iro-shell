@@ -7,7 +7,7 @@ setup() {
     export DOTS_TTY; DOTS_TTY="$(mktemp)"
     export STUB_COPR_ENABLED; STUB_COPR_ENABLED="$(mktemp)"
     source "$REPO_DIR/lib/ui.sh"; source "$REPO_DIR/lib/common.sh"
-    DOTFILES_DIR="$REPO_DIR"
+    IRO_DIR="$REPO_DIR"
     # shellcheck disable=SC1090
     for f in "$REPO_DIR"/lib/steps/1*.sh "$REPO_DIR"/lib/steps/2*.sh "$REPO_DIR"/lib/steps/3*.sh; do source "$f"; done
 }
@@ -57,7 +57,7 @@ test_enter_enables_the_copr_quickshell_needs() {
 }
 test_declined_copr_names_a_command_that_works_from_anywhere() {
     setup; all_installed; printf 'n\n' > "$DOTS_TTY"
-    assert_contains "$(plan_repos 2>&1)" "~/dotfiles/install.sh --reconfigure"
+    assert_contains "$(plan_repos 2>&1)" "~/.iro/install.sh --reconfigure"
 }
 test_coprs_pending_under_yes() {
     setup; all_installed; DOTS_ASSUME_DEFAULTS=1

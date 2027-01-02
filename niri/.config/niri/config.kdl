@@ -400,7 +400,7 @@ binds {
 
 // Iro Shell: starts it, and adds its shortcuts, the theme's look and what is chosen in Settings.
 // What comes after this line wins over it.
-include "~/dotfiles/compositors/.config/iro/niri.kdl"
+include "~/.iro/compositors/.config/iro/niri.kdl"
 
 // Machine-local overrides (monitors etc.). Must stay last so it wins.
 include optional=true "local.kdl"

@@ -31,7 +31,7 @@ from fileio import atomic_write_text, locked  # noqa: E402
 
 HOME = os.path.expanduser("~")
 WALLPAPER_DIR = os.path.join(HOME, "Wallpapers")
-CONFIG_DIR = os.path.join(HOME, ".config/dotfiles")
+CONFIG_DIR = os.path.join(HOME, ".config/iro")
 SETTINGS = os.path.join(CONFIG_DIR, "settings.json")
 COLLECTIONS = os.path.join(CONFIG_DIR, "wallpaper-collections.json")
 FAVORITES = os.path.join(CONFIG_DIR, "wallpaper-favorites.json")     # the collections of before: WallpaperCollections.qml

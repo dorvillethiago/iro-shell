@@ -60,7 +60,7 @@ ShellRoot {
     function areaOf(level): var { return t.find(level, i => t.isType(i, "QQuickMouseArea"))[0]; }
     function at(area, share): real { return area.width * share; }
     function clickListen(): void { t.clickText(page, "Listen"); }
-    function boostSaved(): var { return JSON.parse(t.read(".config/dotfiles/settings.json")).volume_boost; }
+    function boostSaved(): var { return JSON.parse(t.read(".config/iro/settings.json")).volume_boost; }
     function clickBoost(): void { t.clickText(page, "Boost"); }
     function drag(level, share): void {
         const area = areaOf(level);

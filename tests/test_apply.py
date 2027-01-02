@@ -23,7 +23,7 @@ EXPECTED_THEMES = {
 class ApplyStateTests(unittest.TestCase):
     def setUp(self):
         self.home = pathlib.Path(tempfile.mkdtemp(prefix="user name "))
-        os.symlink(REPO, self.home / "dotfiles")
+        os.symlink(REPO, self.home / ".iro")
         stubs = self.home / "stubs"
         stubs.mkdir()
         scripts = {n: "exit 0" for n in ("qs", "niri")}

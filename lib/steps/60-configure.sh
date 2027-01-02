@@ -90,10 +90,10 @@ apply_configure() {
         ui_ok "Created ~/.config/niri/local.kdl"
     fi
     # Safe to re-run: keeps the user's saved theme choices (~/.cache/theme/state.json).
-    ui_spin "Generating theme files" python3 "$DOTFILES_DIR/theme/apply.py" || return 1
+    ui_spin "Generating theme files" python3 "$IRO_DIR/theme/apply.py" || return 1
     if wallpapers_empty; then
         mkdir -p "$HOME/Wallpapers"
-        cp "$DOTFILES_DIR"/theme/wallpapers/*.jpg "$HOME/Wallpapers/"
+        cp "$IRO_DIR"/theme/wallpapers/*.jpg "$HOME/Wallpapers/"
         ui_ok "Added Iro's wallpapers to ~/Wallpapers"
     fi
     if [ ! -f "$BTOP_CONF" ]; then

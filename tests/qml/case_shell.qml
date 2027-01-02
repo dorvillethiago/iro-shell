@@ -210,7 +210,7 @@
             const now = UserSettings.values.clock_24h;
             // The first save ever makes settings.json; the shell reads it when Settings exits.
             t.run("python3", Quickshell.env("SETTINGS_PY"), "set", "clock_24h=" + (now ? "true" : "false"));
-            t.wait(() => t.read(".config/dotfiles/settings.json") !== "");
+            t.wait(() => t.read(".config/iro/settings.json") !== "");
             settingsDialog.open(Quickshell.screens[0], "general");
             t.wait(() => settingsDialog.visible);
             settingsDialog.close();

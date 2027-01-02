@@ -294,7 +294,7 @@ PanelWindow {
     function startApply(args): void {
         applying = true;
         applyError = "";
-        applyProc.command = ["python3", Quickshell.env("HOME") + "/dotfiles/theme/apply.py"].concat(args);
+        applyProc.command = ["python3", Paths.iro + "/theme/apply.py"].concat(args);
         applyProc.running = true;
     }
 

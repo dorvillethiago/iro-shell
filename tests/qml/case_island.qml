@@ -1306,11 +1306,11 @@
         "the island's wallpapers: with collections it starts at them, one opens and Escape goes back, then closes": function () {
             const { win, island, restore } = root.islandTest();
             let strip = null, listWas = null, step = "opening";
-            const put = all => t.run("sh", "-c", 'mkdir -p "$HOME/.config/dotfiles" && printf %s "$1" > "$HOME/.config/dotfiles/c.new" && mv "$HOME/.config/dotfiles/c.new" "$HOME/.config/dotfiles/wallpaper-collections.json"',
+            const put = all => t.run("sh", "-c", 'mkdir -p "$HOME/.config/iro" && printf %s "$1" > "$HOME/.config/iro/c.new" && mv "$HOME/.config/iro/c.new" "$HOME/.config/iro/wallpaper-collections.json"',
                                        "sh", JSON.stringify({ collections: all }));
             try {
                 put([{ name: "Space", pictures: ["3.jpg", "gone.jpg", "1.jpg"] }, { name: "Quiet", pictures: ["2.jpg"] }, { name: "Bare", pictures: [] }]);
-                t.wait(() => t.read(".config/dotfiles/wallpaper-collections.json").includes("Bare"));
+                t.wait(() => t.read(".config/iro/wallpaper-collections.json").includes("Bare"));
                 island.open("wallpaper", "");
                 strip = root.everything(win.contentItem).find(i => t.isType(i, "WallpaperStrip"));
                 t.wait(() => strip && !strip.library.isRefreshing && strip.collections.list.length === 3);

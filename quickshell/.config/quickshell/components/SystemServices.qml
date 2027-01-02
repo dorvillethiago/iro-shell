@@ -17,7 +17,7 @@ Singleton {
     // Returns once the screen is locked, and -w waits for it, so the computer doesn't sleep
     // before that. The lock outlives swayidle and the shell.
     // Fades like Super+Alt+L does; before sleep there is no time for that.
-    readonly property string lockCommand: "$HOME/dotfiles/quickshell/.config/quickshell/scripts/lock.sh"
+    readonly property string lockCommand: "$HOME/.iro/quickshell/.config/quickshell/scripts/lock.sh"
 
     function begin(): void {
         UserSettings.load();

@@ -6,12 +6,12 @@ How `bootstrap.sh`, `install.sh` and `iros` work, for maintainers. The user-faci
 
 | File | Role |
 | :--- | :--- |
-| `bootstrap.sh` | `curl … \| bash` target. Ensures git, clones `main` to `~/dotfiles` (or `git pull --ff-only` if it's already this repo; refuses a foreign `~/dotfiles`), then `exec`s `install.sh` with stdin from `/dev/tty` so prompts read the keyboard, not the piped script. All code runs from `main()` on the last line, so a truncated download can't run half a script. |
+| `bootstrap.sh` | `curl … \| bash` target. Ensures git, clones `main` to `~/.iro` (or `git pull --ff-only` if it's already this repo; refuses a foreign `~/.iro`), then `exec`s `install.sh` with stdin from `/dev/tty` so prompts read the keyboard, not the piped script. All code runs from `main()` on the last line, so a truncated download can't run half a script. |
 | `install.sh` | Guided installer. Plans every step, shows a summary, asks once, applies. |
 | `iros/.local/bin/iros` | Installed command (stow package `iros`): `update`, `doctor [--no-session]`, `uninstall [--yes]`. `update` asks for the sudo password before it pulls: the repo is the running desktop, so a cancelled password must leave it as it was. |
 | `iros/.local/bin/appimage` | Installed command (stow package `iros`): `install FILE [--name NAME]` moves an AppImage to `~/Applications`, makes it runnable and writes a launcher entry from the app's own one (icon to `~/.local/share/icons/appimage`); `list` (`--json` for Settings, with those in Downloads, none of which it runs); `open NAME`; `remove NAME [--yes]`. zsh has `appi` for `appimage install`. Tests: `tests/test_appimage.sh`, with fake AppImages. |
 
-The repo **must** live at `~/dotfiles`: QuickShell and the theme scripts reference that path. `install.sh` refuses to run from anywhere else.
+The repo **must** live at `~/.iro`: QuickShell and the theme scripts reference that path. `install.sh` refuses to run from anywhere else.
 
 ## Flags and exit codes
 
@@ -22,7 +22,9 @@ The repo **must** live at `~/dotfiles`: QuickShell and the theme scripts referen
 | `--accept-system` | Agree to system-wide changes (COPR repos, login shell) without asking. CI uses `--yes --accept-system`. |
 | `--reconfigure` | Forget saved answers (keeps the record of linked packages) and ask again. |
 
-Exit codes: `0` done or nothing to do · `1` failed (the message names the step; details in `~/.cache/dotfiles/install.log`) · `3` needs consent (`--yes` hit a system-wide change; the keys are listed).
+**Installs from when Iro lived in `~/dotfiles`** (`lib/home.sh`): `install.sh`, started from there by `iros update` or `bootstrap.sh`, moves the repo to `~/.iro`, its choices to `~/.config/iro`, the log and the backups, points the links at the new place, and starts again from it. Nothing moves if something is in the way. The desktop runs from that folder meanwhile, so links stay at `~/dotfiles` and `~/.config/dotfiles`, and the first install or update after a restart removes them.
+
+Exit codes: `0` done or nothing to do · `1` failed (the message names the step; details in `~/.cache/iro/install.log`) · `3` needs consent (`--yes` hit a system-wide change; the keys are listed).
 
 ## Steps
 
@@ -55,7 +57,7 @@ Without a login screen, the closing message names the command that starts Iro. N
 
 ## Saved answers
 
-`~/.config/dotfiles/choices`, `key=value` lines:
+`~/.config/iro/choices`, `key=value` lines:
 
 | Key | Values | Set by |
 | :--- | :--- | :--- |
@@ -65,7 +67,7 @@ Without a login screen, the closing message names the command that starts Iro. N
 
 ## Backups and uninstall
 
-Before linking, anything in the way is moved to `~/.dotfiles-backup/<YYYYmmdd-HHMMSS>/` (same relative path) and recorded in its `MANIFEST`:
+Before linking, anything in the way is moved to `~/.iro-backup/<YYYYmmdd-HHMMSS>/` (same relative path) and recorded in its `MANIFEST`:
 
 - `moved<TAB>relpath`: a real file or a link to somewhere else, moved aside.
 - `relinked<TAB>relpath<TAB>old-target`: a hand-made absolute link into this repo. Stow won't adopt absolute links, so it's replaced by a stow-owned relative one.
@@ -99,7 +101,7 @@ tests/break.py             # breaks a copy of the shell to prove that a test not
 
 `tests/qml/run.py` runs each `case_*.qml` in its own QuickShell process, on a temporary copy of the shell with a temporary HOME, a private D-Bus and stand-ins for `niri`, `wpctl`, `webapp`, `display`, `python3`, `setpriv`, `qs`, `gio`, `busctl`, `systemctl`, `nautilus`, and `swaybg` that log how they were called. `Harness.qml` sends real clicks and keys and checks the result; a QML runtime error fails the suite too. `case_shell.qml` (what the shell does) and `case_island.qml` (the island's pages and motion) are each inserted into a copy of `shell.qml`, after the helpers they share (`shell_helpers.qml`), and `case_settings.qml` into a copy of `settings.qml`. Layer-shell windows become ordinary ones and audio devices are fakes, so blur, window placement, real Wayland focus and real PipeWire aren't covered. State what is *right* in a test, and break the code once to see it fail. If `run.py` itself is ended, even with SIGKILL, a watchdog beside each shell ends it and deletes its temporary folder (`tests/test_qml_runner.py`). One suite: `python3 tests/qml/run.py quickshell/.config/quickshell case_audio`.
 
-`tests/vm.sh new` opens a clean Fedora cloud image in QEMU with this tree in `~/dotfiles`, for running the installer by hand; `new --installed` runs it with the default answers first. `sync` copies later edits in, and `reset` goes back to how `new` left it. It is kept in `~/.cache/iro-vm`. The image is pinned to a version and a SHA-256, at the top of the script. A file deleted here stays in the machine until `new`. Fedora 45's text console, `kmscon`, keeps the graphics card, so there the machine starts niri through `kmscon-launch-gui`.
+`tests/vm.sh new` opens a clean Fedora cloud image in QEMU with this tree in `~/.iro`, for running the installer by hand; `new --installed` runs it with the default answers first. `sync` copies later edits in, and `reset` goes back to how `new` left it. It is kept in `~/.cache/iro-vm`. The image is pinned to a version and a SHA-256, at the top of the script. A file deleted here stays in the machine until `new`. Fedora 45's text console, `kmscon`, keeps the graphics card, so there the machine starts niri through `kmscon-launch-gui`.
 
 CI (`.github/workflows/ci.yml`): shellcheck (`-S warning`) and ruff, the test suite in a Fedora container, qmllint (zero warnings; the script lists the categories that are off) and the QML behaviour tests, and `tests/container.sh`. Package installs time out after 5 minutes rather than wait on a stuck mirror, and a newer push to a branch cancels its older run. It also runs every Monday, because Fedora, QuickShell's COPR and the pinned downloads can break an install without a commit here, and by hand with `gh workflow run ci`. GitHub turns the schedule off after 60 days without activity in a public repo; `gh workflow enable ci` brings it back.
 

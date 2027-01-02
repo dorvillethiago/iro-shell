@@ -159,7 +159,7 @@ ShellRoot {
             root.store.rotate("Quiet");
             root.store.rename("Quiet", "Calm");
             t.eq(root.store.rotates, "Calm");
-            t.wait(() => !root.store.busy && t.read(".config/dotfiles/wallpaper-collections.json").includes('"rotates": "Calm"'));
+            t.wait(() => !root.store.busy && t.read(".config/iro/wallpaper-collections.json").includes('"rotates": "Calm"'));
             root.store.remove("Calm");
             t.eq(root.store.rotates, null);
         }

@@ -88,7 +88,7 @@ stop() {
 
 copy_tree() {
     tar -C "$repo" --exclude-vcs-ignores --exclude=.git --exclude=.claude --exclude=.superpowers -cf - . |
-        guest 'mkdir -p ~/dotfiles && tar -C ~/dotfiles -xf -'
+        guest 'mkdir -p ~/.iro && tar -C ~/.iro -xf -'
 }
 
 fresh_disk() { rm -f "$disk"; qemu-img create -q -f qcow2 -b "$saved" -F qcow2 "$disk"; }
@@ -122,7 +122,7 @@ write_files:
   - path: /etc/profile.d/zz-iro-vm.sh
     content: |
       if [ "\$XDG_SEAT" = seat0 ] && [ -z "\$WAYLAND_DISPLAY" ] && ! command -v niri-session >/dev/null; then
-        printf '\nA clean Fedora, with Iro in ~/dotfiles. Install it as a new user would:\n\n    ~/dotfiles/install.sh\n\n'
+        printf '\nA clean Fedora, with Iro in ~/.iro. Install it as a new user would:\n\n    ~/.iro/install.sh\n\n'
         printf 'It asks for your password: iro. Then do what it says at the end.\n\n'
       fi
       # Iro is there: start it if "new --installed" put it there, or else say how, as the installer did.
@@ -174,7 +174,7 @@ prepare() {
     login root 'dnf install -y -q tar mesa-dri-drivers "kernel-modules-$(uname -r)"' && copy_tree
 }
 
-install_iro() { guest 'cd ~/dotfiles && ./install.sh --yes --accept-system'; }
+install_iro() { guest 'cd ~/.iro && ./install.sh --yes --accept-system'; }
 
 # Runs a function with its output in a log and its progress on one line.
 work() {
@@ -193,7 +193,7 @@ progress() {
             step="$(sed -n 's/^━━ //p' "$dir/work.log" | tail -n 1)"
             line="${step:-Working}"
             if [ "$step" = Packages ]; then
-                count="$(guest 'tail -c 2000 ~/.cache/dotfiles/install.log' 2>/dev/null | grep -aoE '^\[ *[0-9]+/[0-9]+\] [A-Z]?' | tail -n 1)" || true
+                count="$(guest 'tail -c 2000 ~/.cache/iro/install.log' 2>/dev/null | grep -aoE '^\[ *[0-9]+/[0-9]+\] [A-Z]?' | tail -n 1)" || true
                 # dnf counts twice: first the downloads, then the installing.
                 case "$count" in
                     '') ;;

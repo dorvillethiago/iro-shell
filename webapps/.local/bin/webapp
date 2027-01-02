@@ -10,10 +10,10 @@ Each web app gets:
   * an icon                    (~/.local/share/webapps/icons/<name>.<ext>)
 
 Registry (merged, user wins):
-  ~/.config/webapps/defaults.json      git-tracked defaults (stowed from ~/dotfiles/webapps), never written
+  ~/.config/webapps/defaults.json      git-tracked defaults (stowed from ~/.iro/webapps), never written
   ~/.local/share/webapps/apps.json     runtime state written by `add` / `remove`
 
-See ~/dotfiles/docs/webapps.md.
+See ~/.iro/docs/webapps.md.
 """
 
 from __future__ import annotations

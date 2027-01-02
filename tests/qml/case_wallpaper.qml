@@ -53,7 +53,7 @@ ShellRoot {
     }
     function onlineCard(id): var { return t.find(page, i => t.isType(i, "OnlineCard") && i.modelData.id === id)[0]; }
     // What the file says: [[name, pictures...]...]
-    function collectionsSaved(): string { try { return JSON.stringify(JSON.parse(t.read(".config/dotfiles/wallpaper-collections.json")).collections.map(c => [c.name].concat(c.pictures))); } catch (e) { return ""; } }
+    function collectionsSaved(): string { try { return JSON.stringify(JSON.parse(t.read(".config/iro/wallpaper-collections.json")).collections.map(c => [c.name].concat(c.pictures))); } catch (e) { return ""; } }
     function saved(...want): void { t.wait(() => root.collectionsSaved() === JSON.stringify(want), () => root.collectionsSaved()); }
     function pressed(item): void { t.click(t.find(item, i => t.isType(i, "QQuickMouseArea"))[0]); }
     function stacks(): var { return t.find(root.child("CollectionsView"), i => t.isType(i, "CollectionStack")); }
@@ -521,24 +521,24 @@ ShellRoot {
             root.saved(["Stars", "red.png", "blue.png"]);
         },
         "without collections, the stars of before are the first one, and a file that makes no sense is kept": function () {
-            const dir = "$HOME/.config/dotfiles/";
+            const dir = "$HOME/.config/iro/";
             const put = (name, text) => root.sh('printf %s "$1" >"' + dir + name + '.t" && mv "' + dir + name + '.t" "' + dir + name + '"', text);
             put("wallpaper-favorites.json", '{"favorites": ["blue.png", 7, "red.png"]}');
-            t.wait(() => t.read(".config/dotfiles/wallpaper-favorites.json").includes("red.png"));
+            t.wait(() => t.read(".config/iro/wallpaper-favorites.json").includes("red.png"));
             const fresh = () => storeMaker.createObject(stage);
             root.sh('mv "' + dir + 'wallpaper-collections.json" "' + dir + 'aside"');
-            t.wait(() => t.read(".config/dotfiles/aside") !== "");
+            t.wait(() => t.read(".config/iro/aside") !== "");
             let store = fresh();
             t.eq(store.list, [{ name: "Favorites", pictures: ["blue.png", "red.png"] }]);
             store.destroy();
             put("wallpaper-collections.json", "{ half a fi");
-            t.wait(() => t.read(".config/dotfiles/wallpaper-collections.json") === "{ half a fi");
+            t.wait(() => t.read(".config/iro/wallpaper-collections.json") === "{ half a fi");
             store = fresh();
             t.eq(store.list, [], "not the stars again: there were collections");
             store.create("New", root.dir + "red.png");
             root.saved(["New", "red.png"]);
-            t.eq(t.read(".config/dotfiles/wallpaper-collections.json.unreadable").trim(), "{ half a fi");
-            t.eq(JSON.parse(t.read(".config/dotfiles/wallpaper-favorites.json")).favorites.length, 3, "the stars' file is only read");
+            t.eq(t.read(".config/iro/wallpaper-collections.json.unreadable").trim(), "{ half a fi");
+            t.eq(JSON.parse(t.read(".config/iro/wallpaper-favorites.json")).favorites.length, 3, "the stars' file is only read");
             t.wait(() => !store.busy);
             store.destroy();
             root.sh('mv "' + dir + 'aside" "' + dir + 'wallpaper-collections.json"');
@@ -594,7 +594,7 @@ ShellRoot {
             page.chooseShared();
             t.wait(() => page.sharedFolder === t.home + "/My Drive" && !UserSettings.saving);
             t.eq(page.errorMessage, "");
-            t.ok(t.read(".config/dotfiles/settings.json").includes("/My Drive"));
+            t.ok(t.read(".config/iro/settings.json").includes("/My Drive"));
             t.textItem(page, "Copying to your drive");
             say({ state: "ok" });
             t.wait(() => page.shareSummary === "Also in your drive, up to date");

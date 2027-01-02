@@ -385,12 +385,12 @@ class SettingsTest(unittest.TestCase):
 
     def test_config_includes_it_before_local_kdl(self):
         config = (REPO / "niri/.config/niri/config.kdl").read_text()
-        ours = config.index('\ninclude "~/dotfiles/compositors/.config/iro/niri.kdl"\n')
+        ours = config.index('\ninclude "~/.iro/compositors/.config/iro/niri.kdl"\n')
         for section in ("input", "layout", "screenshot-path", "binds"):    # what Settings or Iro's shortcuts win over
             self.assertLess(config.rindex(f"\n{section} "), ours, section)
         self.assertLess(ours, config.index('\ninclude optional=true "local.kdl"'))
         iro = (REPO / "compositors/.config/iro/niri.kdl").read_text()
-        self.assertTrue(iro.endswith('\ninclude optional=true "~/.config/dotfiles/niri.kdl"\n'), "the choices come last")
+        self.assertTrue(iro.endswith('\ninclude optional=true "~/.config/iro/settings.kdl"\n'), "the choices come last")
 
     @unittest.skipUnless(REAL_NIRI, "niri not installed")
     def test_real_niri_accepts_every_choice(self):

@@ -12,7 +12,7 @@ missing_packages() {
     local p
     while IFS= read -r p; do
         rpm -q "$p" >/dev/null 2>&1 || printf '%s\n' "$p"
-    done < <(read_package_list "$DOTFILES_DIR/packages/fedora.txt")
+    done < <(read_package_list "$IRO_DIR/packages/fedora.txt")
 }
 
 plan_packages() {

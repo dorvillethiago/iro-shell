@@ -17,7 +17,7 @@ class Computer:
     def __init__(self, root, name, cloud):
         self.home = root / name
         (self.home / "Wallpapers").mkdir(parents=True)
-        (self.home / ".config/dotfiles").mkdir(parents=True)
+        (self.home / ".config/iro").mkdir(parents=True)
         with mock.patch.dict(os.environ, {"HOME": str(self.home)}):
             spec = importlib.util.spec_from_file_location("shared_" + name, SCRIPT)
             self.mod = importlib.util.module_from_spec(spec)
@@ -25,7 +25,7 @@ class Computer:
         self.mod.SETTLE = 0
         self.bin = []      # its trash
         self.mod.to_trash = self.into_bin
-        self.config = self.home / ".config/dotfiles"
+        self.config = self.home / ".config/iro"
         self.file = self.config / "wallpaper-collections.json"
         self.point(cloud)
 
@@ -392,7 +392,7 @@ class Case(unittest.TestCase):
         self.assertEqual(self.a.mod.use(str(home / "Cloud")), "~/Cloud")
         self.assertEqual(self.a.mod.use(str(home / "Cloud/Iro")), "~/Cloud", "the Iro folder itself")
         self.assertTrue((home / "Cloud/Iro/Wallpapers").is_dir())
-        for bad in (home / "nowhere", home / "Wallpapers", home / ".config/dotfiles"):
+        for bad in (home / "nowhere", home / "Wallpapers", home / ".config/iro"):
             with self.assertRaises(self.a.mod.Problem):
                 self.a.mod.use(str(bad))
         self.assertEqual(self.a.pictures(), [])

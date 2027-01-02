@@ -55,7 +55,7 @@ Singleton {
 
     Process {
         id: proc
-        command: ["python3", Quickshell.env("HOME") + "/dotfiles/quickshell/.config/quickshell/scripts/audio-spectrum.py"]
+        command: ["python3", Paths.iro + "/quickshell/.config/quickshell/scripts/audio-spectrum.py"]
         stdout: SplitParser {
             onRead: line => {
                 const parts = line.trim().split(" ");

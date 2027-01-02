@@ -75,7 +75,7 @@ A new kitty window shows the traditional Japanese name of the theme's accent at 
 `zsh` is a regular stow package, like the others, and `~/.zshrc` should be a symlink into this repo:
 
 ```bash
-ls -l ~/.zshrc   # expect: .zshrc -> dotfiles/zsh/.zshrc
+ls -l ~/.zshrc   # expect: .zshrc -> .iro/zsh/.zshrc
 ```
 
 **History:** `zsh` was originally missing from the README's stow command, so `~/.zshrc` existed as a plain copy and edits silently drifted from the repo. It was stowed properly on 2026-11-20.
@@ -83,7 +83,7 @@ ls -l ~/.zshrc   # expect: .zshrc -> dotfiles/zsh/.zshrc
 **Resolving a stow conflict** ("cannot stow … over existing target .zshrc"):
 
 ```bash
-cd ~/dotfiles
+cd ~/.iro
 diff ~/.zshrc zsh/.zshrc                       # 1. merge any differences into zsh/.zshrc first
 mv ~/.zshrc ~/.zshrc.bak                       # 2. move the plain copy aside
 stow --target=$HOME --simulate zsh             # 3. dry run, expect no conflicts
@@ -91,4 +91,4 @@ stow --target=$HOME zsh                        # 4. create the symlink
 ```
 
 > [!NOTE]
-> Because `~/.zshrc` is a symlink, anything a tool appends to it lands directly in the repo and shows up in `git -C ~/dotfiles diff`. Review those changes before committing, and keep only what belongs in the shared config.
+> Because `~/.zshrc` is a symlink, anything a tool appends to it lands directly in the repo and shows up in `git -C ~/.iro diff`. Review those changes before committing, and keep only what belongs in the shared config.

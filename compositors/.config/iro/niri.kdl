@@ -30,7 +30,7 @@ layout {
 }
 
 // The saved wallpaper, shown with swaybg (theme/wallpaper.py); the shell fades between wallpapers
-spawn-sh-at-startup "$HOME/dotfiles/theme/wallpaper.py --start"
+spawn-sh-at-startup "$HOME/.iro/theme/wallpaper.py --start"
 
 // QuickShell desktop island
 spawn-at-startup "qs"
@@ -62,9 +62,9 @@ layer-rule {
 
 binds {
     // kitty, unless another terminal was chosen. It also opens when that one doesn't.
-    Mod+Return hotkey-overlay-title="Open a Terminal" { spawn-sh "[ -e \"${XDG_CONFIG_HOME:-$HOME/.config}/xdg-terminals.list\" ] && \"$HOME/dotfiles/quickshell/.config/quickshell/scripts/default-apps.py\" open terminal || exec kitty --single-instance"; }
-    Mod+B hotkey-overlay-title="Open Web Browser" { spawn-sh "exec \"$HOME/dotfiles/quickshell/.config/quickshell/scripts/default-apps.py\" open browser"; }
-    Mod+E hotkey-overlay-title="Open File Manager" { spawn-sh "exec \"$HOME/dotfiles/quickshell/.config/quickshell/scripts/default-apps.py\" open files"; }
+    Mod+Return hotkey-overlay-title="Open a Terminal" { spawn-sh "[ -e \"${XDG_CONFIG_HOME:-$HOME/.config}/xdg-terminals.list\" ] && \"$HOME/.iro/quickshell/.config/quickshell/scripts/default-apps.py\" open terminal || exec kitty --single-instance"; }
+    Mod+B hotkey-overlay-title="Open Web Browser" { spawn-sh "exec \"$HOME/.iro/quickshell/.config/quickshell/scripts/default-apps.py\" open browser"; }
+    Mod+E hotkey-overlay-title="Open File Manager" { spawn-sh "exec \"$HOME/.iro/quickshell/.config/quickshell/scripts/default-apps.py\" open files"; }
     Mod+Shift+S repeat=false hotkey-overlay-title="Settings: QuickShell" { spawn "qs" "ipc" "call" "settings" "toggle"; }
     // repeat=false: a held key would toggle it open and shut again and again
     Mod+S repeat=false hotkey-overlay-title="Open the Control Center: QuickShell" { spawn "qs" "ipc" "call" "hub" "toggle"; }
@@ -74,7 +74,7 @@ binds {
     Mod+Space hotkey-overlay-title="Run an Application: QuickShell" { spawn "qs" "ipc" "call" "launcher" "toggle"; }
     Mod+D hotkey-overlay-title="Run an Application: QuickShell" { spawn "qs" "ipc" "call" "launcher" "toggle"; }
     Mod+V repeat=false hotkey-overlay-title="Clipboard History: QuickShell" { spawn "qs" "ipc" "call" "clipboard" "toggle"; }
-    Super+Alt+L hotkey-overlay-title="Lock the Screen" { spawn-sh "$HOME/dotfiles/quickshell/.config/quickshell/scripts/lock.sh"; }
+    Super+Alt+L hotkey-overlay-title="Lock the Screen" { spawn-sh "$HOME/.iro/quickshell/.config/quickshell/scripts/lock.sh"; }
 
     // Volume, music and brightness keys work on the lock screen too. "-l 1.0" limits the volume to 100%.
     XF86AudioRaiseVolume allow-when-locked=true { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.1+ -l 1.0"; }
@@ -92,4 +92,4 @@ binds {
 }
 
 // Choices made in Settings (generated; see settings/settings.py). Last, so they win over the above.
-include optional=true "~/.config/dotfiles/niri.kdl"
+include optional=true "~/.config/iro/settings.kdl"
