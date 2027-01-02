@@ -63,7 +63,9 @@ Item {
     function trashNext(): void {
         if (trashing || trashQueue.length === 0) return;
         trashing = true;
-        trashProc.command = ["gio", "trash", "--", trashQueue[0]];
+        // Shared: it goes from the other computers too, each into its own trash
+        trashProc.command = sharedFolder !== "" ? ["python3", Quickshell.env("HOME") + "/dotfiles/theme/shared.py", "trash", trashQueue[0]]
+                                                : ["gio", "trash", "--", trashQueue[0]];
         trashQueue = trashQueue.slice(1);
         trashProc.running = true;
     }
@@ -75,8 +77,12 @@ Item {
             if (code !== 0) {
                 wpPage.errorMessage = "Error: " + (trashErr.text.trim().split("\n").pop() || "couldn't move it to the trash");
             }
-            if (wpPage.trashQueue.length > 0) wpPage.trashNext();
-            else wpPage.scan();
+            if (wpPage.trashQueue.length > 0) {
+                wpPage.trashNext();
+            } else {
+                wpPage.scan();
+                wpPage.askToShare();
+            }
         }
     }
 
@@ -224,7 +230,7 @@ Item {
 
     property string errorMessage: ""
     // Something here is still being written or fetched: Settings waits for it before it exits.
-    readonly property bool busy: setting || store.busy || trashQueue.length > 0 || downloadProc.running || preparing
+    readonly property bool busy: setting || store.busy || trashing || trashQueue.length > 0 || downloadProc.running || preparing
     // Subprocess to open ~/Wallpapers folder in Nautilus
     Process {
         id: openFolderProc

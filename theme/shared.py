@@ -5,10 +5,12 @@ something else carries between them (OneDrive, Dropbox, Syncthing, a USB drive).
 
   shared.py use FOLDER    make the Iro folder in FOLDER, and print FOLDER as Settings keeps it
   shared.py sync          copy what is new, both ways (the folder is Settings' wallpaper_folder)
+  shared.py trash FILE    put a wallpaper in the trash here, and at the next sync everywhere
 
 The desktop never reads from that folder: it may be slow, or not there. Pictures are copied
 between ~/Wallpapers and FOLDER/Iro/Wallpapers, and the collections are merged. No picture is ever
-deleted or replaced: one put in the trash here stays away here and is kept elsewhere.
+replaced, and one that is only missing is never taken for deleted. `trash` alone deletes: it leaves
+a note in FOLDER/Iro/trashed.json, and each other computer puts its own copy in its own trash.
 
 Only `use` makes the Iro folder. Where a drive isn't mounted there is often an empty folder, and
 writing into that would keep the drive from being mounted: without the Iro folder, sync does nothing.
@@ -20,11 +22,12 @@ import fcntl
 import json
 import os
 import shutil
+import subprocess
 import sys
 import time
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib"))
-from fileio import atomic_write_text  # noqa: E402
+from fileio import atomic_write_text, locked  # noqa: E402
 
 HOME = os.path.expanduser("~")
 WALLPAPER_DIR = os.path.join(HOME, "Wallpapers")
@@ -34,9 +37,12 @@ COLLECTIONS = os.path.join(CONFIG_DIR, "wallpaper-collections.json")
 FAVORITES = os.path.join(CONFIG_DIR, "wallpaper-favorites.json")     # the collections of before: WallpaperCollections.qml
 LAST = os.path.join(CONFIG_DIR, "wallpaper-folder.json")             # how both sides were after the last sync
 STATUS = os.path.join(HOME, ".cache/theme/wallpaper-folder.json")    # for Settings
+TRASHED = os.path.join(CONFIG_DIR, "wallpaper-trashed.json")          # put in the trash here since the last sync
+STATE = os.path.join(HOME, ".cache/theme/state.json")                # wallpaper.py's: the one in use
 SHIPPED = os.path.join(os.path.dirname(os.path.realpath(__file__)), "wallpapers")
 NAME = "Iro"
 EXTS = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".mp4", ".webm", ".mkv", ".mov"}     # wallpaper.py's
+NOTES_KEPT = 1000    # of pictures put in the trash, for computers that were off meanwhile
 SETTLE = 2.0    # a file changed this lately may still be being written
 
 
@@ -106,7 +112,7 @@ def copy(source, dest):
 def copy_pictures(there, known):
     """Copies what one side has and the other never had. Returns (known, got, gave, failed)."""
     here_names, there_names = pictures(WALLPAPER_DIR), pictures(there)
-    shipped = {n.casefold() for n in os.listdir(SHIPPED)}    # every Iro has these already
+    own = shipped()
     counts = [0, 0]
     said = False
     failed = 0
@@ -114,7 +120,7 @@ def copy_pictures(there, known):
     for side, (names, others, source, dest) in enumerate((
             (there_names, here_names, there, WALLPAPER_DIR), (here_names, there_names, WALLPAPER_DIR, there))):
         for key, name in names.items():
-            if key in others or key in known or key in shipped or dest in full:
+            if key in others or key in known or key in own or dest in full:
                 continue
             if not said:
                 write_json(STATUS, {"state": "working"})
@@ -133,6 +139,113 @@ def copy_pictures(there, known):
     both, either = here_names.keys() & there_names.keys(), here_names.keys() | there_names.keys()
     # One that went from one side stays known, so it isn't copied back; gone from both, it is forgotten
     return sorted(both | (set(known) & either)), counts[0], counts[1], failed
+
+
+# ---- The trash
+
+def shipped():
+    return {n.casefold() for n in os.listdir(SHIPPED)}    # every Iro has these already
+
+
+def to_trash(path):
+    """Raises Problem with gio's own words."""
+    done = subprocess.run(["gio", "trash", "--", path], capture_output=True, text=True, timeout=60, check=False)
+    if done.returncode:
+        raise Problem((done.stderr.strip().split("\n") or [""])[-1] or "couldn't move it to the trash")
+
+
+def notes_in(path):
+    """[{id, key, size}] as they were written; ValueError when it makes no sense."""
+    notes = (read_json(path) or {"trashed": []}).get("trashed")
+    if not isinstance(notes, list):
+        raise ValueError(path)
+    return [n for n in notes if isinstance(n, dict) and isinstance(n.get("id"), str) and isinstance(n.get("key"), str)
+            and isinstance(n.get("size"), int)]
+
+
+@contextlib.contextmanager
+def my_notes():
+    """The ones of this computer to pass on. Its own lock: the sync's is held while a drive hangs."""
+    os.makedirs(CONFIG_DIR, exist_ok=True)
+    with locked(TRASHED):
+        try:
+            notes = notes_in(TRASHED)
+        except ValueError:
+            notes = []
+        before = list(notes)
+        yield notes
+        if notes != before:
+            write_json(TRASHED, {"trashed": notes})
+
+
+def trash(path):
+    name, size = os.path.basename(path), os.path.getsize(path)
+    to_trash(path)
+    if name.casefold() not in shipped():
+        with my_notes() as notes:
+            notes.append({"id": f"{time.time_ns()}-{os.urandom(4).hex()}", "key": name.casefold(), "size": size})
+
+
+def same(folder, names, note):
+    """Whether the picture of a note is there: another one may have its name."""
+    return note["key"] in names and os.path.getsize(os.path.join(folder, names[note["key"]])) == note["size"]
+
+
+def pass_on_trash(path, there, known, applied):
+    """Takes what was trashed here out of the folder, then does here what other computers' notes say.
+    Returns (the notes, the ids dealt with here, failed). `applied` is None the first time: what
+    was trashed before this computer joined isn't its business."""
+    notes, failed = notes_in(path), 0
+    done = {n["id"] for n in notes} if applied is None else set(applied)
+    here_names, there_names = pictures(WALLPAPER_DIR), pictures(there)
+    with my_notes() as queue:
+        mine = list(queue)
+    passed, new = set(), []
+    for note in mine:
+        if note["key"] not in here_names and (note["key"] in known or note["key"] in there_names):
+            if same(there, there_names, note):
+                os.remove(os.path.join(there, there_names[note["key"]]))
+                new.append(note)
+            elif note["key"] not in there_names:
+                new.append(note)
+        passed.add(note["id"])
+    if new:
+        # After the picture, so a note is never there beside it; before it is off the queue, so it isn't lost
+        notes = [n for n in notes if n["id"] not in {m["id"] for m in new}] + new
+        write_json(path, {"trashed": notes[-NOTES_KEPT:]})
+    done |= passed
+    with my_notes() as queue:
+        queue[:] = [n for n in queue if n["id"] not in passed]
+
+    there_names = pictures(there)
+    try:
+        in_use = os.path.realpath(str((read_json(STATE) or {}).get("wallpaper", "")))
+    except ValueError:
+        in_use = ""
+    for note in notes:
+        # Still in the folder: the drive hasn't caught up, or it was added again since
+        if note["id"] in done or note["key"] in there_names:
+            continue
+        if same(WALLPAPER_DIR, here_names, note):
+            own = os.path.join(WALLPAPER_DIR, here_names[note["key"]])
+            if os.path.realpath(own) == in_use:
+                continue    # at a later sync, with another wallpaper on
+            try:
+                to_trash(own)
+            except (Problem, OSError, subprocess.SubprocessError):
+                failed += 1
+                continue
+        done.add(note["id"])
+    return notes, done, failed
+
+
+def drop_notes(path, added):
+    """A picture added again isn't trashed any more. Only what this sync added: one that is there
+    beside its note otherwise is a drive that hasn't caught up."""
+    notes = notes_in(path)
+    kept = [n for n in notes if n["key"] not in added]
+    if kept != notes:
+        write_json(path, {"trashed": kept})
 
 
 # ---- Collections
@@ -186,15 +299,15 @@ def my_collections():
     return None, [{"name": "Favorites", "pictures": names}] if names else []
 
 
-def merge_collections(path, last):
-    """Merges the two files. Returns what both hold now; ValueError when one makes no sense."""
+def merge_collections(path, last, trashed):
+    """Merges the two files. What was `trashed` goes from the collections everywhere. Returns what both hold now; ValueError when one makes no sense."""
     shared = read_json(path)
     theirs = collections_in(shared) if shared is not None else []
     for _ in range(5):
         data, mine = my_collections()
         # A file that is gone isn't a file with everything taken out
         base = last if data is not None and shared is not None else []
-        merged = merge(base, mine, theirs, lambda name: os.path.isfile(os.path.join(WALLPAPER_DIR, name)))
+        merged = merge(base, mine, theirs, lambda name: name.casefold() in trashed or os.path.isfile(os.path.join(WALLPAPER_DIR, name)))
         if my_collections() != (data, mine):
             continue    # changed in Settings or the island just now
         if merged != mine or (data is None and merged):
@@ -252,13 +365,27 @@ def sync():
     if not os.path.isdir(there):
         os.mkdir(there)    # not makedirs: the drive may have gone just now
         known = []
+    notes_file = os.path.join(folder, "trashed.json")
+    applied = [i for i in last["applied"] if isinstance(i, str)] if isinstance(last.get("applied"), list) else None
+    trashed, unpassed = set(), 0
+    try:
+        notes, done, unpassed = pass_on_trash(notes_file, there, known, applied)
+        trashed = {n["key"] for n in notes}
+        applied = sorted(done & {n["id"] for n in notes})
+    except ValueError:
+        unpassed = 1    # the notes make no sense: left as they are, and nothing is trashed by them
+    before = pictures(there)
     known, got, gave, failed = copy_pictures(there, known)
+    failed += unpassed
+    if gave and trashed:
+        drop_notes(notes_file, pictures(there).keys() - before.keys())
     collections = last.get("collections", [])
     try:
-        collections = merge_collections(os.path.join(folder, "wallpaper-collections.json"), collections)
+        collections = merge_collections(os.path.join(folder, "wallpaper-collections.json"), collections, trashed)
     except ValueError:
         failed += 1     # left as they are, both
-    write_json(LAST, {"folder": place, "pictures": known, "collections": collections})
+    write_json(LAST, {"folder": place, "pictures": known, "collections": collections,
+                      **({} if applied is None else {"applied": applied})})
     return {"state": "partial" if failed else "ok", "got": got, "gave": gave, "failed": failed}
 
 
@@ -268,6 +395,13 @@ def main(args):
             print(use(args[1]))
         except Problem as e:
             print(f"Error: {e}", file=sys.stderr)
+            return 1
+        return 0
+    if len(args) == 2 and args[0] == "trash":
+        try:
+            trash(args[1])
+        except (Problem, OSError, subprocess.SubprocessError) as e:
+            print(e, file=sys.stderr)
             return 1
         return 0
     if args != ["sync"]:

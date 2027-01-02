@@ -23,6 +23,8 @@ class Computer:
             self.mod = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(self.mod)
         self.mod.SETTLE = 0
+        self.bin = []      # its trash
+        self.mod.to_trash = self.into_bin
         self.config = self.home / ".config/dotfiles"
         self.file = self.config / "wallpaper-collections.json"
         self.point(cloud)
@@ -33,7 +35,21 @@ class Computer:
     def add(self, name, data=b"picture"):
         (self.home / "Wallpapers" / name).write_bytes(data)
 
+    def into_bin(self, path):
+        os.remove(path)
+        self.bin.append(os.path.basename(path))
+
+    def button(self, name):
+        """The trash button: the collections first, as the page does."""
+        self.sort({n: [p for p in pics if p != name] for n, pics in self.sorted().items()})
+        assert self.mod.main(["trash", str(self.home / "Wallpapers" / name)]) == 0
+
+    def uses(self, name):
+        (self.home / ".cache/theme").mkdir(parents=True, exist_ok=True)
+        (self.home / ".cache/theme/state.json").write_text(json.dumps({"wallpaper": str(self.home / "Wallpapers" / name)}))
+
     def trash(self, name):
+        """Gone by another hand: the file manager, say."""
         (self.home / "Wallpapers" / name).unlink()
         self.sort({n: [p for p in pics if p != name] for n, pics in self.sorted().items()})
 
@@ -118,6 +134,128 @@ class Case(unittest.TestCase):
         self.assertEqual(self.a.pictures(), ["b.jpg"])
         self.assertEqual(self.b.pictures(), ["a.jpg", "b.jpg"])
         self.assertCountEqual(self.b.sorted()["Trees"], ["a.jpg", "b.jpg"])
+
+    def shared_pictures(self, *names):
+        for n in names:
+            self.a.add(n, n.encode() * 3)
+        self.a.sort({"Trees": list(names)})
+        self.both()
+
+    def test_the_trash_button_takes_it_from_the_folder_and_to_the_others_trash(self):
+        self.shared_pictures("a.jpg", "b.jpg")
+        self.a.button("a.jpg")
+        self.both()
+        self.assertEqual((self.a.bin, self.b.bin), (["a.jpg"], ["a.jpg"]))
+        self.assertEqual(os.listdir(self.there), ["b.jpg"])
+        for c in (self.a, self.b):
+            self.assertEqual((c.pictures(), c.sorted()), (["b.jpg"], {"Trees": ["b.jpg"]}))
+        self.both()
+        self.assertEqual(self.b.pictures(), ["b.jpg"], "and it stays away")
+
+    def test_trashed_while_the_drive_was_away_it_goes_once_it_is_back(self):
+        self.shared_pictures("a.jpg")
+        away = self.root / "away"
+        self.cloud.rename(away)
+        self.a.button("a.jpg")
+        self.both()
+        self.assertEqual(self.b.bin, [])
+        away.rename(self.cloud)
+        self.both()
+        self.assertEqual((self.b.bin, os.listdir(self.there)), (["a.jpg"], []))
+
+    def test_the_wallpaper_in_use_elsewhere_waits(self):
+        self.shared_pictures("a.jpg", "b.jpg")
+        self.b.uses("a.jpg")
+        self.a.button("a.jpg")
+        self.both()
+        self.assertEqual((self.b.bin, self.b.pictures(), os.listdir(self.there)), ([], ["a.jpg", "b.jpg"], ["b.jpg"]))
+        self.b.uses("b.jpg")
+        self.both()
+        self.assertEqual((self.b.bin, self.a.pictures()), (["a.jpg"], ["b.jpg"]))
+
+    def test_another_picture_of_that_name_is_safe(self):
+        self.a.add("x.jpg", b"mine")
+        self.b.add("x.jpg", b"another one")
+        self.both()
+        self.b.button("x.jpg")
+        self.both()
+        self.assertEqual((self.a.bin, self.a.pictures(), os.listdir(self.there)), ([], ["x.jpg"], ["x.jpg"]))
+
+    def test_one_found_again_comes_back_everywhere(self):
+        self.shared_pictures("a.jpg")
+        self.a.button("a.jpg")
+        self.both()
+        self.a.add("a.jpg", b"a.jpg" * 3)
+        self.both(3)
+        self.assertEqual((self.b.pictures(), self.b.bin, self.a.bin), (["a.jpg"], ["a.jpg"], ["a.jpg"]), "trashed once, then back")
+        self.a.button("a.jpg")
+        self.a.add("a.jpg", b"a.jpg" * 3)
+        self.both()
+        self.assertEqual((self.b.pictures(), os.listdir(self.there)), (["a.jpg"], ["a.jpg"]), "taken back before the sync")
+
+    def test_a_drive_that_still_shows_it_only_delays(self):
+        self.shared_pictures("a.jpg")
+        self.a.button("a.jpg")
+        self.a.sync()
+        (self.there / "a.jpg").write_bytes(b"a.jpg" * 3)    # what b still sees
+        self.b.add("new.jpg")
+        self.b.sync()
+        self.assertEqual(self.b.bin, [])
+        (self.there / "a.jpg").unlink()
+        self.b.sync()
+        self.assertEqual(self.b.bin, ["a.jpg"])
+
+    def test_a_note_ends_when_its_picture_is_added_again(self):
+        self.shared_pictures("a.jpg")
+        self.a.button("a.jpg")
+        self.a.sync()
+        self.a.add("a.jpg", b"a.jpg" * 3)
+        self.a.sync()       # b was off all the while
+        (self.there / "a.jpg").unlink()     # by hand, which deletes nothing elsewhere
+        self.b.sync()
+        self.assertEqual((self.b.bin, self.b.pictures()), ([], ["a.jpg"]))
+
+    def test_a_computer_that_joins_loses_nothing(self):
+        self.a.add("a.jpg", b"same")
+        self.a.sync()
+        self.a.button("a.jpg")
+        self.a.sync()
+        self.b.add("a.jpg", b"same")
+        self.both()
+        self.assertEqual((self.b.bin, self.b.pictures()), ([], ["a.jpg"]))
+
+    def test_notes_that_make_no_sense_trash_nothing_and_are_kept(self):
+        self.shared_pictures("a.jpg")
+        notes = self.cloud / "Iro/trashed.json"
+        for bad in ('{"trashed": [{', '{"trashed": 3}'):
+            notes.write_text(bad)
+            self.assertEqual(self.b.sync()["state"], "partial")
+            self.assertEqual((notes.read_text(), self.b.bin), (bad, []))
+        self.a.button("a.jpg")
+        self.a.sync()
+        notes.write_text('{"trashed": [{"id": "1", "key": "../../x", "size": 1}, {"key": "a.jpg"}, 7]}')
+        self.both()
+        self.assertEqual(self.b.bin, ["a.jpg"], "passed on once they do")
+
+    def test_when_the_trash_refuses_it_stays_and_is_said(self):
+        self.shared_pictures("a.jpg")
+
+        def refuse(path):
+            raise self.a.mod.Problem("gio: no trash there")
+        with mock.patch.object(self.a.mod, "to_trash", refuse), contextlib.redirect_stderr(io.StringIO()) as err:
+            self.assertEqual(self.a.mod.main(["trash", str(self.a.home / "Wallpapers/a.jpg")]), 1)
+        self.assertEqual(err.getvalue(), "gio: no trash there\n")
+        self.both()
+        self.assertEqual(self.b.pictures(), ["a.jpg"])
+        self.a.button("a.jpg")
+        self.a.sync()
+
+        def refuse_b(path):
+            raise self.b.mod.Problem("no")
+        with mock.patch.object(self.b.mod, "to_trash", refuse_b):
+            self.assertEqual(self.b.sync()["state"], "partial")
+        self.b.sync()
+        self.assertEqual(self.b.bin, ["a.jpg"], "tried again")
 
     def test_one_gone_everywhere_can_come_back(self):
         self.a.add("a.jpg")

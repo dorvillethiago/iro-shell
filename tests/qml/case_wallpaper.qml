@@ -602,6 +602,12 @@ ShellRoot {
             t.wait(() => page.shareSummary === "In your drive, 2 not copied");
             say({ state: "missing" });
             t.wait(() => page.shareSummary === "Your drive isn't there now");
+            root.sh('touch "$HOME/Wallpapers/gone.png"');
+            const gio = t.calls("gio").length;
+            page.trash(root.dir + "gone.png");
+            t.wait(() => t.calls("python3").some(c => c.endsWith("shared.py trash " + root.dir + "gone.png")) && !page.busy);
+            t.eq(t.calls("gio").length, gio, "shared.py does it, for every computer");
+            root.idle();
             const n = asked();
             page.collections.create("Shared", root.dir + "red.png");
             t.wait(() => asked() > n, "a change here goes there");

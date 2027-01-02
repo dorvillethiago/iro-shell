@@ -76,7 +76,7 @@ Item {
                 text: !over.on ? "Choose a folder in your drive. Iro keeps your wallpapers and collections there too, for your other computers."
                     : over.page.sharedState === "missing" ? "Your drive isn't there right now. Iro looks again when you open the wallpapers."
                     : over.page.sharedState === "partial" ? "Some of it couldn't be copied. Iro tries again when you open the wallpapers."
-                    : over.page.sharedState === "ok" ? "Your wallpapers and collections are in your drive too. What you put in the trash stays on your other computers."
+                    : over.page.sharedState === "ok" ? "Your wallpapers and collections are in your drive too. One you put in the trash here goes to the trash on your other computers as well."
                     : "Copying to and from your drive."
             }
             Label {
