@@ -99,6 +99,14 @@ def folder(value):
     return "" if short == SCREENSHOT_DIR else short
 
 
+def place(value):
+    """"" or a folder, which may be in a drive that isn't there now. Never looked at here: every read
+    of the settings would wait for a drive that hangs. shared.py checks it when it is chosen."""
+    if not isinstance(value, str) or re.search(r"[\x00-\x1f\x7f]", value) or (value and not value.startswith(("/", "~/"))):
+        raise ValueError
+    return value
+
+
 # key: (default, check). The defaults are what config.kdl and niri do on their own.
 KEYS = {
     "mouse_speed": (0.2, number(-1, 1, 2)),
@@ -129,6 +137,7 @@ KEYS = {
     "sound_effects": (True, switch),
     "screenshot_dir": ("", folder),
     "wallpaper_every": ("day", one_of("hour", "day", "week")),    # when a collection rotates
+    "wallpaper_folder": ("", place),    # shared with other computers through it
     "volume_boost": (False, switch),
     "island_edge": ("top", one_of("top", "bottom")),
     "island_shape": ("notch", one_of("notch", "floating")),
@@ -148,7 +157,7 @@ GROUPS = {
     "general": ("lock_minutes", "screen_off_minutes", "night_mode", "night_start", "night_end", "night_temp",
                 "clock_24h", "key_guide", "sound_effects", "screenshot_dir"),
     "audio": ("volume_boost",),
-    "wallpaper": ("wallpaper_every",),
+    "wallpaper": ("wallpaper_every", "wallpaper_folder"),
 }
 DEFAULTS = {key: default for key, (default, _) in KEYS.items()}
 

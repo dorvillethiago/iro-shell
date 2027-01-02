@@ -240,6 +240,12 @@ class SettingsTest(unittest.TestCase):
         groups = json.loads(self.run_cmd("get")[1])["groups"]
         self.assertEqual(sorted(k for keys in groups.values() for k in keys), sorted(self.mod.KEYS))
 
+    def test_the_shared_folder_is_kept_without_being_looked_at(self):
+        for good in ("~/My Drive=1", "/mnt/not there", ""):
+            self.assertEqual(self.set("wallpaper_folder=" + good)["wallpaper_folder"], good)
+        for bad in ("relative", "~other", "/a\nb"):
+            self.assertNotEqual(self.run_cmd("set", "wallpaper_folder=" + bad)[0], 0, bad)
+
     def test_island_options_are_checked_and_reset_together(self):
         d = self.mod.DEFAULTS
         self.assertEqual((d["island_edge"], d["island_shape"]), ("top", "notch"))

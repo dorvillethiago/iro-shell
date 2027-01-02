@@ -8,6 +8,7 @@ ResultGrid 1.0 ResultGrid.qml
 CollectionsView 1.0 CollectionsView.qml
 CollectionStack 1.0 CollectionStack.qml
 CollectionMenu 1.0 CollectionMenu.qml
+ShareCard 1.0 ShareCard.qml
 CollectionButton 1.0 CollectionButton.qml
 TrashButton 1.0 TrashButton.qml
 SeenTile 1.0 SeenTile.qml

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Lets the user pick a file in the desktop's own file picker (the portal; Nautilus on Iro).
+"""Lets the user pick a file, or a folder, in the desktop's own file picker (the portal; Nautilus on Iro).
 
   pick-file.py TITLE BUTTON FOLDER KIND PATTERN...
+  pick-file.py --folder TITLE BUTTON FOLDER
 
-Prints the path of the file, or nothing if the picker was closed.
+Prints its path, or nothing if the picker was closed.
 """
 
 import os
@@ -15,12 +16,16 @@ PORTAL = ("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop")
 
 
 def options(button, folder, kind, patterns, token):
-    return {
+    asked = {
         "handle_token": GLib.Variant("s", token),
         "accept_label": GLib.Variant("s", button),
-        "filters": GLib.Variant("a(sa(us))", [(kind, [(0, p) for p in patterns])]),
         "current_folder": GLib.Variant("ay", os.fsencode(folder) + b"\0"),
     }
+    if patterns:
+        asked["filters"] = GLib.Variant("a(sa(us))", [(kind, [(0, p) for p in patterns])])
+    else:
+        asked["directory"] = GLib.Variant("b", True)
+    return asked
 
 
 def path_of(response, results):
@@ -56,7 +61,9 @@ def pick(title, button, folder, kind, patterns):
 
 
 def main(args):
-    if len(args) < 5:
+    if args[:1] == ["--folder"] and len(args) == 4:
+        args = [*args[1:], ""]      # no kind and no patterns
+    elif len(args) < 5:
         print(__doc__, file=sys.stderr)
         return 2
     title, button, folder, kind, *patterns = args

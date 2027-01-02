@@ -565,6 +565,55 @@ ShellRoot {
             page.visible = true;     // looks again
             t.wait(() => page.activePath === root.dir + "red.png", "without the file, the theme's word again");
         },
+        "Share chooses a folder in the system's picker, with Settings out of the way, and says how it goes": function () {
+            const asked = () => t.calls("qs ipc").filter(c => c.endsWith("wallpaper share")).length;
+            const say = state => root.sh('printf %s "$1" >"$HOME/.cache/theme/w.new" && mv "$HOME/.cache/theme/w.new" "$HOME/.cache/theme/wallpaper-folder.json"', JSON.stringify(state));
+            let away = 0, back = 0;
+            page.stepAside.connect(() => away++);
+            page.comeBack.connect(() => back++);
+            UserSettings.load();
+            t.wait(() => UserSettings.ready);
+            page.tab = "downloaded";
+            t.wait(60);
+            t.clickText(page, "Rescan");
+            t.eq(asked(), 0, "nothing is shared yet");
+            t.clickText(page, "Share");
+            t.wait(60);
+            t.ok(page.menuShown !== null && page.dismiss() && !page.shareMenu.isOpen, "Escape closes it");
+            t.clickText(page, "Share");
+            t.wait(60);
+            t.clickText(page, "Choose a folder");
+            t.ok(away === 1 && page.picking && !page.shareMenu.isOpen);
+            t.wait(() => !page.picking);
+            t.eq([back, page.sharedFolder, page.busy], [1, "", false], "closed without choosing: nothing changes");
+            root.sh('printf "%s\\n" "$HOME/My Drive" >"$HOME/pick.path"; touch "$HOME/share.fail"');
+            page.chooseShared();
+            t.wait(() => page.errorMessage === "Error: couldn't make a folder there");
+            t.eq(page.sharedFolder, "");
+            root.sh('rm "$HOME/share.fail"');
+            page.chooseShared();
+            t.wait(() => page.sharedFolder === t.home + "/My Drive" && !UserSettings.saving);
+            t.eq(page.errorMessage, "");
+            t.ok(t.read(".config/dotfiles/settings.json").includes("/My Drive"));
+            t.textItem(page, "Copying to your drive");
+            say({ state: "ok" });
+            t.wait(() => page.shareSummary === "Also in your drive, up to date");
+            say({ state: "partial", failed: 2 });
+            t.wait(() => page.shareSummary === "In your drive, 2 not copied");
+            say({ state: "missing" });
+            t.wait(() => page.shareSummary === "Your drive isn't there now");
+            const n = asked();
+            page.collections.create("Shared", root.dir + "red.png");
+            t.wait(() => asked() > n, "a change here goes there");
+            page.collections.remove("Shared");
+            t.wait(() => !page.collections.busy);
+            t.clickText(page, "Shared");
+            t.wait(60);
+            t.clickText(page, "Stop sharing");
+            t.ok(page.sharedFolder === "" && !page.shareMenu.isOpen);
+            t.textItem(page, "Images and GIFs from ~/Wallpapers");
+            t.wait(() => !UserSettings.saving);
+        },
         "the trash takes a wallpaper out of its collections, but never the one in use": function () {
             const n = t.calls("gio").length;
             page.trash(page.activePath);

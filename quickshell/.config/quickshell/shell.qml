@@ -40,6 +40,11 @@ ShellRoot {
         themeData: root.themeData
     }
 
+    Connections {
+        target: WallpaperSharing
+        function onSynced(): void { wallpaperRotation.collections.reload(); }
+    }
+
     // Direct IPC endpoint for Backdrop reload
     IpcHandler {
         target: "backdrop"
@@ -69,6 +74,11 @@ ShellRoot {
         // Another collection rotates, or none (WallpaperCollections, in Settings or the island)
         function rotation(): void {
             wallpaperRotation.collections.reload();
+        }
+
+        // The wallpapers were opened or changed in Settings (WallpaperPage, WallpaperCollections)
+        function share(): void {
+            WallpaperSharing.sync();
         }
 
         // At login, before any swaybg: fades in from black.
@@ -239,6 +249,7 @@ ShellRoot {
 
     Component.onCompleted: {
         SystemServices.begin();
+        WallpaperSharing.begin();
         Clipboard.begin();
         Quickshell.watchFiles = true;
         applyTheme();

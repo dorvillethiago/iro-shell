@@ -69,6 +69,9 @@ case "$*" in
     try="$HOME/.cache/theme/wallhaven-try"; f="$HOME/Wallpapers/wallhaven-$3.jpg"
     if [ "$4" = --try ]; then mkdir -p "$try"; f="$try/wallhaven-$3.jpg"; else rm -f "$try/wallhaven-$3.jpg"; fi
     : >"$f"; echo "$f" ;;
+  *"shared.py use"*) [ -e "$HOME/share.fail" ] && { echo "Error: couldn't make a folder there" >&2; exit 1; }
+    mkdir -p "$HOME/.cache/theme"; echo '{"state": "new"}' >"$HOME/.cache/theme/wallpaper-folder.json"; echo "$3" ;;
+  *"shared.py sync"*) while [ -e "$HOME/share.wait" ]; do sleep 0.05; done; cat "$HOME/share.says" 2>/dev/null ;;
   # Bing: canned days from bing.json, never the network.
   *"bing.py list"*)
     sleep 0.1

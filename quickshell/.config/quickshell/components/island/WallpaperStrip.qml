@@ -143,6 +143,7 @@ Item {
             store.reload();   // a file made since (the first collection) isn't watched yet
             lib.reloadList();
             lib.scan();
+            WallpaperSharing.sync();
             home();
             Qt.callLater(() => row.forceActiveFocus());
         }

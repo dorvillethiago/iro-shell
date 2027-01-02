@@ -254,7 +254,7 @@ PanelWindow {
     // Something a page started is still writing. Settings is its own process and its children
     // die with it, so settings.qml waits for this before it exits: closing it fast once left a
     // new wallpaper on screen with the old theme, an old blur for Ctrl+O and an old lock screen.
-    readonly property bool picking: appImagesPage?.picking ?? false     // closed while a file is chosen, to come back
+    readonly property bool picking: (appImagesPage?.picking ?? false) || (wallpaperPage?.picking ?? false)     // closed while a file is chosen, to come back
     readonly property bool busy: applying || (themesPage?.waiting ?? false) || (wallpaperPage?.busy ?? false) || UserSettings.saving
         || (defaultAppsPage?.saving ?? false) || (displayPage?.isApplying ?? false) || (webappsPage?.busy ?? false) || (appImagesPage?.busy ?? false) || picking
         || createWebAppModal.busy
@@ -582,6 +582,8 @@ PanelWindow {
                                     WallpaperPage {
                                         themeData: dialogRoot.themeData
                                         onPreviewRequested: (item) => dialogRoot.wallpaperPreview?.open(item)
+                                        onStepAside: dialogRoot.close()
+                                        onComeBack: dialogRoot.open(null, "wallpaper")
                                     }
                                 }
                             }

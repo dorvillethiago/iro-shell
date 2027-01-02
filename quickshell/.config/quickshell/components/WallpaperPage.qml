@@ -96,11 +96,11 @@ Item {
         searchView.moreLike(item);
     }
 
-    readonly property Item menuShown: menu.isOpen ? menu.panel : searchView.menuShown
+    readonly property Item menuShown: menu.isOpen ? menu.panel : shareCard.isOpen ? shareCard.panel : searchView.menuShown
 
     // Escape closes an open menu first, then leaves an opened collection.
     function dismiss(): bool {
-        return menu.close() || searchView.closeMenu() || (tab === "collections" && collectionsView.back());
+        return menu.close() || shareCard.close() || searchView.closeMenu() || (tab === "collections" && collectionsView.back());
     }
 
     // Where you were, for an hour: Settings exits once closed, so the page saves its tab, the
@@ -213,6 +213,7 @@ Item {
                     wpPage.selectWallpaper(path, !kept);
                 wpPage.scan();
                 wpPage.installed(id, path);
+                if (!wpPage.installTrying) wpPage.askToShare();
             } else {
                 wpPage.installFailed(id, downloadErr.text.trim().split("\n").pop() || "couldn't download it (exit " + code + ")");
             }
@@ -223,7 +224,7 @@ Item {
 
     property string errorMessage: ""
     // Something here is still being written or fetched: Settings waits for it before it exits.
-    readonly property bool busy: setting || store.busy || trashQueue.length > 0 || downloadProc.running
+    readonly property bool busy: setting || store.busy || trashQueue.length > 0 || downloadProc.running || preparing
     // Subprocess to open ~/Wallpapers folder in Nautilus
     Process {
         id: openFolderProc
@@ -233,6 +234,87 @@ Item {
     function openFolder(): void {
         openFolderProc.running = false;
         openFolderProc.running = true;
+    }
+
+    // Shared with other computers through a folder (WallpaperSharing, in the shell, which copies).
+    // The system's picker chooses it, for which Settings steps aside: it would open behind it.
+    readonly property string sharedFolder: UserSettings.values.wallpaper_folder ?? ""
+    property string sharedState: ""      // as shared.py left it: new, working, ok, partial or missing
+    property int sharedFailed: 0
+    property bool picking: false
+    property bool preparing: false       // the folder is being made
+    signal stepAside()
+    signal comeBack()
+    readonly property string shareSummary: sharedState === "ok" ? "Also in your drive, up to date"
+        : sharedState === "missing" ? "Your drive isn't there now"
+        : sharedState === "partial" ? "In your drive, " + sharedFailed + " not copied"
+        : "Copying to your drive"
+
+    function askToShare(): void {
+        if (sharedFolder !== "") Quickshell.execDetached(["qs", "ipc", "call", "wallpaper", "share"]);
+    }
+    function chooseShared(): void {
+        if (picking || preparing) return;
+        shareCard.close();
+        errorMessage = "";
+        picking = true;
+        pickProc.running = true;
+        stepAside();
+    }
+    function stopSharing(): void {
+        shareCard.close();
+        UserSettings.set("wallpaper_folder", "");
+    }
+    Process {
+        id: pickProc
+        command: ["python3", Quickshell.env("HOME") + "/dotfiles/quickshell/.config/quickshell/scripts/pick-file.py",
+                  "--folder", "Choose a folder in your drive", "Share here", Quickshell.env("HOME")]
+        stdout: StdioCollector { id: pickOut }
+        stderr: StdioCollector { id: pickErr }
+        onExited: code => {
+            const path = pickOut.text.replace(/\n$/, "");
+            wpPage.comeBack();      // first: with nothing left to wait for, a closed Settings exits
+            if (code !== 0) {
+                wpPage.errorMessage = "Error: " + (pickErr.text.trim().split("\n").pop() || "couldn't choose a folder");
+            } else if (path !== "") {
+                wpPage.preparing = true;
+                useProc.command = ["python3", Quickshell.env("HOME") + "/dotfiles/theme/shared.py", "use", path];
+                useProc.running = true;
+            }
+            wpPage.picking = false;
+        }
+    }
+    Process {
+        id: useProc
+        stdout: StdioCollector { id: useOut }
+        stderr: StdioCollector { id: useErr }
+        onExited: code => {
+            const folder = useOut.text.replace(/\n$/, "");
+            if (code !== 0 || folder === "") {
+                wpPage.errorMessage = useErr.text.trim().split("\n").pop() || "Error: couldn't use that folder";
+            } else {
+                sharedFile.reload();    // there from now on, so it is watched
+                if (folder === wpPage.sharedFolder) wpPage.askToShare();
+                else UserSettings.set("wallpaper_folder", folder);      // the shell sees it, and starts
+            }
+            wpPage.preparing = false;
+        }
+    }
+    FileView {
+        id: sharedFile
+        path: Quickshell.env("HOME") + "/.cache/theme/wallpaper-folder.json"
+        blockLoading: true
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            try {
+                const said = JSON.parse(text());
+                wpPage.sharedFailed = said.failed ?? 0;
+                wpPage.sharedState = said.state ?? "";
+                store.reload();     // its file may have been made by this
+            } catch (e) {}
+        }
     }
 
     // The downloaded ones and choosing one are the library's (WallpaperLibrary.qml)
@@ -269,6 +351,8 @@ Item {
     onVisibleChanged: {
         if (visible) {
             library.reloadList();
+            sharedFile.reload();
+            askToShare();
             scan();   // a file can be replaced without the folder changing
             Qt.callLater(showActive);   // once the gallery is laid out
         }
@@ -311,9 +395,18 @@ Item {
             id: header
             theme: wpPage.themeData
             title: "Gallery"
-            description: "Images and GIFs from ~/Wallpapers"
+            description: wpPage.sharedFolder !== "" ? wpPage.shareSummary : "Images and GIFs from ~/Wallpapers"
             action: Row {
                 spacing: 8
+                SettingsButton {
+                    id: shareButton
+                    readonly property bool on: wpPage.sharedFolder !== ""
+                    theme: wpPage.themeData
+                    icon: "󰅣"
+                    text: on ? "Shared" : "Share"
+                    ink: on ? (wpPage.themeData.accent ?? Defaults.accent) : fg
+                    onClicked: shareCard.openFor(shareButton)
+                }
                 SettingsButton { theme: wpPage.themeData; icon: "󰉋"; text: "Open folder"; onClicked: wpPage.openFolder() }
                 SettingsButton { theme: wpPage.themeData; icon: "󰑐"; text: wpPage.isRefreshing ? "Scanning" : "Rescan"; onClicked: wpPage.refresh() }
             }
@@ -430,5 +523,13 @@ Item {
         id: menu
         page: wpPage // qmllint disable incompatible-type
     }
-    onTabChanged: menu.close()
+    ShareCard {
+        id: shareCard
+        page: wpPage // qmllint disable incompatible-type
+    }
+    readonly property alias shareMenu: shareCard
+    onTabChanged: {
+        menu.close();
+        shareCard.close();
+    }
 }

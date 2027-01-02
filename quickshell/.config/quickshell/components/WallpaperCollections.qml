@@ -149,6 +149,7 @@ Item {
                 file.reload();   // the first save made the file: it is watched from here
                 if (store.tell) Quickshell.execDetached(["qs", "ipc", "call", "wallpaper", "rotation"]);
                 store.tell = false;
+                if (UserSettings.values.wallpaper_folder) Quickshell.execDetached(["qs", "ipc", "call", "wallpaper", "share"]);
             }
         }
     }

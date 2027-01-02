@@ -8,6 +8,7 @@ WallpaperPage 1.0 WallpaperPage.qml
 WallpaperLibrary 1.0 WallpaperLibrary.qml
 WallpaperCollections 1.0 WallpaperCollections.qml
 WallpaperRotation 1.0 WallpaperRotation.qml
+singleton WallpaperSharing 1.0 WallpaperSharing.qml
 WebAppsPage 1.0 WebAppsPage.qml
 AppImagesPage 1.0 AppImagesPage.qml
 DefaultAppsPage 1.0 DefaultAppsPage.qml
