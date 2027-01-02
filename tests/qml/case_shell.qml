@@ -2774,6 +2774,11 @@
                 t.wait(() => inbox.folds && !win.main.resizing && list.count === 3, "open and still");
                 const newest = list.itemAtIndex(0), middle = list.itemAtIndex(1);
                 t.eq(back(newest).visible, false, "nothing behind it while all stand still");
+                // For the message below: it has failed in CI only, the card never leaving. Was it the
+                // card of what was dismissed, and did the service, the page and the list each let go of it?
+                const names = notes => "[" + notes.map(n => n?.summary ?? "none").join(", ") + "]";
+                const cards = () => names([0, 1, 2].map(i => list.itemAtIndex(i)?.modelData));
+                const before = names(Notifications.notificationList) + ", cards " + cards();
                 Notifications.dismiss(Notifications.notificationList[1]);
                 let bare = false, off = 0, seen = 0, left = false, last = Date.now(), stall = 0;
                 const face = all.find(i => t.isType(i, "LitCard"));
@@ -2788,7 +2793,9 @@
                         off = Math.max(off, Math.abs(should.r - is.r), Math.abs(should.g - is.g), Math.abs(should.b - is.b));
                     }
                     return seen > 0 && !((middle?.there ?? 0) > 0) && !inbox.folding && !win.main.resizing;
-                }, () => "its slide was seen " + seen + " times, it left: " + left + ", still there: " + (middle?.there ?? "gone") + ", folding: " + inbox.folding + ", resizing: " + win.main.resizing + ", longest pause " + stall + " ms");
+                }, () => "its slide was seen " + seen + " times, it left: " + left + ", still there: " + (middle?.there ?? "gone") + ", folding: " + inbox.folding + ", resizing: " + win.main.resizing + ", longest pause " + stall + " ms; before: " + before
+                    + "; now: service " + names(Notifications.notificationList) + ", page " + names(inbox.notes) + ", list " + list.count + ", cards " + cards()
+                    + "; its card: index " + middle?.index + ", of " + (middle?.modelData?.summary ?? "none") + ", folds: " + inbox.folds);
                 t.eq(bare, false, "covered all the way");
                 t.wait(() => !back(newest).visible, "and nothing behind it again after");
                 t.ok(off < 0.008, "in the island's colour there: off by " + off);
