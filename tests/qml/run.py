@@ -349,14 +349,15 @@ def run_case(case, config):
         windows_to_plain(root)
         shutil.copy(HERE / "Harness.qml", root)
         entry = root / "shell.qml"
-        if case.stem in ("case_shell", "case_settings"):
+        if case.stem in ("case_shell", "case_island", "case_settings"):
             # Inserted into a copy of the entry file. Not named settings.qml: the stand-in qs
             # plays the Settings app for that name.
             app = case.stem == "case_settings"
             s = (root / ("settings.qml" if app else "shell.qml")).read_text()
             end = s.rindex("}")
             entry = root / ("settings-test.qml" if app else "shell.qml")
-            entry.write_text(s[:end] + case.read_text() + s[end:])
+            helpers = "" if app else (HERE / "shell_helpers.qml").read_text()
+            entry.write_text(s[:end] + helpers + case.read_text() + s[end:])
             if app:
                 env["IRO_SETTINGS_TAB"] = "general"
         else:
