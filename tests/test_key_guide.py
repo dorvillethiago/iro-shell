@@ -1,4 +1,4 @@
-"""The keyboard guide on the wallpaper names keys that niri's config.kdl really has, doing that."""
+"""The keyboard guide on the wallpaper names keys that niri really has, doing that."""
 
 import pathlib
 import re
@@ -6,7 +6,8 @@ import unittest
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 GUIDE = REPO / "quickshell/.config/quickshell/components/KeyGuide.qml"
-CONFIG = REPO / "niri/.config/niri/config.kdl"
+# The starter's shortcuts and Iro's own
+CONFIGS = (REPO / "niri/.config/niri/config.kdl", REPO / "compositors/niri.kdl")
 README = REPO / "README.md"
 
 # What each line promises, as part of the binding of each of its keys
@@ -35,12 +36,13 @@ NAMES = {"Super": "Mod", "Enter": "Return", "/": "Slash", "←": "Left", "→": 
 
 def binds():
     """{"Mod+Shift+S": what it does}; Super is written as Mod."""
-    text = CONFIG.read_text(encoding="utf-8")
     found = {}
-    for keys, rest in re.findall(r"^\s*((?:Mod|Super)\+\S+)\s+(.*)$", text[text.index("\nbinds {"):], re.M):
-        keys = keys.replace("Super+", "Mod+")
-        assert keys not in found, f"{keys} is bound twice"
-        found[keys] = rest
+    for config in CONFIGS:
+        text = config.read_text(encoding="utf-8")
+        for keys, rest in re.findall(r"^\s*((?:Mod|Super)\+\S+)\s+(.*)$", text[text.index("\nbinds {"):], re.M):
+            keys = keys.replace("Super+", "Mod+")
+            assert keys not in found, f"{keys} is bound twice"
+            found[keys] = rest
     return found
 
 

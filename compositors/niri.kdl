@@ -1,0 +1,95 @@
+// Iro Shell in niri: a niri config uses Iro by including this file, near its end.
+// What comes after the include wins over what is here, so nothing here needs editing.
+// How windows are moved and sized, and the mouse and keyboard, belong to the config that includes it.
+//
+// Parts are adapted from niri's default configuration (https://github.com/niri-wm/niri)
+// and modified for Iro Shell, 2026.
+// SPDX-License-Identifier: GPL-3.0-or-later (see LICENSES/ in the repo).
+
+// The theme's look: cursor, borders, shadows, corners, blur and animations (theme/apply.py)
+include "~/.cache/theme/niri.kdl"
+
+// Environment variables for Wayland & Qt/GTK integration.
+environment {
+    // Run Qt apps natively on Wayland, falling back to XWayland if needed
+    QT_QPA_PLATFORM "wayland;xcb"
+    // Follow GNOME/GTK dark theme preferences
+    QT_QPA_PLATFORMTHEME "gnome"
+    // Remove ugly server/client-side window titlebars on Qt apps
+    QT_WAYLAND_DISABLE_WINDOWDECORATION "1"
+    // Clean font rendering
+    _JAVA_AWT_WM_NONREPARENTING "1"
+}
+
+layout {
+    // Black, like the login screen, until the shell and the wallpaper fade in.
+    background-color "#000000"
+
+    // The island lines up with these (Defaults.windowGaps).
+    gaps 22
+}
+
+// The saved wallpaper, shown with swaybg (theme/wallpaper.py); the shell fades between wallpapers
+spawn-sh-at-startup "$HOME/dotfiles/theme/wallpaper.py --start"
+
+// QuickShell desktop island
+spawn-at-startup "qs"
+
+// The shell shows its own shortcuts on the wallpaper.
+hotkey-overlay {
+    skip-at-startup
+}
+
+// Windows without titlebars, so the theme's borders and corners fit around them.
+// Apps that are already open have to be restarted to notice a change here.
+prefer-no-csd
+
+// Corners come from the theme (geometry-corner-radius).
+window-rule {
+    clip-to-geometry true
+    draw-border-with-background false
+
+    background-effect {
+        blur true
+    }
+}
+
+// QuickShell blurred wallpaper backdrop for Overview (Mod+O) and workspace transitions
+layer-rule {
+    match namespace="^niri-overview-backdrop$"
+    place-within-backdrop true
+}
+
+binds {
+    // kitty, unless another terminal was chosen. It also opens when that one doesn't.
+    Mod+Return hotkey-overlay-title="Open a Terminal" { spawn-sh "[ -e \"${XDG_CONFIG_HOME:-$HOME/.config}/xdg-terminals.list\" ] && \"$HOME/dotfiles/quickshell/.config/quickshell/scripts/default-apps.py\" open terminal || exec kitty --single-instance"; }
+    Mod+B hotkey-overlay-title="Open Web Browser" { spawn-sh "exec \"$HOME/dotfiles/quickshell/.config/quickshell/scripts/default-apps.py\" open browser"; }
+    Mod+E hotkey-overlay-title="Open File Manager" { spawn-sh "exec \"$HOME/dotfiles/quickshell/.config/quickshell/scripts/default-apps.py\" open files"; }
+    Mod+Shift+S repeat=false hotkey-overlay-title="Settings: QuickShell" { spawn "qs" "ipc" "call" "settings" "toggle"; }
+    // repeat=false: a held key would toggle it open and shut again and again
+    Mod+S repeat=false hotkey-overlay-title="Open the Control Center: QuickShell" { spawn "qs" "ipc" "call" "hub" "toggle"; }
+    Mod+Shift+W repeat=false hotkey-overlay-title="Pick a Wallpaper: QuickShell" { spawn "qs" "ipc" "call" "wallpapers" "toggle"; }
+
+    Super_L hotkey-overlay-title="Run an Application: QuickShell" { spawn "qs" "ipc" "call" "launcher" "toggle"; }
+    Mod+Space hotkey-overlay-title="Run an Application: QuickShell" { spawn "qs" "ipc" "call" "launcher" "toggle"; }
+    Mod+D hotkey-overlay-title="Run an Application: QuickShell" { spawn "qs" "ipc" "call" "launcher" "toggle"; }
+    Mod+V repeat=false hotkey-overlay-title="Clipboard History: QuickShell" { spawn "qs" "ipc" "call" "clipboard" "toggle"; }
+    Super+Alt+L hotkey-overlay-title="Lock the Screen" { spawn-sh "$HOME/dotfiles/quickshell/.config/quickshell/scripts/lock.sh"; }
+
+    // Volume, music and brightness keys work on the lock screen too. "-l 1.0" limits the volume to 100%.
+    XF86AudioRaiseVolume allow-when-locked=true { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.1+ -l 1.0"; }
+    XF86AudioLowerVolume allow-when-locked=true { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.1-"; }
+    XF86AudioMute        allow-when-locked=true { spawn-sh "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"; }
+    XF86AudioMicMute     allow-when-locked=true { spawn-sh "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"; }
+
+    XF86AudioPlay        allow-when-locked=true { spawn-sh "playerctl play-pause"; }
+    XF86AudioStop        allow-when-locked=true { spawn-sh "playerctl stop"; }
+    XF86AudioPrev        allow-when-locked=true { spawn-sh "playerctl previous"; }
+    XF86AudioNext        allow-when-locked=true { spawn-sh "playerctl next"; }
+
+    XF86MonBrightnessUp allow-when-locked=true { spawn "brightnessctl" "--class=backlight" "set" "+10%"; }
+    XF86MonBrightnessDown allow-when-locked=true { spawn "brightnessctl" "--class=backlight" "set" "10%-"; }
+}
+
+// Choices made in Settings (generated; see settings/settings.py). Last, so they win over the above.
+include optional=true "~/.config/dotfiles/niri.kdl"

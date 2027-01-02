@@ -2,6 +2,12 @@
 
 [Niri](https://github.com/YaLTeR/niri) is a scrollable-tiling Wayland compositor inspired by PaperWM. Windows tile in columns along an infinite horizontal ribbon.
 
+The configuration is in two parts:
+- **`compositors/niri.kdl`** is Iro's: it starts the shell, and holds its shortcuts, the look of windows and the choices made in Settings.
+- **`niri/.config/niri/config.kdl`** is the starter: how windows are moved and sized, and the mouse and keyboard. It includes Iro's part near its end.
+
+niri lets what comes later win, so Iro's part comes after the starter's input and layout sections (or Settings would change nothing), and only `local.kdl` comes after it. niri adds up the startup commands of every file: `qs` is started in Iro's part only, or two shells open.
+
 ---
 
 ## 1. Monitors & Scaling
@@ -30,7 +36,7 @@ output "DP-3" {
 
 ## 2. Dynamic Theme Integration
 
-Niri does not require restarting when changing colors or border radius. It sources dynamic tokens from `~/.cache/theme/niri.kdl`:
+Niri does not require restarting when changing colors or border radius. `compositors/niri.kdl` includes dynamic tokens from `~/.cache/theme/niri.kdl`:
 
 ```kdl
 include "~/.cache/theme/niri.kdl"

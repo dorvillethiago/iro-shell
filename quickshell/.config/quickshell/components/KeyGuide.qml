@@ -6,7 +6,7 @@ import Quickshell.Wayland
 
 // The main shortcuts, for someone new: straight on the wallpaper, behind the windows, until it is
 // turned off in Settings > General. It takes no clicks and nothing in it moves, so it costs
-// nothing at rest. tests/test_key_guide.py checks the keys against niri's config.kdl.
+// nothing at rest. tests/test_key_guide.py checks the keys against niri's configuration.
 PanelWindow {
     id: guide
 

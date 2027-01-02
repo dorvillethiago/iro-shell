@@ -61,6 +61,8 @@ Managed with **GNU Stow**:
 │   ├── zsh.md                 # Shell setup, stow conflicts & nvm loading
 │   ├── webapps.md             # `webapp` tool: Chromium app windows, registry, app-ids
 │   └── installer.md           # installer, `iros` command, tests & CI
+├── compositors/
+│   └── niri.kdl               # What Iro adds to a niri config
 ├── fastfetch/
 │   └── .config/fastfetch/config.jsonc
 ├── gtk/
@@ -183,4 +185,4 @@ To report a security problem, see [SECURITY.md](SECURITY.md).
 
 ## 📄 License
 
-[MIT](LICENSE), with these exceptions: [`niri/.config/niri/config.kdl`](niri/.config/niri/config.kdl) is adapted from [niri](https://github.com/niri-wm/niri)'s default configuration and stays under [GPL-3.0-or-later](LICENSES/GPL-3.0-or-later.txt). The cursors in [`cursors/`](cursors/.local/share/icons/Windows-11-Cursors-Concept-Dark/README.txt) are Windows 11 Cursors Concept by [JepriCreations](https://www.deviantart.com/jepricreations), shared under the author's terms (free, credited, not renamed). The wallpapers in [`theme/wallpapers/`](theme/wallpapers/README.md) are NASA pictures with their own credits.
+[MIT](LICENSE), with these exceptions: [`niri/.config/niri/config.kdl`](niri/.config/niri/config.kdl) and [`compositors/niri.kdl`](compositors/niri.kdl) are adapted from [niri](https://github.com/niri-wm/niri)'s default configuration and stay under [GPL-3.0-or-later](LICENSES/GPL-3.0-or-later.txt). The cursors in [`cursors/`](cursors/.local/share/icons/Windows-11-Cursors-Concept-Dark/README.txt) are Windows 11 Cursors Concept by [JepriCreations](https://www.deviantart.com/jepricreations), shared under the author's terms (free, credited, not renamed). The wallpapers in [`theme/wallpapers/`](theme/wallpapers/README.md) are NASA pictures with their own credits.

@@ -7,24 +7,6 @@
 // Check the wiki for a full description of the configuration:
 // https://niri-wm.github.io/niri/Configuration:-Introduction
 
-// Import dynamic generated colors from cache
-include "~/.cache/theme/niri.kdl"
-
-// Environment variables for Wayland & Qt/GTK integration.
-environment {
-    // Run Qt apps natively on Wayland, falling back to XWayland if needed
-    QT_QPA_PLATFORM "wayland;xcb"
-    // Follow GNOME/GTK dark theme preferences
-    QT_QPA_PLATFORMTHEME "gnome"
-    // Remove ugly server/client-side window titlebars on Qt apps
-    QT_WAYLAND_DISABLE_WINDOWDECORATION "1"
-    // Clean font rendering
-    _JAVA_AWT_WM_NONREPARENTING "1"
-}
-
-// Cursor: Windows 11 Cursors Concept (dark on dark themes, light on light themes),
-// dynamically managed by the theme engine via ~/.cache/theme/niri.kdl.
-
 // Input device configuration.
 // Find the full list of options on the wiki:
 // https://niri-wm.github.io/niri/Configuration:-Input
@@ -104,12 +86,6 @@ input {
 // Find more information on the wiki:
 // https://niri-wm.github.io/niri/Configuration:-Layout
 layout {
-    // Black, like the login screen, until the shell and the wallpaper fade in.
-    background-color "#000000"
-
-    // Set gaps around windows in logical pixels.
-    gaps 22
-
     // When to center a column when changing focus, options are:
     // - "never", focusing an off-screen column will keep at the left
     //   or right edge of the screen.
@@ -143,45 +119,7 @@ layout {
     default-column-width { proportion 0.8665; }
     // If you leave the brackets empty, the windows themselves will decide their initial width.
     // default-column-width {}
-
-    // By default focus ring and border are rendered as a solid background rectangle
-    // behind windows. That is, they will show up through semitransparent windows.
-    // This is because windows using client-side decorations can have an arbitrary shape.
-    //
-    // If you don't like that, you should uncomment `prefer-no-csd` below.
-    // Niri will draw focus ring and border *around* windows that agree to omit their
-    // client-side decorations.
-    //
-    // Alternatively, you can override it with a window rule called
-    // `draw-border-with-background`.
-
-    // Focus ring, border, and window shadows are configured in ~/.cache/theme/niri.kdl for dynamic theming.
-
-    // Frame spacing and container boundaries are reserved via Layer-Shell exclusive zones (QuickShell spacers).
-    // Struts block removed so maximize-window-to-edges respects the layer-shell exclusive zones automatically.
 }
-
-// Autostart processes
-
-// The saved wallpaper, shown with swaybg (theme/wallpaper.py); the shell fades between wallpapers
-spawn-sh-at-startup "$HOME/dotfiles/theme/wallpaper.py --start"
-
-// QuickShell desktop island
-spawn-at-startup "qs"
-
-// X11 apps need nothing here: niri starts xwayland-satellite itself when one opens
-
-hotkey-overlay {
-    skip-at-startup
-}
-
-// Uncomment this line to ask the clients to omit their client-side decorations if possible.
-// If the client will specifically ask for CSD, the request will be honored.
-// Additionally, clients will be informed that they are tiled, removing some client-side rounded corners.
-// This option will also fix border/focus ring drawing behind some semitransparent windows.
-// After enabling or disabling this, you need to restart the apps for this to take effect.
-// Ask Wayland clients to omit their client-side decorations (titlebars).
-prefer-no-csd
 
 // You can change the path where screenshots are saved.
 // A ~ at the front will be expanded to the home directory.
@@ -190,10 +128,6 @@ screenshot-path "~/Pictures/Screenshots/Screenshot from %Y-%m-%d %H-%M-%S.png"
 
 // You can also set this to null to disable saving screenshots to disk.
 // screenshot-path null
-
-// Animation settings: dynamically managed by theme engine via ~/.cache/theme/niri.kdl
-
-// Background blur strength: set under Appearance, written by the theme engine to ~/.cache/theme/niri.kdl
 
 // Window rules let you adjust behavior for individual windows.
 // Find more information on the wiki:
@@ -206,22 +140,6 @@ window-rule {
     // - Flatpak Firefox (app-id is "org.mozilla.firefox")
     match app-id=r#"firefox$"# title="^Picture-in-Picture$"
     open-floating true
-}
-
-// Global window appearance: geometry-corner-radius is dynamically loaded from theme engine via ~/.cache/theme/niri.kdl
-window-rule {
-    clip-to-geometry true
-    draw-border-with-background false
-
-    background-effect {
-        blur true
-    }
-}
-
-// QuickShell blurred wallpaper backdrop for Overview (Mod+O) and workspace transitions
-layer-rule {
-    match namespace="^niri-overview-backdrop$"
-    place-within-backdrop true
 }
 
 binds {
@@ -238,44 +156,6 @@ binds {
     // Mod-Shift-/, which is usually the same as Mod-?,
     // shows a list of important hotkeys.
     Mod+Shift+Slash { show-hotkey-overlay; }
-
-    // Program keybindings
-    // kitty, unless another terminal was chosen. It also opens when that one doesn't.
-    Mod+Return hotkey-overlay-title="Open a Terminal" { spawn-sh "[ -e \"${XDG_CONFIG_HOME:-$HOME/.config}/xdg-terminals.list\" ] && \"$HOME/dotfiles/quickshell/.config/quickshell/scripts/default-apps.py\" open terminal || exec kitty --single-instance"; }
-    Mod+B hotkey-overlay-title="Open Web Browser" { spawn-sh "exec \"$HOME/dotfiles/quickshell/.config/quickshell/scripts/default-apps.py\" open browser"; }
-    Mod+E hotkey-overlay-title="Open File Manager" { spawn-sh "exec \"$HOME/dotfiles/quickshell/.config/quickshell/scripts/default-apps.py\" open files"; }
-    Mod+Shift+S repeat=false hotkey-overlay-title="Settings: QuickShell" { spawn "qs" "ipc" "call" "settings" "toggle"; }
-    // repeat=false: a held key would toggle it open and shut again and again
-    Mod+S repeat=false hotkey-overlay-title="Open the Control Center: QuickShell" { spawn "qs" "ipc" "call" "hub" "toggle"; }
-    Mod+Shift+W repeat=false hotkey-overlay-title="Pick a Wallpaper: QuickShell" { spawn "qs" "ipc" "call" "wallpapers" "toggle"; }
-
-    Super_L hotkey-overlay-title="Run an Application: QuickShell" { spawn "qs" "ipc" "call" "launcher" "toggle"; }
-    Mod+Space hotkey-overlay-title="Run an Application: QuickShell" { spawn "qs" "ipc" "call" "launcher" "toggle"; }
-    Mod+D hotkey-overlay-title="Run an Application: QuickShell" { spawn "qs" "ipc" "call" "launcher" "toggle"; }
-    Mod+V repeat=false hotkey-overlay-title="Clipboard History: QuickShell" { spawn "qs" "ipc" "call" "clipboard" "toggle"; }
-    Super+Alt+L hotkey-overlay-title="Lock the Screen" { spawn-sh "$HOME/dotfiles/quickshell/.config/quickshell/scripts/lock.sh"; }
-
-    // Example volume keys mappings for PipeWire & WirePlumber.
-    // The allow-when-locked=true property makes them work even when the session is locked.
-    // Using spawn-sh allows to pass multiple arguments together with the command.
-    // "-l 1.0" limits the volume to 100%.
-    XF86AudioRaiseVolume allow-when-locked=true { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.1+ -l 1.0"; }
-    XF86AudioLowerVolume allow-when-locked=true { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.1-"; }
-    XF86AudioMute        allow-when-locked=true { spawn-sh "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"; }
-    XF86AudioMicMute     allow-when-locked=true { spawn-sh "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"; }
-
-    // Example media keys mapping using playerctl.
-    // This will work with any MPRIS-enabled media player.
-    XF86AudioPlay        allow-when-locked=true { spawn-sh "playerctl play-pause"; }
-    XF86AudioStop        allow-when-locked=true { spawn-sh "playerctl stop"; }
-    XF86AudioPrev        allow-when-locked=true { spawn-sh "playerctl previous"; }
-    XF86AudioNext        allow-when-locked=true { spawn-sh "playerctl next"; }
-
-    // Example brightness key mappings for brightnessctl.
-    // You can use regular spawn with multiple arguments too (to avoid going through "sh"),
-    // but you need to manually put each argument in separate "" quotes.
-    XF86MonBrightnessUp allow-when-locked=true { spawn "brightnessctl" "--class=backlight" "set" "+10%"; }
-    XF86MonBrightnessDown allow-when-locked=true { spawn "brightnessctl" "--class=backlight" "set" "10%-"; }
 
     // Open/close the Overview: a zoomed-out view of workspaces and windows.
     // You can also move the mouse into the top-left hot corner,
@@ -518,8 +398,9 @@ binds {
     Mod+Shift+P { power-off-monitors; }
 }
 
-// Choices made in Settings (generated; see settings/settings.py).
-include optional=true "~/.config/dotfiles/niri.kdl"
+// Iro Shell: starts it, and adds its shortcuts, the theme's look and what is chosen in Settings.
+// What comes after this line wins over it.
+include "~/dotfiles/compositors/niri.kdl"
 
 // Machine-local overrides (monitors etc.). Must stay last so it wins.
 include "local.kdl"
