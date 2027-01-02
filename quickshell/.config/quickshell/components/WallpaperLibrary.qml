@@ -20,20 +20,35 @@ Item {
     // Reads the list again, as wallpaper.py last wrote it
     function reloadList(): void {
         wallpapersFile.reload();
+        stateFile.reload();
         parseWallpapers();
     }
 
-    // -----------------------------------------------------------------------
-    // Active path: reactive from themeData.wallpaper (ground truth from
-    // theme.json), with an *optimistic* local override applied immediately
-    // on click so the UI feels instant without waiting for the script to
-    // finish and theme.json to reload.
-    //
-    // Design rules:
-    //   - themeData.wallpaper is the ONLY persistent source of truth.
-    //   - optimisticPath is set on click and cleared once themeData catches up.
-    //   - No PersistentProperties → no stale data across modal re-openings.
-    // -----------------------------------------------------------------------
+    // The wallpaper in use. state.json has it: wallpaper.py writes it there at every change, whoever
+    // asked (this page, the island, Settings, the rotation). theme.json names it too, but only as
+    // of the last theme change, so it counts only while there is no state.json.
+    // A pick shows at once (optimisticPath), until the file says it too, or something newer.
+    property string savedPath: ""
+    FileView {
+        id: stateFile
+        path: Quickshell.env("HOME") + "/.cache/theme/state.json"
+        watchChanges: true
+        blockLoading: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            let saved;
+            try {
+                saved = JSON.parse(text()).wallpaper;
+            } catch (e) {
+                return;     // half written; the rest comes with the next change
+            }
+            if (typeof saved !== "string" || saved === "") return;
+            lib.savedPath = saved;
+            if (!lib.setting || saved === lib.optimisticPath) lib.optimisticPath = "";
+        }
+        onLoadFailed: lib.savedPath = ""
+    }
     property string optimisticPath: ""
     // A change runs from the click until wallpaper.py --set has exited (saved, blurred,
     // re-themed) and the shell's fade has had its time. New picks wait it out: the page
@@ -55,12 +70,12 @@ Item {
 
     readonly property string activePath: {
         if (optimisticPath !== "") return optimisticPath;
-        const tw = themeData?.wallpaper ?? "";
+        const tw = savedPath || (themeData?.wallpaper ?? "");
         if (tw !== "") return tw;
         return wallpapersList.length > 0 ? wallpapersList[0].path : "";
     }
 
-    // Clear optimistic override once the persistent source confirms the change
+    // Without a state.json
     onThemeDataChanged: {
         const tw = themeData?.wallpaper ?? "";
         if (optimisticPath !== "" && tw === optimisticPath) {
@@ -96,6 +111,7 @@ Item {
         }
         onExited: (code) => {
             lib.setting = false;
+            stateFile.reload();
             if (code !== 0) {
                 lib.optimisticPath = "";
                 lib.failed("Error: " + (setErr.text.trim().split("\n").pop() || "couldn't switch wallpaper (exit " + code + ")"));

@@ -14,6 +14,7 @@ ShellRoot {
             WallpaperPage { id: page; width: 700; height: 560; themeData: root.themeData }
             Harness { id: t; cases: root.cases }
             Component { id: storeMaker; WallpaperCollections {} }
+            Component { id: libraryMaker; WallpaperLibrary { themeData: ({ wallpaper: root.dir + "red.png" }) } }
         }
     }
     readonly property string dir: Quickshell.env("HOME") + "/Wallpapers/"
@@ -543,6 +544,26 @@ ShellRoot {
             root.sh('mv "' + dir + 'aside" "' + dir + 'wallpaper-collections.json"');
             root.saved(["Stars", "red.png", "blue.png"]);
             t.wait(() => page.collections.find("Stars") !== null);
+        },
+        "a wallpaper changed from somewhere else is the one in use here too, also after a pick of our own": function () {
+            const put = name => root.sh('printf %s "$1" >"$HOME/.cache/theme/s.new" && mv "$HOME/.cache/theme/s.new" "$HOME/.cache/theme/state.json"', JSON.stringify({ theme: "iro", wallpaper: root.dir + name }));
+            put("blue.png");
+            t.wait(() => t.read(".cache/theme/state.json").includes("blue.png"));
+            const lib = libraryMaker.createObject(stage);
+            t.wait(() => lib.activePath === root.dir + "blue.png", "not what the theme's file still says");
+            lib.selectWallpaper(root.dir + "red.png");
+            t.eq(lib.activePath, root.dir + "red.png", "a pick shows at once");
+            put("red.png");
+            t.wait(() => !lib.changing && lib.optimisticPath === "");
+            t.eq(lib.activePath, root.dir + "red.png");
+            put("blue.png");     // the rotation, say
+            t.wait(() => lib.activePath === root.dir + "blue.png", "ours doesn't hide the next one");
+            lib.destroy();
+            root.sh('rm "$HOME/.cache/theme/state.json"');
+            t.wait(() => t.read(".cache/theme/state.json") === "");
+            page.visible = false;
+            page.visible = true;     // looks again
+            t.wait(() => page.activePath === root.dir + "red.png", "without the file, the theme's word again");
         },
         "the trash takes a wallpaper out of its collections, but never the one in use": function () {
             const n = t.calls("gio").length;
