@@ -35,6 +35,10 @@ ShellRoot {
 
     KittyCursor {}
     SoundMoments {}
+    WallpaperRotation {
+        id: wallpaperRotation
+        themeData: root.themeData
+    }
 
     // Direct IPC endpoint for Backdrop reload
     IpcHandler {
@@ -60,6 +64,11 @@ ShellRoot {
 
         function change(picture: string): void {
             WallpaperFade.change(picture);
+        }
+
+        // Another collection rotates, or none (WallpaperCollections, in Settings or the island)
+        function rotation(): void {
+            wallpaperRotation.collections.reload();
         }
 
         // At login, before any swaybg: fades in from black.

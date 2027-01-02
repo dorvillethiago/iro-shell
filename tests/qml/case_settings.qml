@@ -237,7 +237,11 @@
             page.previewRequested({ id: "aaaa11", thumb: "", picture: "", resolution: "3840x2160", size: 1, type: "image/jpeg" });
             const preview = t.find(settingsDialog.contentItem, i => t.isType(i, "PreviewDialog"))[0];
             t.wait(() => preview.isOpen);
-            t.textItem(preview, "Star");
+            t.wait(60);   // laid out
+            t.clickText(preview, "Collections");
+            t.wait(() => preview.menuShown !== null);
+            root.pressEscape();
+            t.ok(preview.menuShown === null && preview.isOpen, "Escape closes the menu, not the preview");
             t.clickText(preview, "Use it");
             t.wait(() => !preview.isOpen);
             t.wait(() => root.ipcCalls().includes("qs ipc call wallpaper change " + path));
@@ -254,6 +258,16 @@
             root.pressEscape();
             t.eq(view.openMenu, "");
             t.ok(settingsDialog.visible, "Settings stays");
+            page.tab = "downloaded";
+        },
+        "Escape leaves an opened collection before Settings": function () {
+            const page = root.dialog("WallpaperPage");
+            page.collections.create("Space", "/x/red.png");
+            page.tab = "collections";
+            const view = t.find(page, i => t.isType(i, "CollectionsView"))[0];
+            view.open("Space");
+            root.pressEscape();
+            t.ok(!view.inside && settingsDialog.visible, "back to all of them");
             page.tab = "downloaded";
         },
         "the scroll marker can be grabbed and dragged, and its grip covers no content": function () {

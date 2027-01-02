@@ -94,6 +94,8 @@ quickshell/.config/quickshell/
 │   ├── UserSettings.qml    # Singleton: choices kept by settings/settings.py
 │   ├── SystemServices.qml  # Singleton: swayidle and wlsunset, run by Service.qml
 │   ├── WallpaperLibrary.qml # Downloaded wallpapers, active wallpaper, and switching
+│   ├── WallpaperCollections.qml # The collections and which one rotates
+│   ├── WallpaperRotation.qml # Changes the wallpaper by itself
 │   ├── WallpaperFade.qml   # Singleton: fade between wallpapers over swaybg
 │   ├── SettingsApp.qml     # In the shell: manages standby/on-demand settings.qml process
 │   ├── SettingsDialog.qml  # Floating 600x500 card Settings dialog
@@ -259,7 +261,7 @@ Lists that lose or gain rows while open (the inbox, the launcher's search) keep 
 ### 4.3 Standalone Floating Settings (`SettingsDialog.qml` & `SettingsApp.qml`)
 **Settings is its own process.** `settings.qml` runs the dialog and exits once shown and closed, keeping the shell's memory footprint lean. `SettingsApp.qml` keeps one hidden standby process waiting (`IRO_SETTINGS_STANDBY=1`, under `setpriv --pdeathsig`) and talks to it over `$XDG_RUNTIME_DIR/iro-settings.sock` (falling back to `qs ipc -p settings.qml call settings ...` if not listening yet). A hidden standby that crashes three times in a row is not restarted automatically.
 
-**Pages are built lazily.** Each tab in `SettingsDialog.qml` sits in a `Loader` (active tab built immediately; others warmed asynchronously after open). Cross-process shell actions go over `qs ipc` (`wallpaper change`, `services error`, `dimming raise`).
+**Pages are built lazily.** Each tab in `SettingsDialog.qml` sits in a `Loader` (active tab built immediately; others warmed asynchronously after open). Cross-process shell actions go over `qs ipc` (`wallpaper change`, `wallpaper rotation`, `services error`, `dimming raise`).
 
 **Floating card.** `SettingsDialog.qml` is always a `600 × 500` floating card (`CardShadow`) positioned at the active screen's `IslandWindow.settingsArea` (passed via `IRO_SETTINGS_AREAS` and updated live via `area` messages). Navigation uses a 72 px icon rail (`SettingsSidebar.qml`) with hover tooltips; the card drops in slightly and fades without dimming the desktop (`mask` restricts input to the card, expanding to `fullInput` only for the full-screen wallpaper preview or web-app dialog). It reports `["opening"]` and `["closing"]` on its socket so the island coordinates its fade-away and return.
 
@@ -270,7 +272,9 @@ Lists that lose or gain rows while open (the inbox, the launcher's search) keep 
 - **Backend (`theme/wallpaper.py`)**: discovers images/videos in `~/Wallpapers`, extracts still frames and thumbnails into `~/.cache/theme/wallpapers/`, recolors displayable wallpapers to the active curated theme with a color grade (`theme/grade.py`) when `theme_wallpaper` is enabled (cached per wallpaper + theme), manages `swaybg` via `niri msg action spawn` (`$XDG_RUNTIME_DIR/iro-wallpaper.pid`), generates `wallpaper_blur.jpg`, points `shown-wallpaper` at the picture on the desktop (the lock screen's), and writes runtime state to `~/.cache/theme/state.json`.
 - **Fade (`WallpaperFade.qml`)**: opens a background-layer cover with the new picture, fades it in over `Motion.durWallpaper`, spawns `swaybg` with the same picture, then removes the cover.
 - **Backdrop (`Backdrop.qml`)**: double-buffered blurred overview backdrop (`place-within-backdrop`) so reloads never flash blank.
-- **Gallery (`WallpaperPage.qml` & `WallpaperLibrary.qml`)**: tabs for Downloaded, Find (Wallhaven via `theme/wallhaven.py`, Bing Picture of the Day via `theme/bing.py`), Seen, and Favorites; supports Try, Download, full-screen preview, and persisting search/scroll state across closes (`~/.cache/theme/wallpaper-page.json`).
+- **Gallery (`WallpaperPage.qml` & `WallpaperLibrary.qml`)**: tabs for Downloaded, Find (Wallhaven via `theme/wallhaven.py`, Bing Picture of the Day via `theme/bing.py`), Seen, and Collections; supports Try, Download, full-screen preview, and persisting search/scroll state across closes (`~/.cache/theme/wallpaper-page.json`).
+- **Collections (`WallpaperCollections.qml`)**: names with the pictures in them, by file name, in `~/.config/dotfiles/wallpaper-collections.json`, read and written by Settings and by the island. Without that file, the stars of before (`wallpaper-favorites.json`, only read) are the first one. The folder on a card opens `CollectionMenu`; the island's `WallpaperStrip` starts at the collections, and with none it is the pictures alone. A file that is gone is not shown, but stays listed.
+- **Changing by itself (`WallpaperRotation.qml`, in the shell)**: to another picture of the collection that `rotates` (`""` is all of them), every hour, day or week (`wallpaper_every`). A day starts at 5 in the morning. Each picture comes once before any comes again (`~/.cache/theme/wallpaper-rotation.json`). It waits while a window is full screen, and while the screen is locked: niri starts nothing then, so `swaybg` couldn't change. It looks for `lock.sh`'s own `$XDG_RUNTIME_DIR/iro-lock.ready`, and only when a change is due; the lock knows nothing of it, and has to stay that way.
 
 ---
 

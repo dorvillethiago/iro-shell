@@ -128,6 +128,7 @@ KEYS = {
     "key_guide": (True, switch),    # the shortcuts on the wallpaper
     "sound_effects": (True, switch),
     "screenshot_dir": ("", folder),
+    "wallpaper_every": ("day", one_of("hour", "day", "week")),    # when a collection rotates
     "volume_boost": (False, switch),
     "island_edge": ("top", one_of("top", "bottom")),
     "island_shape": ("notch", one_of("notch", "floating")),
@@ -147,6 +148,7 @@ GROUPS = {
     "general": ("lock_minutes", "screen_off_minutes", "night_mode", "night_start", "night_end", "night_temp",
                 "clock_24h", "key_guide", "sound_effects", "screenshot_dir"),
     "audio": ("volume_boost",),
+    "wallpaper": ("wallpaper_every",),
 }
 DEFAULTS = {key: default for key, (default, _) in KEYS.items()}
 

@@ -21,7 +21,7 @@ Item {
     // Gallery card radius: smoothly scales with theme border_radius
     readonly property int cardRadius: themeRadius === 0 ? 0 : Math.max(4, Math.round(themeRadius * 0.70))
 
-    property string tab: "downloaded"   // or find, seen, favorites
+    property string tab: "downloaded"   // or find, seen, collections
     property string source: "wallhaven"  // what Find shows: wallhaven or bing
     readonly property string wallhaven: Quickshell.env("HOME") + "/dotfiles/theme/wallhaven.py"
     readonly property string bing: Quickshell.env("HOME") + "/dotfiles/theme/bing.py"
@@ -38,67 +38,22 @@ Item {
         return isBing(id) ? id : "wallhaven-" + id;
     }
 
-    // Starred wallpapers, by their name in ~/Wallpapers. A star shows at once; the file follows.
-    property var favorites: []
-    readonly property var favoriteWallpapers: wallpapersList.filter(w => favorites.includes(w.filename))
-    readonly property string favoritesPath: Quickshell.env("HOME") + "/.config/dotfiles/wallpaper-favorites.json"
-    FileView {
-        id: favoritesFile
-        path: wpPage.favoritesPath
-        watchChanges: true
-        printErrors: false   // none until the first star
-        onFileChanged: reload()
-        onLoaded: {
-            if (wpPage.savingFavorites) return;   // ours, and older than what is shown
-            try {
-                const list = JSON.parse(text()).favorites;
-                wpPage.favorites = Array.isArray(list) ? list.filter(n => typeof n === "string") : [];
-            } catch (e) {}
-        }
-    }
-
-    function isFavorite(path): bool {
-        return favorites.includes(path.split("/").pop());
-    }
-
-    function toggleFavorite(path): void {
-        const name = (path ?? "").split("/").pop();
-        if (name === "") return;
-        favorites = favorites.includes(name) ? favorites.filter(n => n !== name) : [name].concat(favorites);
-        saveFavorites();
-    }
-
-    // One save at a time; stars clicked meanwhile are saved right after.
-    property bool savingFavorites: false
-    property bool favoritesDirty: false
-    function saveFavorites(): void {
-        if (savingFavorites) {
-            favoritesDirty = true;
-            return;
-        }
-        savingFavorites = true;
-        favoritesProc.command = ["sh", "-c", 'mkdir -p "$(dirname "$1")" && printf "%s\\n" "$2" >"$1.new" && mv "$1.new" "$1"',
-                                 "sh", favoritesPath, JSON.stringify({ favorites: favorites }, null, 2)];
-        favoritesProc.running = true;
-    }
-    Process {
-        id: favoritesProc
-        onExited: {
-            wpPage.savingFavorites = false;
-            if (wpPage.favoritesDirty) {
-                wpPage.favoritesDirty = false;
-                wpPage.saveFavorites();
-            }
-        }
+    // The collections, and the menu that puts a picture in them
+    readonly property alias collections: store
+    readonly property alias collectionMenu: menu
+    WallpaperCollections { id: store }
+    // The pictures of one that are there, in its order
+    function picturesOf(name): var {
+        const names = store.find(name)?.pictures ?? [];
+        return names.map(n => wallpapersList.find(w => w.filename === n)).filter(w => w);
     }
 
     // To the trash, not deleted: the file manager can bring it back. Gone from the
-    // gallery and the favorites at once; the folder's scan follows.
+    // gallery and the collections at once; the folder's scan follows.
     function trash(path): void {
         if (!path || path === activePath) return;
-        const name = path.split("/").pop();
         wallpapersList = wallpapersList.filter(w => w.path !== path);
-        if (favorites.includes(name)) toggleFavorite(path);
+        store.forget(path);
         errorMessage = "";
         trashQueue = trashQueue.concat([path]);
         trashNext();
@@ -141,11 +96,11 @@ Item {
         searchView.moreLike(item);
     }
 
-    readonly property Item menuShown: searchView.menuShown
+    readonly property Item menuShown: menu.isOpen ? menu.panel : searchView.menuShown
 
-    // Escape closes an open filter menu first.
+    // Escape closes an open menu first, then leaves an opened collection.
     function dismiss(): bool {
-        return searchView.closeMenu();
+        return menu.close() || searchView.closeMenu() || (tab === "collections" && collectionsView.back());
     }
 
     // Where you were, for an hour: Settings exits once closed, so the page saves its tab, the
@@ -164,7 +119,7 @@ Item {
 
     // onPage: Settings was showing this page. preview: the picture open in the preview, if any.
     function remember(onPage, preview): void {
-        resumeFile.setText(JSON.stringify({ at: Date.now(), onPage: onPage === true, tab: tab, source: source,
+        resumeFile.setText(JSON.stringify({ at: Date.now(), onPage: onPage === true, tab: tab, source: source, collection: collectionsView.opened,
                                             preview: preview ?? null, search: searchView.snapshot() }) + "\n");
     }
 
@@ -180,7 +135,9 @@ Item {
         }
         if (!saved || typeof saved.at !== "number" || Date.now() - saved.at > resumeFor || Date.now() < saved.at) return null;
         searchView.restore(saved.search);   // before its tab shows it, or it would search afresh
-        if (["downloaded", "find", "seen", "favorites"].includes(saved.tab) && (saved.tab !== "seen" || seen.length > 0)) tab = saved.tab;
+        if (saved.tab === "favorites") saved.tab = "collections";   // as it was called before
+        if (typeof saved.collection === "string" && store.find(saved.collection)) collectionsView.open(saved.collection);
+        if (["downloaded", "find", "seen", "collections"].includes(saved.tab) && (saved.tab !== "seen" || seen.length > 0)) tab = saved.tab;
         if (saved.source === "wallhaven" || saved.source === "bing") source = saved.source;
         resumed = saved;
         return saved;
@@ -266,7 +223,7 @@ Item {
 
     property string errorMessage: ""
     // Something here is still being written or fetched: Settings waits for it before it exits.
-    readonly property bool busy: setting || savingFavorites || trashQueue.length > 0 || downloadProc.running
+    readonly property bool busy: setting || store.busy || trashQueue.length > 0 || downloadProc.running
     // Subprocess to open ~/Wallpapers folder in Nautilus
     Process {
         id: openFolderProc
@@ -335,7 +292,7 @@ Item {
         model: [{ id: "downloaded", name: "Downloaded", count: wpPage.wallpapersList.length },
                 { id: "find", name: "Find", count: -1 },
                 { id: "seen", name: "Seen", count: wpPage.seen.length, hidden: wpPage.seen.length === 0 },
-                { id: "favorites", name: "Favorites", count: wpPage.favoriteWallpapers.length }]
+                { id: "collections", name: "Collections", count: store.list.length }]
         onChosen: (id) => wpPage.tab = id
     }
 
@@ -460,11 +417,18 @@ Item {
         Behavior on opacity { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
     }
 
-    FavoritesView {
+    CollectionsView {
+        id: collectionsView
         page: wpPage // qmllint disable incompatible-type
         anchors.fill: downloadedView
-        opacity: wpPage.tab === "favorites" ? 1 : 0
+        opacity: wpPage.tab === "collections" ? 1 : 0
         visible: opacity > 0.001
         Behavior on opacity { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
     }
+
+    CollectionMenu {
+        id: menu
+        page: wpPage // qmllint disable incompatible-type
+    }
+    onTabChanged: menu.close()
 }

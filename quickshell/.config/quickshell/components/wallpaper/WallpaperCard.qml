@@ -13,7 +13,7 @@ Item {
     readonly property real radius: page.cardRadius   // for the keys' ring too (KeyNav)
 
     // The name and the shade under it come together, on hover only.
-    readonly property bool hovered: cardMouse.containsMouse || star.containsMouse || trash.containsMouse || KeyStop.within(wpCard)
+    readonly property bool hovered: cardMouse.containsMouse || collect.containsMouse || collect.open || trash.containsMouse || KeyStop.within(wpCard)
     property real nameOpacity: hovered ? 1 : 0
     Behavior on nameOpacity { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
 
@@ -123,7 +123,7 @@ Item {
         id: activeCheckBadge
         anchors.top: parent.top
         anchors.left: parent.left
-        anchors.margins: 8   // the same inset as the star and the trash
+        anchors.margins: 8   // the same inset as the collections and the trash
         width: 20
         height: 20
         radius: wpCard.page.themeRadius === 0 ? 0 : 10
@@ -206,8 +206,8 @@ Item {
         }
     }
 
-    StarButton {
-        id: star
+    CollectionButton {
+        id: collect
         page: wpCard.page // qmllint disable incompatible-type
         path: wpCard.modelData.path
         cardHovered: wpCard.hovered
@@ -219,7 +219,7 @@ Item {
         path: wpCard.modelData.path
         cardHovered: wpCard.hovered
         anchors.top: parent.top
-        anchors.right: star.left
+        anchors.right: collect.left
         anchors.margins: 8
         anchors.rightMargin: 6
     }

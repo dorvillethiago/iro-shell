@@ -23,7 +23,7 @@ Item {
     property string fetchedPath: ""
     readonly property string installedPath: !item ? "" : page.installedPath(item.id) || fetchedPath
     readonly property bool inUse: item !== null && page.inUse(item.id)
-    readonly property bool starred: installedPath !== "" && page.isFavorite(installedPath)
+    readonly property Item menuShown: menu.isOpen ? menu.panel : null   // what the keys move in then
     readonly property int containerRadius: theme.container_radius ?? ((theme.border_radius ?? 16) === 0 ? 0 : 16)
 
     function open(it): void {
@@ -34,7 +34,13 @@ Item {
     }
 
     function close(): void {
-        if (!installing) isOpen = false;
+        if (installing) return;
+        menu.close();
+        isOpen = false;
+    }
+    // Escape closes its menu first
+    function dismiss(): void {
+        if (!menu.close()) close();
     }
 
     Connections {
@@ -212,29 +218,23 @@ Item {
                 height: buttons.height
 
                 Row {
-                    // Star, only for wallpapers you have: it folds in once this one is, gap and all.
+                    // Its collections, only for wallpapers you have: it folds in once this one is, gap and all.
                     Item {
-                        id: starBox
+                        id: collectBox
                         readonly property bool shown: preview.installedPath !== ""
-                        width: shown ? starButton.width + 8 : 0
+                        width: shown ? collectButton.width + 8 : 0
                         height: 32
                         clip: true
                         Behavior on width { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
                         SettingsButton {
-                            id: starButton
+                            id: collectButton
                             theme: preview.theme
                             height: 32
-                            opacity: starBox.shown ? 1 : 0
-                            enabled: starBox.shown
-                            icon: preview.starred ? "󰓎" : "󰓒"
-                            text: preview.starred ? "Starred" : "Star"
-                            onClicked: preview.page.toggleFavorite(preview.installedPath)
-                            Connections {
-                                target: preview
-                                function onStarredChanged(): void {
-                                    if (preview.starred && preview.isOpen) starButton.pop();
-                                }
-                            }
+                            opacity: collectBox.shown ? 1 : 0
+                            enabled: collectBox.shown
+                            icon: preview.page.collections.holds(preview.installedPath) ? "󰉋" : "󰉗"
+                            text: "Collections"
+                            onClicked: menu.openFor(preview.installedPath, collectButton)
                         }
                     }
                     SettingsButton {
@@ -313,5 +313,10 @@ Item {
                 }
             }
         }
+    }
+
+    CollectionMenu {
+        id: menu
+        page: preview.page // qmllint disable incompatible-type
     }
 }

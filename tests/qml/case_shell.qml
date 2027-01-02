@@ -2034,34 +2034,102 @@
                 restore();
             }
         },
-        "the island's wallpapers: favorites carry the star Settings gives them, on a corner shade, and follow it as it changes": function () {
+        "the island's wallpapers: with collections it starts at them, one opens and Escape goes back, then closes": function () {
             const { win, island, restore } = root.islandTest();
-            let strip = null, listWas = null;
-            const favorites = names => t.run("sh", "-c", 'mkdir -p "$HOME/.config/dotfiles" && printf %s "$1" > "$HOME/.config/dotfiles/f.new" && mv "$HOME/.config/dotfiles/f.new" "$HOME/.config/dotfiles/wallpaper-favorites.json"',
-                                             "sh", JSON.stringify({ favorites: names }));
+            let strip = null, listWas = null, step = "opening";
+            const put = all => t.run("sh", "-c", 'mkdir -p "$HOME/.config/dotfiles" && printf %s "$1" > "$HOME/.config/dotfiles/c.new" && mv "$HOME/.config/dotfiles/c.new" "$HOME/.config/dotfiles/wallpaper-collections.json"',
+                                       "sh", JSON.stringify({ collections: all }));
             try {
-                favorites(["1.jpg", "3.jpg"]);
-                t.wait(() => t.read(".config/dotfiles/wallpaper-favorites.json").includes("3.jpg"));
+                put([{ name: "Space", pictures: ["3.jpg", "gone.jpg", "1.jpg"] }, { name: "Quiet", pictures: ["2.jpg"] }, { name: "Bare", pictures: [] }]);
+                t.wait(() => t.read(".config/dotfiles/wallpaper-collections.json").includes("Bare"));
                 island.open("wallpaper", "");
                 strip = root.everything(win.contentItem).find(i => t.isType(i, "WallpaperStrip"));
-                t.wait(() => strip && !strip.library.isRefreshing);
+                t.wait(() => strip && !strip.library.isRefreshing && strip.collections.list.length === 3);
                 listWas = strip.library.wallpapersList;
-                strip.library.wallpapersList = Array.from({ length: 4 }, (_, i) => ({ path: "/w/" + i + ".jpg", name: "w" + i, thumb: "" }));
-                const row = root.everything(strip).find(i => t.isType(i, "QQuickListView"));
-                t.wait(() => row.count === 5);
-                const star = idx => {
-                    const c = root.everything(row.contentItem).find(i => i.index === idx && typeof i.size === "number");
-                    return c && root.everything(c).find(i => typeof i.starred === "boolean");
-                };
-                t.wait(() => star(1)?.opacity === 1 && star(3)?.opacity === 1, "starred in Settings: starred here, on opening");
-                t.ok(star(0).opacity === 0 && star(2).opacity === 0, "the others aren't");
-                t.ok(root.everything(star(1)).some(i => t.isType(i, "QQuickText") && Qt.colorEqual(i.color, strip.accent)), "a star in the accent");
-                favorites(["3.jpg"]);
-                t.wait(() => star(1).opacity === 0, "unstarred there, it fades here");
-                t.eq(star(3).opacity, 1);
+                strip.library.wallpapersList = Array.from({ length: 5 }, (_, i) => ({ path: "/w/" + i + ".jpg", name: "w" + i, thumb: "" }));
+                strip.library.optimisticPath = "/w/2.jpg";
+                const row = strip.wheelRow;
+                const card = idx => root.everything(row.contentItem).find(i => i.index === idx && typeof i.size === "number");
+                const stack = idx => root.everything(card(idx)).find(i => t.isType(i, "CollectionStack"));
+                const says = text => root.everything(strip).some(i => t.isType(i, "QQuickText") && i.visible && i.text === text);
+                const settled = () => t.wait(() => !strip.turning && strip.away === 0);
+                const key = k => t.input.keyClick(k, Qt.NoModifier);
+                t.ok(strip.choosing);
+                t.wait(() => row.count === 5, "All, the three, and Find New");
+                t.wait(() => stack(0) && stack(1));
+                t.eq([stack(0).name, stack(0).pictures.length, stack(1).name, stack(1).pictures.map(p => p.path)], ["All", 5, "Space", ["/w/3.jpg", "/w/1.jpg"]], "what is gone isn't counted");
+                t.ok(says("3 collections"));
+                strip.home();
+                t.eq(row.currentIndex, 2, "on the one that holds the wallpaper in use");
+                step = "going in";
+                strip.Window.window.requestActivate();
+                row.forceActiveFocus();
+                t.wait(() => row.activeFocus);
+                key(Qt.Key_Down);
+                t.eq(row.currentIndex, 1);
+                key(Qt.Key_Return);
+                settled();
+                t.eq([strip.inside, strip.name, strip.list.map(w => w.path)], [true, "Space", ["/w/3.jpg", "/w/1.jpg"]]);
+                t.wait(() => row.count === 2, "its pictures, without Find New");
+                t.ok(says("Space") && says("2") && !says("Wallpaper"));
+                t.eq(strip.library.optimisticPath, "/w/2.jpg", "going in changes nothing on the desktop");
+                step = "rotating";
+                t.ok(says("Change every day") && !says("Every day"));
+                const turns = root.everything(strip).find(i => i.objectName === "turns");
+                t.click(turns);
+                t.ok(strip.collections.rotates === "Space" && says("Every day"), "on, from here");
+                t.click(turns);
+                t.ok(strip.collections.rotates === null && says("Change every day"), "and off");
+                t.wait(() => !strip.collections.busy);
+                step = "picking";
+                strip.pick(1);
+                t.eq(strip.library.activePath, "/w/1.jpg");
+                step = "going back";
+                key(Qt.Key_Escape);
+                settled();
+                t.ok(strip.choosing && island.opened === "panel", "back to the collections, still open");
+                t.eq(row.currentIndex, 1, "on the one left");
+                step = "the way back with the pointer";
+                strip.enter(0);
+                settled();
+                t.eq([strip.name, row.count], ["", 5], "All of them");
+                t.clickText(strip, "All");
+                settled();
+                t.ok(strip.choosing);
+                step = "an empty one";
+                strip.enter(3);
+                settled();
+                t.ok(says("Nothing in it. The folder on a wallpaper in Settings puts it here"));
+                strip.pick(0);
+                step = "deleted meanwhile";
+                put([{ name: "Space", pictures: ["1.jpg"] }]);
+                t.wait(() => strip.collections.list.length === 1);
+                t.ok(strip.choosing, "back at the collections");
+                step = "closing";
+                row.forceActiveFocus();
+                key(Qt.Key_Escape);
+                t.eq(island.opened, "", "nothing to go back to: it closes");
+                step = "opening again";
+                island.open("wallpaper", "");
+                t.wait(() => strip.active);
+                t.ok(strip.choosing);
+                step = "without any";
+                put([]);
+                t.wait(() => !strip.sorted);
+                t.wait(() => !strip.library.isRefreshing);
+                const all = strip.library.wallpapersList.length;    // read from the folder again by now
+                t.wait(() => row.count === all + 1, "the pictures at once, and Find New");
+                t.ok(says("Wallpaper") && says(all + " downloaded"));
+            } catch (e) {
+                throw new Error(step + ": " + (e.message ?? e));
             } finally {
-                favorites([]);
-                if (strip && listWas !== null) strip.library.wallpapersList = listWas;
+                put([]);
+                if (strip && listWas !== null) {
+                    t.wait(() => !strip.library.changing);
+                    strip.library.optimisticPath = "";
+                    strip.library.wallpapersList = listWas;
+                    t.wait(() => !strip.sorted);
+                }
                 restore();
             }
         },

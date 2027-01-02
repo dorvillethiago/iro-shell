@@ -5,8 +5,10 @@ PreviewDialog 1.0 PreviewDialog.qml
 Tabs 1.0 Tabs.qml
 FilterChip 1.0 FilterChip.qml
 ResultGrid 1.0 ResultGrid.qml
-FavoritesView 1.0 FavoritesView.qml
-StarButton 1.0 StarButton.qml
+CollectionsView 1.0 CollectionsView.qml
+CollectionStack 1.0 CollectionStack.qml
+CollectionMenu 1.0 CollectionMenu.qml
+CollectionButton 1.0 CollectionButton.qml
 TrashButton 1.0 TrashButton.qml
 SeenTile 1.0 SeenTile.qml
 BingView 1.0 BingView.qml

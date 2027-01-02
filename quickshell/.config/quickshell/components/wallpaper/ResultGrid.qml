@@ -5,7 +5,7 @@ import Quickshell
 import ".."
 import "../settings"
 
-// Wallhaven pictures in two columns, for the Search and Favorites tabs. Says when
+// Wallhaven pictures in two columns, for the Find and Seen tabs. Says when
 // its end comes into view, so more can load. Only the cards near the view exist: each
 // holds its picture and two layers, so a long search would otherwise slow down.
 Item {

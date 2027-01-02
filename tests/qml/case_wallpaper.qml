@@ -13,10 +13,11 @@ ShellRoot {
             anchors.fill: parent
             WallpaperPage { id: page; width: 700; height: 560; themeData: root.themeData }
             Harness { id: t; cases: root.cases }
+            Component { id: storeMaker; WallpaperCollections {} }
         }
     }
     readonly property string dir: Quickshell.env("HOME") + "/Wallpapers/"
-    // The Find and Favorites tabs; found among the page's own children, hidden or not.
+    // The Find and Collections tabs; found among the page's own children, hidden or not.
     function child(type): var {
         for (let i = 0; i < page.children.length; i++)
             if (t.isType(page.children[i], type)) return page.children[i];
@@ -50,7 +51,11 @@ ShellRoot {
         });
     }
     function onlineCard(id): var { return t.find(page, i => t.isType(i, "OnlineCard") && i.modelData.id === id)[0]; }
-    function favoritesSaved(): var { try { return JSON.parse(t.read(".config/dotfiles/wallpaper-favorites.json")).favorites; } catch (e) { return null; } }
+    // What the file says: [[name, pictures...]...]
+    function collectionsSaved(): string { try { return JSON.stringify(JSON.parse(t.read(".config/dotfiles/wallpaper-collections.json")).collections.map(c => [c.name].concat(c.pictures))); } catch (e) { return ""; } }
+    function saved(...want): void { t.wait(() => root.collectionsSaved() === JSON.stringify(want), () => root.collectionsSaved()); }
+    function pressed(item): void { t.click(t.find(item, i => t.isType(i, "QQuickMouseArea"))[0]); }
+    function stacks(): var { return t.find(root.child("CollectionsView"), i => t.isType(i, "CollectionStack")); }
     function cards(): var { return t.find(page, i => t.isType(i, "WallpaperCard")); }
     function card(name): var { return cards().find(c => c.modelData.name === name); }
     function clickCard(name): void { t.click(t.find(card(name), i => t.isType(i, "QQuickMouseArea"))[0]); }
@@ -281,9 +286,9 @@ ShellRoot {
             t.eq(page.optimisticPath, "");
             t.eq(page.activePath, root.dir + "blue.png");
         },
-        "four tabs, the downloaded and favorites counted, and Seen hidden until something is seen": function () {
+        "four tabs, the downloaded and collections counted, and Seen hidden until something is seen": function () {
             const tabs = t.find(page, i => t.isType(i, "Tabs"))[0];
-            t.eq(tabs.model.map(m => [m.name, m.count, m.hidden === true]), [["Downloaded", page.wallpapersList.length, false], ["Find", -1, false], ["Seen", 0, true], ["Favorites", 0, false]]);
+            t.eq(tabs.model.map(m => [m.name, m.count, m.hidden === true]), [["Downloaded", page.wallpapersList.length, false], ["Find", -1, false], ["Seen", 0, true], ["Collections", 0, false]]);
             t.eq(page.tab, "downloaded");
             // Room for the counts also while the page is hidden: once a tab came back without, its count over the next name
             const all = [].concat(...Array.from(tabs.children).map(c => Array.from(c.children))).filter(i => i.full !== undefined);
@@ -292,9 +297,9 @@ ShellRoot {
             tabs.visible = false;
             t.eq(all.map(i => i.full), shown);
             tabs.visible = true;
-            t.clickText(tabs, "Favorites");
-            t.eq(page.tab, "favorites");
-            t.textItem(page, "No favorites yet");
+            t.clickText(tabs, "Collections");
+            t.eq(page.tab, "collections");
+            t.textItem(page, "No collections yet");
             t.clickText(tabs, "Downloaded");
             t.eq(page.tab, "downloaded");
         },
@@ -390,11 +395,11 @@ ShellRoot {
             t.textItem(root.onlineCard("aaaa11"), "In use");
             root.themeData = { wallpaper: root.dir + "red.png" };
         },
-        "stars are only for pictures you have": function () {
-            const star = c => t.find(c, i => t.isType(i, "StarButton"))[0];
-            t.eq(star(root.onlineCard("bbbb22")).path, "", "not downloaded: no star");
-            t.ok(!star(root.onlineCard("bbbb22")).enabled);
-            t.eq(star(root.onlineCard("aaaa11")).path, root.dir + "wallhaven-aaaa11.jpg");
+        "collections are only for pictures you have": function () {
+            const button = c => t.find(c, i => t.isType(i, "CollectionButton"))[0];
+            t.eq(button(root.onlineCard("bbbb22")).path, "", "not downloaded: no button");
+            t.ok(!button(root.onlineCard("bbbb22")).enabled);
+            t.eq(button(root.onlineCard("aaaa11")).path, root.dir + "wallhaven-aaaa11.jpg");
         },
         "Download only saves it, and the desktop stays": function () {
             let done = "";
@@ -444,30 +449,111 @@ ShellRoot {
             view.openMenu = "";
             view.reset();
         },
-        "a star keeps a wallpaper in Favorites, newest first, and is saved": function () {
+        "the folder on a card makes the first collection, and the next picture is a click away": function () {
             page.tab = "downloaded";
-            page.toggleFavorite(root.dir + "blue.png");
-            page.toggleFavorite(root.dir + "red.png");
-            t.ok(page.isFavorite(root.dir + "blue.png"), "at once");
-            t.wait(() => JSON.stringify(root.favoritesSaved()) === JSON.stringify(["red.png", "blue.png"]));
-            t.eq(t.find(page, i => t.isType(i, "Tabs"))[0].model.find(m => m.id === "favorites").count, 2);
-            page.tab = "favorites";
-            t.wait(() => t.find(root.child("FavoritesView"), i => t.isType(i, "WallpaperCard")).length === 2);
-            t.eq(t.find(root.child("FavoritesView"), i => t.isType(i, "WallpaperCard")).map(c => c.modelData.filename), ["red.png", "blue.png"]);
-            page.toggleFavorite(root.dir + "red.png");
-            t.wait(() => JSON.stringify(root.favoritesSaved()) === JSON.stringify(["blue.png"]));
+            const menu = page.collectionMenu;
+            root.pressed(t.find(root.card("blue"), i => t.isType(i, "CollectionButton"))[0]);
+            t.ok(menu.isOpen && menu.naming, "nothing to choose from: straight to the name");
+            t.type(t.inputs(menu)[0], "  Space ");
+            t.input.keyClick(Qt.Key_Return);
+            root.saved(["Space", "blue.png"]);
+            t.ok(menu.isOpen && !menu.naming, "it stays, with the new one in it");
+            page.dismiss();
+            t.ok(!menu.isOpen, "Escape closes it");
+            root.pressed(t.find(root.card("red"), i => t.isType(i, "CollectionButton"))[0]);
+            t.ok(!menu.naming);
+            t.wait(() => t.find(menu, i => i.text === "Space").length === 1);
+            t.clickText(menu, "Space");
+            root.saved(["Space", "red.png", "blue.png"]);
+            t.clickText(menu, "Space");
+            root.saved(["Space", "blue.png"]);
+            t.clickText(menu, "New collection");
+            t.type(t.inputs(menu)[0], "space");
+            t.input.keyClick(Qt.Key_Return);
+            root.saved(["Space", "red.png", "blue.png"]);   // the same name in other letters: that one
+            t.ok(!page.collections.create("   ", root.dir + "red.png"), "a name of spaces is none");
+            menu.close();
+        },
+        "a collection opens, is renamed and deleted, and its pictures stay": function () {
+            const view = root.child("CollectionsView");
+            page.collections.create("Quiet", root.dir + "red.png");
+            page.tab = "collections";
+            t.wait(() => root.stacks().length === 2);
+            t.eq(root.stacks().map(s => [s.name, s.pictures.length]), [["Space", 2], ["Quiet", 1]]);
+            t.wait(() => root.stacks()[1].x > 0);   // laid out
+            root.pressed(root.stacks()[0]);
+            t.eq(view.opened, "Space");
+            t.wait(() => t.find(view, i => t.isType(i, "WallpaperCard")).length === 2);
+            t.eq(t.find(view, i => t.isType(i, "WallpaperCard")).map(c => c.modelData.filename), ["red.png", "blue.png"]);
+            t.clickText(view, "Change every day");
+            t.eq(page.collections.rotates, "Space");
+            t.ok(root.stacks().length === 0 || root.stacks()[0].rotates);
+            t.clickText(view, "Every day");
+            t.eq(page.collections.rotates, null, "the same again turns it off");
+            t.wait(60);
+            t.clickText(view, "Rename");
+            t.type(t.inputs(view)[0], "quiet");
+            t.input.keyClick(Qt.Key_Return);
+            t.ok(view.taken && view.renaming, "another one's name");
+            t.type(t.inputs(view)[0], "Stars");
+            t.input.keyClick(Qt.Key_Return);
+            root.saved(["Stars", "red.png", "blue.png"], ["Quiet", "red.png"]);
+            t.eq(view.opened, "Stars", "still in it");
+            t.clickText(view, "Delete");
+            t.ok(view.confirming && page.collections.list.length === 2, "asks first");
+            t.ok(page.dismiss() && !view.confirming && view.inside, "Escape: not deleted, still in it");
+            t.ok(page.dismiss() && !view.inside, "Escape again: back to all of them");
+            t.ok(!page.dismiss(), "then there is nothing left to close");
+            view.open("Quiet");
+            view.confirming = true;
+            t.wait(60);   // laid out
+            t.clickText(view, "Delete");
+            root.saved(["Stars", "red.png", "blue.png"]);
+            t.ok(!view.inside && page.wallpapersList.some(w => w.filename === "red.png"));
             page.tab = "downloaded";
         },
-        "the trash takes a wallpaper and its star, but never the one in use": function () {
+        "a picture whose file is gone isn't shown, and isn't forgotten": function () {
+            page.collections.toggle("Stars", root.dir + "gone.png");
+            root.saved(["Stars", "gone.png", "red.png", "blue.png"]);
+            t.eq(page.picturesOf("Stars").map(w => w.filename), ["red.png", "blue.png"]);
+            page.collections.toggle("Stars", root.dir + "gone.png");
+            root.saved(["Stars", "red.png", "blue.png"]);
+        },
+        "without collections, the stars of before are the first one, and a file that makes no sense is kept": function () {
+            const dir = "$HOME/.config/dotfiles/";
+            const put = (name, text) => root.sh('printf %s "$1" >"' + dir + name + '.t" && mv "' + dir + name + '.t" "' + dir + name + '"', text);
+            put("wallpaper-favorites.json", '{"favorites": ["blue.png", 7, "red.png"]}');
+            t.wait(() => t.read(".config/dotfiles/wallpaper-favorites.json").includes("red.png"));
+            const fresh = () => storeMaker.createObject(stage);
+            root.sh('mv "' + dir + 'wallpaper-collections.json" "' + dir + 'aside"');
+            t.wait(() => t.read(".config/dotfiles/aside") !== "");
+            let store = fresh();
+            t.eq(store.list, [{ name: "Favorites", pictures: ["blue.png", "red.png"] }]);
+            store.destroy();
+            put("wallpaper-collections.json", "{ half a fi");
+            t.wait(() => t.read(".config/dotfiles/wallpaper-collections.json") === "{ half a fi");
+            store = fresh();
+            t.eq(store.list, [], "not the stars again: there were collections");
+            store.create("New", root.dir + "red.png");
+            root.saved(["New", "red.png"]);
+            t.eq(t.read(".config/dotfiles/wallpaper-collections.json.unreadable").trim(), "{ half a fi");
+            t.eq(JSON.parse(t.read(".config/dotfiles/wallpaper-favorites.json")).favorites.length, 3, "the stars' file is only read");
+            t.wait(() => !store.busy);
+            store.destroy();
+            root.sh('mv "' + dir + 'aside" "' + dir + 'wallpaper-collections.json"');
+            root.saved(["Stars", "red.png", "blue.png"]);
+            t.wait(() => page.collections.find("Stars") !== null);
+        },
+        "the trash takes a wallpaper out of its collections, but never the one in use": function () {
             const n = t.calls("gio").length;
             page.trash(page.activePath);
             t.wait(100);
             t.eq(t.calls("gio").length, n, "in use: kept");
             page.trash(root.dir + "blue.png");
             t.ok(!page.wallpapersList.some(w => w.filename === "blue.png"), "gone from the gallery at once");
-            t.ok(!page.isFavorite(root.dir + "blue.png"), "and from the favorites");
+            t.ok(!page.collections.holds(root.dir + "blue.png"), "and from the collections");
             t.wait(() => t.calls("gio").includes("gio trash -- " + root.dir + "blue.png"));
-            t.wait(() => JSON.stringify(root.favoritesSaved()) === "[]");
+            root.saved(["Stars", "red.png"]);
             root.sh('echo x >"$HOME/gio.fail"');
             t.wait(() => t.read("gio.fail") !== "");
             page.trash(root.dir + "wallhaven-aaaa11.jpg");
@@ -502,23 +588,6 @@ ShellRoot {
             t.wait(() => saved(kept));
             t.ok(!t.calls("qs ipc").includes("qs ipc call wallpaper change " + kept), "on screen already: no second fade");
             t.eq(page.activePath, kept);
-        },
-        "a star given springs, one taken away doesn't": function () {
-            const speed = Motion.speedFactor;
-            Motion.setSpeed(1.4);
-            const star = t.find(root.card("blue"), i => t.isType(i, "StarButton"))[0];
-            const glyph = t.find(star, i => t.isType(i, "Label"))[0];
-            if (star.starred) page.toggleFavorite(root.dir + "blue.png");
-            t.wait(() => !star.starred);
-            t.wait(400);
-            let biggest = 1;
-            page.toggleFavorite(root.dir + "blue.png");
-            t.wait(() => { biggest = Math.max(biggest, glyph.scale); return star.starred && biggest > 1.2 && glyph.scale === 1; });
-            page.toggleFavorite(root.dir + "blue.png");
-            biggest = 1;
-            for (let i = 0; i < 20; i++) { biggest = Math.max(biggest, glyph.scale); t.wait(20); }
-            t.eq(biggest, 1);
-            Motion.setSpeed(speed);
         },
         "closing saves the search, and the next Settings comes back to it once, scrolled where it was": function () {
             const ids = Array.from({ length: 24 }, (_, i) => "rr" + String(i).padStart(4, "0"));

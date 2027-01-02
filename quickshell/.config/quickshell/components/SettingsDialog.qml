@@ -328,9 +328,9 @@ PanelWindow {
                     createWebAppModal.close();
                 } else if (dialogRoot.wallpaperPreview?.isOpen && !dialogRoot.wallpaperPreview.installing) {
                     // (one downloading stays: Settings closes, and exits once it has come)
-                    dialogRoot.wallpaperPreview.close();
+                    dialogRoot.wallpaperPreview.dismiss();
                 } else if (dialogRoot.currentTab === "wallpaper" && dialogRoot.wallpaperPage?.dismiss()) {
-                    // a filter menu closed
+                    // a menu closed, or back to the collections
                 } else {
                     dialogRoot.close();
                 }
@@ -358,7 +358,7 @@ PanelWindow {
         theme: dialogRoot.themeData
         readonly property Item page: Array.from(pageContainer.children).find(c => c.isCurrent) ?? null
         readonly property Item over: createWebAppModal.isOpen ? createWebAppModal
-            : dialogRoot.wallpaperPreview?.isOpen ? dialogRoot.wallpaperPreview
+            : dialogRoot.wallpaperPreview?.isOpen ? dialogRoot.wallpaperPreview.menuShown ?? dialogRoot.wallpaperPreview
             : dialogRoot.currentTab === "wallpaper" ? (dialogRoot.wallpaperPage?.menuShown ?? null) : null
         area: dialogRoot.peeking ? null : over ?? page
         modal: dialogRoot.peeking || over !== null

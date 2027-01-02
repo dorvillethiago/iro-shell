@@ -27,9 +27,17 @@ Item {
 
     onShownChanged: {
         clock.stop();
-        if (!shown)
-            return;
-        led = lead;
+        if (shown)
+            run(lead);
+    }
+    // Once more, at once: what the page holds has changed for something else
+    function again(): void {
+        clock.stop();
+        run(0);
+    }
+    function run(wait: int): void {
+        led = wait;
+        t = -led;
         clock.from = -led;
         clock.start();
     }

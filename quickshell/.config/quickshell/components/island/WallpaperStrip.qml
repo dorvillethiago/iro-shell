@@ -4,15 +4,16 @@ import QtQuick
 import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
-import QtQuick.Shapes
 import ".."
 import "../settings"
+import "../wallpaper"
 
 // The downloaded wallpapers as a row that scrolls sideways, the one in use outlined and brought
 // to the middle; a click (or Enter) puts one on the desktop, with the same fade and one change at
 // a time as Settings > Wallpaper (WallpaperLibrary). The row has depth:
 // cards shrink and fade into the background the further they are from the middle, following
-// the row as it moves. The last card, "Find New", opens Settings > Wallpaper > Find.
+// the row as it moves. The last card, "Find New", opens Settings > Wallpaper > Find. With
+// collections, the row holds those first, as stacks, and a click or Enter goes into one.
 Item {
     id: strip
 
@@ -53,38 +54,96 @@ Item {
         themeData: strip.theme
     }
 
-    // The favorites, by file name, as Settings > Wallpaper keeps them; read here, never written.
-    // Starred there, the star shows here at once (the file is watched)
-    property var favorites: []
-    FileView {
-        id: favoritesFile
-        path: Quickshell.env("HOME") + "/.config/dotfiles/wallpaper-favorites.json"
-        watchChanges: true
-        printErrors: false
-        onFileChanged: reload()
-        onLoaded: {
-            try {
-                const list = JSON.parse(text()).favorites;
-                strip.favorites = Array.isArray(list) ? list.filter(n => typeof n === "string") : [];
-            } catch (e) {
-                strip.favorites = [];
-            }
-        }
-        onLoadFailed: strip.favorites = []
+    // The collections, shared with Settings > Wallpaper. With any, the row starts
+    // at them, each a stack; one opened shows its pictures, and Escape goes back. Without, it is
+    // the pictures, as `inside` All.
+    WallpaperCollections { id: store }
+    readonly property alias collections: store
+    readonly property bool sorted: store.list.length > 0
+    property bool inside: false
+    property string name: ""          // the one opened; "" for All
+    readonly property bool choosing: sorted && !inside     // the row holds the collections
+    onSortedChanged: if (active) home()
+    readonly property bool gone: inside && name !== "" && store.find(name) === null     // deleted meanwhile
+    onGoneChanged: if (gone) home()
+
+    function fileOf(path: string): string { return path.split("/").pop(); }
+    function picturesOf(name: string): var {
+        const names = store.find(name)?.pictures ?? [];
+        return names.map(n => lib.wallpapersList.find(w => fileOf(w.path) === n)).filter(w => w);
+    }
+    readonly property var folders: [{ name: "All", pictures: lib.wallpapersList }]
+        .concat(store.list.map(c => ({ name: c.name, pictures: picturesOf(c.name) })))
+    readonly property var list: choosing ? folders : inside && name !== "" ? picturesOf(name) : lib.wallpapersList
+    readonly property int count: list.length
+    readonly property bool finds: !sorted || choosing      // "Find New" at the end
+    readonly property int activeIndex: choosing ? 0 : Math.max(0, list.findIndex(w => w.path === lib.activePath))
+
+    // Where the last wallpaper was picked, to start there again while it is still the one in use
+    property string pickedFrom: ""
+    property bool picked: false
+    function startFolder(): int {
+        const on = fileOf(lib.activePath), has = c => c.pictures.includes(on);
+        if (picked && pickedFrom === "") return 0;
+        const last = store.list.findIndex(c => c.name === pickedFrom && has(c));
+        return 1 + (last >= 0 ? last : store.list.findIndex(has));
+    }
+    function home(): void {
+        turn.stop();
+        away = 0;
+        inside = false;
+        name = "";
+        show(sorted ? startFolder() : activeIndex);
+    }
+    function show(i: int): void {
+        wheelEase.stop();
+        row.currentIndex = i;
+        row.positionViewAtIndex(i, ListView.Center);
     }
 
-    readonly property var list: lib.wallpapersList
-    readonly property int count: list.length
-    readonly property int activeIndex: Math.max(0, list.findIndex(w => w.path === lib.activePath))
+    // Into a collection and back: what shows goes, a little nearer or further, and the next comes
+    // in from the middle outward, as the tab does
+    property real away: 0
+    readonly property bool turning: turn.running
+    SequentialAnimation {
+        id: turn
+        property bool into: true
+        property string to: ""
+        NumberAnimation { target: strip; property: "away"; to: 1; duration: Motion.durFast; easing.type: Motion.easeExit }
+        ScriptAction {
+            script: {
+                const from = strip.name;
+                strip.name = turn.to;
+                strip.inside = turn.into;
+                strip.show(turn.into ? strip.activeIndex : from === "" ? 0 : 1 + store.list.findIndex(c => c.name === from));
+                arrival.again();
+                strip.away = 0;
+            }
+        }
+    }
+    function enter(i: int): void {
+        if (turning || !choosing || i < 0 || i >= count) return;
+        turn.into = true;
+        turn.to = i === 0 ? "" : store.list[i - 1].name;
+        turn.start();
+    }
+    // One step back; false at the first level
+    function back(): bool {
+        if (turning) return true;
+        if (!sorted || !inside) return false;
+        turn.into = false;
+        turn.to = "";
+        turn.start();
+        return true;
+    }
 
-    // Each opening shows the one in use, in the middle, with the keys here
+    // Each opening starts at the collections, or shows the one in use, in the middle, with the keys here
     onActiveChanged: {
         if (active) {
-            favoritesFile.reload();   // a file made since (a first star) isn't watched yet
+            store.reload();   // a file made since (the first collection) isn't watched yet
             lib.reloadList();
             lib.scan();
-            row.currentIndex = activeIndex;
-            row.positionViewAtIndex(activeIndex, ListView.Center);
+            home();
             Qt.callLater(() => row.forceActiveFocus());
         }
     }
@@ -93,22 +152,99 @@ Item {
         id: headerRow
         width: strip.width
         height: 20
-        opacity: strip.headerIn
+        opacity: strip.headerIn * (1 - strip.away)
         transform: Translate { y: 6 * (1 - strip.headerIn) }
-        Text {
-            textFormat: Text.PlainText
+        Item {
+            id: wayBack
+            readonly property bool shown: strip.sorted && strip.inside
+            height: parent.height
+            width: title.x + title.implicitWidth + amount.width + 8
+            Text {
+                visible: wayBack.shown
+                anchors.verticalCenter: parent.verticalCenter
+                x: -3
+                text: "󰅁"
+                color: backMouse.containsMouse ? strip.fg : strip.muted
+                Behavior on color { ColorAnimation { duration: Motion.durFast } }
+                font.family: Type.glyphs
+                font.pixelSize: Type.icon
+            }
+            Text {
+                id: title
+                textFormat: Text.PlainText
+                anchors.verticalCenter: parent.verticalCenter
+                x: wayBack.shown ? 14 : 0
+                text: !wayBack.shown ? "Wallpaper" : strip.name === "" ? "All" : strip.name
+                color: strip.fg
+                font.family: Type.sans
+                font.pixelSize: Type.body
+                font.weight: Type.strong
+            }
+            Text {
+                id: amount
+                visible: wayBack.shown
+                anchors.left: title.right
+                anchors.leftMargin: 6
+                anchors.baseline: title.baseline
+                text: String(strip.count)
+                color: strip.muted
+                font.family: Type.sans
+                font.pixelSize: Type.caption
+            }
+            MouseArea {
+                id: backMouse
+                anchors.fill: parent
+                anchors.margins: -6
+                enabled: wayBack.shown
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: strip.back()
+            }
+        }
+        // In a collection: whether the wallpaper changes by itself to one of its pictures
+        Row {
+            id: turns
+            readonly property bool on: store.rotates !== null && store.rotates === strip.name
+            readonly property string often: ({ hour: "Every hour", day: "Every day", week: "Every week" })[UserSettings.values.wallpaper_every ?? "day"] ?? ""
+            readonly property color ink: on ? strip.accent : turnsMouse.containsMouse ? strip.fg : strip.muted
+            visible: strip.sorted && strip.inside
+            anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            text: "Wallpaper"
-            color: strip.fg
-            font.family: Type.sans
-            font.pixelSize: Type.body
-            font.weight: Type.strong
+            spacing: 6
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: "󰑐"
+                color: turns.ink
+                Behavior on color { ColorAnimation { duration: Motion.durFast } }
+                font.family: Type.glyphs
+                font.pixelSize: 13
+            }
+            Text {
+                textFormat: Text.PlainText
+                anchors.verticalCenter: parent.verticalCenter
+                text: turns.on ? turns.often : "Change " + turns.often.toLowerCase()
+                color: turns.ink
+                Behavior on color { ColorAnimation { duration: Motion.durFast } }
+                font.family: Type.sans
+                font.pixelSize: Type.caption
+            }
+        }
+        MouseArea {
+            id: turnsMouse
+            objectName: "turns"
+            anchors.fill: turns
+            anchors.margins: -6
+            enabled: turns.visible
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: if (!strip.turning) store.rotate(strip.name)
         }
         Text {
             textFormat: Text.PlainText
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            text: strip.list.length === 0 ? "Nothing downloaded yet" : strip.list.length + " downloaded"
+            text: strip.choosing ? store.list.length + (store.list.length === 1 ? " collection" : " collections")
+                : strip.sorted ? "" : strip.count === 0 ? "Nothing downloaded yet" : strip.count + " downloaded"
             color: strip.muted
             font.family: Type.sans
             font.pixelSize: Type.caption
@@ -120,6 +256,8 @@ Item {
         y: headerRow.height + 14
         width: strip.width
         height: strip.cardHeight
+        opacity: 1 - strip.away
+        scale: 1 + (turn.into ? 0.05 : -0.05) * strip.away
         readonly property int slot: strip.cardWidth + spacing
         // Room at both ends, so the first and last cards can sit in the middle too
         leftMargin: (width - strip.cardWidth) / 2
@@ -134,7 +272,7 @@ Item {
         // (through `count`, which only changes with the number: handing a ListView the same
         // number again still starts it over)
         // One more than the pictures: "Find New", at the end
-        model: strip.count + 1
+        model: strip.count + (strip.finds ? 1 : 0)
         // No range for the keys' choice: it would pull the row back to it on any change (a pick),
         // wherever the wheel had taken it. The keys bring their choice into view themselves.
         highlightRangeMode: ListView.NoHighlightRange
@@ -153,9 +291,10 @@ Item {
         keyNavigationEnabled: false
         Keys.onUpPressed: strip.choose(currentIndex + 1)
         Keys.onDownPressed: strip.choose(currentIndex - 1)
-        Keys.onReturnPressed: strip.pick(currentIndex)
-        Keys.onEnterPressed: strip.pick(currentIndex)
-        Keys.onEscapePressed: strip.done()
+        // Held down, it goes into a collection and stops there
+        Keys.onReturnPressed: event => { if (!event.isAutoRepeat) strip.pick(currentIndex); }
+        Keys.onEnterPressed: event => { if (!event.isAutoRepeat) strip.pick(currentIndex); }
+        Keys.onEscapePressed: event => { if (!strip.back() && !event.isAutoRepeat) strip.done(); }
 
         // The wheel scrolls it sideways, eased; the pointer resting on a picture doesn't move it.
         // It takes only up and down (a WheelHandler's own direction): a sideways slide goes on to
@@ -188,8 +327,9 @@ Item {
             id: card
             required property int index
             readonly property var modelData: strip.list[index] ?? ({})
-            readonly property bool finder: index === strip.count   // "Find New"
-            readonly property bool inUse: !finder && modelData.path === lib.activePath
+            readonly property bool finder: strip.finds && index === strip.count   // "Find New"
+            readonly property bool folder: strip.choosing && !finder
+            readonly property bool inUse: !finder && !folder && modelData.path === lib.activePath
             readonly property bool current: ListView.isCurrentItem
             property real ring: inUse ? 1 : 0
             Behavior on ring { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
@@ -222,7 +362,22 @@ Item {
                 width: parent.width
                 height: strip.cardHeight
                 radius: strip.cardRadius
-                color: strip.surface
+                color: card.folder ? "transparent" : strip.surface
+                // A collection, drawn whole before it fades: what is behind would show through the front
+                Loader {
+                    anchors.fill: parent
+                    active: card.folder
+                    opacity: card.light
+                    layer.enabled: active
+                    layer.smooth: true
+                    sourceComponent: CollectionStack {
+                        theme: strip.theme
+                        name: card.modelData.name ?? ""
+                        pictures: card.modelData.pictures ?? []
+                        rotates: store.rotates !== null && store.rotates === (card.index === 0 ? "" : name)
+                        radius: strip.cardRadius
+                    }
+                }
                 Image {
                     anchors.fill: parent
                     anchors.margins: 4 * card.ring
@@ -252,53 +407,6 @@ Item {
                         radius: strip.rr(Math.max(0, strip.cardRadius - 4 * card.ring))
                     }
                 }
-                // A favorite: Settings > Wallpaper's star, on a shade that darkens from the
-                // top-right corner and fades out toward the middle (cut to the picture's corners)
-                Item {
-                    readonly property bool starred: strip.favorites.includes((card.modelData.path ?? "").split("/").pop())
-                    anchors.fill: parent
-                    anchors.margins: 4 * card.ring
-                    opacity: starred ? 1 : 0
-                    visible: opacity > 0.01
-                    Behavior on opacity { NumberAnimation { duration: Motion.durFast; easing.type: Motion.easeStandard } }
-                    layer.enabled: visible
-                    layer.effect: MultiEffect {
-                        maskEnabled: true
-                        maskSource: roundMask
-                        maskThresholdMin: 0.5
-                        maskSpreadAtMin: 1.0
-                    }
-                    Shape {
-                        id: shade
-                        anchors.fill: parent
-                        preferredRendererType: Shape.CurveRenderer
-                        ShapePath {
-                            strokeWidth: 0
-                            strokeColor: "transparent"
-                            fillGradient: RadialGradient {
-                                centerX: shade.width
-                                centerY: 0
-                                centerRadius: 64
-                                focalX: centerX
-                                focalY: centerY
-                                GradientStop { position: 0; color: Qt.rgba(0, 0, 0, 0.6) }
-                                GradientStop { position: 0.5; color: Qt.rgba(0, 0, 0, 0.25) }
-                                GradientStop { position: 1; color: Qt.rgba(0, 0, 0, 0) }
-                            }
-                            PathRectangle { width: shade.width; height: shade.height }
-                        }
-                    }
-                    Text {
-                        anchors.right: parent.right
-                        anchors.top: parent.top
-                        anchors.rightMargin: 9
-                        anchors.topMargin: 7
-                        text: "󰓎"
-                        color: strip.accent
-                        font.family: Type.glyphs
-                        font.pixelSize: 13
-                    }
-                }
                 Column {
                     visible: card.finder
                     anchors.centerIn: parent
@@ -326,11 +434,12 @@ Item {
                     anchors.fill: parent
                     radius: parent.radius
                     color: strip.bg
-                    opacity: 1 - card.light
+                    opacity: card.folder ? 0 : 1 - card.light
                 }
                 // Chosen with the keys or clicked: a clear line (above the picture, distinct from the picked accent ring)
                 Rectangle {
                     anchors.fill: parent
+                    anchors.topMargin: card.folder ? 13 : 0    // the stack's front
                     radius: parent.radius
                     color: "transparent"
                     border.width: 2
@@ -361,6 +470,16 @@ Item {
         }
     }
 
+    Text {
+        anchors.centerIn: row
+        visible: strip.inside && strip.sorted && strip.count === 0
+        opacity: row.opacity * strip.headerIn
+        text: "Nothing in it. The folder on a wallpaper in Settings puts it here"
+        color: strip.muted
+        font.family: Type.sans
+        font.pixelSize: Type.caption
+    }
+
     // The keys' choice, kept in the middle of the row
     function choose(i: int): void {
         centre(i);
@@ -368,18 +487,22 @@ Item {
 
     // A click's choice, slid to the middle once, eased
     function centre(i: int): void {
-        if (i < 0 || i > count) return;
+        if (i < 0 || i >= row.count) return;
         row.currentIndex = i;
         row.wheelTo = Math.max(row.firstX, Math.min(row.lastX, row.firstX + i * row.slot));
         wheelEase.restart();
     }
 
     function pick(i: int): void {
-        if (i === count) {
+        if (turning) return;
+        if (finds && i === count) {
             findRequested();
-            return;
+        } else if (choosing) {
+            enter(i);
+        } else if (list[i]) {
+            picked = sorted;
+            pickedFrom = name;
+            lib.selectWallpaper(list[i].path);
         }
-        const w = list[i];
-        if (w) lib.selectWallpaper(w.path);
     }
 }
