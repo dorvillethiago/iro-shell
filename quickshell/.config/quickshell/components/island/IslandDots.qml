@@ -1,11 +1,10 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import Quickshell.Io
 import ".."
 
 // A screen's workspaces as a row of dots, the focused one long, in the accent; a click goes
-// there. Niri's state.
+// there.
 Row {
     id: dots
 
@@ -16,10 +15,8 @@ Row {
     function rr(r: real): real { return square ? 0 : r; }
     property real size: 8
 
-    readonly property var workspaces: Object.values(Niri.workspaces)
-        .filter(w => w.output === dots.screenName)
-        .sort((a, b) => a.idx - b.idx)
-    // Dots by number, each reading its own workspace: niri's state comes as new objects on every
+    readonly property var workspaces: Compositor.workspacesOn(screenName)
+    // Dots by number, each reading its own workspace: they come as new objects on every
     // change, and a model of them would replace every dot, so nothing would animate
     readonly property int count: workspaces.length
     readonly property color accent: theme.accent ?? Defaults.accent
@@ -39,11 +36,11 @@ Row {
             id: dot
             required property int index
             readonly property var modelData: dots.workspaces[index] ?? ({})
-            readonly property bool active: modelData.is_active ?? false
+            readonly property bool active: modelData.active ?? false
             width: active ? dots.size * 2.5 : dots.size
             height: dots.size
             radius: dots.rr(dots.size / 2)
-            color: modelData.is_urgent ?? false ? dots.urgent : active ? dots.accent : hover.containsMouse ? dots.muted : dots.idle
+            color: modelData.urgent ?? false ? dots.urgent : active ? dots.accent : hover.containsMouse ? dots.muted : dots.idle
             anchors.verticalCenter: parent.verticalCenter
             Behavior on width { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
             Behavior on color { ColorAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
@@ -53,15 +50,8 @@ Row {
                 anchors.margins: -4
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    go.command = ["sh", "-c", "niri msg action focus-monitor \"$1\" && niri msg action focus-workspace \"$2\"", "sh", dots.screenName, String(dot.modelData.idx)];
-                    go.running = false;
-                    go.running = true;
-                }
+                onClicked: Compositor.visit(dot.modelData)
             }
         }
-    }
-    Process {
-        id: go
     }
 }

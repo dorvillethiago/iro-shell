@@ -13,6 +13,7 @@ WebAppsPage 1.0 WebAppsPage.qml
 AppImagesPage 1.0 AppImagesPage.qml
 DefaultAppsPage 1.0 DefaultAppsPage.qml
 CreateWebAppDialog 1.0 CreateWebAppDialog.qml
+singleton Compositor 1.0 Compositor.qml
 singleton Niri 1.0 Niri.qml
 singleton Motion 1.0 Motion.qml
 Arrival 1.0 Arrival.qml

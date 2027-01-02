@@ -50,8 +50,8 @@ Item {
     Behavior on songIn { enabled: card.active; NumberAnimation { duration: 2 * Motion.durFast } }
 
     // This screen's workspace, and the app in front on it
-    readonly property var workspace: dots.workspaces.find(w => w.is_active) ?? null
-    readonly property string windowApp: workspace?.active_window_id != null ? Niri.apps[workspace.active_window_id] ?? "" : ""
+    readonly property var workspace: dots.workspaces.find(w => w.active) ?? null
+    readonly property string windowApp: workspace ? Compositor.apps[workspace.window] ?? "" : ""
     readonly property var app: windowApp !== "" ? LauncherModel.appOf(windowApp) : null
 
     Column {
@@ -174,7 +174,7 @@ Item {
         pictureIn: pictureCome
         shown: Math.max(0, 1 - 2 * card.songIn)
         title: card.app?.name ?? "Nothing open"
-        line: card.workspace?.name ?? "Workspace " + (card.workspace?.idx ?? 1)
+        line: card.workspace?.name || "Workspace " + (card.workspace?.index ?? 1)
         picture: [
             Rectangle {
                 anchors.fill: parent

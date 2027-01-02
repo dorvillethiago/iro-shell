@@ -25,7 +25,7 @@ Item {
     ]
     readonly property var commands: ({
         lock: [Quickshell.env("HOME") + "/dotfiles/quickshell/.config/quickshell/scripts/lock.sh"],
-        logout: ["niri", "msg", "action", "quit", "--skip-confirmation"],
+        logout: Compositor.logout,
         restart: ["systemctl", "reboot"],
         shutdown: ["systemctl", "poweroff"]
     })

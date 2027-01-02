@@ -176,7 +176,7 @@ PanelWindow {
     // Under a full-screen window: the island slides into its edge and fades while the window
     // grows, and springs back out as it shrinks, a few pixels too far first. Left to niri it would lie over the video until the
     // window has settled, then be gone from one frame to the next. What is open stays.
-    readonly property bool tucked: Niri.fullscreenOn(win.screen) && island.opened === ""
+    readonly property bool tucked: Compositor.fullscreenOn(win.screen) && island.opened === ""
     property real tuck: tucked ? 1 : 0
     Behavior on tuck {
         id: tuckMove

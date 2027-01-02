@@ -15,6 +15,7 @@ Welcome to the internal engineering documentation for **Iro Shell**. This docume
 | **[fonts-and-glyphs.md](fonts-and-glyphs.md)** | **Typography, Fonts & Glyphs Guide** | Fedora Nerd Font trap, CJK font installation, variable `.ttc` handling in QML, Japanese kanji rendering |
 | **[zsh.md](zsh.md)** | **Zsh Shell Setup** | Bash login shell vs kitty zsh, stowing `.zshrc`, installers that only patch `.bashrc`, nvm/Node loading |
 | **[webapps.md](webapps.md)** | **Web App Manager (`webapp`)** | Chromium `--app` windows, two-layer registry, Wayland app-id derivation, icon fetching, QuickShell JSON interface |
+| **[decisions-uncouple.md](decisions-uncouple.md)** | **Uncoupling Iro from niri** | What was decided on the way, and why |
 | **[installer.md](installer.md)** | **Installer & `iros` command** | bootstrap → install.sh step contract, flags & exit codes, saved answers, backups/MANIFEST, machine-local files, tests & CI |
 
 ---

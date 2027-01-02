@@ -5,6 +5,9 @@ cd "$(dirname "$0")/.." || exit 1
 fail=0
 check() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fail=1; fi; }
 
+# The compositor is asked and told things in one file per compositor: the shell's in components/, the scripts' in lib/compositor.py.
+check "the shell reads the compositor through Compositor.qml" '[ -z "$(grep -rlE "\bNiri\.|niri msg|\"niri\", *\"msg" quickshell --include="*.qml" | grep -vE "components/(Compositor|Niri)\.qml$")" ]'
+check "the scripts reach it through lib/compositor.py" '! grep -rnE "\"niri\", *\"msg|NIRI_SOCKET" theme webapps --include="*" -I'
 check "no tracked __pycache__"        '[ "$(git ls-files | grep -c __pycache__)" = 0 ]'
 check "gtk bookmarks untracked"       '[ -z "$(git ls-files gtk/.config/gtk-3.0/bookmarks)" ]'
 check "gtk bookmarks ignored"         'git check-ignore -q gtk/.config/gtk-3.0/bookmarks'

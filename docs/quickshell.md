@@ -43,7 +43,7 @@ QuickShell's bundled Qt Quick Shapes version does **not** expose `strokeLineJoin
 Do not use `Qt.openUrlExternally()` for system actions. Use QuickShell's `Process` component (or `Quickshell.execDetached`).
 
 ### 3.4 Niri Workspace State
-Components don't open their own event stream. `components/Niri.qml` is a singleton that reads `niri msg --json event-stream` once for the whole shell (see §5.1).
+Components don't open their own event stream or call the compositor. They read `components/Compositor.qml`, and a file per compositor is behind it: `components/Niri.qml` reads `niri msg --json event-stream` once for the whole shell (see §5.1).
 
 ---
 
@@ -288,8 +288,10 @@ Lists that lose or gain rows while open (the inbox, the launcher's search) keep 
 
 ## 5. Niri State & Notifications
 
-### 5.1 Niri State (`components/Niri.qml`)
-Singleton reading one `niri msg --json event-stream` for the whole shell and mirroring `workspaces` by id, and in `apps` each window's app id and in `sizes` its tile's size (always reassigned, never mutated in place). Reconnects after 1 s if the stream ends. `fullscreenOn(screen)`: niri has no full-screen flag in its IPC, so a window in front whose tile is as big as the screen counts, except in the overview; the size arrives as the window starts to grow.
+### 5.1 The Compositor (`components/Compositor.qml`, `components/Niri.qml`)
+`Compositor` is all the shell knows of the compositor: `workspaces`, `workspacesOn(screen)`, `apps`, `places`, `focusedWorkspace`, `focusedWindow`, `focusedScreen()`, `fullscreenOn(screen)`, `visit(workspace)`, and the commands `logout`, `screensOff` and `screensOn`. Its comments say what each one promises. Nothing else may name a compositor; `tests/test_hygiene.sh` checks it. A backend provides the same things, with the workspaces as `spaces`. The scripts have `lib/compositor.py` in the same way.
+
+`Niri` is niri's backend: a singleton reading one `niri msg --json event-stream` for the whole shell and mirroring `workspaces` by id (niri's own objects), and in `apps` each window's app id and in `sizes` its tile's size (always reassigned, never mutated in place). Reconnects after 1 s if the stream ends. `fullscreenOn(screen)`: niri has no full-screen flag in its IPC, so a window in front whose tile is as big as the screen counts, except in the overview; the size arrives as the window starts to grow.
 
 ### 5.2 Notification Daemon (`components/Notifications.qml`)
 - Registers `org.freedesktop.Notifications` (Desktop Notifications Spec v1.2).

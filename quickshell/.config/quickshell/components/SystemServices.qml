@@ -32,7 +32,7 @@ Singleton {
             if (services.lockMinutes > 0)
                 out.push("timeout", String(services.lockMinutes * 60), services.lockCommand, "before-sleep", services.lockCommand + " --now");
             if (services.screenOffMinutes > 0)
-                out.push("timeout", String(services.screenOffMinutes * 60), "niri msg action power-off-monitors", "resume", "niri msg action power-on-monitors");
+                out.push("timeout", String(services.screenOffMinutes * 60), Compositor.screensOff, "resume", Compositor.screensOn);
             return out;
         }
     }

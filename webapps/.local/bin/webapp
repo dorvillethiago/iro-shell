@@ -32,6 +32,7 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import compositor  # noqa: E402
 from fileio import atomic_write_bytes, atomic_write_text, locked  # noqa: E402
 
 HOME = Path.home()
@@ -382,19 +383,9 @@ def sync(fetch_missing_icons: bool = True) -> list[str]:
 
 # --------------------------------------------------------------------------- niri
 
-def niri_windows() -> list[dict]:
-    if not shutil.which("niri") or not os.environ.get("NIRI_SOCKET"):
-        return []
-    try:
-        out = subprocess.run(["niri", "msg", "--json", "windows"], capture_output=True, text=True, timeout=3)
-        return json.loads(out.stdout) if out.returncode == 0 else []
-    except (subprocess.SubprocessError, json.JSONDecodeError, OSError):
-        return []
-
-
 def running_window(app: dict, windows: list[dict] | None = None) -> dict | None:
     want = app_id_for(app["url"])
-    for w in windows if windows is not None else niri_windows():
+    for w in windows if windows is not None else compositor.current().windows():
         if w.get("app_id") == want:
             return w
     return None
@@ -497,7 +488,7 @@ def cmd_open(args) -> None:
     if not args.new:
         win = running_window(app)
         if win:
-            subprocess.run(["niri", "msg", "action", "focus-window", "--id", str(win["id"])], check=False)
+            compositor.current().focus(win["id"])
             return
 
     # self-heal: make sure the launcher exists (e.g. defaults on a fresh machine)
@@ -521,7 +512,7 @@ def cmd_open(args) -> None:
 
 def cmd_list(args) -> None:
     apps = load_apps()
-    windows = niri_windows()
+    windows = compositor.current().windows()
     rows = []
     for name, app in sorted(apps.items()):
         win = running_window(app, windows)

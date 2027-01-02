@@ -83,8 +83,7 @@ Singleton {
     }
 
     function focusedScreen(): string {
-        const ws = Object.values(Niri.workspaces).find(w => w.is_focused);
-        return Quickshell.screens.find(s => s.name === ws?.output)?.name ?? Quickshell.screens[0]?.name ?? "";
+        return Compositor.focusedScreen();
     }
 
     // A new request: fresh typing, its words, its screen. polkit's flows are new objects each

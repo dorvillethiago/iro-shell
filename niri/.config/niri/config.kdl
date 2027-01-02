@@ -317,7 +317,7 @@ binds {
     Mod+Period { expel-window-from-column; }
 
     // Switch between wide and half.
-    Mod+R repeat=false hotkey-overlay-title="Column Width: Wide or Half" { spawn-sh "exec \"$HOME/dotfiles/quickshell/.config/quickshell/scripts/column-width.py\""; }
+    Mod+R repeat=false hotkey-overlay-title="Column Width: Wide or Half" { spawn-sh "exec \"$HOME/.config/quickshell/scripts/column-width.py\""; }
     // Go through all the widths in preset-column-widths, from wide to narrow.
     Mod+Shift+R { switch-preset-column-width-back; }
 

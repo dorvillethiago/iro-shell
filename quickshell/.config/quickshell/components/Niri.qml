@@ -4,8 +4,8 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Shared, event-driven mirror of niri's workspaces, and of which app each window is
-// and where it is.
+// niri's side of Compositor.qml, the only file that reads this: an event-driven mirror of its
+// workspaces, and of which app each window is and where it is.
 // One `niri msg --json event-stream` for the whole shell (not per screen);
 // niri replays the full state on connect, so a restart is always safe.
 Singleton {
@@ -25,6 +25,21 @@ Singleton {
     readonly property var focused: Object.values(workspaces).find(w => w.is_focused) ?? null
     readonly property int focusedWorkspace: focused?.id ?? -1
     readonly property int focusedWindow: focused?.active_window_id ?? -1
+
+    // What Compositor.qml promises the shell, from niri's own objects
+    readonly property var spaces: Object.values(workspaces).map(w => ({
+        id: w.id, screen: w.output ?? "", index: w.idx ?? 0, name: w.name ?? "",
+        active: w.is_active ?? false, focused: w.is_focused ?? false, urgent: w.is_urgent ?? false,
+        window: w.active_window_id ?? -1
+    }))
+    readonly property var logout: ["niri", "msg", "action", "quit", "--skip-confirmation"]
+    readonly property string screensOff: "niri msg action power-off-monitors"
+    readonly property string screensOn: "niri msg action power-on-monitors"
+    function visit(space: var): void {
+        go.command = ["sh", "-c", "niri msg action focus-monitor \"$1\" && niri msg action focus-workspace \"$2\"", "sh", space.screen, String(space.index)];
+        go.running = false;
+        go.running = true;
+    }
 
     // niri sends a window's layout again and again while it moves: only another size counts.
     function _resized(changes: var): void {
@@ -118,6 +133,8 @@ Singleton {
         }
         return false;
     }
+
+    Process { id: go }
 
     Process {
         id: stream

@@ -25,9 +25,12 @@
         "niri state is mirrored": function () {
             t.wait(() => Object.keys(Niri.workspaces).length === 2);
             t.eq(Object.values(Niri.workspaces).map(w => w.idx), [1, 2]);
+            const [first, second] = Compositor.workspaces;
+            t.eq(first, { id: 1, screen: "", index: 1, name: "", active: true, focused: true, urgent: false, window: 7 }, "as the shell reads them");
+            t.eq([second.index, second.active, second.focused, second.window], [2, false, false, -1]);
         },
         "urgent workspaces are tracked": function () {
-            t.wait(() => Niri.workspaces[2]?.is_urgent === true);
+            t.wait(() => Compositor.workspaces.find(w => w.id === 2)?.urgent === true);
         },
         "the shell reconnects when niri's event stream ends": function () {
             t.run("sh", "-c", "touch $HOME/stop-niri");

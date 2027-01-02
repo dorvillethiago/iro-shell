@@ -20,7 +20,7 @@ Scope {
 
     readonly property bool on: store.rotates !== null
     readonly property string every: UserSettings.values.wallpaper_every ?? "day"
-    readonly property bool covered: Quickshell.screens.some(s => Niri.fullscreenOn(s))
+    readonly property bool covered: Quickshell.screens.some(s => Compositor.fullscreenOn(s))
     property bool started: false
     property bool working: false            // from the scan until the picture is set
     property string picking: ""

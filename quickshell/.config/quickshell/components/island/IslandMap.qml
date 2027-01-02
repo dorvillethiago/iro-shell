@@ -20,11 +20,9 @@ Item {
     property color accent: Defaults.accent
 
     // niri keeps an empty workspace at the end: not counted, unless you are on it
-    readonly property var workspaces: Object.values(Niri.workspaces)
-        .filter(w => w.output === map.screenName && (w.is_active || w.name || w.active_window_id != null))
-        .sort((a, b) => a.idx - b.idx)
+    readonly property var workspaces: Compositor.workspacesOn(screenName).filter(w => w.active || w.name || w.window !== -1)
     readonly property int count: workspaces.length
-    readonly property int yours: workspaces.findIndex(w => w.is_active)
+    readonly property int yours: workspaces.findIndex(w => w.active)
     readonly property bool called: Calls.any
 
     readonly property int lineWidth: 2
@@ -83,7 +81,7 @@ Item {
         Item {
             required property int index
             readonly property var place: map.workspaces[index] ?? null
-            property real lit: place && !place.is_active && Calls.from[place.id] ? 1 : 0
+            property real lit: place && !place.active && Calls.from[place.id] ? 1 : 0
             Behavior on lit { NumberAnimation { duration: Motion.durNormal; easing.type: Motion.easeStandard } }
             onLitChanged: ring.requestPaint()
         }

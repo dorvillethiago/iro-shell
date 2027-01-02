@@ -106,12 +106,12 @@ ShellRoot {
     }
 
 
-    // The island on the screen with niri's focused workspace (else the first)
+    // The island on the screen with the focused workspace (else the first)
     function islandFor(name: string): var {
         return islands.instances.find(w => (w.screen?.name ?? "") === name) ?? null;
     }
     function focusedIsland(): var {
-        return islandFor(Niri.focusedScreen()) ?? islands.instances[0] ?? null;
+        return islandFor(Compositor.focusedScreen()) ?? islands.instances[0] ?? null;
     }
     function handle(target: string, action: string): bool {
         const w = focusedIsland();

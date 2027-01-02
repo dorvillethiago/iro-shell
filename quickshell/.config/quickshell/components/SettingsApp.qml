@@ -72,7 +72,7 @@ Scope {
             scr = null;
         }
         if (!scr)
-            scr = (panelOut ? screen : null) ?? Quickshell.screens.find(s => s.name === Niri.focusedScreen()) ?? Quickshell.screens[0] ?? null;
+            scr = (panelOut ? screen : null) ?? Quickshell.screens.find(s => s.name === Compositor.focusedScreen()) ?? Quickshell.screens[0] ?? null;
         return [scr, tab ?? ""];
     }
 

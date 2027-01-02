@@ -19,6 +19,7 @@ import time
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib"))
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import compositor  # noqa: E402
 from fileio import atomic_write_bytes, atomic_write_text, load_json_object, locked  # noqa: E402
 import grade  # noqa: E402
 
@@ -420,23 +421,8 @@ def list_wallpapers_data() -> dict:
 
 
 def _screens() -> list:
-    """The (width, height) in pixels of each screen, from niri. Empty outside niri."""
-    try:
-        res = subprocess.run(["niri", "msg", "--json", "outputs"], capture_output=True, text=True, timeout=2)
-        outputs = json.loads(res.stdout) if res.returncode == 0 else {}
-    except (OSError, subprocess.SubprocessError, ValueError):
-        return []
-    screens = []
-    for o in outputs.values() if isinstance(outputs, dict) else []:
-        try:
-            mode = o["modes"][o["current_mode"]]
-            w, h = int(mode["width"]), int(mode["height"])
-        except (KeyError, IndexError, TypeError, ValueError):
-            continue
-        if "90" in str((o.get("logical") or {}).get("transform", "")) or "270" in str((o.get("logical") or {}).get("transform", "")):
-            w, h = h, w
-        screens.append((w, h))
-    return screens
+    """The (width, height) in pixels of each screen. Empty when that isn't known."""
+    return compositor.current().screens()
 
 
 def _load_sizes() -> dict:
@@ -534,7 +520,7 @@ def _still_picture(path: str) -> str:
 
 
 def generate_blurred_backdrop(path: str, pre_resolved: bool = False) -> str:
-    """Generates an ultra-fast blurred background for Niri's overview backdrop (~150-250ms)."""
+    """Generates an ultra-fast blurred background for the overview backdrop (~150-250ms)."""
     ensure_dirs()
     if not path or not os.path.exists(path):
         return BLUR_WALLPAPER
@@ -596,29 +582,22 @@ def _swaybg_pid():
 
 
 def _spawn_swaybg(picture: str):
-    """Starts swaybg in niri's session, so a shell reload never touches it. Returns its PID."""
+    """Starts swaybg as the compositor's own, so a shell reload never touches it. Returns its PID."""
     cmd = ["env", f"IRO_WALLPAPER={PID_FILE}", WALL_BIN, "-o", "*", "-m", "fill", "-i", picture]
     marker = f"{PID_FILE}.{os.getpid()}.new"
     try:
         os.remove(marker)
     except OSError:
         pass
-    try:
-        if not os.environ.get("NIRI_SOCKET"):
-            raise OSError("not in a niri session")
-        res = subprocess.run(["niri", "msg", "action", "spawn", "--", "sh", "-c", 'echo $$ > "$0"; exec "$@"', marker, *cmd],
-                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5)
-        if res.returncode == 0:
-            for _ in range(50):
-                try:
-                    with open(marker) as f:
-                        pid = int(f.read().split()[0])
-                    os.remove(marker)
-                    return pid
-                except (OSError, ValueError, IndexError):
-                    time.sleep(0.05)
-    except (OSError, subprocess.SubprocessError):
-        pass
+    if compositor.current().spawn(["sh", "-c", 'echo $$ > "$0"; exec "$@"', marker, *cmd]):
+        for _ in range(50):
+            try:
+                with open(marker) as f:
+                    pid = int(f.read().split()[0])
+                os.remove(marker)
+                return pid
+            except (OSError, ValueError, IndexError):
+                time.sleep(0.05)
     try:
         return subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True).pid
     except OSError as e:

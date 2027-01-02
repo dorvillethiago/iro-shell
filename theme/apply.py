@@ -12,7 +12,6 @@ import errno
 import json
 import os
 import re
-import shutil
 import stat
 import subprocess
 import sys
@@ -23,6 +22,7 @@ import grade
 import niri_animations
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "lib"))
+import compositor  # noqa: E402
 from fileio import atomic_write_text, load_json_object, locked  # noqa: E402
 
 THEME_JSON = os.path.join(os.path.dirname(os.path.realpath(__file__)), "colors.json")
@@ -924,20 +924,7 @@ def reload_apps(fade_picture: str = ""):
         except Exception:
             pass
 
-    # Niri live reload
-    try:
-        niri_conf = os.path.expanduser("~/.config/niri/config.kdl")
-        if os.path.exists(niri_conf):
-            os.utime(niri_conf, None)
-    except Exception:
-        pass
-
-    try:
-        niri_bin = shutil.which("niri") or "/usr/sbin/niri"
-        subprocess.run([niri_bin, "msg", "action", "load-config-file"],
-                       check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=2)
-    except Exception:
-        pass
+    compositor.current().reload()
 
 
 if __name__ == "__main__":
