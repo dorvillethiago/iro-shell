@@ -2,9 +2,15 @@
 
 [Niri](https://github.com/YaLTeR/niri) is a scrollable-tiling Wayland compositor inspired by PaperWM. Windows tile in columns along an infinite horizontal ribbon.
 
-The configuration is in two parts:
-- **`compositors/niri.kdl`** is Iro's: it starts the shell, and holds its shortcuts, the look of windows and the choices made in Settings.
-- **`niri/.config/niri/config.kdl`** is the starter: how windows are moved and sized, and the mouse and keyboard. It includes Iro's part near its end.
+Iro is a guest in niri's config: the config is the user's, and uses Iro through one line near its end.
+
+```kdl
+include optional=true "~/.config/iro/niri.kdl"
+```
+
+The repo has both parts:
+- **`compositors/.config/iro/niri.kdl`** is Iro's, and linked to `~/.config/iro`: it starts the shell, and holds its shortcuts, the look of windows and the choices made in Settings.
+- **`niri/.config/niri/config.kdl`** is the starter: how windows are moved and sized, and the mouse and keyboard. The installer copies it where there is no config yet, and never changes the copy afterwards (`docs/installer.md`, step `65-compositor`). What every install needs therefore goes in Iro's part: a change to the starter only reaches new installs.
 
 niri lets what comes later win, so Iro's part comes after the starter's input and layout sections (or Settings would change nothing), and only `local.kdl` comes after it. niri adds up the startup commands of every file: `qs` is started in Iro's part only, or two shells open.
 
@@ -12,7 +18,7 @@ niri lets what comes later win, so Iro's part comes after the starter's input an
 
 ## 1. Monitors & Scaling
 
-`config.kdl` has no `output` blocks: niri arranges the screens itself. What is changed in Settings → Display is saved in `~/.config/niri/local.kdl`, which `config.kdl` includes and git ignores. The file has to exist, even when empty, because niri refuses its whole config if an include is missing.
+`config.kdl` has no `output` blocks: niri arranges the screens itself. What is changed in Settings → Display is saved in `~/.config/niri/local.kdl`, which `config.kdl` includes.
 
 > [!TIP]
 > For stacked monitors, pick scales that give both the same **logical width** (native width divided by scale). The cursor then crosses between them without a sideways jump.
@@ -36,7 +42,7 @@ output "DP-3" {
 
 ## 2. Dynamic Theme Integration
 
-Niri does not require restarting when changing colors or border radius. `compositors/niri.kdl` includes dynamic tokens from `~/.cache/theme/niri.kdl`:
+Niri does not require restarting when changing colors or border radius. `compositors/.config/iro/niri.kdl` includes dynamic tokens from `~/.cache/theme/niri.kdl`:
 
 ```kdl
 include "~/.cache/theme/niri.kdl"

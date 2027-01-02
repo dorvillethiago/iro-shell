@@ -84,7 +84,6 @@ btop_remember_switch() {
 }
 
 apply_configure() {
-    # niri refuses its whole config if an included file is missing, so this comes first.
     if [ ! -f "$NIRI_LOCAL" ]; then
         mkdir -p "$(dirname "$NIRI_LOCAL")"
         printf '%s\n' "// Machine-local niri settings (not tracked by git). Written by the Display settings page." >"$NIRI_LOCAL"

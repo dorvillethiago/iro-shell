@@ -4,8 +4,8 @@
 # MANIFEST that `iros uninstall` uses to restore). Hand-made links into this repo
 # (which stow refuses to adopt) are replaced by stow-owned ones.
 
-CORE_PACKAGES=(kitty fastfetch gtk niri quickshell zsh iros apps cursors yazi nvim gh-dash webapps)
-# kitty, apps, webapps, cursors, yazi, nvim and gh-dash are stowed with --no-folding: other programs write to
+CORE_PACKAGES=(kitty fastfetch gtk niri compositors quickshell zsh iros apps cursors yazi nvim gh-dash webapps)
+# compositors, kitty, apps, webapps, cursors, yazi, nvim and gh-dash are stowed with --no-folding: other programs write to
 # their folders (theme/folder_icons.py to ~/.local/share/icons, `ya pkg` to
 # ~/.config/yazi, `kitten themes` to ~/.config/kitty, Neovim plugins to ~/.local/share/nvim/site), and a folded one would put
 # those files in the repo.
@@ -34,11 +34,13 @@ retired_links() {
 
 selected_packages() { printf '%s\n' "${CORE_PACKAGES[@]}"; }
 
-stow_flags() { case "$1" in kitty|apps|webapps|cursors|yazi|nvim|gh-dash) printf '%s' --no-folding ;; esac; }
+stow_flags() { case "$1" in compositors|kitty|apps|webapps|cursors|yazi|nvim|gh-dash) printf '%s' --no-folding ;; esac; }
 
-# package_files PKG: files of a package, relative to the package root.
+# package_files PKG: files of a package, relative to the package root. Not niri's config: that is
+# copied, not linked (65-compositor.sh, niri/.stow-local-ignore).
 package_files() {
-    (cd "$DOTFILES_DIR/$1" && find . \( -name __pycache__ -prune \) -o \( -type f -o -type l \) -print | sed 's|^\./||' | sort)
+    (cd "$DOTFILES_DIR/$1" && find . \( -name __pycache__ -prune \) -o \( -type f -o -type l \) -print | sed 's|^\./||' |
+        { if [ "$1" = niri ]; then grep -vE '^(\.config/|\.stow-local-ignore$)'; else cat; fi; } | sort)
 }
 
 is_shared_dir() { local d; for d in "${SHARED_DIRS[@]}"; do [ "$d" = "$1" ] && return 0; done; return 1; }

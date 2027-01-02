@@ -7,7 +7,7 @@ import unittest
 REPO = pathlib.Path(__file__).resolve().parent.parent
 GUIDE = REPO / "quickshell/.config/quickshell/components/KeyGuide.qml"
 # The starter's shortcuts and Iro's own
-CONFIGS = (REPO / "niri/.config/niri/config.kdl", REPO / "compositors/niri.kdl")
+CONFIGS = (REPO / "niri/.config/niri/config.kdl", REPO / "compositors/.config/iro/niri.kdl")
 README = REPO / "README.md"
 
 # What each line promises, as part of the binding of each of its keys

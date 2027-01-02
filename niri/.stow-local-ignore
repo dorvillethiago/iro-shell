@@ -1,0 +1,3 @@
+# The config in here is a starter: lib/steps/65-compositor.sh copies it, and the copy is the
+# user's. It is never linked.
+^/\.config

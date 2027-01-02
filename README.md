@@ -62,7 +62,7 @@ Managed with **GNU Stow**:
 │   ├── webapps.md             # `webapp` tool: Chromium app windows, registry, app-ids
 │   └── installer.md           # installer, `iros` command, tests & CI
 ├── compositors/
-│   └── niri.kdl               # What Iro adds to a niri config
+│   └── .config/iro/niri.kdl   # What Iro adds to a niri config
 ├── fastfetch/
 │   └── .config/fastfetch/config.jsonc
 ├── gtk/
@@ -70,7 +70,7 @@ Managed with **GNU Stow**:
 │       ├── gtk-3.0/settings.ini
 │       └── gtk-4.0/settings.ini
 ├── niri/
-│   └── .config/niri/config.kdl
+│   └── .config/niri/config.kdl    # A niri config to start from; the installer copies it
 ├── quickshell/
 │   └── .config/quickshell/shell.qml
 ├── theme/
@@ -132,9 +132,12 @@ The installer above does this for you. To link the configurations by hand instea
 ```bash
 cd ~/dotfiles
 stow --target="$HOME" niri fastfetch gtk quickshell zsh iros
+stow --no-folding --target="$HOME" compositors # what Iro adds to niri: ~/.config/iro/niri.kdl
 stow --no-folding --target="$HOME" kitty       # terminal
 stow --no-folding --target="$HOME" yazi        # file manager colors (Yazi itself: see docs/installer.md)
-touch ~/.config/niri/local.kdl                 # required: niri refuses its config if this include is missing
+# Your niri config, from the starter. To keep one you have, add this line to its end instead:
+#   include optional=true "~/.config/iro/niri.kdl"
+mkdir -p ~/.config/niri && sed 's|"~/dotfiles/compositors/|"~/|' niri/.config/niri/config.kdl > ~/.config/niri/config.kdl
 python3 theme/apply.py                         # generate theme files niri/kitty/quickshell read
 stow --no-folding --target="$HOME" cursors     # dark & light cursor themes
 stow --no-folding --target="$HOME" apps        # default apps
@@ -185,4 +188,4 @@ To report a security problem, see [SECURITY.md](SECURITY.md).
 
 ## 📄 License
 
-[MIT](LICENSE), with these exceptions: [`niri/.config/niri/config.kdl`](niri/.config/niri/config.kdl) and [`compositors/niri.kdl`](compositors/niri.kdl) are adapted from [niri](https://github.com/niri-wm/niri)'s default configuration and stay under [GPL-3.0-or-later](LICENSES/GPL-3.0-or-later.txt). The cursors in [`cursors/`](cursors/.local/share/icons/Windows-11-Cursors-Concept-Dark/README.txt) are Windows 11 Cursors Concept by [JepriCreations](https://www.deviantart.com/jepricreations), shared under the author's terms (free, credited, not renamed). The wallpapers in [`theme/wallpapers/`](theme/wallpapers/README.md) are NASA pictures with their own credits.
+[MIT](LICENSE), with these exceptions: [`niri/.config/niri/config.kdl`](niri/.config/niri/config.kdl) and [`compositors/.config/iro/niri.kdl`](compositors/.config/iro/niri.kdl) are adapted from [niri](https://github.com/niri-wm/niri)'s default configuration and stay under [GPL-3.0-or-later](LICENSES/GPL-3.0-or-later.txt). The cursors in [`cursors/`](cursors/.local/share/icons/Windows-11-Cursors-Concept-Dark/README.txt) are Windows 11 Cursors Concept by [JepriCreations](https://www.deviantart.com/jepricreations), shared under the author's terms (free, credited, not renamed). The wallpapers in [`theme/wallpapers/`](theme/wallpapers/README.md) are NASA pictures with their own credits.

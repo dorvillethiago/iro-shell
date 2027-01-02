@@ -17,6 +17,8 @@ source "$DOTFILES_DIR/lib/common.sh"
 source "$DOTFILES_DIR/lib/steps/40-fonts.sh"
 # shellcheck source=../../../lib/steps/50-links.sh
 source "$DOTFILES_DIR/lib/steps/50-links.sh"
+# shellcheck source=../../../lib/steps/65-compositor.sh
+source "$DOTFILES_DIR/lib/steps/65-compositor.sh"
 
 usage() {
     cat <<'EOF'
@@ -115,6 +117,7 @@ cmd_doctor() {
     check "Config files linked" "run ~/dotfiles/install.sh to relink" links_ok
     check "Audio visualizer can run" "sudo dnf install python3-gobject-base gstreamer1-plugins-good pipewire-pulseaudio" visualizer_ok
     check "Monitor settings file exists" "run ~/dotfiles/install.sh (creates ~/.config/niri/local.kdl)" test -f "$HOME/.config/niri/local.kdl"
+    check "Niri uses Iro" "run ~/dotfiles/install.sh, or add to ~/.config/niri/config.kdl: $IRO_LINE" niri_uses_iro
     check "Niri config is valid" "run: niri validate" niri_config_valid
     # A browser that was picked must be there; otherwise having none is only a warning.
     local browser_check=warn_check
@@ -198,6 +201,7 @@ cmd_uninstall() {
         # shellcheck disable=SC2046
         ui_spin "Unlinking $pkg" stow -D $(stow_flags "$pkg") -d "$DOTFILES_DIR" -t "$HOME" "$pkg" || return 1
     done
+    niri_leave_iro
     # Oldest first, so where two backups hold the same path the earlier file wins.
     local dir failed=0
     for dir in "${backups[@]}"; do

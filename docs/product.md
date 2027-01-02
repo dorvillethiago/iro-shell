@@ -57,5 +57,6 @@ Not closed forever: a line reopens when what is in its last column happens, or w
 | Wallpaper collections | Made by hand, as folders in the island and in Settings; they replaced the favorites | A star was a collection with one fixed name. Folders hold any number, where a row of names ran out of room | |
 | The wallpaper changing by itself | From one collection, every day unless chosen otherwise; a day starts at 5 in the morning | It is there when you sit down, and never changes on someone who is up late. Not every few minutes: with Chameleon the whole desktop changes color | |
 | Wallpapers on several computers | Through a folder in a drive the user already has; copied, never read from there | No accounts and no service to keep up. Not the settings or the theme: computers differ in screens and battery | |
+| The compositor | The host: it chooses to use Iro, through one line in its config, which is the user's. niri today, others possible | Iro is the shell and its colors, not the compositor. Owning the whole config took away what people had set up | |
 
 Add a line when the owner decides something about the product that the code doesn't show. Nothing about one person or machine.

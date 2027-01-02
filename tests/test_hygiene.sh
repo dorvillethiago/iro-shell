@@ -14,7 +14,7 @@ check "yazi uses only terminal colors" '! grep -qE "#[0-9a-fA-F]{6}\b" yazi/.con
 check "zshrc parses"                  'zsh -n zsh/.zshrc'
 check "fastfetch is a zsh function"   '[ "$(HOME=$(mktemp -d) zsh -c "source zsh/.zshrc >/dev/null 2>&1; whence -w fastfetch")" = "fastfetch: function" ]'
 export manual; manual="$(sed -n '/Manual install with GNU Stow/,/^## /p' README.md)"
-check "manual install creates local.kdl" 'grep -q "local.kdl" <<<"$manual"'
+check "manual install writes a niri config" 'grep -q "> ~/.config/niri/config.kdl" <<<"$manual"'
 check "manual install quotes \$HOME"     '! grep -q -- "--target=\$HOME" <<<"$manual"'
 check "no OWNER placeholder in bootstrap/README" '! grep -n "OWNER" bootstrap.sh README.md'
 check "non-interactive login zsh has ~/.local/bin" '[[ ":$(env -i HOME=/tmp/h ZDOTDIR="$PWD/zsh" PATH=/usr/bin:/bin zsh -lc "print \$PATH"):" == *":/tmp/h/.local/bin:"* ]]'

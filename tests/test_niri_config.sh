@@ -3,7 +3,7 @@
 set -u
 cd "$(dirname "$0")/.." || exit 1
 cfg=niri/.config/niri/config.kdl    # the starter: windows, mouse and keyboard
-iro=compositors/niri.kdl            # what Iro adds to any niri config
+iro=compositors/.config/iro/niri.kdl            # what Iro adds to any niri config
 fail=0
 check() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fail=1; fi; }
 
@@ -27,9 +27,9 @@ check "no output blocks"             '! grep -qE "^output " "$cfg" "$iro"'
 check "lock shortcut uses lock.sh"   'grep -q "Super+Alt+L.*scripts/lock.sh" "$iro" && [ -x quickshell/.config/quickshell/scripts/lock.sh ]'
 check "app shortcuts follow the default apps" '[ "$(grep -cE "Mod\+(B .*default-apps.py.* open browser|E .*default-apps.py.* open files|Return .*default-apps.py.* open terminal)" "$iro")" = 3 ] && [ -x quickshell/.config/quickshell/scripts/default-apps.py ]'
 check "the terminal shortcut falls back to kitty" 'term_key_ok'
-check "includes local.kdl"           'grep -q "^include \"local.kdl\"" "$cfg"'
+check "includes local.kdl"           'grep -q "^include optional=true \"local.kdl\"" "$cfg"'
 check "includes theme via ~"         'grep -q "^include \"~/.cache/theme/niri.kdl\"" "$iro"'
-check "includes Iro once"            '[ "$(grep -c "^include \"~/dotfiles/compositors/niri.kdl\"" "$cfg")" = 1 ]'
+check "includes Iro once"            '[ "$(grep -c "^include \"~/dotfiles/compositors/.config/iro/niri.kdl\"" "$cfg")" = 1 ]'
 # niri adds up the startup commands of every file: one here too would open a second shell.
 check "only Iro's part starts anything" '! grep -qE "^spawn" "$cfg" && [ "$(grep -c "^spawn-at-startup \"qs\"" "$iro")" = 1 ]'
 keys_of() { sed -n "/^binds {/,/^}/p" "$1" | grep -oE "^    [A-Za-z0-9_+]+ .*\{" | awk "{print \$1}"; }
@@ -38,11 +38,11 @@ check "the gaps are the shell's"     'grep -qE "^    gaps $(sed -n "s/.*int wind
 
 if command -v niri >/dev/null 2>&1; then
     tmp=$(mktemp -d); home="$tmp/user name"
-    mkdir -p "$home/.cache/theme" "$home/niri" "$home/dotfiles/compositors"
+    mkdir -p "$home/.cache/theme" "$home/niri" "$home/dotfiles/$(dirname "$iro")"
     if [ -f "$HOME/.cache/theme/niri.kdl" ]; then cp "$HOME/.cache/theme/niri.kdl" "$home/.cache/theme/"; else echo 'layout {}' > "$home/.cache/theme/niri.kdl"; fi
-    cp "$iro" "$home/dotfiles/compositors/"; cp "$cfg" "$home/niri/config.kdl"; : > "$home/niri/local.kdl"
+    cp "$iro" "$home/dotfiles/$iro"; cp "$cfg" "$home/niri/config.kdl"; : > "$home/niri/local.kdl"
     check "niri validate (temp HOME)" 'HOME="$home" niri validate -c "$home/niri/config.kdl" >/dev/null 2>&1'
-    grep -v "compositors/niri.kdl" "$cfg" > "$home/niri/alone.kdl"
+    grep -v "^include .*iro/niri.kdl" "$cfg" > "$home/niri/alone.kdl"
     check "the starter works without Iro" 'HOME="$home" niri validate -c "$home/niri/alone.kdl" >/dev/null 2>&1'
     # Every window animation style, with the theme's block swapped for it.
     styles_ok() {

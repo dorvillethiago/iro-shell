@@ -110,7 +110,7 @@ When `theme_wallpaper` is enabled (opt-in; off by default), `theme/wallpaper.py`
 | Application | Config Location | How Theme is Injected | Live Reload Mechanism |
 | :--- | :--- | :--- | :--- |
 | **QuickShell** | `quickshell/.config/quickshell/shell.qml` | `FileView` on `~/.cache/theme/theme.json` (the outer shell in `theme.background`, with theme-tinted cards, borders, and accents; `accent_text` adapts automatically) | `qs ipc call theme reload` |
-| **Niri** | `compositors/niri.kdl` | `include "~/.cache/theme/niri.kdl"` (cursor theme light/dark, focus border, border width, shadows, blur/grain, window animations) | `niri msg action load-config-file` |
+| **Niri** | `compositors/.config/iro/niri.kdl` | `include "~/.cache/theme/niri.kdl"` (cursor theme light/dark, focus border, border width, shadows, blur/grain, window animations) | `niri msg action load-config-file` |
 | **kitty** | `kitty/.config/kitty/kitty.conf` | `include ~/.cache/theme/kitty.conf` (opacity, curated primary + 16 ANSI colors + indexed 88–95 banner gradient, 96–98 surfaces, tabs and splits) | `pkill -USR1 kitty` (kitty watches `kitty.conf` itself, but not what it includes). On a laptop's battery the shell also writes `kitty-cursor.conf` there: a solid cursor instead of the fade (`components/KittyCursor.qml`) |
 | **GTK 3/4 / libadwaita** | `gtk/.config/gtk-4.0/gtk.css` | `@import` of `~/.cache/theme/gtk-4.css`; switches `color-scheme` (`prefer-light` / `prefer-dark`), `gtk-theme` (`adw-gtk3` / `adw-gtk3-dark`), and `cursor-theme` (light/dark) | `reload_gtk()` via `gsettings` |
 | **Folder icons** | `theme/folder_icons.py` | Recolored copies of Papirus-Dark folder SVGs in `~/.local/share/icons/Papirus-Dark/.iro-folders` | Directory mtime touch |

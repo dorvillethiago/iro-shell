@@ -56,10 +56,10 @@ for step_file in "$DOTFILES_DIR"/lib/steps/*.sh; do
     source "$step_file"
 done
 
-STEPS=(repos packages binaries fonts links configure optional shell)
+STEPS=(repos packages binaries fonts links configure compositor optional shell)
 declare -A STEP_TITLES=(
     [repos]="Repositories" [packages]="Packages" [binaries]="Extra tools" [fonts]="Fonts"
-    [links]="Config files" [configure]="First-run setup" [optional]="Extras" [shell]="Shell"
+    [links]="Config files" [configure]="First-run setup" [compositor]="Niri" [optional]="Extras" [shell]="Shell"
 )
 
 trap 'on_error $?' ERR

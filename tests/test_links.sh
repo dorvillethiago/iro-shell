@@ -5,7 +5,7 @@ setup() {
     export HOME; HOME="$(mk_home)"
     with_stubs
     export DOTFILES_DIR="$HOME/dotfiles"; mkdir -p "$DOTFILES_DIR"
-    local p; for p in kitty fastfetch gtk niri quickshell zsh iros apps webapps cursors yazi nvim gh-dash; do
+    local p; for p in kitty fastfetch gtk niri compositors quickshell zsh iros apps webapps cursors yazi nvim gh-dash; do
         [ -d "$REPO_DIR/$p" ] && cp -R "$REPO_DIR/$p" "$DOTFILES_DIR/"
     done
     rm -f "$DOTFILES_DIR/niri/.config/niri/local.kdl" "$DOTFILES_DIR/gtk/.config/gtk-3.0/bookmarks"   # git-ignored, machine-local
@@ -15,7 +15,9 @@ setup() {
 backups() { find "$HOME/.dotfiles-backup" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | wc -l; }
 all_linked() {
     assert_link "$HOME/.zshrc" "dotfiles/zsh/.zshrc"
-    assert_link "$HOME/.config/niri" "dotfiles/niri/.config/niri"
+    assert_link "$HOME/.config/iro/niri.kdl" "dotfiles/compositors/.config/iro/niri.kdl"
+    assert_link "$HOME/.local/bin/display" "dotfiles/niri"
+    assert_no_file "$HOME/.config/niri"    # the user's: 65-compositor.sh
     assert_link "$HOME/.config/quickshell" "dotfiles/quickshell/.config/quickshell"
     assert_link "$HOME/.local/bin/iros" "dotfiles/iros/.local/bin/iros"
     assert_link "$HOME/.local/bin/ghd" "dotfiles/gh-dash/.local/bin/ghd"
@@ -24,18 +26,18 @@ all_linked() {
 test_fresh_home_links_everything_without_backups() {
     setup; plan_links; apply_links >/dev/null 2>&1; assert_status $? 0
     all_linked; assert_eq "$(backups)" 0
-    assert_eq "$(choices_get stowed)" "kitty,fastfetch,gtk,niri,quickshell,zsh,iros,apps,cursors,yazi,nvim,gh-dash,webapps"
+    assert_eq "$(choices_get stowed)" "kitty,fastfetch,gtk,niri,compositors,quickshell,zsh,iros,apps,cursors,yazi,nvim,gh-dash,webapps"
 }
 test_existing_real_files_are_backed_up() {
-    setup; echo "mine" > "$HOME/.zshrc"; mkdir -p "$HOME/.config/niri"; echo "my niri" > "$HOME/.config/niri/config.kdl"
+    setup; echo "mine" > "$HOME/.zshrc"; mkdir -p "$HOME/.config/fastfetch"; echo "my fetch" > "$HOME/.config/fastfetch/config.jsonc"
     plan_links; assert_contains "${PLAN[*]}" "back up .zshrc"
     apply_links >/dev/null 2>&1; assert_status $? 0
     assert_eq "$(backups)" 1
     local b; b="$(find "$HOME/.dotfiles-backup" -mindepth 1 -maxdepth 1 -type d)"
-    assert_eq "$(cat "$b/.zshrc")" "mine"; assert_eq "$(cat "$b/.config/niri/config.kdl")" "my niri"
+    assert_eq "$(cat "$b/.zshrc")" "mine"; assert_eq "$(cat "$b/.config/fastfetch/config.jsonc")" "my fetch"
     assert_contains "$(cat "$b/MANIFEST")" $'moved\t.zshrc'
     assert_link "$HOME/.zshrc" "dotfiles/zsh/.zshrc"
-    assert_link "$HOME/.config/niri/config.kdl" "dotfiles/niri/.config/niri/config.kdl"
+    assert_link "$HOME/.config/fastfetch/config.jsonc" "dotfiles/fastfetch/.config/fastfetch/config.jsonc"
 }
 test_absolute_handmade_link_is_relinked() {
     setup; mkdir -p "$HOME/.config"; ln -s "$DOTFILES_DIR/quickshell/.config/quickshell" "$HOME/.config/quickshell"
@@ -168,5 +170,11 @@ test_linked_neovim_data_folder_is_never_moved() {
     setup; mkdir -p "$HOME/.local/share" "$HOME/elsewhere"; ln -s "$HOME/elsewhere" "$HOME/.local/share/nvim"
     plan_links >/dev/null 2>&1; assert_status $? 1
     assert_link "$HOME/.local/share/nvim" "elsewhere"
+}
+test_an_old_niri_link_and_ones_own_config_are_not_touched() {
+    setup; mkdir -p "$HOME/.config"; ln -s ../dotfiles/niri/.config/niri "$HOME/.config/niri"
+    apply_links >/dev/null 2>&1; assert_status $? 0; assert_link "$HOME/.config/niri" "dotfiles/niri/.config/niri"
+    setup; mkdir -p "$HOME/.config/niri"; echo mine > "$HOME/.config/niri/config.kdl"
+    apply_links >/dev/null 2>&1; assert_status $? 0; assert_eq "$(cat "$HOME/.config/niri/config.kdl")" mine; assert_eq "$(backups)" 0
 }
 run_tests

@@ -24,7 +24,7 @@ Singleton {
     readonly property string white: "#ffffff"               // text over images
     readonly property string success: "#70c080"
 
-    // The space between windows and around them: `gaps` in compositors/niri.kdl, which the
+    // The space between windows and around them: `gaps` in compositors/.config/iro/niri.kdl, which the
     // layouts line up with
     readonly property int windowGaps: 22
 }

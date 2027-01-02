@@ -8,7 +8,7 @@ Saves the user's settings and turns them into niri configuration.
   settings.py layouts                 the keyboard layouts that can be chosen (JSON)
 
 Choices are kept in ~/.config/dotfiles/settings.json. ~/.config/dotfiles/niri.kdl is generated
-from it and included by compositors/niri.kdl. The values in niri's config.kdl are the defaults here.
+from it and included by compositors/.config/iro/niri.kdl. The values in niri's config.kdl are the defaults here.
 """
 
 import json

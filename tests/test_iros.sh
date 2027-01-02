@@ -145,7 +145,7 @@ test_uninstall_reports_a_failed_restore() {
     assert_file "$b/MANIFEST"; assert_file "$b/blocker/file"
 }
 test_uninstall_keeps_machine_local_files() {
-    setup; install_links
+    setup; install_links; ln -s ../dotfiles/niri/.config/niri "$HOME/.config/niri"    # an install from before the config was copied
     echo 'output "X" {}' > "$HOME/.config/niri/local.kdl"              # lands in the repo (folded dir)
     echo 'file:///x X' > "$HOME/.config/gtk-3.0/bookmarks"
     bash "$DOTS" uninstall --yes >/dev/null 2>&1
@@ -165,5 +165,25 @@ test_doctor_needs_a_picked_browser_and_only_warns_otherwise() {
     out="$(PYTHONPATH="$HOME/gi" bash "$DOTS" doctor --no-session 2>&1)"; assert_contains "$out" "✗ Default browser"
     echo opt_browser=none > "$HOME/.config/dotfiles/choices"
     out="$(PYTHONPATH="$HOME/gi" bash "$DOTS" doctor --no-session 2>&1)"; assert_contains "$out" "! Default browser"
+}
+install_niri() {
+    mkdir -p "$HOME/.cache/theme"; echo "layout {}" > "$HOME/.cache/theme/niri.kdl"    # a real niri wants it
+    ( source "$DOTFILES_DIR/lib/ui.sh"; source "$DOTFILES_DIR/lib/common.sh"; source "$DOTFILES_DIR/lib/steps/50-links.sh"; source "$DOTFILES_DIR/lib/steps/65-compositor.sh"; apply_links; apply_compositor ) >/dev/null 2>&1
+}
+test_uninstall_gives_back_ones_own_niri_config() {
+    setup; mkdir -p "$HOME/.config/niri"; printf 'binds {\n}\n' > "$HOME/.config/niri/config.kdl"; install_niri
+    assert_contains "$(cat "$HOME/.config/niri/config.kdl")" "iro/niri.kdl"
+    local out; out="$(bash "$DOTS" uninstall --yes 2>&1)"; assert_status $? 0 "$out"
+    assert_eq "$(cat "$HOME/.config/niri/config.kdl")" $'binds {\n}'; assert_no_file "$HOME/.config/iro/niri.kdl"
+}
+test_uninstall_puts_back_a_config_an_older_install_moved_away() {
+    setup; install_niri; local b="$HOME/.dotfiles-backup/20260101-000000"; mkdir -p "$b/.config/niri"
+    echo "// theirs" > "$b/.config/niri/config.kdl"; printf 'moved\t.config/niri/config.kdl\n' > "$b/MANIFEST"
+    local out; out="$(bash "$DOTS" uninstall --yes 2>&1)"; assert_status $? 0 "$out"
+    assert_eq "$(cat "$HOME/.config/niri/config.kdl")" "// theirs"; assert_file "$HOME/.config/niri/config.kdl.iro"
+}
+test_doctor_says_when_niri_doesnt_use_iro() {
+    setup; install_niri; assert_contains "$(bash "$DOTS" doctor --no-session 2>&1)" "✓ Niri uses Iro"
+    echo "// bare" > "$HOME/.config/niri/config.kdl"; assert_contains "$(bash "$DOTS" doctor --no-session 2>&1)" "✗ Niri uses Iro"
 }
 run_tests
